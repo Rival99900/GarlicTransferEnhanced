@@ -1,6 +1,7 @@
 const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
+const os = require('node:os');
 const path = require('node:path');
 
 const routeChanged = 'The adapter for this PS5 changed. Refresh the network status and try again.';
@@ -95,8 +96,52 @@ async function elevate(command) {
     }`, 0);
 }
 
+// Function = Linux Command
+function runLinuxCommand(command, args) {
+  return new Promise((resolve, reject) => {
+    childProcess.execFile(command, args, { windowsHide: true, timeout: 10000, encoding: 'utf8' }, (error, stdout, stderr) => {
+      if (error) return reject(new Error((stderr || '').trim() || error.message));
+      resolve(stdout.trim());
+    });
+  });
+}
+
+// Function = Linux IPv6 Status
+function linuxIpv6Disabled(name) {
+  const disabled = file => {
+    try { return fs.readFileSync(file, 'utf8').trim() === '1'; }
+    catch { return false; }
+  };
+  return disabled('/proc/sys/net/ipv6/conf/all/disable_ipv6')
+    || disabled(`/proc/sys/net/ipv6/conf/${name}/disable_ipv6`);
+}
+
+// Function = Linux Adapter
+async function getLinuxNetworkStatus(host) {
+  if (typeof host !== 'string' || !net.isIPv4(host)) throw new Error('Select a PS5 with a valid IPv4 address.');
+  const route = JSON.parse(await runLinuxCommand('ip', ['-j', 'route', 'get', host]));
+  const name = Array.isArray(route) && route[0] && route[0].dev;
+  if (!name) throw new Error('Linux could not identify the adapter used for this PS5.');
+  const addresses = os.networkInterfaces()[name] || [];
+  const ipv6 = addresses.filter(item => item.family === 6 || item.family === 'IPv6');
+  const systemDisabled = linuxIpv6Disabled(name);
+  const linkLocal = ipv6.find(item => !item.internal && item.address.toLowerCase().startsWith('fe80:'));
+  return {
+    interfaceIndex: 0,
+    interfaceGuid: '',
+    interfaceAlias: name,
+    profile: 'Linux',
+    profileName: name,
+    ipv6Enabled: ipv6.length > 0 && !systemDisabled,
+    ipv6BindingAvailable: ipv6.length > 0,
+    ipv6SystemDisabled: systemDisabled,
+    linkLocalAddress: linkLocal ? linkLocal.address : '',
+  };
+}
+
 // Function = Check PS5 Adapter
 async function getNetworkStatus(host) {
+  if (process.platform === 'linux') return getLinuxNetworkStatus(host);
   return publicStatus(await readAdapter(adapterCommand(host)));
 }
 
