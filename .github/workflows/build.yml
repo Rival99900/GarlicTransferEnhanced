@@ -96,7 +96,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v4
       - name: Test protocol and build APK
         run: cd android && ./gradlew :core:test :app:assembleDebug
       - name: Name APK
