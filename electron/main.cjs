@@ -836,7 +836,7 @@ ipcMain.handle('updates:open', (_event, downloadUrl) => {
 });
 // Function = Network Actions
 function requireNetworkWindow(event) {
-  if (process.platform !== 'win32') throw new Error('Network settings are only available on Windows.');
+  if (!['win32', 'linux'].includes(process.platform)) throw new Error('Network settings are only available on Windows and Linux.');
   const frame = event.senderFrame;
   const appPage = pathToFileURL(path.join(__dirname, 'index.html')).href;
   if (!window || window.isDestroyed() || event.sender !== window.webContents ||

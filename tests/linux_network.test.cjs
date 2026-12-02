@@ -82,3 +82,18 @@ test('Linux surfaces route discovery errors', async t => {
   await linux(t, { wlan0: [linkLocal] }, { routeError: 'Network is unreachable' });
   await assert.rejects(freshNetwork().getNetworkStatus(host), /Network is unreachable/);
 });
+
+
+test('Linux exposes network status without exposing the Windows firewall action', t => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { ...platform, value: 'linux' });
+  t.after(() => Object.defineProperty(process, 'platform', platform));
+  const exposed = {};
+  const context = vm.createContext({ process, require(name) {
+    assert.equal(name, 'electron');
+    return { contextBridge: { exposeInMainWorld: (name, value) => { exposed[name] = value; } }, ipcRenderer: {} };
+  } });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../electron/preload.cjs'), 'utf8'), context);
+  assert.equal(exposed.saveTransfer.networkStatusAvailable, true);
+  assert.equal(exposed.saveTransfer.firewallAvailable, false);
+});

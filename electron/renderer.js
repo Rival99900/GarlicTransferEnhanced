@@ -265,7 +265,8 @@ function networkMessage(message) {
 
 // Function = Network Selection
 function selectNetworkHost(host) {
-  if (!window.saveTransfer.firewallAvailable || host === networkHost) return;
+  const available = window.saveTransfer.networkStatusAvailable ?? window.saveTransfer.firewallAvailable;
+  if (!available || host === networkHost) return;
   networkHost = host;
   networkAdapter = null;
   networkSettingsHost = '';
@@ -1515,7 +1516,8 @@ controls.settingsSave.addEventListener('click', async () => {
   }
 });
 
-controls.consoleNetwork.hidden = !window.saveTransfer.firewallAvailable;
+controls.consoleNetwork.hidden = !(window.saveTransfer.networkStatusAvailable ?? window.saveTransfer.firewallAvailable);
+controls.firewallHelperBtn.hidden = !window.saveTransfer.firewallAvailable;
 controls.firewallHelperBtn.addEventListener('click', async () => {
   if (accountClosing || firewallPending || networkChanging) return;
   firewallPending = true;

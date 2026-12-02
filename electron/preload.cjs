@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('saveTransfer', {
   openSkinsFolder: () => ipcRenderer.invoke('skins:open'),
   pairingAvailable: true,
   firewallAvailable: process.platform === 'win32',
+  networkStatusAvailable: process.platform === 'win32' || process.platform === 'linux',
   runFirewallHelper: () => ipcRenderer.invoke('windows:firewall-helper'),
   getNetworkStatus: host => ipcRenderer.invoke('windows:network-status', host),
   openAdapterProperties: (host, interfaceIndex) => ipcRenderer.invoke('windows:adapter-properties', host, interfaceIndex),
