@@ -88,6 +88,31 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish-forgejo.sh dist/*.dmg
 
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android/setup-gradle@v4
+      - name: Test protocol and build APK
+        run: cd android && ./gradlew :core:test :app:assembleDebug
+      - name: Name APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "GarlicTransfer-${GITHUB_REF_NAME#v}.apk"
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.server_url == 'https://github.com' }}
+        with:
+          name: android
+          path: GarlicTransfer-*.apk
+      - name: Publish Forgejo release assets
+        if: ${{ startsWith(github.ref, 'refs/tags/') && github.server_url != 'https://github.com' }}
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/publish-forgejo.sh GarlicTransfer-*.apk
+
   smoke-windows:
     if: ${{ github.server_url == 'https://github.com' }}
     runs-on: windows-latest
@@ -118,7 +143,7 @@ jobs:
 
   release:
     if: ${{ github.server_url == 'https://github.com' && startsWith(github.ref, 'refs/tags/v') }}
-    needs: [build-linux, build-windows, smoke-windows]
+    needs: [build-linux, build-windows, build-macos, build-android, smoke-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
