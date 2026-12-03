@@ -161,3 +161,66 @@ test('local asynchronous selection rechecks busy state before dispatching the ac
   await running;
   assert.deepEqual(actions, []);
 });
+
+test('game actions resolve every save in the owner, platform and title group across search', async () => {
+  const entry = { id: 'a/PPSA11111', owner: 'a', title: 'PPSA11111', platform: 'ps5' };
+  const saves = ['DATA', 'EXTRA'].map(file => ({ entry, file: { file, size: 10 } }));
+  const all = [...saves,
+    { entry: { ...entry, owner: 'b' }, file: { file: 'DATA', size: 10 } },
+    { entry: { ...entry, title: 'PPSA22222' }, file: { file: 'DATA', size: 10 } },
+    { entry: { ...entry, platform: 'ps4' }, file: { file: 'DATA', size: 10 } }];
+  let options;
+  const calls = [];
+  const adapter = library({ layout: { setLibrary: value => { options = value; } }, onOpen: () => {}, isBusy: () => false,
+    getGameActions: selected => [{ id: 'export', label: 'Export all', run: () => calls.push(selected) }] });
+  adapter.render({ saves: [saves[1]], allSaves: all, users: [], selected: null });
+  await options.gameActions([entry])[0].run();
+  assert.deepEqual(calls, [saves]);
+  assert.equal(options.files(entry).length, 1);
+});
+
+test('game action snapshots refuse changed membership, changed files and busy dispatch', async () => {
+  const entry = { id: 'a/PPSA11111', owner: 'a', title: 'PPSA11111' };
+  const save = { entry, file: { file: 'DATA', size: 10 } };
+  let options, busy = false;
+  const calls = [];
+  const adapter = library({ layout: { setLibrary: value => { options = value; } }, onOpen: () => {}, isBusy: () => busy,
+    getGameActions: selected => [{ id: 'export', label: 'Export all', run: () => calls.push(selected) }] });
+  adapter.render({ saves: [save], users: [] });
+  const stale = options.gameActions([entry])[0];
+  adapter.render({ saves: [save, { entry, file: { file: 'EXTRA', size: 1 } }], users: [] });
+  await stale.run(); assert.deepEqual(calls, []);
+  const changed = options.gameActions([entry])[0];
+  adapter.render({ saves: [{ ...save, file: { ...save.file, size: 11 } }], users: [] });
+  await changed.run(); assert.deepEqual(calls, []);
+  const current = options.gameActions([entry])[0];
+  busy = true; await current.run(); assert.deepEqual(calls, []);
+  assert.equal(options.gameActions([entry])[0].disabled, true);
+  busy = false; await current.run(); assert.equal(calls.length, 1);
+});
+
+test('game records are shared by inventory revision and separate source boundaries', () => {
+  const { gameIndex, gameKey } = require('../electron/tree_bridge.js');
+  const entry = { id: 'demo/PPSA12345', owner: '0102030405060708', title: 'PPSA12345', localSource: 'pc' };
+  const original = { entry, file: { file: 'DATA', path: 'demo/DATA', size: 10, modifiedAt: 1, sha256: 'old' } };
+  const local = { entry: { ...entry, localSource: 'localfolder' }, file: { ...original.file } };
+  const saves = [original, original, local];
+  const indexed = gameIndex(saves), group = indexed.get(gameKey(entry));
+  assert.equal(gameIndex(saves), indexed);
+  assert.equal(gameIndex(saves).get(gameKey(entry)), group);
+  assert.equal(group.saves.length, 1, 'Duplicate inventory rows do not duplicate a batch input.');
+  assert.equal(indexed.size, 2); assert.notEqual(gameKey(entry), gameKey(local.entry));
+  const refreshed = gameIndex([{ ...original, file: { ...original.file, sha256: 'changed' } }, local]);
+  assert.notEqual(refreshed.get(gameKey(entry)).signature, group.signature);
+  assert.equal(refreshed.get(gameKey(local.entry)).signature, indexed.get(gameKey(local.entry)).signature);
+});
+
+test('a mixed-source game header never resolves one source as a different group', () => {
+  const entry = { id: 'demo/PPSA12345', owner: '0102030405060708', title: 'PPSA12345', localSource: 'pc' };
+  const other = { ...entry, localSource: 'localfolder' };
+  let options;
+  const adapter = library({ layout: { setLibrary: value => { options = value; } }, onOpen: () => {}, isBusy: () => false,
+    getGameActions: () => [{ id: 'all', label: 'Export all', run: () => assert.fail('Mixed source selection was dispatched') }] });
+  adapter.render({ saves: [entry, other].map(value => ({ entry: value, file: { file: 'DATA', size: 10 } })), users: [] });
+  assert.deepEqual(options.gameActions([entry, other]), []);
+});

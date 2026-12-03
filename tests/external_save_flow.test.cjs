@@ -138,7 +138,7 @@ test('a batch encrypts each edited slot with the selected owner and region and i
   const game = path.join(f.localRoot, target, 'PPSA99999');
   assert.deepEqual(Array.from(result.paths), [path.join(game, 'sdimg_FIRST'), path.join(game, 'sdimg_SECOND')]);
   assert.equal(await fs.readFile(result.paths[1], 'utf8'), 'second edited');
-  assert.ok(f.calls.every(job => job.account_id === target && job.target_title_id === 'PPSA99999'));
+  assert.ok(f.calls.every(job => job.account_id === 'aa99887766554433' && job.target_title_id === 'PPSA99999'));
   assert.deepEqual((await f.pcStore.inventory()).entries.map(entry => [entry.title, entry.owner, entry.files.length]),
     [['PPSA99999', target, 2]]);
   await f.call('release-temporary', temporaryId);
@@ -177,7 +177,7 @@ test('ReRegion asks for a compatible folder before encryption and keeps the edit
   await f.call('release-temporary', temporaryId);
 });
 
-test('changing the Local PC destination requires reselection before the worker runs', async t => {
+test('changing Save storage rejects a stale destination before the worker runs', async t => {
   const f = await fixture(t);
   const folder = path.join(f.root, 'save');
   await makeSave(folder, 'PPSA22222', account, 'sdimg_SLOT');
@@ -185,7 +185,7 @@ test('changing the Local PC destination requires reselection before the worker r
   const another = path.join(f.root, 'Another');
   await fs.mkdir(another);
   await f.pcStore.setRoot(another);
-  await assert.rejects(f.commit(temporaryId), /Choose the Local PC saves folder/);
+  await assert.rejects(f.commit(temporaryId), /Save storage changed\. Refresh the library before encrypting\./);
   await assert.rejects(f.commit(temporaryId, { localRoot: another, useRemoteOracle: true, targetTitleId: 'PPSA99999' }), /keystone/i);
   await fs.rmdir(another);
   const missing = await f.commit(temporaryId, { localRoot: another });
@@ -232,7 +232,7 @@ test('external saves scan once per operation, unwrap their tree and ignore rende
   const result = await f.commit(temporaryId, { sourceScan: forged.scan, trustedInspection: forged });
   once();
   assert.equal(result.paths[0], path.join(f.localRoot, owner, 'PPSA10001', 'sdimg_FRESH'));
-  assert.equal(f.calls[0].account_id, owner);
+  assert.equal(f.calls[0].account_id, '8877665544332211');
   await fs.writeFile(metadataPath, '{broken');
   reads.clear(); opens.clear();
   await assert.rejects(f.call('job', {

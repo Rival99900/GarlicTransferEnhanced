@@ -76,6 +76,9 @@ def _read_document(path):
 def manifest_ids(root, warnings=None):
     """Collect available entry IDs."""
     root = profile_root(root)
+    from poc.dt_console_manifest import is_console_manifest, manifest_inventory
+    if is_console_manifest(root):
+        return sorted(entry["id"] for entry in manifest_inventory(root)["entries"])
     result = {int(path.parent.name) for path in manifest_paths(root)}
     for path in (root_manifest(root, for_write=True), root / "manifest.json"):
         if not path.is_file():
@@ -95,6 +98,14 @@ def read_manifest_entry(root, entry_id=None, documents=None):
     duration of one batch (e.g. listing every entry), so the shared root
     manifest is parsed once instead of once per entry.
     """
+    from poc.dt_console_manifest import is_console_manifest, manifest_entry
+    if is_console_manifest(root):
+        if entry_id is None:
+            ids = manifest_ids(root)
+            if len(ids) != 1:
+                raise ValueError("Select one completed save from the console library.")
+            entry_id = ids[0]
+        return manifest_entry(root, entry_id)
     if entry_id is None:
         ids = manifest_ids(root)
         if not ids:
@@ -141,6 +152,13 @@ def payload_directory(root, entry_id, source_path):
 def payload_candidates(root, entry_id, item):
     """Find new or legacy payloads."""
     root = profile_root(root)
+    from poc.dt_console_manifest import is_console_manifest, save_record, save_file
+    if is_console_manifest(root):
+        record = save_record(root, entry_id)
+        saved_item = next((saved for saved in record["files"] if saved.get("file") == item.get("file")), None)
+        if saved_item is None:
+            raise ValueError("The file is not part of the completed save.")
+        return (save_file(root, record, saved_item),)
     name = item["file"]
     if not name or name in (".", "..") or any(char in name for char in ("/", "\\", ":")):
         raise ValueError("invalid save filename")
@@ -156,6 +174,10 @@ def existing_payload(root, entry_id, item):
 def cached_directory(root, entry_id, source_path):
     """Find cached FTP folder."""
     root = profile_root(root)
+    from poc.dt_console_manifest import is_console_manifest, save_record, library_root
+    if is_console_manifest(root):
+        record = save_record(root, entry_id)
+        return library_root(root) / SAVES / record["accountId"] / record["titleId"]
     legacy = root / str(int(entry_id))
     if (legacy / "manifest.json").is_file() and not entry_manifest(root, entry_id, for_write=True).is_file():
         return legacy

@@ -20,7 +20,9 @@ async function fixture(t) {
 
 // Function Test SFO
 function sfo(titleId) {
-  const fields = [['TITLE_ID', Buffer.from(`${titleId}\0`), 0x0204], ['ACCOUNT_ID', Buffer.from('1122334455667788', 'hex'), 0x0004]];
+  const account = Buffer.alloc(8);
+  account.writeBigUInt64LE(0x1122334455667788n);
+  const fields = [['TITLE_ID', Buffer.from(`${titleId}\0`), 0x0204], ['ACCOUNT_ID', account, 0x0004]];
   const keys = Buffer.from(fields.map(([key]) => `${key}\0`).join(''));
   const keyStart = 20 + fields.length * 16;
   const dataStart = (keyStart + keys.length + 3) & ~3;

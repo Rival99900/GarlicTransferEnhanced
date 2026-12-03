@@ -2,7 +2,9 @@
 function makeSfo(accountId, titleId = 'PPSA24003', padding = 0) {
   const fields = [['TITLE_ID', Buffer.from(`${titleId}\0`), 0x0204]];
   if (padding) fields.push(['PADDING', Buffer.alloc(padding), 0x0004]);
-  fields.push(['ACCOUNT_ID', Buffer.from(accountId, 'hex'), 0x0004]);
+  const account = Buffer.alloc(8);
+  account.writeBigUInt64LE(BigInt(`0x${accountId}`));
+  fields.push(['ACCOUNT_ID', account, 0x0004]);
   const keys = Buffer.from(fields.map(([key]) => `${key}\0`).join(''));
   const keyOffset = 20 + fields.length * 16;
   const dataOffset = (keyOffset + keys.length + 3) & ~3;

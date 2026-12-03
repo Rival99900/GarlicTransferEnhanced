@@ -35,7 +35,7 @@ class LocalShutdownTests(unittest.TestCase):
             compiler, "-dynamiclib" if sys.platform == "darwin" else "-shared",
             "-fPIC", "-pthread", "-std=c11", "-D_DEFAULT_SOURCE",
             "-Wall", "-Wextra", "-Werror", "-I", str(source), "-I", str(source / "ps5"),
-            str(source / "local_shutdown.c"), str(source / "tcp.c"), str(source / "json.c"),
+            str(source / "local_shutdown.c"), str(source / "local_platform.c"), str(source / "tcp.c"), str(source / "json.c"),
             str(worker / "tests/shutdown_loop_probe.c"), str(stub), "-o", str(library),
         ], check=True, capture_output=True, text=True)
         cls.native = ctypes.CDLL(str(library))
@@ -45,6 +45,7 @@ class LocalShutdownTests(unittest.TestCase):
             getattr(cls.native, name).argtypes = [ctypes.c_int, ctypes.c_int]
         cls.native.local_shutdown_greeting.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
         cls.native.local_instance_id.restype = ctypes.c_char_p
+        cls.native.probe_account.restype = ctypes.POINTER(ctypes.c_uint8)
 
     def setUp(self):
         self.native.local_shutdown_init()
@@ -96,7 +97,7 @@ class LocalShutdownTests(unittest.TestCase):
     def test_identity_and_capability_match_control_availability(self):
         first = self.greeting()
         self.assertRegex(first["instance_id"], r"^[0-9a-f]{32}$")
-        self.assertEqual(first["capabilities"], ["target_title_id"])
+        self.assertEqual(first["capabilities"], ["target_title_id", "ps4"])
         self.assertEqual(first["shutdown_port"], 0)
         self.assertFalse(first["owns_ppr"])
         port = self.start_control()
@@ -189,7 +190,19 @@ class LocalShutdownTests(unittest.TestCase):
     def test_failed_unmount_preserves_credentials_and_backing_until_success(self):
         self.check_busy_shutdown(True)
 
-    def check_busy_shutdown(self, block_unmount):
+    def test_ps4_decrypt_dispatch_keeps_shutdown_cleanup(self):
+        self.check_busy_shutdown(False, "decrypt", "ps4")
+
+    def test_ps4_encrypt_uses_numeric_account_order(self):
+        self.check_busy_shutdown(False, "encrypt", "ps4", "0123456789abcdef", "efcdab8967452301")
+
+    def test_ps4_resign_uses_numeric_account_order(self):
+        self.check_busy_shutdown(False, "resign", "ps4", "0123456789abcdef", "efcdab8967452301")
+
+    def test_ps5_encrypt_keeps_sfo_byte_order(self):
+        self.check_busy_shutdown(False, "encrypt", "ps5", "efcdab8967452301", "efcdab8967452301")
+
+    def check_busy_shutdown(self, block_unmount, operation="decrypt", platform=None, account=None, expected=None):
         self.start_control()
         self.native.probe_block_unmount(int(block_unmount))
         with tempfile.TemporaryDirectory() as folder, socket.socket() as listener:
@@ -203,11 +216,16 @@ class LocalShutdownTests(unittest.TestCase):
                 with socket.create_connection(listener.getsockname(), timeout=2) as client:
                     hello = self.read_message(client)
                     self.assertIn("shutdown", hello["capabilities"])
-                    self.send_message(client, {"type": "job", "id": "00000000-0000-0000-0000-000000000001", "operation": "decrypt", "params": {}})
+                    job = {"type": "job", "id": "00000000-0000-0000-0000-000000000001", "operation": operation,
+                           "params": {"account_id": account} if account else {}}
+                    if platform:
+                        job["platform"] = platform
+                    self.send_message(client, job)
                     deadline = time.monotonic() + 2
                     while self.native.probe_stage() < 2 and time.monotonic() < deadline:
                         time.sleep(0.005)
                     self.assertEqual(self.native.probe_stage(), 2)
+                    self.assertTrue(self.native.probe_pair_present())
                     self.shutdown()
                     if block_unmount:
                         deadline = time.monotonic() + 2
@@ -217,10 +235,16 @@ class LocalShutdownTests(unittest.TestCase):
                         self.assertTrue(loop.is_alive())
                         self.assertEqual(self.native.probe_stage(), 2)
                         self.assertEqual(len(list(Path(folder).iterdir())), 1)
+                        self.assertTrue(self.native.probe_pair_present())
                         self.native.probe_block_unmount(0)
                     loop.join(timeout=2)
                     self.assertFalse(loop.is_alive())
                     self.assertEqual(self.native.probe_stage(), 7)
+                    self.assertFalse(self.native.probe_pair_present())
+                    self.assertEqual(self.native.probe_platform(), int(platform == "ps4"))
+                    self.assertEqual(self.native.probe_operation(), {"decrypt": 1, "encrypt": 2, "resign": 3}[operation])
+                    if expected:
+                        self.assertEqual(ctypes.string_at(self.native.probe_account(), 8).hex(), expected)
                     self.assertEqual(list(Path(folder).iterdir()), [])
             finally:
                 self.native.probe_block_unmount(0)

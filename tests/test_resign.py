@@ -8,18 +8,48 @@ import unittest
 import zipfile
 from contextlib import closing
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from poc.dt_resign import ResignError, _download_job_result, auto_resign_entry_if_needed
+from poc.dt_resign import (
+    ResignError, _download_job_result, _multipart_resign_request,
+    account_id_hex, auto_resign_entry_if_needed,
+)
 
 
-SOURCE_USER = "18c60ea2"
-DEST_USER = "146def5b"
+SOURCE_USER = "11223344"
+DEST_USER = "55667788"
 TITLE_ID = "PPSA01547"
 ENTRY_ID = 137
 
 
 class ResignTests(unittest.TestCase):
+    def test_worker_account_order_is_converted_only_at_the_ps5_submission(self):
+        account = "0123456789ABCDEF"
+        response = SimpleNamespace(stdout=b'{"job_id":"test-job"}')
+        for platform, expected in (("ps5", "efcdab8967452301"), ("ps4", "0123456789abcdef")):
+            with self.subTest(platform=platform), patch("poc.dt_resign._run_curl", return_value=response) as curl:
+                result = _multipart_resign_request("https://example.test", "key", account, platform, "save")
+                self.assertEqual(result, {"job_id": "test-job"})
+                fields = curl.call_args.args[0]
+                self.assertIn(f"account_id={expected}", fields)
+                self.assertIn(f"platform={platform}", fields)
+        self.assertEqual(account, "0123456789ABCDEF")
+
+    def test_invalid_account_ids_stop_before_the_worker_request(self):
+        for account in (None, 1234, "", "0123456789abcde", "0123456789abcdef00", "0123456789abcdeg", "0123456789abcd f"):
+            with self.subTest(account=account), patch("poc.dt_resign._run_curl") as curl:
+                with self.assertRaisesRegex(ResignError, "16-digit"):
+                    _multipart_resign_request("https://example.test", "key", account, "ps5", "save")
+                curl.assert_not_called()
+
+    def test_sqlite_accounts_stay_in_canonical_order_including_signed_values(self):
+        for stored, expected in ((0x0123456789ABCDEF, "0123456789abcdef"),
+                                 (int("f123456789abcdef", 16) - (1 << 64), "f123456789abcdef"),
+                                 ("17375808098319191535", "f123456789abcdef")):
+            with self.subTest(stored=stored), patch("poc.dt_resign._robust_query", return_value=[(stored,)]):
+                self.assertEqual(account_id_hex("metadata.db", SOURCE_USER), expected)
+
     def make_library(self, root):
         metadata_dir = root / "Transfer-Metadata"
         metadata_dir.mkdir(parents=True)
@@ -27,12 +57,12 @@ class ResignTests(unittest.TestCase):
         metadata = metadata_dir / "metadata.db"
         shutil.copyfile(template, metadata)
         with closing(sqlite3.connect(metadata)) as db, db:
-            source_account = int("3e338f700e51db91", 16)
+            source_account = int("0102030405060708", 16)
             db.execute("UPDATE user_info_tbl SET user_id = ?, account_id = ?", (int(SOURCE_USER, 16), source_account))
             row = db.execute("SELECT * FROM user_info_tbl").fetchone()
             dest = list(row)
             dest[0] = int(DEST_USER, 16)
-            dest[1] = int("51c1cfeb6bbf5547", 16)
+            dest[1] = int("1122334455667788", 16)
             db.execute("INSERT INTO user_info_tbl VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", dest)
             db.execute("DELETE FROM dir_entry_info_tbl")
             db.execute(

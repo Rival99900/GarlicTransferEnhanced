@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { createRequire } = require('node:module');
 const { pairingPrefixPath, existingPairingPrefix, pairingInfo, pairingInfos } = require('../electron/pairing_store.cjs');
 
-const identity = { hostId: '5c96661f7c1a', systemVersion: '13600007' };
+const identity = { hostId: 'a1b2c3d4e5f6', systemVersion: '13600007' };
 const previousIdentity = { ...identity, systemVersion: '13600000' };
 
 // Function Pairing Fixture
@@ -143,7 +143,7 @@ test('malformed and missing row identities report unknown without reading files'
   const f = fixture(t);
   const api = isolatedPairing({ realpathSync: () => assert.fail('Malformed identities must not read files') });
   for (const selected of [undefined, null, {}, [], { hostId: identity.hostId }, { systemVersion: identity.systemVersion },
-    { ...identity, hostId: '../elsewhere' }, { ...identity, hostId: '5c96661f7c1a/..' },
+    { ...identity, hostId: '../elsewhere' }, { ...identity, hostId: 'a1b2c3d4e5f6/..' },
     { ...identity, hostId: identity.hostId + '\n' }, { ...identity, systemVersion: identity.systemVersion + '\n' },
     { ...identity, hostId: 123 }, { ...identity, systemVersion: '../firmware' },
     { ...identity, systemVersion: '13.60' }, { ...identity, systemVersion: 13600007 },
@@ -157,7 +157,7 @@ test('corrupt prefixes and malformed firmware directory names do not count as pa
   f.put(identity, 31);
   f.put(previousIdentity, 33);
   const base = path.join(f.root, 'pairings');
-  for (const name of ['5C96661F7C1A-136000', '5C96661F7C1A-13600000-extra', '5C96661F7C1AX-13600000']) {
+  for (const name of ['A1B2C3D4E5F6-136000', 'A1B2C3D4E5F6-13600000-extra', 'A1B2C3D4E5F6X-13600000']) {
     fs.mkdirSync(path.join(base, name));
     fs.writeFileSync(path.join(base, name, 'pairing-prefix.bin'), Buffer.alloc(32));
   }

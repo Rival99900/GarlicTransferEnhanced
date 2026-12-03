@@ -1,12 +1,13 @@
 const myControls = {};
 for (const id of [
-  'mySavesTab', 'mySaveEntries', 'myTitleEntries', 'myTitleList', 'myTitleSaveList',
-  'mySavesBackBtn', 'mySavesLibraryLabel', 'mySavesSearch', 'mySavesSearchCount', 'localConsoleSelect', 'localUserSelect', 'chooseLocalPcFolderBtn', 'localPcFolderLabel',
+  'mySavesTab', 'mySavesSearch', 'mySavesSearchCount', 'localUserSelect',
   'refreshMySavesBtn', 'decryptExternalBtn', 'encryptExternalBtn', 'selectedSavePanel',
   'selectedSaveName', 'selectedSaveDetails', 'mySaveDecryptBtn', 'mySaveResignBtn', 'mySaveExportBtn',
   'saveMoreBtn', 'saveMoreOptions', 'decryptExportBtn', 'saveEncryptFileBtn',
   'uploadSaveBtn', 'uploadEncryptedBtn', 'workspaceMoreBtn', 'workspaceMoreOptions', 'fileMoreBtn', 'fileMoreOptions',
-  'mySaveImportBtn', 'resignPanel', 'resignAccountId', 'confirmResignBtn', 'workspacePanel',
+  'mySaveImportBtn', 'resignDialog', 'resignForm', 'resignAccountSelect', 'resignAccountId', 'confirmResignBtn',
+  'resignHeading', 'resignAccountInputLabel', 'resignError', 'resignStatus', 'cancelResignBtn', 'readyResignDialog',
+  'resignResultSummary', 'resignResultError', 'resignExportBtn', 'resignMoveBtn', 'cancelResignResultBtn', 'workspacePanel',
   'workspaceSummary', 'closeWorkspaceBtn', 'exportDecryptedBtn', 'addFilesBtn', 'encryptSaveBtn',
   'workspaceCounts', 'workspaceGameId', 'workspaceGameName', 'workspaceBatchWarning',
   'workspaceAccountControls', 'workspaceCurrentAccount', 'workspaceAccountSlot', 'workspaceAccountId', 'workspaceBatchAccountId', 'addCurrentAccountBtn', 'reRegionScope',
@@ -91,27 +92,23 @@ for (const btn of libraryBackButtons) {
 
 let mySaves = [];
 let cmpLocalUsers = [];
-let cmpLocalRequest = 0;
 let cmpInventoryRequest = 0;
 let loadedLocalPath = null;
-let localProfiles = [];
-const LOCAL_PC_SOURCE = '__local_pc__';
-let localPcMode = false;
-let localPcInventory = { root: '', entries: [], users: [], warnings: [], active: false };
-let localProfileRequest = 0;
-let selectedLocalSource = '';
-let selectedTitle = null;
+let appliedLocalOwner = '';
+let storageInventory = { root: '', entries: [], users: [], warnings: [] };
+let storageRequest = 0;
 let selectedLocalSave = null;
 let decryptedWorkspace = null;
 let decryptedArchive = null;
 let decryptedTemporaryId = null;
-let encryptToLocalPc = false;
+let encryptToSaveStorage = false;
 let workspaceDetails = null;
 let accountWorkspace = null;
 let selectedWorkspaceFile = null;
 let selectedWorkspacePath = '';
 let editorOpener = null;
 let reRegionDraft = null;
+let resignDraft = null, resignResult = null, resignReleasing = false;
 let regionKeystone = null;
 let regionKeystoneLoading = false;
 let selectedFileBytes = null;
@@ -119,6 +116,7 @@ let editorDirty = false;
 let workspaceModified = false;
 let mySaveOperation = false;
 let myOperationSequence = 0;
+let myStatusRevision = 0;
 let myCancelOperation = 0;
 let myCancellationSequence = 0;
 let workspaceTree = null;
@@ -145,6 +143,7 @@ const editorScroller = window.EditorScroll?.create({
 });
 
 function myStatus(message) {
+  myStatusRevision++;
   myControls.mySavesStatus.textContent = message;
   if (myControls.fileEditorDialog.open) myControls.editorStatus.textContent = message;
 }
@@ -154,32 +153,74 @@ function myLog(message) {
   myControls.mySavesLog.scrollTop = myControls.mySavesLog.scrollHeight;
 }
 
+const pendingAccountOffers = new Map(), dismissedDownloadAccounts = new Set();
+let offeringAccount = false;
+
+// Function = Account Removal
+function resetAccountOfferHistory(ids) {
+  for (const id of ids) dismissedDownloadAccounts.delete(id);
+}
+
 // Function = Account Selection
 const savedAccounts = window.saveAccounts && window.SavedAccounts?.create(document, window.saveAccounts, {
   isBusy: saveControlsBlocked,
+  onAccountsRemoved: resetAccountOfferHistory,
   onTargetChange: id => {
     myControls.encryptAccountId.value = id || workspaceAccountId();
-    myControls.resignAccountId.value = id || '';
     const fixedAccount = savedAccounts.isUsingCurrent() || Boolean(savedAccounts.getSelectedId());
     myControls.encryptAccountId.readOnly = fixedAccount;
-    myControls.resignAccountId.readOnly = fixedAccount;
   },
 });
+
+// Function = Offer Account
+async function offerPendingAccounts() {
+  if (offeringAccount || !savedAccounts?.offerAccount || saveControlsBlocked() || document.querySelector('dialog[open]')) return;
+  offeringAccount = true;
+  try {
+    while (pendingAccountOffers.size && !saveControlsBlocked() && !document.querySelector('dialog[open]')) {
+      const [id, account] = pendingAccountOffers.entries().next().value;
+      if (account.kind !== 'resign' && dismissedDownloadAccounts.has(id)) { pendingAccountOffers.delete(id); continue; }
+      try {
+        const result = await savedAccounts.offerAccount(id, { name: account.name, kind: account.kind });
+        if (!result) break;
+        if (account.kind !== 'resign' && result === 'dismissed') dismissedDownloadAccounts.add(id);
+      } catch (error) { myLog(`Could not offer the downloaded account: ${error.message}`); }
+      pendingAccountOffers.delete(id);
+    }
+  } finally { offeringAccount = false; }
+}
+
+document.addEventListener('download-accounts-ready', event => {
+  for (const account of Array.isArray(event.detail) ? event.detail : []) {
+    const id = String(account?.id || '').trim().toLowerCase();
+    if (/^[0-9a-f]{16}$/.test(id) && !/^0+$/.test(id) && !dismissedDownloadAccounts.has(id)) {
+      pendingAccountOffers.set(id, { name: typeof account.name === 'string' ? account.name : '' });
+    }
+  }
+  void offerPendingAccounts();
+});
+document.addEventListener('close', () => { void offerPendingAccounts(); }, true);
 
 // Function = Account Closing
 window.saveAccounts?.onBeforeClose?.(async () => {
   setAccountClosing(true);
   savedAccounts?.setBusy(true);
+  await flushWorkerMode();
   await savedAccounts?.prepareClose();
+  closeResignAccount(false);
+  if (resignResult) await discardResignResult({ closing: true });
 }, () => {
   setAccountClosing(false);
   savedAccounts?.setBusy(mySaveOperation);
+  if (resignResult && !myControls.readyResignDialog.open) showResignResult(resignResult);
+  updateResignControls();
 });
 document.addEventListener('transfer-state-changed', () => {
   savedAccounts?.setBusy(mySaveOperation || accountClosing);
   workspaceTree?.setBusy(mySaveOperation || accountClosing || Boolean(activeTransfer) || browseSessionActive);
   updateTitleControls();
   updateMyFileActions();
+  void offerPendingAccounts();
 });
 
 // Function = Title Selection
@@ -189,18 +230,26 @@ function updateTitleControls() {
   const batchHint = uiText('Use the local worker to encrypt a batch of decrypted saves.');
   const blocked = saveControlsBlocked();
   const disabled = blocked || regionKeystoneLoading;
+  for (const button of [myControls.uploadSaveBtn, myControls.uploadEncryptedBtn]) {
+    button.disabled = blocked || localFolderSave();
+    button.title = localFolderSave() ? uiText('Resign or encrypt this save into an account folder before uploading.') : '';
+  }
   myControls.targetTitleId.disabled = disabled;
   myControls.applyReRegionBtn.disabled = disabled;
-  myControls.reRegionBtn.disabled = disabled || !decryptedWorkspace || remoteBatch;
-  myControls.reRegionBtn.title = remoteBatch ? batchHint : '';
-  myControls.resignReRegionBtn.disabled = disabled || !selectedLocalSave;
+  const ps4Workspace = decryptedWorkspace && workspacePlatform() === 'ps4';
+  const ps4Selection = savePlatform(selectedLocalSave?.entry) === 'ps4';
+  const ps4RegionHint = uiText('PS4 ReRegion is not available in this editor.');
+  myControls.reRegionBtn.disabled = disabled || !decryptedWorkspace || remoteBatch || ps4Workspace;
+  myControls.reRegionBtn.title = ps4Workspace ? ps4RegionHint : remoteBatch ? batchHint : '';
+  myControls.resignReRegionBtn.disabled = disabled || !selectedLocalSave || ps4Selection;
+  myControls.resignReRegionBtn.title = ps4Selection ? ps4RegionHint : '';
   myControls.cancelReRegionBtn.disabled = blocked;
   myControls.chooseRegionKeystoneBtn.disabled = disabled;
   myControls.clearRegionKeystoneBtn.disabled = disabled || !regionKeystone;
   myControls.targetTitleIdHint.textContent = remoteBatch && reRegionDraft?.workspace !== false
     ? batchHint : remote
     ? uiText('Enter the target PPSA and choose its region keystone before encrypting.')
-    : encryptToLocalPc ? uiText('Leave blank to keep the title. The encrypted save will use this PPSA in Local PC.')
+    : encryptToSaveStorage ? uiText('Leave blank to keep the title. The encrypted save will use this PPSA in Save storage.')
     : uiText('Leave blank to keep the title. A changed PPSA exports a new encrypted ZIP.');
   myControls.regionKeystoneHint.textContent = remote
     ? uiText('Decrypt a save from your destination region and use its sce_sys/keystone file to ReRegion this save.')
@@ -411,7 +460,6 @@ for (const control of [controls.useRemoteOracle, document.getElementById('cmpWor
 function setMyOperation(value) {
   if (value) editorScroller?.pause();
   mySaveOperation = value;
-  myControls.localConsoleSelect.disabled = value;
   myControls.localUserSelect.disabled = value;
   for (const button of document.querySelectorAll('#libraryPage button')) button.disabled = value;
   myControls.resignAccountId.disabled = value;
@@ -499,8 +547,24 @@ function localSaveKey(save) { return window.SaveTreeBridge.fileKey(save.entry, s
 
 // Function = Save Source
 function localSaveOptions(save = selectedLocalSave) {
-  return { ...(save.entry.localSource === 'pc' ? { localSource: 'pc' } : { assets: options().assets }),
-    entryId: save.entry.id, filename: save.file.file };
+  return { localSource: save.entry.localSource || 'pc', storageRoot: loadedLocalPath, entryId: save.entry.id, filename: save.file.file };
+}
+
+// Function = Save Platform
+function savePlatform(entry) {
+  if (entry?.platform === 'ps4' || entry?.platform === 'ps5') return entry.platform;
+  const title = String(entry?.titleId || entry?.title || '').toUpperCase();
+  return /^CUSA\d{5}$/.test(title) ? 'ps4' : /^PPSA\d{5}$/.test(title) ? 'ps5' : undefined;
+}
+
+// Function = Workspace Platform
+function workspacePlatform() {
+  return savePlatform(workspaceDetails) || savePlatform(selectedLocalSave?.entry) || 'ps5';
+}
+
+// Function = Local Folder Save
+function localFolderSave(save = selectedLocalSave) {
+  return save?.entry.localSource === 'localfolder';
 }
 
 // Function = Save Options
@@ -519,8 +583,7 @@ async function releaseSaveTemporary(id) {
 
 // Function = Empty Source
 function emptyLocalMessage() {
-  return localPcMode ? (localPcInventory.root ? 'No supported encrypted PS5 saves found in this folder.' : 'Choose a Saves folder on your PC to get started.')
-    : 'Download a save with the Transfer tab, or decrypt another save.';
+  return storageInventory.root ? 'No saves found in this view. Put mixed saves in Saves\\LocalFolder, then refresh.' : 'Choose Save storage to get started.';
 }
 
 // Function = Source Users
@@ -532,16 +595,18 @@ function renderLocalUsers(ids, users) {
   for (const value of ids) {
     const id = String(value).toLowerCase(), name = users.find(user => String(user.id).toLowerCase() === id)?.name;
     const option = document.createElement('option'); option.value = id;
-    option.textContent = id === 'unassigned' ? uiText('Unassigned') : name && name !== id ? `${name} (${id})` : id;
+    option.textContent = id === 'localfolder' ? uiText('LocalFolder') : id === 'unassigned' ? uiText('Unassigned') : name && name !== id ? `${name} (${id})` : id;
     myControls.localUserSelect.appendChild(option);
   }
   myControls.localUserSelect.value = ids.some(id => String(id).toLowerCase() === previous) ? previous : '';
+  appliedLocalOwner = myControls.localUserSelect.value.toLowerCase();
 }
 
 // Function = Local Tree
 const libraryTree = window.SaveTreeBridge.library({
   layout: cmpLayout, onOpen: (save) => selectMySave(save),
   getActions: localSaveActions,
+  getGameActions: localGameActions,
   isBusy: saveControlsBlocked,
 });
 const classicTreeLayout = window.CmpSkin.createTree(document.getElementById('classicLibraryTree'));
@@ -549,6 +614,7 @@ const classicLibraryTree = window.SaveTreeBridge.library({
   layout: { setLibrary: (value) => classicTreeLayout.render(value) },
   onOpen: (save) => selectMySave(save),
   getActions: localSaveActions,
+  getGameActions: localGameActions,
   isBusy: saveControlsBlocked,
 });
 
@@ -561,82 +627,12 @@ function searchedMySaves() {
   ));
 }
 
-function myTitleGroups(saves = mySaves) {
-  const groups = new Map();
-  for (const save of saves) {
-    const key = save.entry.title || save.entry.name;
-    if (!groups.has(key)) groups.set(key, { key, name: save.entry.name || save.entry.title, titleId: save.entry.title, saves: [], bytes: 0 });
-    const group = groups.get(key);
-    group.saves.push(save);
-    group.bytes += save.file.size;
-  }
-  return groups;
+// Function = Count Titles
+function myTitleCount(saves) {
+  return new Set(saves.map(save => save.entry.title || save.entry.name)).size;
 }
 
-function selectMyTitle(title) {
-  selectedTitle = title;
-  selectedLocalSave = null;
-  myControls.selectedSavePanel.hidden = true;
-  renderMySaves();
-  const group = myTitleGroups().get(title);
-  myStatus(uiText`${group.name}: ${group.saves.length} save file(s). Select one to continue.`);
-}
-
-let saveContextMenu = null;
-
-function closeSaveContextMenu() {
-  if (saveContextMenu) saveContextMenu.remove();
-  saveContextMenu = null;
-}
-
-document.addEventListener('pointerdown', (event) => {
-  if (saveContextMenu && !saveContextMenu.contains(event.target)) closeSaveContextMenu();
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') closeSaveContextMenu();
-});
-window.addEventListener('blur', closeSaveContextMenu);
-
-function openSaveContextMenu(event, actions, position = event) {
-  event.preventDefault();
-  event.stopPropagation();
-  closeSaveContextMenu();
-  if (accountClosing || mySaveOperation || activeTransfer || browseSessionActive) return;
-  saveContextMenu = document.createElement('div');
-  saveContextMenu.className = 'save-context-menu';
-  saveContextMenu.setAttribute('role', 'menu');
-  for (const action of actions) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = action.label;
-    button.setAttribute('role', 'menuitem');
-    button.addEventListener('click', () => {
-      closeSaveContextMenu();
-      action.run();
-    });
-    saveContextMenu.appendChild(button);
-  }
-  document.body.appendChild(saveContextMenu);
-  const bounds = saveContextMenu.getBoundingClientRect();
-  saveContextMenu.style.left = `${Math.max(8, Math.min(position.clientX || 8, window.innerWidth - bounds.width - 8))}px`;
-  saveContextMenu.style.top = `${Math.max(8, Math.min(position.clientY || 8, window.innerHeight - bounds.height - 8))}px`;
-  saveContextMenu.querySelector('button')?.focus();
-}
-
-function attachSaveContextMenu(row, actions, select) {
-  row.tabIndex = 0;
-  row.addEventListener('contextmenu', (event) => openSaveContextMenu(event, actions));
-  row.addEventListener('keydown', (event) => {
-    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-      const bounds = row.getBoundingClientRect();
-      openSaveContextMenu(event, actions, { clientX: bounds.left + 20, clientY: bounds.bottom });
-    } else if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      select();
-    }
-  });
-}
-
+// Function = Save Actions
 function localSaveActions(save) {
   const action = (label, control) => ({
     id: control || null,
@@ -650,7 +646,7 @@ function localSaveActions(save) {
   return [
     action('Select save'),
     action('Decrypt & edit', 'mySaveDecryptBtn'),
-    action('Upload to PS5', 'uploadSaveBtn'),
+    { ...action('Upload to PS5', 'uploadSaveBtn'), disabled: localFolderSave(save) },
     action('Decrypt and export', 'decryptExportBtn'),
     action('Export', 'mySaveExportBtn'),
     action('Replace', 'mySaveImportBtn'),
@@ -658,129 +654,120 @@ function localSaveActions(save) {
   ];
 }
 
+// Function = Game Snapshot
+function gameSnapshot(saves) {
+  const key = window.SaveTreeBridge.gameKey(saves[0].entry);
+  const group = window.SaveTreeBridge.gameIndex(mySaves).get(key);
+  return { key, signature: group.signature, storageRoot: loadedLocalPath };
+}
+
+// Function = Current Game
+function currentGame(snapshot) {
+  const group = window.SaveTreeBridge.gameIndex(mySaves).get(snapshot.key);
+  if (!group || loadedLocalPath !== snapshot.storageRoot || group.signature !== snapshot.signature) {
+    throw new Error('The game files changed. Refresh the library and choose the action again.');
+  }
+  return group;
+}
+
+// Function = Game Selection
+function gameSelection(snapshot) {
+  const saves = currentGame(snapshot).saves;
+  const first = saves[0], titleId = String(first.entry.title || '').trim().toUpperCase();
+  return { ...localSaveOptions(first), files: saves.map(save => ({ entryId: save.entry.id, filename: save.file.file })),
+    scope: { owner: String(first.entry.owner || '').toLowerCase(), titleId: /^(?:PPSA|CUSA)\d{5}$/.test(titleId) ? titleId : '',
+      platform: savePlatform(first.entry) || 'other' } };
+}
+
+// Function = Game Actions
+function localGameActions(saves) {
+  if (!saves.length) return [];
+  const snapshot = gameSnapshot(saves);
+  const usable = saves.every(save => !save.entry.orphanCompanion) && Boolean(savePlatform(saves[0].entry));
+  const cryptoReason = usable ? '' : 'This game contains a missing save companion or an unrecognized save format.';
+  const upload = usable && saves.every(save => save.entry.localSource === 'pc' && /^[0-9a-f]{16}$/i.test(save.entry.accountId || save.entry.owner || ''));
+  const action = (id, label, run, disabled = false, title = '') => ({ id, label, disabled, title: uiText(title), run: async () => {
+    if (saveControlsBlocked()) return;
+    try {
+      const first = currentGame(snapshot).saves[0];
+      if (!await selectMySave(first) || saveControlsBlocked()) return;
+      currentGame(snapshot);
+      await run(snapshot);
+    } catch (error) { myStatus(uiText(error.message)); myLog(`Game action: ${error.message}`); }
+  } });
+  return [
+    action('game-decrypt', 'Decrypt all & edit', value => decryptGame(value, false), !usable, cryptoReason),
+    action('game-decrypt-export', 'Decrypt all and export', value => decryptGame(value, true), !usable, cryptoReason),
+    action('game-resign', 'Resign all', value => openResignAccount(null, value), !usable, cryptoReason),
+    action('game-export', 'Export all', exportGame),
+    action('game-upload', 'Upload all to PS5', uploadGame, !upload, upload ? '' : 'Only recognized saves in an Account ID folder can be uploaded together.'),
+  ];
+}
+
+// Function = Decrypt Game
+async function decryptGame(snapshot, exporting) {
+  return runMyOperation(async () => {
+    if (decryptedWorkspace && !await confirmSaveAction(workspaceModified || editorDirty
+      ? 'Discard changes that have not been encrypted and decrypt this game’s saves?'
+      : 'Close the current decrypted files and decrypt this game’s saves?')) return;
+    const selection = gameSelection(snapshot);
+    myStatus(uiText('Decrypting the game’s saves…'));
+    const result = await window.saveEditor.decryptSelection({ ...selection, ...saveJobOptions() });
+    if (!result) return;
+    await openSaveWorkspace(result, false, false);
+    if (exporting) {
+      const destination = await window.saveEditor.downloadArchive(result.archivePath);
+      if (destination) { await closeMyWorkspace(true); myStatus(uiText`Decrypted saves exported to ${destination}`); }
+    } else myStatus(uiText('The game’s saves are decrypted. Select a file to edit.'));
+  });
+}
+
+// Function = Export Game
+async function exportGame(snapshot) {
+  return runMyOperation(async () => {
+    const result = await window.saveEditor.exportOriginalSelection(gameSelection(snapshot));
+    if (result && !result.canceled) myStatus(uiText`Original saves exported to ${result.output}`);
+  });
+}
+
+// Function = Upload Game
+async function uploadGame(snapshot) {
+  if (decryptedWorkspace && (workspaceModified || editorDirty) && !await confirmSaveAction('Upload the original encrypted saves? Workspace edits are not included.')) return;
+  const selection = gameSelection(snapshot);
+  document.querySelector('[data-page="upload"]').click();
+  await startUpload({ entryIds: [...new Set(selection.files.map(file => file.entryId))], storage: true,
+    storageRoot: selection.storageRoot, accountId: selection.scope.owner });
+}
+
+// Function = Render Saves
 function renderMySaves() {
-  closeSaveContextMenu();
   myControls.selectedSavePanel.hidden = !selectedLocalSave;
   goToLibraryStep(currentWizardStep);
   const query = myControls.mySavesSearch.value.trim();
   const searched = searchedMySaves();
   myControls.mySavesSearchCount.hidden = !query || !mySaves.length;
   myControls.mySavesSearchCount.textContent = query
-    ? uiText`· ${searched.length} of ${mySaves.length} saves in ${myTitleGroups(searched).size} titles` : '';
+    ? uiText`· ${searched.length} of ${mySaves.length} saves in ${myTitleCount(searched)} titles` : '';
   if (cmpLayout.active) {
-    libraryTree.render({ saves: searched, users: cmpLocalUsers,
+    libraryTree.render({ saves: searched, allSaves: mySaves, users: cmpLocalUsers,
       filter: myControls.localUserSelect.value.toLowerCase(), busy: saveControlsBlocked(), selected: selectedLocalSave,
       emptyText: query && mySaves.length ? uiText`No saves match “${query}”.` : undefined });
     return;
   }
-  renderClassicMySaves();
+  renderClassicMySaves(searched, query);
 }
 
-// Function = Empty Search
-function emptySearchRow(tbody, colSpan, message) {
-  const row = document.createElement('tr'), cell = document.createElement('td');
-  cell.colSpan = colSpan; cell.className = 'empty'; cell.textContent = message;
-  row.appendChild(cell); tbody.appendChild(row);
-}
-
-// Function = Classic Save List
-function renderClassicMySaves() {
-  renderLegacyClassicTables();
-  myControls.mySavesLibraryLabel.textContent = uiText('Local saves');
-  const query = myControls.mySavesSearch.value.trim();
+// Function = Render Classic Saves
+function renderClassicMySaves(saves, query) {
   classicLibraryTree.render({
-    saves: searchedMySaves(),
+    saves,
+    allSaves: mySaves,
     users: cmpLocalUsers,
     filter: myControls.localUserSelect.value.toLowerCase(),
     busy: saveControlsBlocked(),
     selected: selectedLocalSave,
     emptyText: query && mySaves.length ? uiText`No saves match “${query}”.` : emptyLocalMessage(),
   });
-}
-
-function renderLegacyClassicTables() {
-  const allGroups = myTitleGroups();
-  const query = myControls.mySavesSearch.value.trim();
-  const groups = query ? myTitleGroups(searchedMySaves()) : allGroups;
-  const selectedGroup = selectedTitle ? allGroups.get(selectedTitle) : null;
-  if (selectedTitle && !selectedGroup) selectedTitle = null;
-  myControls.myTitleList.hidden = Boolean(selectedTitle);
-  myControls.myTitleSaveList.hidden = !selectedTitle;
-  myControls.mySavesBackBtn.hidden = !selectedTitle;
-  myControls.mySavesLibraryLabel.textContent = selectedGroup ? selectedGroup.name : uiText('All titles');
-  myControls.myTitleEntries.replaceChildren();
-  myControls.mySaveEntries.replaceChildren();
-  if (!mySaves.length) {
-    emptySearchRow(myControls.myTitleEntries, 4, emptyLocalMessage());
-    return;
-  }
-  if (!selectedTitle) {
-    if (!groups.size) emptySearchRow(myControls.myTitleEntries, 4, uiText`No saves match “${query}”.`);
-    for (const group of groups.values()) {
-      const full = allGroups.get(group.key);
-      const row = document.createElement('tr');
-      const title = document.createElement('td');
-      title.textContent = group.name;
-      if (group.titleId && group.titleId !== group.name) {
-        const titleId = document.createElement('span');
-        titleId.className = 'title-id';
-        titleId.textContent = group.titleId;
-        title.appendChild(titleId);
-      }
-      const count = document.createElement('td');
-      count.textContent = group.saves.length === full.saves.length
-        ? `${full.saves.length}` : `${group.saves.length} / ${full.saves.length}`;
-      const size = document.createElement('td');
-      size.textContent = `${(full.bytes / 0x100000).toFixed(1)} MiB`;
-      const actions = document.createElement('td');
-      const open = document.createElement('button');
-      open.type = 'button';
-      open.className = 'secondary';
-      open.textContent = uiText('View saves');
-      open.addEventListener('click', (event) => { event.stopPropagation(); selectMyTitle(group.key); });
-      actions.appendChild(open);
-      row.append(title, count, size, actions);
-      row.addEventListener('click', () => selectMyTitle(group.key));
-      attachSaveContextMenu(row, [{ label: 'View saves', run: () => selectMyTitle(group.key) }], () => selectMyTitle(group.key));
-      myControls.myTitleEntries.appendChild(row);
-    }
-    return;
-  }
-  const saves = query ? (groups.get(selectedTitle)?.saves || []) : selectedGroup.saves;
-  if (!saves.length) emptySearchRow(myControls.mySaveEntries, 3, uiText`No saves in this title match “${query}”.`);
-  for (const save of saves) {
-    const row = document.createElement('tr');
-    if (selectedLocalSave && localSaveKey(selectedLocalSave) === localSaveKey(save)) row.className = 'selected';
-    const file = document.createElement('td');
-    file.textContent = save.file.file;
-    const entryLabel = document.createElement('span');
-    entryLabel.className = 'title-id';
-    entryLabel.textContent = uiText`Entry ${save.entry.id}`;
-    file.appendChild(entryLabel);
-    const size = document.createElement('td');
-    size.textContent = `${(save.file.size / 0x100000).toFixed(1)} MiB`;
-    const actions = document.createElement('td');
-    const select = document.createElement('button');
-    select.type = 'button';
-    select.className = 'secondary';
-    select.textContent = selectedLocalSave && localSaveKey(selectedLocalSave) === localSaveKey(save) ? uiText('Selected') : uiText('Select');
-    select.addEventListener('click', (event) => { event.stopPropagation(); selectMySave(save); });
-    const exportButton = document.createElement('button');
-    exportButton.type = 'button';
-    exportButton.className = 'secondary';
-    exportButton.textContent = uiText('Export');
-    exportButton.addEventListener('click', (event) => { event.stopPropagation(); exportLocalSave(save.entry, save.file); });
-    const importButton = document.createElement('button');
-    importButton.type = 'button';
-    importButton.className = 'secondary';
-    importButton.textContent = uiText('Replace');
-    importButton.addEventListener('click', (event) => { event.stopPropagation(); chooseImportReplacement(save.entry, save.file); });
-    actions.append(select, exportButton, importButton);
-    row.append(file, size, actions);
-    row.addEventListener('click', () => selectMySave(save));
-    attachSaveContextMenu(row, localSaveActions(save), () => selectMySave(save));
-    myControls.mySaveEntries.appendChild(row);
-  }
 }
 
 myControls.mySavesSearch.addEventListener('input', () => renderMySaves());
@@ -793,23 +780,16 @@ myControls.mySavesSearch.addEventListener('keydown', (event) => {
   }
 });
 
-myControls.mySavesBackBtn.addEventListener('click', () => {
-  selectedTitle = null;
-  selectedLocalSave = null;
-  myControls.selectedSavePanel.hidden = true;
-  renderMySaves();
-  goToLibraryStep(0);
-  myStatus(uiText('Select a title to see its saves.'));
-});
-
 // Function = Save Selection
 function applyMySaveSelection(save) {
   if (!selectedLocalSave || localSaveKey(selectedLocalSave) !== localSaveKey(save)) resetRegionSelection();
   selectedLocalSave = save;
   myControls.selectedSavePanel.hidden = false;
   myControls.selectedSaveName.textContent = save.entry.name || save.entry.title;
-  myControls.selectedSaveDetails.textContent = uiText`${save.file.file} · Entry ${save.entry.id} · ${(save.file.size / 0x100000).toFixed(1)} MiB · ${save.entry.title}`;
-  myControls.resignPanel.hidden = true;
+  const entry = document.createElement('span'); entry.dataset.youtubePrivate = '';
+  entry.textContent = uiText`Entry ${save.entry.id}`;
+  myControls.selectedSaveDetails.replaceChildren(document.createTextNode(`${save.file.file} · `), entry,
+    document.createTextNode(` · ${(save.file.size / 0x100000).toFixed(1)} MiB · ${save.entry.title}`));
   renderMySaves();
   goToLibraryStep(1);
   myStatus(uiText`${save.file.file} selected. Choose what you want to do next.`);
@@ -830,143 +810,61 @@ function selectMySave(save) {
   });
 }
 
-// Function = Local Profile
-async function selectLocalConsole(profileId, { inventory, persist = true, confirmed = false } = {}) {
-  const pc = profileId === LOCAL_PC_SOURCE;
-  const profile = localProfiles.find((candidate) => candidate.id === profileId);
-  const nextPath = pc ? (inventory || localPcInventory).root || LOCAL_PC_SOURCE : profile?.path;
-  const switching = localPcMode !== pc || loadedLocalPath !== nextPath;
-  if (switching && decryptedWorkspace && !confirmed && !await confirmSaveAction(workspaceModified || editorDirty
-    ? 'Discard changes that have not been encrypted and switch sources?'
-    : 'Switch sources and close the current decrypted files?')) {
-    myControls.localConsoleSelect.value = selectedLocalSource;
-    return;
-  }
-  const selection = ++cmpLocalRequest;
+// Function = Storage Loading
+async function loadSaveStorage({ background = false } = {}) {
+  const request = ++storageRequest;
+  const root = profileRoot || options().profileRoot;
+  updateSaveStoragePath();
+  const inventory = await window.saveTransfer.storageInventory();
+  if (request !== storageRequest || root !== (profileRoot || options().profileRoot) || accountClosing || (background && mySaveOperation)) return false;
+  const switching = loadedLocalPath !== inventory.root;
+  if (background && switching && decryptedWorkspace) return false;
+  if (switching && decryptedWorkspace && !await confirmSaveAction(workspaceModified || editorDirty
+    ? 'Change save storage and discard changes that have not been encrypted?'
+    : 'Change save storage and close the current decrypted files?')) return false;
+  if (request !== storageRequest || accountClosing || (background && mySaveOperation)) return false;
   ++cmpInventoryRequest;
   if (switching) {
     cmpLayout.resetLibrary();
     if (decryptedWorkspace) await closeMyWorkspace(true);
-    selectedTitle = null; selectedLocalSave = null;
+    if (request !== storageRequest || accountClosing) return false;
+    selectedLocalSave = null;
     myControls.selectedSavePanel.hidden = true;
     myControls.localUserSelect.value = '';
   }
-  localPcMode = pc;
-  selectedLocalSource = profileId;
-  myControls.chooseLocalPcFolderBtn.hidden = !pc;
-  myControls.localPcFolderLabel.hidden = !pc;
-  if (persist && typeof window.saveTransfer.setLocalPcActive === 'function') await window.saveTransfer.setLocalPcActive(pc);
-  if (selection !== cmpLocalRequest) return;
-  if (pc) {
-    localPcInventory = inventory || (typeof window.saveTransfer.localPcInventory === 'function' ? await window.saveTransfer.localPcInventory() : localPcInventory);
-    if (selection !== cmpLocalRequest) return;
-    loadedLocalPath = localPcInventory.root || LOCAL_PC_SOURCE;
-    myControls.localPcFolderLabel.textContent = localPcInventory.root || uiText('Choose a Saves folder with encrypted PS5 save files.');
-    cmpLocalUsers = localPcInventory.users || [];
-    renderLocalUsers(cmpLocalUsers.map(user => user.id), cmpLocalUsers);
-    await refreshMySaves(localPcInventory);
-    myStatus(mySaves.length ? uiText`Local PC: ${mySaves.length} save file(s).` : emptyLocalMessage());
-    return;
-  }
-  if (!profile) {
-    loadedLocalPath = null; cmpLocalRequest++; cmpInventoryRequest++;
-    cmpLayout.resetLibrary();
-    selectedTitle = null; selectedLocalSave = null;
-    myControls.selectedSavePanel.hidden = true;
-    cmpLocalUsers = [];
-    mySaves = [];
-    renderMySaves();
-    myStatus(uiText('No downloaded saves were found in this profile.'));
-    return;
-  }
-  loadedLocalPath = profile.path;
-  controls.output.value = profile.path;
-  controls.assets.value = profile.path;
+  loadedLocalPath = inventory.root;
+  controls.assets.value = loadedLocalPath;
   controls.metadata.value = '';
-  cmpLocalUsers = profile.users.map((id) => ({ id, name: id }));
-  try {
-    const users = await window.saveTransfer.users(folderPaths.metadataPath(profile.path, 'metadata.db'));
-    if (selection !== cmpLocalRequest) return;
-    cmpLocalUsers = users;
-  } catch { /* Older local saves may have no user catalogue. */ }
-  if (selection !== cmpLocalRequest) return;
-  renderLocalUsers(profile.users, cmpLocalUsers);
-  await refreshMySaves();
-  myStatus(uiText`${profile.id}: ${mySaves.length} save file(s)${myControls.localUserSelect.value ? ` for ${myControls.localUserSelect.value}` : ''}.`);
+  await refreshMySaves(inventory);
+  if (!background) myStatus(mySaves.length ? uiText`Save storage: ${mySaves.length} save file(s).` : emptyLocalMessage());
+  return true;
 }
 
-async function loadLocalProfiles() {
-  const request = ++localProfileRequest, previous = selectedLocalSource;
-  const root = profileRoot || options().output;
-  const [result, pcState] = await Promise.all([
-    window.saveTransfer.localProfiles(root).catch(error => {
-      myLog(`Console profiles unavailable: ${error.message}`);
-      return { profiles: [] };
-    }),
-    typeof window.saveTransfer.localPcState === 'function' ? window.saveTransfer.localPcState() : localPcInventory,
-  ]);
-  if (request !== localProfileRequest) return;
-  localProfiles = result.profiles || [];
-  localPcInventory = pcState.root === localPcInventory.root
-    ? { ...localPcInventory, ...pcState }
-    : { ...pcState, entries: [], users: [] };
-  const current = options().assets.split(/[\\/]/).pop();
-  const selected = localProfiles.find((profile) => profile.id === current) || localProfiles[0];
-  myControls.localConsoleSelect.replaceChildren();
-  const pc = document.createElement('option'); pc.value = LOCAL_PC_SOURCE; pc.textContent = uiText('Local PC');
-  myControls.localConsoleSelect.appendChild(pc);
-  for (const profile of localProfiles) {
-    const option = document.createElement('option');
-    option.value = profile.id;
-    option.textContent = uiText`${profile.name ? `${profile.name} — ` : ''}${profile.id} (${profile.save_count} saves)`;
-    myControls.localConsoleSelect.appendChild(option);
+myControls.localUserSelect.addEventListener('change', () => {
+  if (saveControlsBlocked()) {
+    myControls.localUserSelect.value = appliedLocalOwner;
+    return;
   }
-  if (previous === LOCAL_PC_SOURCE || (!previous && pcState.active) || !selected) {
-    const pcInventory = typeof window.saveTransfer.localPcInventory === 'function' ? await window.saveTransfer.localPcInventory() : localPcInventory;
-    if (request !== localProfileRequest) return;
-    myControls.localConsoleSelect.value = LOCAL_PC_SOURCE;
-    await selectLocalConsole(LOCAL_PC_SOURCE, { inventory: pcInventory, persist: false });
-  } else if (selected) {
-    myControls.localConsoleSelect.value = selected.id;
-    await selectLocalConsole(selected.id, { persist: false });
-  } else {
-    await selectLocalConsole('');
-  }
-}
-
-myControls.localConsoleSelect.addEventListener('change', () => runMyOperation(() => selectLocalConsole(myControls.localConsoleSelect.value)));
-
-// Function = PC Folder
-myControls.chooseLocalPcFolderBtn.addEventListener('click', () => runMyOperation(async () => {
-  if (!localPcMode) return;
-  if (decryptedWorkspace && !await confirmSaveAction(workspaceModified || editorDirty
-    ? 'Choose another folder and discard changes that have not been encrypted?'
-    : 'Choose another folder and close the current decrypted files?')) return;
-  const inventory = await window.saveTransfer.chooseLocalPcFolder();
-  if (!inventory) return;
-  ++localProfileRequest;
-  await selectLocalConsole(LOCAL_PC_SOURCE, { inventory, persist: false, confirmed: true });
-}));
-myControls.localUserSelect.addEventListener('change', () => runMyOperation(async () => {
-  selectedTitle = null;
-  selectedLocalSave = null;
-  myControls.selectedSavePanel.hidden = true;
-  await refreshMySaves(localPcMode ? localPcInventory : undefined);
-  myStatus(uiText`${mySaves.length} save file(s) in this view.`);
-}));
+  void runMyOperation(async () => {
+    selectedLocalSave = null;
+    myControls.selectedSavePanel.hidden = true;
+    if (!await refreshMySaves(storageInventory)) {
+      myControls.localUserSelect.value = appliedLocalOwner;
+      return;
+    }
+    myStatus(uiText`${mySaves.length} save file(s) in this view.`);
+  });
+});
 
 // Function = Save Refresh
 async function refreshMySaves(inventory) {
-  const pc = localPcMode, assets = pc ? loadedLocalPath : options().assets, owner = myControls.localUserSelect.value.toLowerCase();
+  const root = loadedLocalPath, owner = myControls.localUserSelect.value.toLowerCase();
   const request = ++cmpInventoryRequest;
-  const result = pc ? inventory || await window.saveTransfer.localPcInventory() : await window.saveTransfer.localSaves(assets);
-  if (request !== cmpInventoryRequest || pc !== localPcMode || assets !== (pc ? loadedLocalPath : options().assets)
-      || owner !== myControls.localUserSelect.value.toLowerCase()) return mySaves.length;
-  if (pc) {
-    if ((result.root || LOCAL_PC_SOURCE) !== loadedLocalPath) return mySaves.length;
-    localPcInventory = result; cmpLocalUsers = result.users || [];
-    renderLocalUsers(cmpLocalUsers.map(user => user.id), cmpLocalUsers);
-  }
+  const result = inventory || await window.saveTransfer.storageInventory();
+  if (request !== cmpInventoryRequest || root !== loadedLocalPath || result.root !== loadedLocalPath
+      || owner !== myControls.localUserSelect.value.toLowerCase() || accountClosing) return false;
+  storageInventory = result; cmpLocalUsers = result.users || [];
+  renderLocalUsers(cmpLocalUsers.map(user => user.id), cmpLocalUsers);
   const filter = myControls.localUserSelect.value.toLowerCase();
   mySaves = (result.entries || [])
     .filter((entry) => !filter || entry.owner.toLowerCase() === filter)
@@ -977,17 +875,24 @@ async function refreshMySaves(inventory) {
   }
   renderMySaves();
   for (const warning of result.warnings || []) myLog(`Skipped invalid save metadata: ${warning}`);
-  return mySaves.length;
+  return true;
 }
 
 // Function = Save Busy
 function saveControlsBlocked() {
-  return mySaveOperation || accountClosing || Boolean(activeTransfer) || browseSessionActive;
+  return mySaveOperation || accountClosing || Boolean(activeTransfer) || browseSessionActive
+    || Boolean(resignDraft || resignResult || resignReleasing);
 }
 
 // Function = Editor Controls
 function updateMyFileActions() {
   const blocked = saveControlsBlocked();
+  myControls.localUserSelect.disabled = blocked;
+  myControls.refreshMySavesBtn.disabled = blocked;
+  myControls.decryptExternalBtn.disabled = blocked;
+  document.getElementById('chooseSaveStorageBtn').disabled = blocked;
+  document.getElementById('chooseSaveStorageSettingsBtn').disabled = blocked;
+  document.getElementById('openLocalFolderBtn').disabled = blocked;
   if (libraryBusy !== blocked) {
     libraryBusy = blocked;
     cmpLayout.setLibraryBusy(blocked);
@@ -1038,7 +943,7 @@ function renderWorkspaceSummary(saves) {
     ? uiText`${saves.length} saves · ${workspaceDetails.files.length} file(s)`
     : uiText`1 save · ${workspaceDetails.files.length} file(s)`;
   const titleId = saves.length ? (titles.size === 1 ? [...titles][0] : '') : workspaceDetails.titleId;
-  myControls.workspaceGameId.textContent = titles.size > 1 ? uiText('Multiple PPSAs') : titleId || uiText('Unknown title');
+  myControls.workspaceGameId.textContent = titles.size > 1 ? uiText('Multiple Game IDs') : titleId || uiText('Unknown title');
   myControls.workspaceGameId.title = [...titles].join(', ');
   const nameFor = (id, name) => {
     if (name && name !== 'Unknown title') return name;
@@ -1464,7 +1369,7 @@ async function closeMyWorkspace(confirmed = false) {
     && !await confirmSaveAction('Discard changes that have not been encrypted and close the decrypted files?')) return;
   const temporaryId = decryptedTemporaryId;
   decryptedTemporaryId = null;
-  encryptToLocalPc = false;
+  encryptToSaveStorage = false;
   decryptedWorkspace = null;
   decryptedArchive = null;
   workspaceDetails = null;
@@ -1494,7 +1399,7 @@ async function decryptInputs(inputs, { external = false } = {}) {
   const result = await window.saveEditor.run({
     operation: 'decrypt',
     inputs,
-    platform: 'ps5',
+    ...(!external && savePlatform(selectedLocalSave?.entry) ? { platform: savePlatform(selectedLocalSave.entry) } : {}),
     ...saveJobOptions(),
   });
   if (!result) return false;
@@ -1505,16 +1410,16 @@ async function decryptInputs(inputs, { external = false } = {}) {
 }
 
 // Function = Open Editor
-async function openSaveWorkspace(result, external, saveToPc) {
+async function openSaveWorkspace(result, external, saveToStorage) {
   const previousTemporaryId = decryptedTemporaryId;
   decryptedTemporaryId = result.temporaryId || null;
-  encryptToLocalPc = saveToPc;
+  encryptToSaveStorage = saveToStorage;
   if (external) {
     selectedLocalSave = null;
     myControls.selectedSavePanel.hidden = true;
   }
   decryptedWorkspace = result.workspace;
-  decryptedArchive = saveToPc ? result.workspace : result.archivePath;
+  decryptedArchive = saveToStorage ? result.workspace : result.archivePath;
   workspaceDetails = result.info;
   hideEditorWindow();
   closeReRegion();
@@ -1537,7 +1442,7 @@ async function openExternalEncrypt(droppedPath) {
     const result = await window.saveEditor.prepareExternalEncrypt(input);
     if (!result) return false;
     await openSaveWorkspace(result, true, true);
-    myStatus(uiText('Edit your save, then use Save & encrypt to write it to Local PC.'));
+    myStatus(uiText('Edit your save, then use Save & encrypt to write it to Save storage.'));
     return true;
   });
   if (opened) myControls.encryptSaveBtn.focus();
@@ -1545,8 +1450,55 @@ async function openExternalEncrypt(droppedPath) {
 
 myControls.encryptExternalBtn.addEventListener('click', () => openExternalEncrypt());
 myControls.refreshMySavesBtn.addEventListener('click', () => runMyOperation(async () => {
-  await loadLocalProfiles();
+  await loadSaveStorage();
   myStatus(mySaves.length ? uiText`Found ${mySaves.length} local save file(s).` : emptyLocalMessage());
+}));
+
+// Function = Storage Path
+function updateSaveStoragePath() {
+  const root = profileRoot || options().profileRoot;
+  document.getElementById('saveStorageRoot').value = root;
+  document.getElementById('saveStoragePath').textContent = uiText`Save storage: ${root}`;
+}
+
+// Function = Storage Selection
+async function chooseSaveStorage() {
+  return runMyOperation(async () => {
+    const root = await window.saveTransfer.chooseOutput();
+    if (!root || accountClosing) return;
+    if (decryptedWorkspace && !await confirmSaveAction(workspaceModified || editorDirty
+      ? 'Change save storage and discard changes that have not been encrypted?'
+      : 'Change save storage and close the current decrypted save?')) return;
+    const settings = await window.saveTransfer.getSettings();
+    if (accountClosing) return;
+    await window.saveTransfer.saveSettings({ ...settings, output: root, assets: root, metadata: '' });
+    if (accountClosing) return;
+    if (decryptedWorkspace) await closeMyWorkspace(true);
+    resetUploadUI();
+    profileRoot = root;
+    loadedLocalPath = null;
+    storageInventory = { root: '', entries: [], users: [], warnings: [] };
+    mySaves = []; cmpLocalUsers = [];
+    selectedLocalSave = null;
+    renderLocalUsers([], []);
+    renderMySaves();
+    applyConsoleProfile();
+    updateSaveStoragePath();
+    await loadSaveStorage();
+    myStatus(uiText`Save storage changed to ${root}. Existing files were not moved.`);
+  });
+}
+document.getElementById('chooseSaveStorageBtn').addEventListener('click', chooseSaveStorage);
+document.getElementById('chooseSaveStorageSettingsBtn').addEventListener('click', chooseSaveStorage);
+
+// Function = Open Local Folder
+document.getElementById('openLocalFolderBtn').addEventListener('click', () => runMyOperation(async () => {
+  await window.saveEditor.openLocalFolder(profileRoot || options().profileRoot);
+  await refreshMySaves();
+  myControls.localUserSelect.value = 'localfolder';
+  selectedLocalSave = null;
+  myControls.selectedSavePanel.hidden = true;
+  await refreshMySaves(storageInventory);
 }));
 
 // Function Decrypt Another Save
@@ -1566,9 +1518,9 @@ function showLibraryWorkspace() {
 }
 function refreshLibraryPage() {
   goToLibraryStep(decryptedWorkspace ? 2 : selectedLocalSave ? 1 : 0);
+  if (!mySaveOperation && (activeTransfer || browseSessionActive)) return refreshPublishedSaves();
   return runMyOperation(async () => {
-    await loadLocalProfiles();
-    myStatus(mySaves.length ? uiText('Select a save to get started.') : emptyLocalMessage());
+    if (await loadSaveStorage()) myStatus(mySaves.length ? uiText('Select a save to get started.') : emptyLocalMessage());
   });
 }
 function themeSaveAction(action) {
@@ -1672,8 +1624,12 @@ myControls.mySaveDecryptBtn.addEventListener('click', () => runMyOperation(async
 }));
 
 async function uploadCurrentSave() {
-  if (encryptToLocalPc) {
-    myStatus(uiText('Use Save & encrypt, then select the encrypted save in Local PC to upload.'));
+  if (localFolderSave()) {
+    myStatus(uiText('Resign or encrypt this save into an account folder before uploading.'));
+    return;
+  }
+  if (encryptToSaveStorage) {
+    myStatus(uiText('Use Save & encrypt, then select the encrypted save in Save storage to upload.'));
     return;
   }
   if (workspaceSaves().length) {
@@ -1693,19 +1649,13 @@ async function uploadCurrentSave() {
   }
   let selection;
   if (selectedLocalSave.entry.localSource === 'pc') {
-    const prepared = await runMyOperation(() => window.saveTransfer.prepareLocalPcUpload({ entryId: selectedLocalSave.entry.id }));
-    if (!prepared) return;
-    selection = { external: prepared };
+    selection = { entryIds: [selectedLocalSave.entry.id], storage: true, storageRoot: loadedLocalPath,
+      accountId: selectedLocalSave.entry.accountId || selectedLocalSave.entry.owner };
   } else {
-    selection = { entryIds: [selectedLocalSave.entry.id], userId: selectedLocalSave.entry.owner };
+    selection = { entryIds: [selectedLocalSave.entry.id], userId: selectedLocalSave.entry.owner,
+      accountId: selectedLocalSave.entry.accountId || null, sourceAssets: options().assets };
   }
-  if (accountClosing) {
-    if (selection.external?.stageId) {
-      try { await window.saveTransfer.releaseLocalPcUpload(selection.external.stageId); }
-      catch (error) { myLog(`Could not remove upload staging: ${error.message}`); }
-    }
-    return;
-  }
+  if (accountClosing) return;
   document.querySelector('[data-page="upload"]').click();
   await startUpload(selection);
 }
@@ -1765,47 +1715,222 @@ myControls.mySaveImportBtn.addEventListener('click', () => {
   if (selectedLocalSave) chooseImportReplacement(selectedLocalSave.entry, selectedLocalSave.file);
 });
 
-myControls.mySaveResignBtn.addEventListener('click', () => {
-  if (!selectedLocalSave) return;
-  myControls.resignPanel.hidden = !myControls.resignPanel.hidden;
-});
+// Function = Resign Controls
+function updateResignControls() {
+  const loading = Boolean(resignDraft?.loading);
+  myControls.resignAccountSelect.disabled = loading;
+  myControls.resignAccountId.disabled = loading;
+  myControls.confirmResignBtn.disabled = loading;
+  myControls.cancelResignBtn.disabled = false;
+  myControls.resignAccountInputLabel.hidden = myControls.resignAccountSelect.value !== '__other__';
+  for (const button of [myControls.resignExportBtn, myControls.resignMoveBtn, myControls.cancelResignResultBtn]) {
+    button.disabled = mySaveOperation || resignReleasing;
+  }
+  updateMyFileActions();
+  updateTitleControls();
+}
 
-myControls.confirmResignBtn.addEventListener('click', () => runMyOperation(async () => {
-  if (!selectedLocalSave) return;
-  await savedAccounts?.waitForChanges();
-  const targetTitleId = selectedTargetTitleId(selectedLocalSave.entry.title);
-  const replacementKeystone = regionKeystone?.data;
-  const useCurrent = savedAccounts?.isUsingCurrent();
-  if (useCurrent && !targetTitleId && !replacementKeystone) {
-    myStatus(uiText('Uncheck Use current ID and choose a target account before resigning.'));
+// Function = Resign Focus
+function restoreResignFocus(opener) {
+  const target = [opener, myControls.mySaveResignBtn, myControls.refreshMySavesBtn].find(control =>
+    control?.isConnected && !control.disabled && !control.hidden && !control.closest('[hidden]')
+    && !control.closest('dialog:not([open])'));
+  target?.focus({ preventScroll: true });
+}
+
+// Function = Resign Dialog Closing
+function closeResignAccount(restoreFocus = true) {
+  if (!resignDraft) return;
+  const draft = resignDraft;
+  resignDraft = null;
+  closeSaveDialog(myControls.resignDialog);
+  updateResignControls();
+  if (restoreFocus) restoreResignFocus(draft.opener);
+}
+
+// Function = Resign Account Picker
+async function openResignAccount(_event, group = null) {
+  if (saveControlsBlocked() || !selectedLocalSave || document.querySelector('dialog[open]')) return;
+  closeExportMenu();
+  const draft = { save: selectedLocalSave, key: localSaveKey(selectedLocalSave), opener: document.activeElement,
+    options: group ? null : localSaveOptions(), group, loading: true };
+  resignDraft = draft;
+  myControls.resignHeading.textContent = uiText(group ? 'Resign game saves' : 'Resign save');
+  myControls.resignError.textContent = '';
+  myControls.resignStatus.textContent = uiText('Loading saved accounts…');
+  myControls.resignAccountSelect.replaceChildren();
+  myControls.resignAccountId.value = '';
+  myControls.resignAccountId.readOnly = false;
+  openSaveDialog(myControls.resignDialog);
+  updateResignControls();
+  try {
+    await savedAccounts?.waitForChanges();
+    const state = typeof window.saveAccounts?.getState === 'function' ? await window.saveAccounts.getState() : {};
+    if (resignDraft !== draft || accountClosing) return;
+    const seen = new Set();
+    for (const account of Array.isArray(state.accounts) ? state.accounts : []) {
+      const id = String(account?.id || '').trim().toLowerCase();
+      if (!/^[0-9a-f]{16}$/.test(id) || /^0+$/.test(id) || seen.has(id)) continue;
+      seen.add(id);
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = state.displayMode === 'id' ? id : account.name || id;
+      option.title = id;
+      myControls.resignAccountSelect.append(option);
+    }
+    const other = document.createElement('option');
+    other.value = '__other__'; other.textContent = uiText('Other…');
+    myControls.resignAccountSelect.append(other);
+    const selected = String(state.selectedId || '').toLowerCase();
+    myControls.resignAccountSelect.value = seen.has(selected) ? selected : '__other__';
+    myControls.resignStatus.textContent = group
+      ? uiText`${currentGame(group).saves.length} save(s) selected for this game. Choose the target account.`
+      : uiText('Choose a saved account or select Other to enter an Account ID.');
+    draft.loading = false;
+    updateResignControls();
+    (myControls.resignAccountSelect.value === '__other__' ? myControls.resignAccountId : myControls.resignAccountSelect).focus();
+  } catch (error) {
+    if (resignDraft !== draft) return;
+    myControls.resignError.textContent = uiText(error.message || 'Could not load saved accounts.');
+    myControls.resignStatus.textContent = uiText('Close this window and try again.');
+  }
+}
+
+// Function = Resign Result
+function showResignResult(ready, error = '') {
+  resignResult = ready;
+  myControls.resignResultSummary.textContent = uiText`${ready.saveCount || 1} save(s) ready for Account ID ${ready.accountId}.`;
+  myControls.resignResultError.textContent = error;
+  openSaveDialog(myControls.readyResignDialog);
+  updateResignControls();
+  myControls.resignExportBtn.focus();
+}
+
+// Function = Release Resigned Save
+async function discardResignResult({ closing = false } = {}) {
+  if (!resignResult || (mySaveOperation && !closing) || resignReleasing) return;
+  const ready = resignResult;
+  resignResult = null;
+  resignReleasing = true;
+  closeSaveDialog(myControls.readyResignDialog);
+  updateResignControls();
+  try {
+    await window.saveEditor.releaseResign(ready.temporaryId);
+    if (!closing) myStatus(uiText('Resigned copy discarded. The original save was kept.'));
+  } catch (error) {
+    if (closing) { resignResult = ready; throw error; }
+    showResignResult(ready, uiText(error.message || 'Could not discard the resigned copy.'));
+  } finally {
+    resignReleasing = false;
+    updateResignControls();
+    if (!resignResult && !closing) restoreResignFocus(ready.opener);
+  }
+}
+
+// Function = Prepare Resign
+async function prepareResign(event) {
+  event?.preventDefault();
+  const draft = resignDraft;
+  if (!draft || draft.loading || mySaveOperation || accountClosing) return;
+  const accountId = (myControls.resignAccountSelect.value === '__other__'
+    ? myControls.resignAccountId.value : myControls.resignAccountSelect.value).trim().toLowerCase();
+  if (!/^[0-9a-f]{16}$/.test(accountId) || /^0+$/.test(accountId)) {
+    myControls.resignError.textContent = uiText('Enter a nonzero 16-digit hexadecimal Account ID.');
+    myControls.resignAccountId.setAttribute('aria-invalid', 'true');
+    myControls.resignAccountId.focus();
     return;
   }
-  if (useCurrent && (!decryptedWorkspace || !workspaceDetails?.accountId)) {
-    myStatus(uiText('Decrypt this save first to read its current Account ID, or select a target account.'));
-    return;
+  let targetTitleId;
+  try {
+    if (draft.group) draft.options = gameSelection(draft.group);
+    targetTitleId = selectedTargetTitleId(draft.save.entry.title);
   }
-  const accountId = useCurrent ? workspaceDetails.accountId
-    : savedAccounts?.getTargetId(myControls.resignAccountId.value.trim()) || myControls.resignAccountId.value.trim();
-  if (!/^[0-9a-f]{16}$/i.test(accountId)) {
-    myStatus(uiText('Enter a 16-digit hexadecimal account ID before resigning.'));
-    return;
-  }
-  const output = await window.saveEditor.chooseOutput(`${targetTitleId ? `${targetTitleId}-` : ''}${selectedLocalSave.file.file}-resigned.zip`);
-  if (!output) return;
-  const inputs = await window.saveEditor.localFile(localSaveOptions());
-  myStatus(uiText('Resigning your save…'));
-  const result = await window.saveEditor.run({
-    operation: 'resign', inputs, accountId, output, platform: 'ps5',
-    ...saveJobOptions(),
-    ...(targetTitleId ? { targetTitleId } : {}),
-    ...(replacementKeystone ? { replacementKeystone } : {}),
+  catch (error) { myControls.resignError.textContent = uiText(error.message); return; }
+  const job = { ...draft.options, accountId, useCurrentAccount: false, platform: savePlatform(draft.save.entry),
+    ...saveJobOptions(), ...(targetTitleId ? { targetTitleId } : {}),
+    ...(regionKeystone?.data ? { replacementKeystone: regionKeystone.data } : {}) };
+  const cancellation = myCancellationSequence;
+  closeResignAccount(false);
+  let failure;
+  const ready = await runMyOperation(async () => {
+    myStatus(uiText('Resigning your save…'));
+    try {
+      const prepared = await window.saveEditor.prepareResign(job);
+      if (!prepared || typeof prepared.temporaryId !== 'string' || !prepared.temporaryId || prepared.accountId !== accountId) {
+        if (prepared?.temporaryId) await window.saveEditor.releaseResign(prepared.temporaryId)
+          .catch(error => myLog(`Could not release the resigned copy: ${error.message}`));
+        throw new Error('The resigned save result is invalid.');
+      }
+      return { ...prepared, storageRoot: draft.options.storageRoot, opener: draft.opener };
+    } catch (error) { failure = error; throw error; }
   });
-  if (result) {
-    myControls.resignPanel.hidden = true;
+  if (ready && (accountClosing || cancellation !== myCancellationSequence)) {
+    await window.saveEditor.releaseResign(ready.temporaryId).catch(error => myLog(`Could not release the resigned copy: ${error.message}`));
+    return;
+  }
+  if (accountClosing) return;
+  if (ready) { showResignResult(ready); return; }
+  if (failure && cancellation === myCancellationSequence && selectedLocalSave && localSaveKey(selectedLocalSave) === draft.key) {
+    resignDraft = draft;
+    myControls.resignError.textContent = uiText(failure.message);
+    openSaveDialog(myControls.resignDialog);
+    updateResignControls();
+  }
+}
+
+// Function = Finish Resign
+async function finishResign(action) {
+  const ready = resignResult;
+  if (!ready || mySaveOperation || resignReleasing || accountClosing) return;
+  resignResult = null;
+  closeSaveDialog(myControls.readyResignDialog);
+  let failure;
+  const result = await runMyOperation(async () => {
+    try {
+      const finished = await window.saveEditor.finishResign({ temporaryId: ready.temporaryId, action, storageRoot: ready.storageRoot });
+      if (finished && !finished.canceled && action === 'move') {
+        try { await refreshMySaves(); }
+        catch (error) { myLog(`Could not refresh Save storage: ${error.message}`); }
+      }
+      return finished;
+    } catch (error) { failure = error; throw error; }
+  });
+  if (accountClosing) return;
+  if (!result || result.canceled) {
+    showResignResult(ready, failure ? uiText(failure.message) : '');
+    return;
+  }
+  if (action === 'move') {
+    myStatus(uiText`Saved ${result.saveCount || ready.saveCount || 1} resigned save(s) to the account folder. The original save was kept.`);
+    for (const destination of result.paths || []) myLog(`Resigned copy: ${destination}`);
+    pendingAccountOffers.set(ready.accountId, { name: '', kind: 'resign' });
+    void offerPendingAccounts();
+  } else {
     myStatus(uiText`Resigned save exported to ${result.output}`);
     myLog(`Resigned copy: ${result.output}`);
   }
-}));
+  updateResignControls();
+  restoreResignFocus(ready.opener);
+}
+
+myControls.mySaveResignBtn.addEventListener('click', openResignAccount);
+myControls.resignForm.addEventListener('submit', prepareResign);
+myControls.resignAccountSelect.addEventListener('change', () => {
+  myControls.resignError.textContent = '';
+  myControls.resignAccountId.removeAttribute('aria-invalid');
+  updateResignControls();
+  if (myControls.resignAccountSelect.value === '__other__') myControls.resignAccountId.focus();
+});
+myControls.resignAccountId.addEventListener('input', () => {
+  myControls.resignError.textContent = '';
+  myControls.resignAccountId.removeAttribute('aria-invalid');
+});
+myControls.cancelResignBtn.addEventListener('click', () => closeResignAccount());
+myControls.resignDialog.addEventListener('cancel', event => { event.preventDefault(); closeResignAccount(); });
+myControls.resignExportBtn.addEventListener('click', () => finishResign('export'));
+myControls.resignMoveBtn.addEventListener('click', () => finishResign('move'));
+myControls.cancelResignResultBtn.addEventListener('click', () => discardResignResult());
+myControls.readyResignDialog.addEventListener('cancel', event => { event.preventDefault(); void discardResignResult(); });
 
 myControls.exportDecryptedBtn.addEventListener('click', () => runMyOperation(async () => {
   if (!decryptedArchive) return;
@@ -1826,48 +1951,37 @@ myControls.addFilesBtn.addEventListener('click', () => runMyOperation(async () =
 
 myControls.encryptSaveBtn.addEventListener('click', () => runMyOperation(encryptWorkspace));
 
-// Function = Encrypt to Local PC
-async function encryptExternalToPc(accountOptions) {
-  const job = { temporaryId: decryptedTemporaryId, platform: 'ps5', ...saveJobOptions(), ...accountOptions };
+// Function = Storage Encryption
+async function encryptExternalToStorage(accountOptions) {
+  const job = { temporaryId: decryptedTemporaryId, platform: workspacePlatform(), ...saveJobOptions(), ...accountOptions };
   const cancellation = myCancellationSequence;
-  let { root } = await window.saveTransfer.localPcState();
-  let folderIssue;
-  while (cancellation === myCancellationSequence) {
-    if (!root || folderIssue) {
-      myStatus(uiText('Choose a Local PC saves folder to finish encrypting.'));
-      const picked = await window.saveTransfer.chooseLocalPcFolder(folderIssue);
-      if (!picked?.root || cancellation !== myCancellationSequence) return null;
-      root = picked.root;
-      if (localPcMode) {
-        ++localProfileRequest;
-        ++cmpLocalRequest;
-        cmpLayout.resetLibrary();
-        selectedTitle = null;
-        selectedLocalSave = null;
-        myControls.selectedSavePanel.hidden = true;
-        myControls.localUserSelect.value = '';
-        loadedLocalPath = root;
-        myControls.localPcFolderLabel.textContent = root;
-        await refreshMySaves(picked);
-      }
-    }
-    myStatus(uiText('Encrypting to Local PC…'));
-    const result = await window.saveEditor.encryptExternal({ ...job, localRoot: root });
-    if (!result) return null;
-    if (result.needsLocalFolder) {
-      folderIssue = result;
-      continue;
-    }
-    workspaceModified = false;
-    if (localPcMode) {
-      try { await refreshMySaves(); }
-      catch (error) { myLog(`Could not refresh Local PC: ${error.message}`); }
-    }
-    myStatus(uiText`Saved ${result.saveCount} encrypted save(s) to ${root}.`);
-    for (const destination of result.paths) myLog(`Encrypted copy: ${destination}`);
-    return result;
-  }
-  return null;
+  const { root } = await window.saveTransfer.storageState();
+  if (!root || cancellation !== myCancellationSequence || accountClosing) return null;
+  myStatus(uiText('Encrypting to Save storage…'));
+  const result = await window.saveEditor.encryptExternal({ ...job, localRoot: root });
+  if (!result || cancellation !== myCancellationSequence || accountClosing) return null;
+  if (result.needsLocalFolder) throw new Error('Save storage changed or is unavailable. Choose Save storage again and retry.');
+  workspaceModified = false;
+  try { await refreshMySaves(); }
+  catch (error) { myLog(`Could not refresh Save storage: ${error.message}`); }
+  myStatus(uiText`Saved ${result.saveCount} encrypted save(s) to ${root}.`);
+  for (const destination of result.paths) myLog(`Encrypted copy: ${destination}`);
+  return result;
+}
+
+// Function = Publish Local Folder
+async function publishLocalFolderSave(operation, accountOptions) {
+  const cancellation = myCancellationSequence;
+  const result = await window.saveEditor.publishLocalFolder({ ...localSaveOptions(), operation,
+    ...(operation === 'encrypt' ? { workspace: decryptedWorkspace } : {}),
+    platform: operation === 'encrypt' ? workspacePlatform() : savePlatform(selectedLocalSave.entry),
+    ...saveJobOptions(), ...accountOptions });
+  if (!result || cancellation !== myCancellationSequence || accountClosing) return null;
+  if (operation === 'encrypt') workspaceModified = false;
+  await refreshMySaves();
+  myStatus(uiText`Saved ${result.saveCount} encrypted save(s) to the account folder. LocalFolder originals were kept.`);
+  for (const destination of result.paths || []) myLog(`Encrypted copy: ${destination}`);
+  return result;
 }
 
 async function encryptWorkspace() {
@@ -1875,7 +1989,7 @@ async function encryptWorkspace() {
   await savedAccounts?.waitForChanges();
   const saves = workspaceSaves();
   const batch = saves.length > 1;
-  if (batch && controls.useRemoteOracle.checked) {
+  if (batch && controls.useRemoteOracle.checked && !localFolderSave()) {
     myStatus(uiText('Use the local worker to encrypt a batch of decrypted saves.'));
     return null;
   }
@@ -1887,17 +2001,22 @@ async function encryptWorkspace() {
     myStatus(uiText('Enter a 16-digit hexadecimal account ID before encrypting.'));
     return null;
   }
-  if (encryptToLocalPc) return encryptExternalToPc({ accountId, useCurrentAccount, targetTitleId, ...(replacementKeystone ? { replacementKeystone } : {}) });
+  if (encryptToSaveStorage) return encryptExternalToStorage({ accountId, useCurrentAccount, targetTitleId, ...(replacementKeystone ? { replacementKeystone } : {}) });
+  if (localFolderSave()) return publishLocalFolderSave('encrypt', { accountId, useCurrentAccount, targetTitleId,
+    ...(replacementKeystone ? { replacementKeystone } : {}) });
   myStatus(batch ? uiText`Encrypting ${saves.length} saves…` : uiText('Encrypting your edited save…'));
   let result;
-  const replaceOriginal = Boolean(selectedLocalSave && !targetTitleId && !replacementKeystone && !batch);
+  const declaredAccount = selectedLocalSave?.entry.accountId || (selectedLocalSave?.entry.localSource === 'pc' ? selectedLocalSave.entry.owner : '');
+  const sameOwner = !/^[0-9a-f]{16}$/i.test(declaredAccount) || useCurrentAccount
+    || declaredAccount.toLowerCase() === accountId.toLowerCase();
+  const replaceOriginal = Boolean(selectedLocalSave && sameOwner && !targetTitleId && !replacementKeystone && !batch);
   if (replaceOriginal) {
     if (!await confirmSaveAction(`Replace ${selectedLocalSave.file.file} with your edited save? A backup will be created first.`)) return null;
     const pc = selectedLocalSave.entry.localSource === 'pc';
     const selection = localSaveOptions();
     let backup = pc ? null : await window.saveEditor.backupLocal(selection);
     result = await window.saveEditor.encryptLocal({
-      workspace: decryptedWorkspace, accountId, platform: 'ps5',
+      workspace: decryptedWorkspace, accountId, platform: workspacePlatform(),
       ...saveJobOptions(),
       useCurrentAccount,
     });
@@ -1917,7 +2036,7 @@ async function encryptWorkspace() {
       : `${targetTitleId || workspaceDetails.titleId || 'save'}-encrypted.zip`);
     if (!output) return null;
     result = await window.saveEditor.run({
-      operation: 'encrypt', workspace: decryptedWorkspace, accountId, output, platform: 'ps5',
+      operation: 'encrypt', workspace: decryptedWorkspace, accountId, output, platform: workspacePlatform(),
       ...saveJobOptions(),
       useCurrentAccount,
       ...(targetTitleId ? { targetTitleId } : {}),
@@ -2066,10 +2185,37 @@ for (const tab of document.querySelectorAll('.nav-item')) {
   });
 }
 
-document.addEventListener('local-save-replaced', async () => {
-  await refreshMySaves();
-  myStatus(localPcMode ? uiText('PC save replaced. A backup is available.') : uiText('Save replaced and its upload metadata refreshed.'));
-});
+// Function = Refresh Replacement
+async function refreshReplacedSave() {
+  const root = loadedLocalPath, revision = myStatusRevision, operation = myOperationSequence;
+  const refresh = refreshMySaves(), request = cmpInventoryRequest;
+  const current = () => request === cmpInventoryRequest && root === loadedLocalPath
+    && revision === myStatusRevision && operation === myOperationSequence && !saveControlsBlocked();
+  try {
+    if (await refresh && current()) myStatus(uiText('Save replaced in Save storage. A backup is available.'));
+  } catch (error) {
+    myLog(`Could not refresh Save storage: ${error.message}`);
+    if (current()) myStatus(uiText`Could not refresh Save storage: ${error.message}`);
+  }
+}
+document.addEventListener('local-save-replaced', () => { void refreshReplacedSave(); });
+
+// Function = Refresh Published Saves
+async function refreshPublishedSaves() {
+  if (mySaveOperation || accountClosing) return false;
+  const root = profileRoot || options().profileRoot, operation = myOperationSequence, revision = myStatusRevision;
+  const refresh = loadSaveStorage({ background: true }), request = storageRequest;
+  try { return await refresh; }
+  catch (error) {
+    myLog(`Could not refresh Save storage: ${error.message}`);
+    if (request === storageRequest && root === (profileRoot || options().profileRoot) && operation === myOperationSequence
+        && revision === myStatusRevision && currentPage === 'library' && !mySaveOperation && !accountClosing) {
+      myStatus(uiText`Could not refresh Save storage: ${error.message}`);
+    }
+    return false;
+  }
+}
+document.addEventListener('save-storage-updated', () => { void refreshPublishedSaves(); });
 
 function saveOperationStatus(message) {
   let match = /^(Preparing) (decrypt|encrypt|resign)…$/.exec(message);

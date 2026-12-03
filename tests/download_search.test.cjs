@@ -6,10 +6,10 @@ const entry = {
   id: 131,
   title: 'PPSA21564',
   name: 'ASTRO BOT',
-  owner: '18c60ea2',
+  owner: '11223344',
   files: [{ file: 'sdimg_sce_sdmemory', path: '/save/sdimg_sce_sdmemory' }],
 };
-const users = [{ id: '18c60ea2', name: 'Research User' }];
+const users = [{ id: '11223344', name: 'Research User' }];
 
 test('search is case-insensitive across title, ID, filename and entry ID', () => {
   assert.equal(matches(entry, 'astro', users), true);

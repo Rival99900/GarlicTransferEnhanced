@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { planWorkspaceSaves, scanWorkspace } = require('../electron/workspace_saves.cjs');
+const { planWorkspaceSaves, readSfoFile, scanWorkspace } = require('../electron/workspace_saves.cjs');
 
 // Function Test Workspace
 async function workspace(t) {
@@ -17,7 +17,9 @@ async function workspace(t) {
 function sfo(accountId = '1122334455667788', titleId = 'PPSA38500', padding = 0) {
   const fields = [['TITLE_ID', Buffer.from(`${titleId}\0`), 0x0204]];
   if (padding) fields.push(['PADDING', Buffer.alloc(padding, 0xa5), 0x0004]);
-  fields.push(['ACCOUNT_ID', Buffer.from(accountId, 'hex'), 0x0004]);
+  const account = Buffer.alloc(8);
+  account.writeBigUInt64LE(BigInt(`0x${accountId}`));
+  fields.push(['ACCOUNT_ID', account, 0x0004]);
   const keys = [], data = [], entries = Buffer.alloc(fields.length * 16);
   let keySize = 0, dataSize = 0;
   for (const [index, [key, value, format]] of fields.entries()) {
@@ -72,6 +74,26 @@ async function snapshot(root) {
   await visit(root);
   return values;
 }
+
+test('SFO account bytes use transfer folder order and preserve all sixteen hex digits', async t => {
+  const root = await workspace(t), filename = path.join(root, 'param.sfo');
+  const cases = [
+    ['8877665544332211', '1122334455667788'],
+    ['0807060504030201', '0102030405060708'],
+    ['0000000000000080', '8000000000000000'],
+    ['0000000000000000', '0000000000000000'],
+  ];
+  for (const titleId of ['PPSA38500', 'CUSA12345']) {
+    for (const [raw, accountId] of cases) {
+      const bytes = sfo('0000000000000000', titleId);
+      const accountOffset = bytes.readUInt32LE(12) + bytes.readUInt32LE(48);
+      Buffer.from(raw, 'hex').copy(bytes, accountOffset);
+      await fs.writeFile(filename, bytes);
+      assert.deepEqual(await readSfoFile(filename), { accountId, titleId });
+      assert.deepEqual(await fs.readFile(filename), bytes);
+    }
+  }
+});
 
 test('plans five independent decrypted containers without changing any files', async (t) => {
   const root = await workspace(t), expected = [];

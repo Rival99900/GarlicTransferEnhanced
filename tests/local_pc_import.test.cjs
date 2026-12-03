@@ -8,15 +8,15 @@ const { LocalPcStore } = require('../electron/local_pc.cjs');
 const owner = '00000000000000af';
 const other = '00000000000000ba';
 
-async function fixture(t) {
+async function fixture(t, titleId = 'PPSA12345') {
   const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'garlic-import-')));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const saves = path.join(root, 'Saves');
   await fs.mkdir(saves);
-  const store = new LocalPcStore({ stateFile: path.join(root, 'state.json'), backupRoot: path.join(root, 'backups'), stagingRoot: path.join(root, 'stage') });
+  const store = new LocalPcStore({ stateFile: path.join(root, 'state.json'), backupRoot: path.join(root, 'backups') });
   const source = path.join(root, 'result');
   await fs.writeFile(source, 'encrypted');
-  const file = { source, titleId: 'PPSA12345', accountId: owner, filename: 'sdimg_Slot1' };
+  const file = { source, titleId, accountId: owner, filename: 'sdimg_Slot1' };
   return { root, store, saves, file };
 }
 
@@ -107,7 +107,7 @@ test('a cancelled commit preserves a file replaced by another writer', async t =
 });
 
 test('preflight rejects existing saves and their companion names without creating output folders', async t => {
-  const { saves, file, store } = await fixture(t);
+  const { saves, file, store } = await fixture(t, 'CUSA12345');
   const folder = path.join(saves, owner, file.titleId);
   await fs.mkdir(folder, { recursive: true });
   await store.setRoot(saves);
@@ -127,7 +127,7 @@ test('preflight rejects existing saves and their companion names without creatin
 });
 
 test('preflight blocks companion-name conflicts inside a batch in either order', async t => {
-  const { saves, file, store } = await fixture(t);
+  const { saves, file, store } = await fixture(t, 'CUSA12345');
   await store.setRoot(saves);
   for (const names of [['sdimg_Slot1', 'SDIMG_SLOT1.BIN'], ['SDIMG_SLOT1.BIN', 'sdimg_Slot1']]) {
     const files = names.map(filename => ({ ...file, filename }));
@@ -138,7 +138,7 @@ test('preflight blocks companion-name conflicts inside a batch in either order',
 });
 
 test('publication rechecks companion conflicts that appear after successful preflight', async t => {
-  const { saves, file, store } = await fixture(t);
+  const { saves, file, store } = await fixture(t, 'CUSA12345');
   await store.setRoot(saves);
   assert.equal(await store.checkImportFolder(saves, [file]), null);
   const folder = path.join(saves, owner, file.titleId);

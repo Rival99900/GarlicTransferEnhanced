@@ -46,15 +46,15 @@ async function app(t, remote, selectedId = TARGET, useCurrent = false, storedSta
       window.saveTransfer.openSkinsFolder = async () => '/Skins';
       const getSettings = window.saveTransfer.getSettings;
       window.saveTransfer.getSettings = async () => ({ ...await getSettings(), useRemoteOracle: remote });
-      window.saveTransfer.localProfiles = async () => ({ profiles: [] });
+      window.cmpFixture.settings.output = '/pc';
+      window.cmpFixture.settings.assets = '/pc/Saves';
       const inventory = {
         root: '/pc/Saves', active: true, warnings: [], users: [{ id: 'unassigned', name: 'Unassigned' }],
         entries: [{ id: 'PPSA12345', owner: 'unassigned', title: 'PPSA12345', name: 'Test Game', localSource: 'pc',
           files: [{ file: 'sdimg_DATA', path: 'PPSA12345/sdimg_DATA', size: 4096, sha256: '' }] }],
       };
-      window.saveTransfer.localPcState = async () => ({ root: inventory.root, active: true, warnings: [] });
-      window.saveTransfer.localPcInventory = async () => plain(inventory);
-      window.saveTransfer.setLocalPcActive = async () => {};
+      window.saveTransfer.storageState = async () => ({ root: `${window.cmpFixture.settings.output}/Saves`, libraryRoot: window.cmpFixture.settings.output, warnings: [] });
+      window.saveTransfer.storageInventory = async () => ({ ...plain(inventory), ...await window.saveTransfer.storageState() });
       window.saveTransfer.importLocalSave = async value => {
         window.cmpFixture.calls.imports.push(plain(value));
         return { backup: '/app/backups/original-save' };
@@ -101,7 +101,25 @@ async function app(t, remote, selectedId = TARGET, useCurrent = false, storedSta
     await until(() => document.querySelector('.wizard-panel[data-wizard="2"]').classList.contains('active'), 'Decrypted workspace did not open');
     await idle();
   }
-  return { dom, window: dom.window, document, state, calls, errors, info, idle, selectAndDecrypt };
+  async function openResign(id) {
+    if (document.getElementById('fileEditorDialog').open) {
+      document.getElementById('closeFileEditorBtn').click(); await idle();
+    }
+    document.getElementById('mySaveResignBtn').click();
+    await until(() => document.getElementById('resignDialog').open && !document.getElementById('confirmResignBtn').disabled, 'Resign account picker did not load');
+    if (id) {
+      const selector = document.getElementById('resignAccountSelect');
+      selector.value = [...selector.options].some(option => option.value === id) ? id : '__other__';
+      selector.dispatchEvent(new dom.window.Event('change'));
+      if (selector.value === '__other__') document.getElementById('resignAccountId').value = id;
+    }
+  }
+  async function finishResign() {
+    document.getElementById('confirmResignBtn').click();
+    await until(() => document.getElementById('readyResignDialog').open, 'Resigned result was not prepared');
+    document.getElementById('resignExportBtn').click(); await idle();
+  }
+  return { dom, window: dom.window, document, state, calls, errors, info, idle, selectAndDecrypt, openResign, finishResign };
 }
 
 for (const remote of [false, true]) {
@@ -128,11 +146,9 @@ for (const remote of [false, true]) {
     assert.equal(calls.encrypt[0].useRemoteOracle, remote);
     assert.equal(window.cmpFixture.calls.imports.length, 1);
 
-    document.getElementById('mySaveResignBtn').click();
-    assert.equal(document.getElementById('resignAccountId').value, TARGET);
-    document.getElementById('confirmResignBtn').click();
-    await until(() => calls.jobs.some(job => job.operation === 'resign'), 'Resign did not run');
-    await f.idle();
+    await f.openResign();
+    assert.equal(document.getElementById('resignAccountSelect').value, TARGET);
+    await f.finishResign();
     const resigned = calls.jobs.find(job => job.operation === 'resign');
     assert.equal(resigned.accountId, TARGET);
     assert.equal(resigned.useRemoteOracle, remote);
@@ -233,7 +249,7 @@ test('display labels and target changes keep external encryption account bytes e
   assert.deepEqual(f.errors, []);
 });
 
-test('Use current ID keeps source ownership for encryption and blocks a resign job', async t => {
+test('Use current ID keeps source encryption ownership while quick Resign chooses its own target', async t => {
   const f = await app(t, false, TARGET, true);
   const { document, calls } = f;
   await f.selectAndDecrypt();
@@ -244,11 +260,9 @@ test('Use current ID keeps source ownership for encryption and blocks a resign j
   await until(() => calls.encrypt.length === 1, 'Source-account encryption did not run');
   await f.idle();
   assert.equal(calls.encrypt[0].accountId, CURRENT);
-  document.getElementById('mySaveResignBtn').click();
-  document.getElementById('resignAccountId').value = TARGET;
-  document.getElementById('confirmResignBtn').click();
-  await f.idle();
-  assert.equal(calls.jobs.some(job => job.operation === 'resign'), false);
+  await f.openResign(TARGET); await f.finishResign();
+  assert.equal(calls.jobs.find(job => job.operation === 'resign').accountId, TARGET);
+  assert.equal(document.getElementById('useCurrentAccountId').checked, true);
   assert.deepEqual(f.errors, []);
 });
 
@@ -296,7 +310,7 @@ for (const useCurrent of [true, false]) {
     const { document, calls, window, info } = f;
     batchWorkspace(info);
     await f.selectAndDecrypt();
-    assert.match(document.getElementById('workspaceSummary').textContent.replace(/\s+/g, ' '), /5 saves.*Multiple PPSAs/);
+    assert.match(document.getElementById('workspaceSummary').textContent.replace(/\s+/g, ' '), /5 saves.*Multiple Game IDs/);
     assert.equal(document.getElementById('workspaceAccountId').hidden, true);
     assert.equal(document.getElementById('workspaceBatchAccountId').hidden, false);
     assert.equal(document.getElementById('encryptSaveBtn').textContent, 'Encrypt all 5 saves');
@@ -405,37 +419,25 @@ test('switching to GarlicWorker keeps the PPSA and requires a region keystone be
   assert.equal(job.useRemoteOracle, true);
   assert.equal(job.targetTitleId, 'PPSA54321');
   assert.equal(job.replacementKeystone, replacement.data);
-  document.getElementById('mySaveResignBtn').click();
-  document.getElementById('confirmResignBtn').click();
-  await until(() => calls.jobs.some(job => job.operation === 'resign'), 'Remote ReRegion resign did not run');
-  await f.idle();
+  await f.openResign(); await f.finishResign();
   const resigned = calls.jobs.find(job => job.operation === 'resign');
   assert.equal(resigned.replacementKeystone, replacement.data);
   assert.equal(resigned.targetTitleId, 'PPSA54321');
   assert.deepEqual(f.errors, []);
 });
 
-test('PPSA resign keeps the current account only after that save has been decrypted', async t => {
+test('PPSA quick Resign uses the explicit popup target without requiring a decrypted workspace', async t => {
   const f = await app(t, false, TARGET, true);
   const { document, calls } = f;
   document.querySelector('#cmpLibraryTree .cmp-file-open').click();
   await until(() => !document.getElementById('selectedSavePanel').hidden, 'PC save was not selected');
   document.getElementById('targetTitleId').value = 'PPSA54321';
-  document.getElementById('mySaveResignBtn').click();
-  document.getElementById('confirmResignBtn').click();
-  await f.idle();
-  assert.equal(calls.jobs.some(job => job.operation === 'resign'), false);
-  assert.match(document.getElementById('mySavesStatus').textContent, /Decrypt this save first/);
-  await f.selectAndDecrypt();
-  assert.equal(document.getElementById('targetTitleId').value, '');
-  document.getElementById('targetTitleId').value = 'PPSA54321';
-  document.getElementById('mySaveResignBtn').click();
-  document.getElementById('confirmResignBtn').click();
-  await until(() => calls.jobs.some(job => job.operation === 'resign'), 'PPSA resign did not run');
-  await f.idle();
+  await f.openResign(TARGET); await f.finishResign();
+  assert.equal(calls.jobs.some(job => job.operation === 'decrypt'), false);
   const resigned = calls.jobs.find(job => job.operation === 'resign');
   assert.equal(resigned.targetTitleId, 'PPSA54321');
-  assert.equal(resigned.accountId, CURRENT);
+  assert.equal(resigned.accountId, TARGET);
+  assert.equal(document.getElementById('useCurrentAccountId').checked, true);
   assert.deepEqual(calls.outputs, ['PPSA54321-sdimg_DATA-resigned.zip']);
   assert.deepEqual(f.errors, []);
 });
@@ -493,11 +495,10 @@ test('a saved target can be selected for resigning before decrypting a PC save',
   const selector = document.getElementById('targetAccountSelect');
   await until(() => !state.useCurrent && !selector.disabled, 'Target selector did not become available');
   selector.value = OTHER; selector.dispatchEvent(new window.Event('change'));
-  await until(() => state.selectedId === OTHER && document.getElementById('resignAccountId').value === OTHER, 'Selected account did not reach resign input');
-  document.getElementById('mySaveResignBtn').click();
-  document.getElementById('confirmResignBtn').click();
-  await until(() => calls.jobs.some(job => job.operation === 'resign'), 'Resign did not run');
-  await f.idle();
+  await until(() => state.selectedId === OTHER, 'Selected account was not persisted');
+  await f.openResign();
+  assert.equal(document.getElementById('resignAccountSelect').value, OTHER);
+  await f.finishResign();
   assert.equal(calls.jobs.some(job => job.operation === 'decrypt'), false);
   assert.equal(calls.jobs.find(job => job.operation === 'resign').accountId, OTHER);
   assert.equal(document.querySelector('.wizard-panel[data-wizard="2"]').classList.contains('active'), false);
@@ -510,7 +511,6 @@ for (const action of ['encrypt', 'resign']) {
       const f = await app(t, false);
       const { document, window, calls, state } = f;
       await f.selectAndDecrypt();
-      if (action === 'resign') document.getElementById('mySaveResignBtn').click();
       let finishSelection;
       window.saveAccounts.select = id => {
         calls.select.push(id);
@@ -525,18 +525,24 @@ for (const action of ['encrypt', 'resign']) {
       const selector = document.getElementById('targetAccountSelect');
       selector.value = OTHER; selector.dispatchEvent(new window.Event('change'));
       await until(() => typeof finishSelection === 'function', 'Target persistence did not start');
-      document.getElementById(action === 'encrypt' ? 'encryptSaveBtn' : 'confirmResignBtn').click();
+      document.getElementById(action === 'encrypt' ? 'encryptSaveBtn' : 'mySaveResignBtn').click();
       await pause(); await pause();
       assert.equal(calls.encrypt.length, 0, 'Encryption must not use the previously selected ID');
       assert.equal(calls.jobs.some(job => job.operation === 'resign'), false, 'Resign must not use the previously selected ID');
       finishSelection();
       if (succeeds) {
+        if (action === 'resign') {
+          await until(() => document.getElementById('resignDialog').open && !document.getElementById('confirmResignBtn').disabled, 'Resign picker did not wait for saved target');
+          assert.equal(document.getElementById('resignAccountSelect').value, OTHER);
+          await f.finishResign();
+        }
         await until(() => action === 'encrypt' ? calls.encrypt.length === 1 : calls.jobs.some(job => job.operation === 'resign'), 'Save action did not resume after target persistence');
         const job = action === 'encrypt' ? calls.encrypt[0] : calls.jobs.find(job => job.operation === 'resign');
         assert.equal(job.accountId, OTHER);
       } else {
         await until(() => document.getElementById('savedAccountStatus').textContent.includes('Test account write failed'), 'Account failure was not shown');
         assert.equal(state.selectedId, TARGET);
+        if (action === 'resign') document.getElementById('cancelResignBtn').click();
       }
       await f.idle();
       assert.equal(calls.encrypt.length, succeeds && action === 'encrypt' ? 1 : 0);
@@ -1114,7 +1120,7 @@ for (const remote of [false, true]) {
     const decrypted = calls.jobs.find(job => job.operation === 'decrypt');
     assert.deepEqual(decrypted.inputs, [nativePath]);
     assert.equal(decrypted.useRemoteOracle, remote);
-    assert.equal(decrypted.platform, 'ps5');
+    assert.equal(decrypted.platform, undefined, 'A dropped encrypted ZIP must use backend platform detection');
     assert.equal(calls.chooseInput, 0);
     assert.deepEqual(calls.writes, [], 'Dropping an archive must not write to its original file');
     assert.deepEqual(calls.releases, [], 'The original archive must not be released as a temporary workspace');
@@ -2461,7 +2467,7 @@ test('mixed batches show multiple accounts, PPSAs and game names in the same sum
   info.saves.forEach((save, index) => { save.gameName = index === 0 ? 'First Game' : 'Second Game'; });
   await f.selectAndDecrypt();
   const summary = document.getElementById('workspaceSummary');
-  assert.match(summary.textContent.replace(/\s+/g, ' '), /5 saves.*5 file.*Multiple accounts.*Multiple PPSAs.*Multiple games/i);
+  assert.match(summary.textContent.replace(/\s+/g, ' '), /5 saves.*5 file.*Multiple accounts.*Multiple Game IDs.*Multiple games/i);
   assert.equal(summary.contains(document.getElementById('workspaceCurrentAccount')), true);
   assert.equal(document.getElementById('workspaceBatchAccountId').hidden, false);
   assert.equal(document.getElementById('addCurrentAccountBtn').hidden, true);
@@ -2935,52 +2941,42 @@ test('a decrypted folder opens for edits and uses the editor account and ReRegio
   assert.deepEqual(f.errors, []);
 });
 
-test('encrypting a decrypted ZIP prompts for a Local PC folder and cancellation keeps its workspace for retry', async t => {
+test('unavailable Save storage keeps the decrypted workspace for retry', async t => {
   const f = await externalEncryptFixture(t, true);
-  let chosen = null, prompts = 0;
-  f.window.saveTransfer.localPcState = async () => ({ root: '', active: false, warnings: [] });
-  f.window.saveTransfer.chooseLocalPcFolder = async () => { prompts++; return chosen; };
+  const storageState = f.window.saveTransfer.storageState;
+  f.window.saveTransfer.storageState = async () => { throw new Error('Save storage unavailable'); };
   f.window.saveEditor.chooseSaveZip = async () => '/external/decrypted.zip';
   f.el('encryptExternalBtn').click();
   await f.editor();
   assert.deepEqual(f.externalCalls.prepared, ['/external/decrypted.zip']);
   assert.equal(f.el('useCurrentAccountId').checked, true);
   assert.equal(f.el('reRegionBtn').disabled, false);
-  assert.equal(prompts, 0);
   f.el('encryptSaveBtn').click();
-  await until(() => prompts === 1, 'Missing Local PC folder did not open a chooser');
+  await until(() => f.el('mySavesStatus').textContent.includes('Save storage unavailable'), 'Storage failure was not reported');
   await f.idle();
   assert.deepEqual(f.externalCalls.encrypted, []);
   assert.deepEqual(f.calls.releases, []);
   assert.ok(f.el('workspaceFiles').querySelector('[data-file-path]'));
-  chosen = { root: '/chosen/Saves', active: true, warnings: [], users: [], entries: [] };
+  f.window.saveTransfer.storageState = storageState;
   f.el('encryptSaveBtn').click();
   await until(() => f.externalCalls.encrypted.length === 1, 'The retried encryption did not start');
   await f.idle();
   const [job] = f.externalCalls.encrypted;
-  assert.equal(job.localRoot, chosen.root);
+  assert.equal(job.localRoot, '/pc/Saves');
   assert.equal(job.useCurrentAccount, true);
   assert.equal(job.useRemoteOracle, true);
-  assert.equal(prompts, 2);
   assert.deepEqual(f.calls.outputs, []);
   assert.deepEqual(f.errors, []);
 });
 
-test('changing an incompatible game folder retries Save & encrypt with the same edits, account and region', async t => {
+test('retrying unavailable shared storage keeps the same edits, account and region', async t => {
   const f = await externalEncryptFixture(t, false, false);
-  const parent = '/pc/Saves', wrongGame = parent + '/PPSA12345';
-  let selectedRoot = wrongGame, pickParent = false, picks = 0;
+  const parent = '/pc/Saves';
+  let available = false;
   const requests = [];
-  f.window.saveTransfer.localPcState = async () => ({ root: selectedRoot, active: true, warnings: [] });
-  f.window.saveTransfer.chooseLocalPcFolder = async () => {
-    picks++;
-    if (!pickParent) return null;
-    selectedRoot = parent;
-    return { root: parent, active: true, warnings: [], users: [], entries: [] };
-  };
   f.window.saveEditor.encryptExternal = async job => {
     requests.push(plain(job));
-    if (job.localRoot === wrongGame) return { needsLocalFolder: true, reason: 'game', targetTitleId: 'PPSA55555' };
+    if (!available) return { needsLocalFolder: true, reason: 'game', targetTitleId: 'PPSA55555' };
     return { saveCount: 1, paths: [parent + '/PPSA55555/sdimg_DATA'] };
   };
   dropEvent(f, 'drop', [zipFile(f, 'save.zip', '/external/save.zip')], 'encryptExternalDropZone');
@@ -2996,20 +2992,18 @@ test('changing an incompatible game folder retries Save & encrypt with the same 
   f.el('fileEditor').value = 'keep this change';
   f.el('fileEditor').dispatchEvent(new f.window.Event('input', { bubbles: true }));
   f.el('saveEncryptFileBtn').click();
-  await until(() => picks === 1, 'An incompatible saved game folder did not open the chooser');
+  await until(() => f.el('mySavesStatus').textContent.includes('Save storage changed or is unavailable'), 'Storage failure was not reported');
   await f.idle();
   assert.equal(requests.length, 1);
   assert.equal(Buffer.from(f.calls.writes[0].data, 'base64').toString(), 'keep this change');
   assert.deepEqual(f.calls.releases, []);
   assert.ok(f.el('workspaceFiles').querySelector('[data-file-path]'));
 
-  pickParent = true;
+  available = true;
   f.el('encryptSaveBtn').click();
-  await until(() => requests.some(job => job.localRoot === parent),
-    'Choosing the parent folder did not retry encryption');
+  await until(() => requests.length === 2, 'Retry did not use the same storage root');
   await f.idle();
-  assert.equal(picks, 2);
-  assert.deepEqual(requests.map(job => job.localRoot), [wrongGame, wrongGame, parent]);
+  assert.deepEqual(requests.map(job => job.localRoot), [parent, parent]);
   for (const job of requests) {
     assert.equal(job.temporaryId, 'external-workspace-1');
     assert.equal(job.targetTitleId, 'PPSA55555');
@@ -3023,24 +3017,12 @@ test('changing an incompatible game folder retries Save & encrypt with the same 
   assert.deepEqual(f.errors, []);
 });
 
-test('canceling encryption after a folder change keeps edits and displays the newly selected library', async t => {
+test('changing Save storage confirms before discarding an edited external workspace', async t => {
   const f = await externalEncryptFixture(t, false, false);
   const picked = {
-    root: '/pc/Other/PPSA44444', active: true, warnings: [], users: [{ id: OTHER, name: 'Replacement user' }],
-    entries: [{ id: 'PPSA44444', owner: OTHER, title: 'PPSA44444', name: 'Replacement Game', localSource: 'pc',
-      files: [{ file: 'sdimg_OTHER', path: 'sdimg_OTHER', size: 8192, sha256: '' }] }],
-  };
-  let currentRoot = '/pc/Saves', pickerCalls = 0;
-  const requests = [];
-  f.window.saveTransfer.localPcState = async () => ({ root: currentRoot, active: true, warnings: [] });
-  f.window.saveTransfer.chooseLocalPcFolder = async () => {
-    if (++pickerCalls > 1) return null;
-    currentRoot = picked.root;
-    return plain(picked);
-  };
-  f.window.saveEditor.encryptExternal = async job => {
-    requests.push(plain(job));
-    return { needsLocalFolder: true, reason: 'game', targetTitleId: 'PPSA55555' };
+    root: '/replacement-library/Saves', warnings: [], users: [{ id: OTHER, name: 'Replacement user' }],
+    entries: [{ id: `${OTHER}/PPSA44444`, owner: OTHER, accountId: OTHER, storage: true, title: 'PPSA44444', name: 'Replacement Game', localSource: 'pc',
+      files: [{ file: 'sdimg_OTHER', path: `${OTHER}/PPSA44444/sdimg_OTHER`, size: 8192, sha256: '' }] }],
   };
   f.el('localUserSelect').value = 'unassigned';
   f.el('localUserSelect').dispatchEvent(new f.window.Event('change', { bubbles: true }));
@@ -3053,29 +3035,38 @@ test('canceling encryption after a folder change keeps edits and displays the ne
   chooseEditorMode(f, 'text');
   f.el('fileEditor').value = 'retained edited save';
   f.el('fileEditor').dispatchEvent(new f.window.Event('input', { bubbles: true }));
-  f.el('saveEncryptFileBtn').click();
-  await until(() => pickerCalls === 2, 'The incompatible replacement folder did not offer another chooser');
+  f.el('saveFileBtn').click();
+  await until(() => f.calls.writes.length === 1, 'The workspace edit was not saved');
   await f.idle();
-  assert.deepEqual(requests.map(job => job.localRoot), ['/pc/Saves', picked.root]);
+  f.el('closeFileEditorBtn').click();
+  await f.idle();
+  f.document.querySelector('.wizard-step[data-step="0"]').click();
+  let approved = false, prompts = 0;
+  f.window.saveTransfer.confirm = async () => { prompts++; return approved; };
+  f.window.saveTransfer.chooseOutput = async () => '/replacement-library';
+  f.el('chooseSaveStorageBtn').click();
+  await until(() => prompts === 1, 'Storage change did not ask to close the workspace');
+  await f.idle();
+  assert.equal(f.el('saveStorageRoot').value, '/pc');
+  assert.deepEqual(f.calls.releases, []);
+  assert.ok(f.el('workspaceFiles').querySelector('[data-file-path]'));
+  assert.equal(f.el('targetAccountSelect').value, TARGET);
+  approved = true;
+  f.window.saveTransfer.storageInventory = async () => plain(picked);
+  f.el('chooseSaveStorageBtn').click();
+  await until(() => f.el('saveStorageRoot').value === '/replacement-library'
+    && f.el('cmpLibraryTree').textContent.includes('sdimg_OTHER'), 'The new shared storage did not load');
+  await f.idle();
   assert.equal(Buffer.from(f.calls.writes[0].data, 'base64').toString(), 'retained edited save');
-  assert.equal(f.el('localPcFolderLabel').textContent, picked.root);
   assert.equal(f.el('localUserSelect').value, '');
   assert.ok(f.el('localUserSelect').querySelector(`option[value="${OTHER}"]`));
   assert.doesNotMatch(f.el('cmpLibraryTree').textContent, /sdimg_DATA|PPSA12345/);
-  assert.match(f.el('cmpLibraryTree').textContent, /sdimg_OTHER/);
   assert.equal(f.el('selectedSavePanel').hidden, true);
   assert.equal(f.el('targetAccountSelect').value, TARGET);
-  assert.ok(f.el('workspaceFiles').querySelector('[data-file-path]'));
-  assert.deepEqual(f.calls.releases, []);
-  f.window.saveTransfer.confirm = async () => true;
-  f.el('closeWorkspaceBtn').click();
-  await until(() => f.calls.releases.includes('external-workspace-1'), 'Closing the save did not release its workspace');
-  await f.idle();
+  assert.deepEqual(f.calls.releases, ['external-workspace-1']);
   assert.ok(f.document.querySelector('.wizard-panel[data-wizard="0"]').classList.contains('active'));
-  assert.equal(f.el('mySavesLibraryLabel').textContent, 'All titles');
-  assert.doesNotMatch(f.el('cmpLibraryTree').textContent, /sdimg_DATA|PPSA12345/);
-  assert.match(f.el('cmpLibraryTree').textContent, /sdimg_OTHER/);
   assert.deepEqual(f.externalCalls.prepared, ['/external/decrypted.zip']);
+  assert.deepEqual(f.externalCalls.encrypted, []);
   assert.deepEqual(f.calls.jobs, []);
   assert.deepEqual(f.errors, []);
 });

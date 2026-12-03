@@ -2,11 +2,13 @@
 import hashlib
 import ipaddress
 import json
+import os
 import re
 import socket
 import sqlite3
 import struct
 import sys
+import tempfile
 import time
 from contextlib import closing
 from pathlib import Path
@@ -218,7 +220,7 @@ def hardware_id(options, response):
         # Per-console hardware IDs observed so far.  The captured template's own
         # console needs 2; note that a 14.22 shellcore only accepts 1 or 3, so 2
         # implies the 13.60 check is looser than the 14.x one.
-        return {LEGACY_BODY_HOST_ID: 2, "5C96661F7C1A": 3}.get(host_id, 3)
+        return 2 if host_id == LEGACY_BODY_HOST_ID else 3
     return 3
 
 
@@ -244,11 +246,19 @@ def power_request_prefix(account_id, metadata_path=None, prefix_path=None):
             raise ValueError("paired power-request prefix must be exactly 32 bytes")
         return prefix
     elif metadata_path is not None and metadata_path.is_file():
-        with closing(sqlite3.connect(metadata_path)) as db:
-            rows = db.execute(
-                "SELECT DISTINCT uuid FROM user_info_tbl "
-                "WHERE target_owner = 1 AND online_user = 1"
-            ).fetchall()
+        from poc.dt_console_manifest import is_console_manifest, load_console_manifest
+        if is_console_manifest(metadata_path):
+            document = load_console_manifest(metadata_path)
+            rows = [(profile.get("userInfo", {}).get("uuid"),) for profile in document["users"].values()
+                    if profile.get("userInfo", {}).get("target_owner") == 1
+                    and profile.get("userInfo", {}).get("online_user") == 1]
+            rows = list(dict.fromkeys(rows))
+        else:
+            with closing(sqlite3.connect(metadata_path)) as db:
+                rows = db.execute(
+                    "SELECT DISTINCT uuid FROM user_info_tbl "
+                    "WHERE target_owner = 1 AND online_user = 1"
+                ).fetchall()
         if len(rows) != 1 or not isinstance(rows[0][0], str) or not re.fullmatch(r"[0-9a-fA-F]{16}", rows[0][0]):
             raise ValueError("metadata.db needs exactly one online target owner with a 16-digit UUID")
         raw = bytes.fromhex(rows[0][0])
@@ -287,6 +297,10 @@ def disconnect_console(command):
 
 def index_downloaded_manifests(output):
     """Build downloaded-save index."""
+    from poc.dt_console_manifest import is_console_manifest, manifest_inventory
+    if is_console_manifest(output):
+        return {optional_save_identity(item["path"]) for entry in manifest_inventory(output)["entries"]
+                for item in entry["files"]}
     combined = {}
     downloaded = set()
     for manifest_path in manifest_paths(output):
@@ -315,17 +329,62 @@ def index_downloaded_manifests(output):
     return downloaded
 
 
+# Function = Download Session
 def download(options):
+    if not options.get("consoleManifest"):
+        return download_session(options)
+    from poc.dt_console_manifest import CONSOLE
+    console_id = str(options.get("hostId", "")).strip().upper()
+    if not CONSOLE.fullmatch(console_id) or not options.get("libraryRoot"):
+        raise ValueError("Choose a console with a valid Console ID and a library folder.")
+    root = Path(options["libraryRoot"]).expanduser()
+    handle = root / "Transfer-Metadata" / console_id
+    session_root = os.environ.get("DT_DOWNLOAD_SESSION_ROOT") or None
+    if session_root:
+        session_root = Path(session_root)
+        if not session_root.is_absolute() or session_root.is_symlink() or not session_root.is_dir():
+            raise ValueError("The download session folder is unavailable.")
+    with tempfile.TemporaryDirectory(prefix="garlic-download-", dir=session_root) as temporary:
+        configured = {**options, "output": temporary, "_consoleHandle": str(handle)}
+        return download_session(configured)
+
+
+# Function = Download Mapping
+def console_download_ids(handle, rows):
+    from poc.dt_console_manifest import load_console_manifest, manifest_inventory, stable_save_id
+    document = load_console_manifest(handle)
+    completed = {entry["id"] for entry in manifest_inventory(handle)["entries"]}
+    result = {}
+    for entry_id, source_path, _, target_type in rows:
+        if target_type != 3:
+            continue
+        parts = source_path.strip("/").split("/")
+        if len(parts) < 5 or parts[3] not in ("savedata", "savedata_prospero"):
+            continue
+        account_id = document["users"].get(parts[2].lower(), {}).get("accountId")
+        if not account_id:
+            continue
+        stable_id = stable_save_id(account_id, parts[4].upper(), parts[3])
+        if stable_id in completed:
+            result[entry_id] = stable_id
+    return result
+
+
+# Function = Console Download
+def download_session(options):
     options = resolve_transfer_network(options)
     oracle_host = options["oracleHost"]
     oracle_port = int(options.get("oraclePort", 9022))
     client = options["clientHost"]
     output = Path(options["output"]).expanduser()
     output.mkdir(parents=True, exist_ok=True)
+    manifest_handle = Path(options["_consoleHandle"]) if options.get("_consoleHandle") else None
 
     emit("status", step=1, message="Discovering the client console.")
     skip_launch = options.get("skipLaunch", False) and not options.get("preferIpv6", False)
     response = launch_console(client, skip_launch=skip_launch)
+    if manifest_handle is not None and (discovery_host_id(response) or "").upper() != manifest_handle.name:
+        raise RuntimeError("Selected console identity changed; discover the PS5 again.")
     host = channel_host(client, options["interface"], response, options.get("preferIpv6", False))
     if options.get("preferIpv6", False) and ":" not in client and host == client:
         emit("log", message="IPv6 channel unavailable for this console or interface; using IPv4.")
@@ -353,7 +412,8 @@ def download(options):
             # exist." when it matches nobody.  So compute it for every firmware, not
             # only 14.22 - otherwise every other console silently falls back to the
             # captured template's account and is rejected with 0x11.
-            prefix = power_request_prefix(options.get("accountId"), metadata_file(output),
+            prior_profile = manifest_handle / "manifest.json" if manifest_handle is not None else metadata_file(output)
+            prefix = power_request_prefix(options.get("accountId"), prior_profile,
                                           options.get("approvalPrefixPath"))
             host_id_hex = discovery_host_id(response)
             if prefix is None and (host_id_hex or "").upper() != LEGACY_BODY_HOST_ID:
@@ -423,7 +483,14 @@ def download(options):
             ]
             user_ids = [row[0] for row in db.execute("SELECT user_id FROM user_info_tbl ORDER BY user_id")]
         save_user_registry(data, output, user_ids)
-        downloaded_ids = index_downloaded_manifests(output)
+        library_ids = {}
+        if manifest_handle is not None:
+            from poc.dt_console_manifest import capture_console_manifest, manifest_users
+            capture_console_manifest(manifest_handle, metadata_file(output),
+                                     json.loads(user_registry_file(output).read_text()))
+            users = manifest_users(manifest_handle)
+            library_ids = console_download_ids(manifest_handle, rows)
+        downloaded_ids = index_downloaded_manifests(manifest_handle or output)
         entries = []
         for entry_id, path, size, target_type in rows:
             parts = path.strip("/").split("/")
@@ -434,7 +501,9 @@ def download(options):
                 "kind": kind,
                 "owner": parts[2] if kind == "save" and len(parts) > 2 else "console",
                 "size": size,
-                "downloaded": kind == "save" and optional_save_identity(path, is_directory=True) in downloaded_ids,
+                "downloaded": kind == "save" and (entry_id in library_ids if manifest_handle is not None
+                                                     else optional_save_identity(path, is_directory=True) in downloaded_ids),
+                **({"libraryEntryId": library_ids[entry_id]} if entry_id in library_ids else {}),
             })
         emit("entries", entries=entries, users=users)
         if options.get("metadataOnly"):
@@ -443,7 +512,7 @@ def download(options):
                 disconnect_console(command)
             emit(
                 "done",
-                message=(f"Metadata ready in {output}; found {len(downloaded_ids)} previously downloaded saves. "
+                message=(f"Metadata ready in {manifest_handle or output}; found {len(library_ids) if manifest_handle is not None else len(downloaded_ids)} previously downloaded saves. "
                          + ("Console is rebooting." if disconnected else "Existing Data Transfer approval remains active.")),
                 metadataOnly=True,
                 consoleDisconnected=disconnected,
@@ -463,11 +532,32 @@ def download(options):
             return selected_rows
 
         def download_rows(selected_rows):
-            for index, (entry_id, path, _, _) in enumerate(selected_rows, 1):
+            # Function = File Progress
+            def file_progress(progress):
+                emit("file-progress", **progress)
+
+            for index, (entry_id, path, _, target_type) in enumerate(selected_rows, 1):
                 emit("status", step=4, message=f"Downloading entry {entry_id} ({index}/{len(selected_rows)}).",
                      progress={"entryId": entry_id, "current": index, "total": len(selected_rows)})
-                download_entry(data, entry_id, output, package_only=path.startswith("/user/app/"))
-            index_downloaded_manifests(output)
+                if manifest_handle is not None and entry_kind(path, target_type) == "save":
+                    from poc.dt_console_manifest import publish_save
+                    with tempfile.TemporaryDirectory(prefix="save-", dir=output) as save_stage:
+                        download_entry(data, entry_id, save_stage, on_progress=file_progress)
+                        publish_save(manifest_handle, save_stage, entry_id,
+                                     on_warning=lambda message: emit("log", message=f"[cleanup] {message}"))
+                elif manifest_handle is not None:
+                    import shutil
+                    from poc.dt_console_manifest import library_root
+                    legacy_output = library_root(manifest_handle) / manifest_handle.name
+                    legacy_metadata = metadata_file(legacy_output, for_write=True)
+                    legacy_metadata.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(metadata_file(output), legacy_metadata)
+                    shutil.copyfile(user_registry_file(output), user_registry_file(legacy_output))
+                    download_entry(data, entry_id, legacy_output, package_only=path.startswith("/user/app/"), on_progress=file_progress)
+                    index_downloaded_manifests(legacy_output)
+                else:
+                    download_entry(data, entry_id, output, package_only=path.startswith("/user/app/"), on_progress=file_progress)
+            index_downloaded_manifests(manifest_handle or output)
 
         if options.get("waitForSelection"):
             emit("ready", message="Select saves to download on the open Data Transfer session", users=users)
@@ -483,13 +573,18 @@ def download(options):
                     return
                 selected_rows = select_rows(request.get("entryIds", []))
                 download_rows(selected_rows)
-                downloaded_ids = index_downloaded_manifests(output)
+                downloaded_ids = index_downloaded_manifests(manifest_handle or output)
+                library_ids = console_download_ids(manifest_handle, rows) if manifest_handle is not None else {}
                 for entry in entries:
-                    entry["downloaded"] = entry["id"] in downloaded_ids
+                    source_path = next(row[1] for row in rows if row[0] == entry["id"])
+                    entry["downloaded"] = entry["id"] in library_ids if manifest_handle is not None else (
+                        optional_save_identity(source_path, is_directory=True) in downloaded_ids)
+                    if entry["id"] in library_ids:
+                        entry["libraryEntryId"] = library_ids[entry["id"]]
                 emit(
                     "downloaded",
-                    message=f"Downloaded {len(selected_rows)} selected entries to {output}",
-                    destination=str(output),
+                    message=f"Downloaded {len(selected_rows)} selected entries to {manifest_handle or output}",
+                    destination=str(manifest_handle or output),
                     users=users,
                     entryIds=[row[0] for row in selected_rows],
                 )
@@ -501,8 +596,8 @@ def download(options):
         download_rows(selected_rows)
         emit(
             "done",
-            message=f"Downloaded {len(selected_rows)} selected entries to {output}",
-            destination=str(output),
+            message=f"Downloaded {len(selected_rows)} selected entries to {manifest_handle or output}",
+            destination=str(manifest_handle or output),
             users=users,
             entryIds=[row[0] for row in selected_rows],
         )
@@ -514,6 +609,10 @@ def download(options):
 
 
 def list_users(path):
+    from poc.dt_console_manifest import is_console_manifest, manifest_users
+    if is_console_manifest(path):
+        emit("users", users=manifest_users(path))
+        return
     with closing(sqlite3.connect(path)) as db:
         users = [
             {
@@ -529,6 +628,10 @@ def list_users(path):
 
 def list_inventory(path):
     """Read upload inventory."""
+    from poc.dt_console_manifest import is_console_manifest, manifest_inventory
+    if is_console_manifest(path):
+        emit("inventory", **manifest_inventory(path))
+        return
     metadata_path = Path(path).expanduser().resolve()
     if not metadata_path.is_file() or metadata_path.stat().st_size == 0:
         raise ValueError(f"Metadata missing or empty: {metadata_path}. Browse console saves again.")

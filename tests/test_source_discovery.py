@@ -266,7 +266,7 @@ class PowerExchangeTests(unittest.TestCase):
 
         for firmware, hardware, host_id, protocol in (
             (0x13600007, 2, "5C843CC6D727", 0x130),
-            (0x14220000, 3, "5C96661F7C1A", 0x140),
+            (0x14220000, 3, "A1B2C3D4E5F6", 0x140),
         ):
             with self.subTest(firmware=f"{firmware:08x}"):
                 listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)

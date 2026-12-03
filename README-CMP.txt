@@ -1,7 +1,325 @@
-GarlicTransfer - Local Save Actions
-Source: SkillerCMP/GarlicTransfer main 58f309d57dcdd3eab1b9375596a6115a40d37063 (v0.4.19)
-Official runtime: earthonion/GarlicTransfer e89802b58dc8ccdf47f802cf3dd2efacdf312b9f
+GarlicTransfer - CMP Rebased Source (v0.4.20)
+Source: SkillerCMP/GarlicTransfer main 44126f8eb4167804335894c8558e6e6302daed0f (v0.4.20)
+Original CMP base: 5e9b61a6fff60efcc52ca72a82d821ad6abbb402
+Official runtime: earthonion/GarlicTransfer v0.4.20 (5e9b61a6fff60efcc52ca72a82d821ad6abbb402)
 The fork's existing additions and version values are preserved.
+
+CURRENT REBASE
+The uploaded Decrypted Export Fix source was rebased onto SkillerCMP main
+44126f8, including its seven newer commits. Our desktop additions remain.
+Linux now exposes the selected adapter's IPv6/network status in Locate PS5.
+The upstream Android port and APK build workflow are included unchanged.
+The Android app is separate; our desktop additions have not been ported to it.
+See REBASE-REPORT.md for the comparison and validation of this source package.
+
+DECRYPTED ZIP EXPORT
+Export decrypted ZIP builds from the current decrypted workspace, including
+saved edits, replaced files, added files and deletions. This applies to single
+saves and game-wide decryption. Each export uses the current workspace again.
+Prepared encrypted Resign results keep their existing export process.
+
+ACCOUNT AND FINISH CLEANUP
+An automatic account prompt waits for account-list changes that start while
+its account lookup is pending, then checks the updated list before opening.
+Finish confirmation updates its buttons and session notice without refreshing
+the save trees. Existing busy checks and reboot confirmation still apply.
+
+ACCOUNT PROMPTS AND SESSION RECOVERY
+Deleting a saved Account ID rearms its prompt for a later successful save
+download. Only Not now or dismissing the prompt suppresses another offer
+for that app session; saved and already-known accounts are checked afresh.
+Removing one account preserves Not now choices for other IDs. Closing the
+account-name dialog also settles its pending offer so the queue can continue.
+A downloaded batch keeps the PS5 session open for additional selections.
+Local Files now shows Finish download session while that session is open.
+It uses the existing confirmation and DisconnectPS5 process, which reboots
+the console. Ending the session restores local actions without an app restart.
+The user filter, Refresh and Decrypt controls reflect the same busy state as
+the save actions. Rejected filter changes restore the displayed owner, and
+a late Finish failure cannot unlock or overwrite a newer active download.
+
+PRIVACY AND ACTION CLEANUP
+Privacy monitoring pauses while the checkbox is off. Turning it on masks the
+page immediately with one activation scan. Detached controls restore their
+original labels so later reuse remains correct.
+Game Actions share an index of each source/user/platform/game group. Selection
+and busy updates reuse menu availability; opening and choosing actions still
+resolves their current state. Group actions include saves hidden by search.
+ZIP inspection results are reused only within the current operation, with
+file identity checks before reuse. Later operations inspect their files anew.
+Internal Resign skips the unused combined decrypted ZIP; ordinary Decrypt
+and decrypted Export retain their archives. Cancel reaches LocalFolder
+traversal and ZIP inspection, and cancellation remains an operation error.
+
+UDP DISCOVERY
+Windows can report a rejected UDP discovery probe as WinError 10054. This
+notification no longer ends the entire discovery scan: listening continues
+on the same route and other routes, and found consoles remain available.
+The scan keeps its timeout and closes every socket. Other receive errors
+still report normally. This fix applies inside the discovery receiver.
+
+GAME ACTIONS
+Each game's folder has an Actions menu for Decrypt all & edit, Decrypt all
+and export, Resign all, Export all and Upload all to PS5. These actions cover
+all saves for that user, platform and game, including saves hidden by search.
+PS4 matching .bin companions are included once with their main save.
+Resign all uses the same account picker and Export ZIP/Move result choices.
+LocalFolder saves must be resigned into an account folder before uploading.
+Changed groups, conflicting names or incomplete results report an error.
+Original saves remain in place. Individual save Actions are still available.
+
+RESIGN POPUP
+Resign opens an account picker with saved accounts and Other for a manually
+entered Account ID. This choice is independent of the editor's Use current
+ID setting. The ready result offers Export ZIP or Move to account folder.
+Move saves the resigned copy under Saves/<AccountID>/<GameID>, creating
+missing folders, and offers to save an unknown Account ID with a name.
+The original remains in place. Cancelled export dialogs and destination
+conflicts keep the prepared result available for retry without another job.
+Existing local/online worker, PS4 companion and ReRegion rules still apply.
+
+PRIVACY MODE
+The Privacy mode checkbox below Settings in the sidebar saves immediately.
+Personal account, console, network, absolute-path and activity-log fields
+are blurred; account and console dropdowns use neutral labels and hover text
+is hidden. Save filenames, game names and relative editor paths stay visible.
+Raw editor contents remain blurred because they may contain personal
+metadata. Actual values, save files and transfer settings remain unchanged.
+Saved privacy mode applies before the interface first appears. Copying logs
+while it is on copies a neutral message instead of personal details.
+Windows file dialogs and external windows are outside the app's masking.
+
+FILE ACTION CLEANUP
+PS4 export, backup and replacement resolve companions again when the action
+starts. External and legacy uploads use the same strict pairing validation
+before staging. Every supported sdimg_ and non-prefixed naming style remains
+available; ambiguous or shared companions report an error.
+Replacement rollback checks the installed file's identity and timestamps
+before restoring a backup. Detected newer edits or path changes stop
+restoration of that file; the backup is retained and a storage warning logged.
+The original operation error remains available if rollback has a conflict.
+
+PS4 PAIRING AND IMPORT CLEANUP
+Storage, upload, export and download share strict PS4 image/key matching.
+SAVE + SAVE.bin, sdimg_SAVE + SAVE.bin and sdimg_SAVE + sdimg_SAVE.bin remain
+supported, including mixed case. Ambiguous aliases or shared companions
+report an error without renaming or removing existing files.
+Encrypted-save import retries temporary cleanup locks. Persistent cleanup
+problems appear in the activity log without failing an already saved result;
+an actual import failure or cancellation still reports its original error.
+
+DEMO FIXTURES
+Account, user and console examples in the tests use synthetic values. The
+SQLite template was rebuilt with a demo profile and compacted to remove old
+profile data. Tests check its expected demo rows and database integrity.
+User-provided param.sfo files, saves and personal metadata are not included
+in these packages. Existing public upstream protocol captures are retained.
+
+CLEANUP
+LocalFolder refresh shares filename lookups and bounded headers within that
+refresh. Jobs and later refreshes validate files again. In a 100-save PS4
+fixture, game-folder reads dropped from 101 to 1 and header opens from 400 to
+200. Normal encryption and LocalFolder publishing share result validation.
+The local helper also shares complete image/key publication for encrypt and
+resign, and reports specific folder, file, duplicate-name and limit errors.
+Temporary folder removal retries brief locks and handles Windows readonly
+files. A leftover backup logs a cleanup warning after successful publication;
+it does not report the save download as failed. Existing files, timestamps,
+rollback protection and the current layout remain in place.
+
+MERGED DOWNLOADS
+PS5 to PC downloads replace matching filenames and retain the other files
+already in the account/game folder. Publication stages a merged folder before
+the atomic swap; failure restores the previous folder. PS4 images and their
+matching .bin companions are checked together. Ambiguous file identities or
+unsafe paths report an error before changing the existing folder.
+
+FILE DATES
+Save-file rows show Date modified immediately before Size. This is the local
+file's modification time, not a claimed in-game creation time. A downloaded
+file may show its download time. Unknown remote dates use a dash. Existing
+file timestamps survive merged downloads, and ZIP rows identify archive time.
+
+LOCAL PS4 WORKER
+The included PS5-hosted local helper supports PS4 decrypt, encrypt and resign
+alongside PS5. PS4 jobs require the helper's advertised PS4 capability; older
+helpers are rejected before uploading a PS4 job. Images and sealed-key .bin
+companions are transferred and returned together. Main filenames may use or
+omit sdimg_. Account IDs keep transfer-folder order in the app and convert
+only at the platform's worker boundary. Existing online worker behavior stays
+available. This is PS4 save processing on a PS5 helper, not a PS4-console ELF.
+
+USER AND SYSTEM GROUPS
+Save trees group each user into PS5 and PS4, then games and files. Empty system
+groups are omitted. Platform groups share the existing selection, expansion,
+actions and size totals. Other experimental content stays in its own group.
+
+LOCALFOLDER
+Saves/LocalFolder stores mixed encrypted saves, PPSA/CUSA folders and ZIPs.
+Choose LocalFolder in the User selector to browse it like an account. Open
+LocalFolder opens that storage folder. The normal save Actions menu provides
+decryption, editing, export, replacement and resigning; there is no separate
+inbox panel or automatic processing when selecting the source.
+
+LocalFolder is a storage source, not a PSN account. Original inputs remain
+there when resigning or encrypting a copy into the selected account's normal
+Saves/<Account ID>/<Game ID> folder. Direct upload requires an owned ready
+save. Real ownership still changes through decryption and encryption.
+
+PS4 detection checks the encrypted image with its matching 96-byte pfsSKKey
+companion. The two-byte keyset value is read without limiting it to 0x0A.
+ZIP inspection reads bounded headers; it does not extract full saves merely
+to identify the platform. Detected platform follows the decrypted workspace
+through encryption. PS4 processing uses the selected local or online worker.
+Unknown entries remain browsable, and mixed
+PS4/PS5 ZIPs must be separated before processing.
+PS4 saves appear as one main-file row. The matching .bin stays associated
+automatically for decryption, resigning, export, backup and replacement.
+Encryption publishes the image and its .bin together as one logical save.
+Both NAME + NAME.bin and sdimg_NAME + NAME.bin are supported. The sdimg_
+prefix is optional; storage and exports preserve the original main name.
+The existing Encrypt Your Save picker for already-decrypted external inputs
+keeps its PS5 metadata rules. PS4 editing here starts from decrypting a PS4
+save through Local files or LocalFolder.
+
+GAME SIZE TOTALS
+Game rows in the save trees add up their displayed save-file sizes. This
+supports the folder-based library and upload lists without a stored aggregate
+size. Refreshed, replaced and search-filtered files update the displayed total.
+Console catalogue entries without file details keep their advertised size.
+The total uses the existing scan result and performs no extra file reads.
+All previous account-order, storage and live progress changes remain included.
+
+ACCOUNT ID ORDER
+Current accounts, saved accounts, selectors and save-storage folders use the
+same 16-digit Account ID order as Data Transfer. Reading param.sfo interprets
+ACCOUNT_ID as an eight-byte little-endian value and preserves leading zeroes.
+An ID read from a decrypted save therefore matches its transfer folder ID.
+
+PS5 encrypt and resign requests convert that ID to the SFO byte order only
+when submitting the worker request. Local and remote PS5 jobs use the same
+conversion. PS4 requests keep their existing numeric ID order because the
+PS4 worker performs its own conversion. Use current ID and batch encryption
+follow these rules as well. Names and folder IDs are never byte-reversed.
+
+Existing saved accounts are retained. Older entries added from param.sfo may
+have used raw SFO byte order; remove and re-add those accounts from a save or
+the completed-transfer prompt. Their origin was not stored, so existing
+manual and transfer-derived IDs cannot safely be reversed automatically.
+The original save files are not modified by reading or saving an account.
+All previous folder-storage and live byte/speed/time progress changes remain.
+
+DOWNLOAD BYTE PROGRESS
+Activity Log shows the current kept file with received bytes, total bytes and
+percentage, plus recent download speed and estimated time remaining for that
+file. Estimates begin after enough data has arrived and use a bounded recent
+sample, so they adjust with connection speed. While waiting for the first
+sample, the log shows Estimating time. After ten seconds without an update,
+it shows Waiting for data instead of counting down during a stalled read.
+Updates use the existing streaming download, are limited to about
+two per second, and update one log line per file instead of flooding the log.
+The live count is included when copying the Activity Log.
+
+Counts reflect file payload bytes; transfer-record padding is excluded. Large
+PKG files above 4 GiB are supported. Skipped non-PKG companion payloads keep
+their normal ignored-file messages. A file reaches completed state only after
+its partial file has been successfully renamed. Failed or canceled transfers
+keep the last received count with an interrupted state.
+All previous folder storage, account offers and worker settings are retained.
+
+SAVE STORAGE
+This test build uses the v0.4.20 source and runtime with folder-based saves.
+Choose Save storage in Local files or Settings. The choice is saved; changing
+it opens that location without moving or deleting existing files.
+Local files, external encryption, LocalFolder and PC to PS5 share it.
+
+The selected folder contains:
+  Saves/<16-digit PSN Account ID>/<PPSA or CUSA Game ID>/<encrypted files>
+  Saves/LocalFolder/<mixed encrypted saves, game folders or ZIPs>
+  Transfer-Metadata/<Console ID>/manifest.json
+
+Local files reads the current account/game folders directly. It does not load
+console manifests or the original SQLite database to decide which files exist.
+Adding, replacing or removing an encrypted file is reflected on refresh.
+Empty, temporary, backup, linked and case-conflicting files are excluded or
+reported. PS4 images require their matching .bin companions. A bad unrelated
+account folder reports a warning without hiding other readable accounts.
+
+Console manifests now store console/device information, full user/account
+profiles and required registry values only. New captures/writes use version 2
+and contain no saves list or completion revisions. Existing version 1 profiles
+are accepted; their old saves section is ignored. Merely browsing Local files
+does not rewrite them. The next console profile capture/write removes that
+obsolete section without changing save payloads.
+
+Completion remains checked while downloading or resigning: unfinished results
+stay in staging and completed files are published together. After publication,
+the folder is the source of truth. Without a permanent expected-file list,
+Garlic cannot determine that a valid game slot was later deleted manually.
+Folder names do not resign encrypted data; another owner still requires the
+existing decrypt, param.sfo update and encryption process.
+
+DOWNLOAD SESSION DATA
+During an active PS5 to PC session, the original SQLite database, catalogue,
+registry capture and transfer headers are held in temporary storage so more
+saves can be selected. Finish, cancellation, errors or disconnection release
+that session data. Node also owns the temporary parent and removes it after
+a forced backend exit. Cleanup does not need to wait for the app to close.
+Completed Saves folders and the console profile remain.
+
+The remote browser keeps its catalogue while the session is active. It clears
+that copied list and selections when the session actually ends. Local files
+can refresh read-only after completed download batches without restarting;
+editing and replacement controls retain their transfer locks.
+Experimental non-save transfers retain their legacy metadata when explicitly
+chosen; the ordinary save workflow does not retain the original database.
+
+PC TO PS5
+The selected current files supply sizes, hashes and newly generated transfer
+headers. Garlic builds fresh SQLite metadata and registry snapshots in
+session staging for those files, using the receiving console's real profile.
+PSN Account ID matching remains separate from the eight-digit console-local
+user ID. Missing receiving profiles are fetched from the selected console;
+an unrelated or unreadable cached profile cannot hide Local files.
+Multiple selected PS5/PS4 games for one receiving account are supported.
+Changing storage invalidates pending upload selections and stale operations.
+
+The stored userInfo.target_owner value is a captured console flag. It is not
+the current destination selector and does not filter Local files. Generated
+upload metadata uses the selected receiving user and sets its target_owner
+flag in that temporary database.
+
+STORAGE CLEANUP
+The Classic and CMP trees use their current Browse, Select and Edit controls.
+Old hidden save tables and unused upload-staging helpers remain removed.
+Folder scans use fresh operation-local directory lookups and file checks.
+There is no permanent save catalogue to rebuild or synchronize.
+
+LocalFolder operations validate the selected item before processing.
+Background replacement refreshes catch errors and ignore outdated status
+updates. Original files, backup and rollback checks remain in place.
+
+SAVED ACCOUNTS AFTER DOWNLOAD
+After a successful PS5 to PC save session finishes, Garlic offers to save any
+unknown downloaded accounts. The offer uses the real PSN Account ID associated
+with the completed save, not the console-local user ID. Enter a display name
+and Save, or choose Not now. Existing naming and duplicate-name checks apply.
+Known accounts are skipped, and each account is offered once per app session.
+Only owners of downloaded saves are offered; listing users or fetching upload
+metadata does not create account offers. Active transfers and other dialogs
+are not interrupted. Added accounts appear in the Resign selector without
+changing the current account, selected target or Use current ID setting.
+Saving an account does not itself decrypt or resign a save.
+
+WORKER MODE
+Use GarlicWorker and Use Remote Oracle represent the same choice in the two
+layouts. Changing either saves that boolean immediately and keeps both controls
+in sync. Restarting restores the last saved choice. Other Settings drafts are
+not saved by this action, and an active job keeps its original backend.
+
+FUNCTION NOTES
+Function notes contain only a short purpose, for example Function = Load Saves,
+Function = Build Metadata or Function = Publish Save.
 
 LOCAL SAVE ACTIONS
 Each encrypted save file has one Actions dropdown with the same options as
@@ -29,14 +347,15 @@ available for transfer-key requests and online save jobs.
 
 UPSTREAM REGISTRY UPDATE
 The v0.4.17 Japanese PS5 registry-transfer support is retained. Downloaded
-account registry values stay under Transfer-Metadata/user-registry.json and
-are supplied to uploads through the original upstream path. The two new
+account registry values stay in each new console manifest and are emitted
+into temporary upload staging. Legacy libraries retain their original
+Transfer-Metadata/user-registry.json path. The two new
 SQLite test fixtures close their database handles before temporary cleanup.
 
 UPSTREAM SAVE LIST UPDATES
 Local files has Search saves for game names, title IDs, filenames, users and
 entry IDs in both tree and Classic layouts. Escape clears the search.
-Local listing reuses size/mtime-validated file digests from
+Legacy local listing reuses size/mtime-validated file digests from
 Transfer-Metadata/hash-cache.json. Uploads, imports and exports continue to
 verify file content with fresh hashes. Our editor, batch PPSA, account, skin,
 folder and local-worker additions are retained.
@@ -44,12 +363,12 @@ folder and local-worker additions are retained.
 INSTALL
 Extract the full Windows package into a new folder and run GarlicTransfer.exe.
 For the Resources package, close GarlicTransfer and merge the resources folder
-into its installation, replacing app.asar and the seven included Python files.
-The Resources update includes the v0.4.19 dt_backend.py, dt_download.py,
-dt_layout.py and dt_source.py for registry transfers and automatic channel
-selection, plus the matching dt_export_zip.py, dt_ppr_client.py and
-dt_save_editor.py compatibility helpers. Keep all eight files together.
-The worker payload and bundled Python runtime are unchanged.
+into its installation, replacing app.asar and all included Python files.
+Keep the complete Resources update together: the new dt_console_manifest.py
+and dt_console_upload.py are required alongside the updated backend, layout,
+library and metadata helpers, the new dt_storage.py and matching v0.4.20 helpers.
+The local worker payload is rebuilt for PS4 support. The bundled Python
+runtime is unchanged.
 External skins remain in their own folders.
 
 LOCAL WORKER NAME
@@ -263,19 +582,18 @@ Cancel leaves it unchanged. Replacing the file currently open in the editor
 asks before discarding unsaved text; edits to another open file are retained.
 Use Save & encrypt or Export files to keep the updated save.
 
-LOCAL PC SAVES
-In Local files / My Saves, choose Local PC in the Console selector.
-Click Browse folder and choose Saves/<USER>/PPSA##### or Saves/PPSA#####.
-A parent containing Saves, a user folder or a single PPSA folder also works.
-The selected folder and source are remembered. No transfer metadata is needed.
-Saves without a user folder appear under Unassigned.
-These folders must contain encrypted PS5 saves; arbitrary files are not saves.
-Save & encrypt replaces the selected PC save after making a recovery backup.
-Matching .bin sidecars stay associated with their save container.
-Upload to PS5 stages all recognized encrypted files in the selected PPSA folder.
-Choose the actual destination PS5 user in the upload dialog; a PC user-folder
-name only groups files and does not set the account ID.
-The editor More-menu fix and upstream save context-menu styles are included.
+SHARED SAVE STORAGE
+Local files opens the configured Saves folder automatically. Use Save storage
+to choose its parent library folder; this is the only normal storage picker.
+Ready saves belong under Saves/<16-digit Account ID>/<PPSA or CUSA Game ID>.
+Keep mixed, unassigned or encrypted ZIP input in Saves/LocalFolder.
+These folders contain encrypted saves, not arbitrary game files.
+Same-account Save & encrypt can replace a selected save with a recovery backup.
+Changing its account exports a separate copy and preserves the original account
+folder. Matching PS4 .bin sidecars stay associated with their save container.
+Upload to PS5 selects that title from the shared library. PC to PS5 can select
+multiple titles, and ZIP export includes their required files without changing
+the originals. The destination profile still has to match the real PSN owner.
 
 ENCRYPT / DECRYPT
 Under Local Files, click Encrypt Your Save to choose a decrypted ZIP, or drop
@@ -286,10 +604,10 @@ processing. Garlic asks before replacing an open workspace with unsaved edits.
 Each decrypted save needs chives.json, sce_sys/param.sfo and sce_sys/keystone.
 Use the editor's current ID or a saved account. ReRegion accepts an optional
 keystone in local mode and requires the destination keystone with GarlicWorker.
-Save & encrypt writes the encrypted result to the Local PC saves
-folder. If the selected folder is for another game or account, choose the parent
-Saves folder when prompted. Cancel keeps the editor open. The Local Files list
-updates as soon as another folder is chosen. Garlic reads the source account
+Save & encrypt writes the encrypted result to the selected Save storage library,
+under its account and game folders. There is no second destination picker.
+Cancel keeps the editor open. Changing Save storage refreshes the library and
+guards pending operations against stale paths. Garlic reads the source account
 and PPSA from the save root param.sfo and uses the chosen account and region.
 Garlic checks required metadata and output-name conflicts before encryption.
 Existing saves and conflicting .bin companion names are reported before the
@@ -356,13 +674,13 @@ LOCAL ADDITIONS CLEANUP
 - Cancel stops the app request and waits for cleanup before another save job.
 - Remote deadlines cover uploads, status requests, polling and result downloads.
 - A busy helper port waits for readiness without deploying another helper.
-- Inactive Local PC folders avoid scans; user filters reuse loaded inventory.
+- User filters reuse the loaded shared-storage inventory.
 - Refresh and file operations still validate current files and selected titles.
 - Workspace details and account IDs share one folder walk without stale caching.
 - Edited files use unique staging; failed writes preserve the original file.
 - Add files checks conflicting names before copying and rolls back its new
   files if copying or the final workspace refresh fails.
-- Failed Local PC exports and upload preparation clean up their owned files.
+- Failed storage exports and upload preparation clean up their owned files.
 - Generated temporary files are released after their consumers finish; open
   workspaces remain available while editing, exporting or running save jobs.
 - Original saves, recovery backups and user-selected folders are preserved.
@@ -394,14 +712,15 @@ text palettes fall back to readable defaults. A removed selected skin shows
 Garlic Classic without deleting the saved preference.
 
 INCLUDED FOLDER CHANGES
-Saves/<user-id>/<PPSA or CUSA>/<encrypted-save-files>
-Transfer-Metadata/ (databases, manifests and transfer metadata)
+Saves/<16-digit PSN Account ID>/<PPSA or CUSA>/<encrypted-save-files>
+Saves/LocalFolder/ (mixed saves available in the LocalFolder user view)
+Transfer-Metadata/<Console ID>/manifest.json
 Other Needed Data/ (support files, backups and staging)
-Save folders contain payloads only; existing legacy layouts remain readable.
+Save folders contain payloads only. Local files uses the shared account/game layout.
 Multi-file Add save folder uploads and short function notes remain included.
 The tree uses the existing Garlic download, upload, editor, import/export
 and resign workflows. Source-user filters do not change upload destination.
-CMP Fix All, complete-save staging and completion tracking are not added.
+Complete-save staging and completion tracking are included. CMP Fix All is not added.
 
 SKIN OPTIMIZATIONS
 - Mascots load only for the selected skin, rather than every listed skin.
@@ -440,17 +759,43 @@ INCLUDED TREE CLEANUP
 - All previous changes and external skin formats are included.
 
 VALIDATION
-The full Node 22 suite passed 943 tests with 1 skipped and no failures.
-The Python 3.12 suite passed all 199 tests using requirements.txt dependencies. Windows network scripts are also parsed and exercised through
+The full Node 22 suite passed 1214 tests with 1 skipped and no failures.
+The Python 3.12 suite passed all 321 tests using requirements.txt dependencies.
+Windows network scripts are also parsed and exercised through
 PowerShell with mocked adapter, profile and registry operations. Electron UI
 checks use mocked Windows actions. Actual Windows UAC/network changes and
-live PS5 operation still need testing. The worker payload and bundled Python
-runtime are unchanged. Six Python helpers match upstream v0.4.19;
-dt_backend.py also contains our automatic channel selection.
+live PS5 operation still need testing. The bundled Python runtime is unchanged.
+The local worker was cross-built twice with the recorded SDK/compiler and
+produced identical binaries. Its 53 native checks cover PS4 dispatch, account
+bytes, pairing, output publication, cleanup and shutdown. Console-manifest
+transfer helpers are exercised with
+real temporary files, SQLite databases and mocked transfer channels.
+The v0.4.20 source passed 125 native Electron checks in Classic, Chill Onion
+and the external EBT MOD, including live folder refresh, session-end clearing,
+worker-mode controls, downloaded-account offers, multi-title uploads and live
+large-file byte counts, speed, time estimates, stalls and cancellation.
+SFO-derived account IDs match canonical saved names and hover IDs in each
+layout. Existing saved account IDs remain unchanged, including old entries.
+Game-row totals match their visible child files, update after refresh and
+retain the advertised remote size while file details are unavailable.
+LocalFolder user filtering, system groups and source-safe normal actions are
+checked alongside PS4 platform retention and unowned-upload restrictions.
+Real ZIP, filesystem and HTTP-fixture tests cover optional sdimg_ names,
+multi-CUSA decrypt/edit/encrypt, image/key publication and rollback.
+Merge tests verify replacement of matching files while preserving other
+files and timestamps, including rollback and changes during publication.
+Local IPC, real ZIP and TCP-fixture tests verify PS4 decrypt/edit/encrypt,
+resign, current-account batches and no online-worker fallback.
+Packaged startup was also checked
+with real Python folder inventory, worker preferences and saved downloaded
+accounts across app restarts.
 
 CONTENTS
-The Windows ZIP includes the v0.4.19 runtime with the updated app.asar.
-The Resources ZIP contains resources/app.asar and seven Python helpers.
+The Windows ZIP includes the official v0.4.20 runtime with the updated app.asar,
+Python helpers and rebuilt local worker.
+The Resources ZIP contains resources/app.asar and all thirteen required Python
+helpers, the demo SQLite template, plus the local worker ELF, documentation,
+license and build metadata.
 The source ZIP contains the complete project, tests and optional theme examples.
 EBT remains an external MOD and is not installed into the Windows package.
 Existing Skins folders can be retained separately.
@@ -503,7 +848,8 @@ original logo, radar panel, pairing status, Quick Actions and activity area.
 It uses the current discovery table with JB/OFW choices and network controls.
 Quick Actions call the normal Download, Upload and Local files screens.
 The radar is decorative. Pairing, connection status and activity use live data.
-Both app.asar and Skins/ebt are included in the Resources update. Copy both.
+EBT remains an optional external example in the source package. It is not
+included in the Console Manifest Resources or Windows packages.
 
 Advanced themes can optionally set pages.console to a separate HTML file.
 Keep console-discovery and console-pairing slots once each in that file.
@@ -580,8 +926,10 @@ and Linux prefers the matching AppImage. Sidecar files are ignored. If the
 release has no clear matching package, the app opens its official release
 page for manual selection. Downloads are not executed or installed by the app.
 
-SKILLERCMP v0.4.19 BASE
-The source is based on SkillerCMP main 58f309d57dcdd3eab1b9375596a6115a40d37063.
+SKILLERCMP v0.4.20 BASE
+The original CMP source used SkillerCMP main
+5e9b61a6fff60efcc52ca72a82d821ad6abbb402. This package rebases those additions
+onto SkillerCMP main 44126f8eb4167804335894c8558e6e6302daed0f.
 Upstream proxy settings and proxied update checks are preserved, alongside
 its PPR wait, PS4 sealed-key, save, export and Japanese registry-transfer
 fixes and the newer queue updates. Existing network actions, update popup

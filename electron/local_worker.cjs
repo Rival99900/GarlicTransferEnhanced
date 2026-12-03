@@ -115,16 +115,17 @@ async function receiveArchive(reader, handle, size) {
 
 // Function Local Worker
 async function runLocalWorkerJob({
-  host, port = SAVE_PORT, operation, params = {}, inputArchive, resultPath,
+  host, port = SAVE_PORT, operation, platform = 'ps5', params = {}, inputArchive, resultPath,
   onLog = () => {}, onStatus = () => {}, connectTimeoutMs = 5000,
   timeoutMs = 60 * 60 * 1000, signal,
 } = {}) {
   if (typeof host !== 'string' || !host.trim()) throw new Error('Enter the local PS5 helper IP address');
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid local PS5 helper port');
   if (!['decrypt', 'encrypt', 'resign'].includes(operation)) throw new Error('Unsupported local save operation');
+  if (!['ps4', 'ps5'].includes(platform)) throw new Error('Unsupported local save platform');
   if (!params || Array.isArray(params) || typeof params !== 'object') throw new Error('Invalid local save parameters');
   const targetTitleId = params.target_title_id;
-  if (targetTitleId !== undefined && (typeof targetTitleId !== 'string' || !/^PPSA\d{5}$/.test(targetTitleId)
+  if (targetTitleId !== undefined && (platform !== 'ps5' || typeof targetTitleId !== 'string' || !/^PPSA\d{5}$/.test(targetTitleId)
       || !['encrypt', 'resign'].includes(operation))) {
     throw new Error('Invalid target PPSA for the local save operation');
   }
@@ -169,11 +170,14 @@ async function runLocalWorkerJob({
     if (!isWorkerGreeting(hello)) {
       throw new Error('The PS5 is not running the compatible Garlic local save helper');
     }
+    if (platform === 'ps4' && (!Array.isArray(hello.capabilities) || !hello.capabilities.includes('ps4'))) {
+      throw new Error('Restart the local PS5 helper with the updated GarlicWorker.elf payload to process PS4 saves.');
+    }
     if (targetTitleId && (!Array.isArray(hello.capabilities) || !hello.capabilities.includes('target_title_id'))) {
       throw new Error('Restart the local PS5 helper with the updated GarlicWorker.elf payload to change the PPSA.');
     }
     clearTimeout(connectTimer);
-    await sendMessage(socket, { type: 'job', id: jobId, operation, params });
+    await sendMessage(socket, { type: 'job', id: jobId, operation, platform, params });
     onStatus('running');
     let inputSent = false;
     let resultReceived = false;

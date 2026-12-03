@@ -32,6 +32,10 @@ def public_entry(entry_id, entry):
 def local_inventory(assets, include_warnings=False):
     """List downloaded saves."""
     assets = profile_root(Path(assets).expanduser())
+    from poc.dt_console_manifest import is_console_manifest, manifest_inventory
+    if is_console_manifest(assets):
+        result = manifest_inventory(assets)
+        return result if include_warnings else result["entries"]
     warnings = []
     entry_ids = manifest_ids(assets, warnings)
     entries = []
@@ -55,12 +59,29 @@ def local_inventory(assets, include_warnings=False):
 def local_profiles(root):
     """List console profiles."""
     root = Path(root).expanduser()
+    from poc.dt_console_manifest import is_console_manifest, load_console_manifest, manifest_inventory, library_root
+    if is_console_manifest(root):
+        root = library_root(root)
     try:
         names = json.loads((root / "console-names.json").read_text())
     except (OSError, ValueError, TypeError):
         names = {}
     candidates = [root] + [path for path in root.iterdir() if path.is_dir()] if root.is_dir() else []
     profiles = []
+    metadata = root / "Transfer-Metadata"
+    if metadata.is_dir() and not metadata.is_symlink():
+        for assets in sorted(metadata.iterdir()):
+            if not assets.is_dir() or assets.is_symlink() or not is_console_manifest(assets):
+                continue
+            inventory = manifest_inventory(assets)
+            document = load_console_manifest(assets)
+            profiles.append({
+                "id": document["consoleId"], "name": names.get(document["consoleId"], {}).get("name", ""),
+                "path": str(assets), "users": [user["id"] for user in inventory["users"]],
+                "userDetails": inventory["users"], "save_count": sum(len(entry["files"]) for entry in inventory["entries"]),
+                "format": document["format"], "warnings": inventory["warnings"],
+            })
+    console_ids = {profile["id"] for profile in profiles}
     for assets in candidates:
         if assets.name in PROFILE_FOLDERS:
             continue
@@ -71,8 +92,8 @@ def local_profiles(root):
         if not entries and not metadata_file(assets).is_file():
             continue
         profiles.append({
-            "id": assets.name,
-            "name": names.get(assets.name, {}).get("name", ""),
+            "id": assets.name + ("-legacy" if assets.name in console_ids else ""),
+            "name": names.get(assets.name, {}).get("name", "") + (" (legacy)" if assets.name in console_ids else ""),
             "path": str(assets),
             "users": sorted({entry["owner"] for entry in entries if entry["owner"]}),
             "save_count": sum(len(entry["files"]) for entry in entries),
@@ -123,7 +144,9 @@ def import_save(assets, entry_id, filename, source):
             os.fsync(stream.fileno())
         os.replace(temporary, target)
         actual_id, entry = load_manifest(assets, entry_id)
-        persist_manifest_entry(assets, actual_id, entry)
+        from poc.dt_console_manifest import is_console_manifest
+        if not is_console_manifest(assets):
+            persist_manifest_entry(assets, actual_id, entry)
         return public_entry(actual_id, entry)
     finally:
         if temporary.exists():

@@ -13,7 +13,7 @@ test('local library has a search box beside the title list', () => {
   assert.match(html, /<label class="save-search"><span>Search saves<\/span>\s*<span id="mySavesSearchCount"[^>]*aria-live="polite"[^>]*><\/span>\s*<input id="mySavesSearch" type="search"/);
   // The box sits above the CMP tree so both layouts get it.
   assert.ok(html.indexOf('id="mySavesSearch"') < html.indexOf('id="cmpLibraryTree"'));
-  assert.ok(html.indexOf('id="mySavesSearch"') < html.indexOf('id="myTitleEntries"'));
+  assert.ok(html.indexOf('id="mySavesSearch"') < html.indexOf('id="classicLibraryTree"'));
 });
 
 test('local library search filters both layouts with the download matcher', () => {
@@ -26,12 +26,11 @@ test('local library search filters both layouts with the download matcher', () =
   assert.match(saves, /emptyText: query && mySaves\.length \? uiText`No saves match “\$\{query\}”\.` : undefined/);
   const bridge = fs.readFileSync(path.join(root, 'electron', 'tree_bridge.js'), 'utf8');
   const skin = fs.readFileSync(path.join(root, 'electron', 'cmp_skin.js'), 'utf8');
-  assert.match(bridge, /function render\(\{ saves, users, filter, busy, selected, emptyText \}\)/);
+  assert.match(bridge, /function render\(\{\s*saves\b/);
   assert.match(bridge, /layout\.setLibrary\(\{ entries, users, filter, busy, emptyText,/);
   assert.match(skin, /emptyText: libraryData\.emptyText \|\| uiText\('No downloaded saves for this user/);
-  assert.match(saves, /const groups = query \? myTitleGroups\(searchedMySaves\(\)\) : allGroups/);
-  // An open title is resolved against the full library, so typing narrows it instead of closing it.
-  assert.match(saves, /const selectedGroup = selectedTitle \? allGroups\.get\(selectedTitle\) : null/);
+  assert.match(saves, /renderClassicMySaves\(searched, query\)/);
+  assert.match(saves, /classicLibraryTree\.render\(\{\s*saves,/);
   assert.match(saves, /mySavesSearch\.addEventListener\('input', \(\) => renderMySaves\(\)\)/);
   assert.match(saves, /event\.key === 'Escape' && myControls\.mySavesSearch\.value/);
 });

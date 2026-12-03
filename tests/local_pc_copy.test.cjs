@@ -18,7 +18,7 @@ async function fixture(t) {
   const source = path.join(folder, 'DATA');
   fs.writeFileSync(source, 'encrypted save');
   const store = new LocalPcStore({ stateFile: path.join(root, 'settings', 'local-pc.json'),
-    backupRoot: path.join(root, 'backups'), stagingRoot: path.join(root, 'staging') });
+    backupRoot: path.join(root, 'backups') });
   const { entries } = await store.setRoot(saves);
   return { store, id: entries[0].id, source, output, destination: path.join(output, 'DATA') };
 }
@@ -90,33 +90,4 @@ test('an exclusive copy collision preserves a file created after export validati
   finally { fsp.copyFile = originalCopy; }
   assert.equal(collision, true);
   assert.equal(fs.readFileSync(destination, 'utf8'), 'user file created during export');
-});
-
-test('upload registration uses its validated staging parent after copying', { concurrency: false }, async t => {
-  const { store, id } = await fixture(t);
-  const original = { copyFile: fsp.copyFile, realpath: fsp.realpath };
-  let copied = false;
-  let lateLookups = 0;
-  fsp.copyFile = async (...args) => {
-    await original.copyFile(...args);
-    copied = true;
-  };
-  fsp.realpath = async (selected, ...args) => {
-    if (selected === store.stagingRoot && copied) {
-      lateLookups++;
-      throw new Error('staging parent lookup failed after copy');
-    }
-    return original.realpath(selected, ...args);
-  };
-  let stage;
-  try { stage = await store.prepareUpload(id); }
-  finally { Object.assign(fsp, original); }
-  assert.equal(copied, true);
-  assert.equal(lateLookups, 0);
-  assert.equal(fs.readFileSync(path.join(stage.folder, 'DATA'), 'utf8'), 'encrypted save');
-  const releaseLease = store.retainUpload(stage.stageId, stage.folder);
-  assert.equal(await store.releaseUpload(stage.stageId), false);
-  assert.equal(fs.existsSync(stage.folder), true);
-  await releaseLease();
-  assert.equal(fs.existsSync(path.dirname(stage.folder)), false);
 });

@@ -13,7 +13,7 @@ function fixture(t) {
   const saves = path.join(root, 'Saves');
   fs.mkdirSync(saves);
   const settings = { stateFile: path.join(root, 'settings', 'local-pc.json'),
-    backupRoot: path.join(root, 'backups'), stagingRoot: path.join(root, 'staging') };
+    backupRoot: path.join(root, 'backups') };
   return { root, saves, settings, store: new LocalPcStore(settings) };
 }
 
@@ -100,9 +100,6 @@ test('selected save operations skip unrelated titles and source users', { concur
     assert.equal(fs.readFileSync(backup, 'utf8'), 'encrypted save');
     await store.replace(entry.id, 'DATA', replacement);
     await store.export(entry.id, 'DATA', destination);
-    const staged = await store.prepareUpload(entry.id);
-    assert.equal(fs.readFileSync(path.join(staged.folder, 'DATA'), 'utf8'), 'updated encrypted save');
-    await store.releaseUpload(staged.stageId);
   });
   assert.ok(reads.includes(selected));
   assert.equal(fs.readFileSync(path.join(destination, 'DATA'), 'utf8'), 'updated encrypted save');
@@ -120,10 +117,7 @@ test('selected-title checks remain valid for every supported root layout', async
     const entry = result.entries.find(item => item.title === title);
     assert.ok(entry, `missing title for ${folder}`);
     assert.equal(await store.file(entry.id, 'DATA'), selected);
-    const staged = await store.prepareUpload(entry.id);
-    assert.equal(staged.titleId, title);
-    assert.equal(fs.readFileSync(path.join(staged.folder, 'DATA'), 'utf8'), 'encrypted save');
-    await store.releaseUpload(staged.stageId);
+
   }
 });
 
@@ -136,11 +130,9 @@ test('selected title IDs stay inside the discovered Saves and user layouts', asy
   const parent = await store.setRoot(root);
   assert.deepEqual(parent.entries.map(entry => entry.id), ['Saves/Account/PPSA12345']);
   await assert.rejects(store.file('PPSA22222', 'DATA'));
-  await assert.rejects(store.prepareUpload('PPSA22222'));
   const owner = await store.setRoot(user);
   assert.deepEqual(owner.entries.map(entry => entry.id), ['PPSA12345']);
   await assert.rejects(store.file('Nested/PPSA33333', 'DATA'));
-  await assert.rejects(store.prepareUpload('Nested/PPSA33333'));
 });
 
 test('a direct lowercase title folder uses its canonical uppercase entry ID', async t => {
@@ -150,23 +142,16 @@ test('a direct lowercase title folder uses its canonical uppercase entry ID', as
   const { entries } = await store.setRoot(folder);
   assert.deepEqual(entries.map(entry => entry.id), ['PPSA12345']);
   assert.equal(await store.file('PPSA12345', 'DATA'), selected);
-  const staged = await store.prepareUpload('PPSA12345');
-  assert.equal(staged.titleId, 'PPSA12345');
-  await store.releaseUpload(staged.stageId);
   await assert.rejects(store.file('ppsa12345', 'DATA'));
-  await assert.rejects(store.prepareUpload('ppsa12345'));
 });
 
 test('fresh title validation sees added sidecars and rejects files removed after inventory', async t => {
   const { saves, store } = fixture(t);
-  const folder = path.join(saves, 'PPSA12345');
+  const folder = path.join(saves, 'CUSA12345');
   const selected = save(folder);
   const { entries } = await store.setRoot(saves);
   const companion = save(folder, 'DATA.bin', 'new companion');
   assert.deepEqual(await store.inputs(entries[0].id, 'DATA'), [selected, companion]);
-  const stage = await store.prepareUpload(entries[0].id);
-  assert.deepEqual(new Set(fs.readdirSync(stage.folder)), new Set(['DATA', 'DATA.bin']));
-  await store.releaseUpload(stage.stageId);
   fs.unlinkSync(selected);
   await assert.rejects(store.file(entries[0].id, 'DATA'));
 });
@@ -183,7 +168,6 @@ test('fresh file validation rejects empty, directory and unsupported replacement
       else if (replacement === 'directory') fs.mkdirSync(selected);
       else save(folder, 'DATA.exe', 'unsupported replacement');
       await assert.rejects(store.file(entries[0].id, 'DATA'));
-      await assert.rejects(store.prepareUpload(entries[0].id));
       if (replacement === 'unsupported') await assert.rejects(store.file(entries[0].id, 'DATA.exe'));
     });
   }
@@ -202,7 +186,6 @@ test('fresh file validation refuses a save replaced by a link', async t => {
     throw error;
   }
   await assert.rejects(store.file(entries[0].id, 'DATA'));
-  await assert.rejects(store.prepareUpload(entries[0].id));
   assert.equal(fs.readFileSync(outside, 'utf8'), 'private data');
 });
 
@@ -214,7 +197,6 @@ test('fresh selected-title validation rejects case-conflicting payloads', async 
   save(folder, 'data', 'conflicting save');
   if (fs.readdirSync(folder).length !== 2) return t.skip('Filesystem does not allow case-distinct names');
   await assert.rejects(store.inputs(entries[0].id, 'DATA'));
-  await assert.rejects(store.prepareUpload(entries[0].id));
 });
 
 test('fresh selected-title validation rejects ambiguous sidecars', async t => {
@@ -226,7 +208,6 @@ test('fresh selected-title validation rejects ambiguous sidecars', async t => {
   save(folder, 'data.BIN', 'second companion');
   if (fs.readdirSync(folder).length !== 3) return t.skip('Filesystem does not allow case-distinct names');
   await assert.rejects(store.inputs(entries[0].id, 'DATA'));
-  await assert.rejects(store.prepareUpload(entries[0].id));
 });
 
 test('title lookup rejects hidden, too-deep, differently cased and traversal IDs', async t => {
@@ -240,7 +221,6 @@ test('title lookup rejects hidden, too-deep, differently cased and traversal IDs
   for (const invalid of ['.Hidden/PPSA22222', 'Account/Nested/PPSA33333', id.toLowerCase(),
     '../PPSA12345', 'Account/../PPSA12345', '/PPSA12345', 'Account\\PPSA12345', 'Account/PPSA12345/']) {
     await assert.rejects(store.file(invalid, 'DATA'), invalid);
-    await assert.rejects(store.prepareUpload(invalid), invalid);
   }
 });
 
@@ -257,7 +237,6 @@ test('fresh title lookup refuses a directory replaced by a link', async t => {
     throw error;
   }
   await assert.rejects(store.file(entries[0].id, 'DATA'));
-  await assert.rejects(store.prepareUpload(entries[0].id));
   assert.equal(fs.readFileSync(path.join(outside, 'DATA'), 'utf8'), 'encrypted save');
 });
 
@@ -279,4 +258,19 @@ test('inventory reuses verified file attributes within a scan', { concurrency: f
   assert.equal(inventory.entries[0].files[0].size, Buffer.byteLength('encrypted save'));
   assert.equal(calls.lstat, 1, 'a scanned save should be validated once');
   assert.equal(calls.stat, 0, 'reuse the file attributes obtained during validation');
+});
+
+test('assigning the shared storage root avoids a discarded inventory scan', { concurrency: false }, async t => {
+  const { saves, store } = fixture(t);
+  save(path.join(saves, '0102030405060708', 'PPSA12345'));
+  const readdir = fsp.readdir;
+  let reads = 0;
+  fsp.readdir = async (...args) => { reads++; return readdir(...args); };
+  let selected;
+  try { selected = await store.setRoot(saves, { inventory: false }); }
+  finally { fsp.readdir = readdir; }
+  assert.deepEqual(selected, { root: saves, active: true, warnings: [] });
+  assert.equal(reads, 0, 'root assignment should not enumerate saves');
+  const inventory = await store.inventory();
+  assert.deepEqual(inventory.entries.map(entry => entry.id), ['0102030405060708/PPSA12345']);
 });

@@ -8,6 +8,36 @@
   // Function Save File Key
   function fileKey(entry, file) { return `${tree.saveKey(entry)}:${JSON.stringify([file.file, file.path || ''])}`; }
 
+  // Function = Game Key
+  function gameKey(entry) {
+    return JSON.stringify([String(entry.owner || 'console').trim().toLowerCase(),
+      String(entry.title || 'Other content').trim().toUpperCase(), tree.savePlatform(entry), entry.localSource || 'pc']);
+  }
+
+  const gameIndexes = new WeakMap();
+
+  // Function = Game Membership
+  function gameSignature(saves) {
+    return JSON.stringify(saves.map(save => [fileKey(save.entry, save.file), save.file.size, save.file.modifiedAt, save.file.sha256]));
+  }
+
+  // Function = Game Index
+  function gameIndex(saves) {
+    if (gameIndexes.has(saves)) return gameIndexes.get(saves);
+    const members = new Map(), groups = new Map();
+    for (const save of saves) {
+      const key = gameKey(save.entry);
+      if (!members.has(key)) members.set(key, new Map());
+      members.get(key).set(fileKey(save.entry, save.file), save);
+    }
+    for (const [key, files] of members) {
+      const group = [...files.values()];
+      groups.set(key, { key, saves: group, signature: gameSignature(group) });
+    }
+    gameIndexes.set(saves, groups);
+    return groups;
+  }
+
   // Function Upload Tree Controls
   function upload({ layout, select, title, summary, getEntries }) {
     let previousEntries, entriesById = new Map(), optionsById = new Map();
@@ -50,11 +80,16 @@
   }
 
   // Function Local Tree Controls
-  function library({ layout, onOpen, getActions = () => [], isBusy }) {
+  function library({ layout, onOpen, getActions = () => [], getGameActions, isBusy }) {
     let previousSaves, entries = [], filesByEntry = new Map(), savesByFile = new Map();
+    let previousAllSaves, games = new Map();
 
     // Function Local Tree Index
-    function index(saves) {
+    function index(saves, allSaves) {
+      if (previousAllSaves !== allSaves) {
+        previousAllSaves = allSaves;
+        games = gameIndex(allSaves);
+      }
       if (previousSaves === saves) return;
       previousSaves = saves;
       const unique = new Map(); filesByEntry = new Map(); savesByFile = new Map();
@@ -91,9 +126,27 @@
       } }));
     }
 
+    // Function = Game Actions
+    function gameActions(items) {
+      if (!getGameActions || !items.length) return [];
+      const key = gameKey(items[0]);
+      const group = games.get(key);
+      if (!group || !items.every(item => gameKey(item) === key)) return [];
+      const captured = group.signature;
+      return getGameActions(group.saves).map(action => ({ ...action, label: uiText(action.label), disabled: isBusy() || action.disabled, run: () => {
+        const latest = games.get(key);
+        if (isBusy() || !latest || latest.signature !== captured) return;
+        const selected = getGameActions(latest.saves).find(item => action.id !== undefined ? item.id === action.id : item.label === action.label);
+        if (!selected || selected.disabled) return;
+        const result = selected.run();
+        if (result && typeof result.then === 'function') return Promise.resolve(result).catch(() => {});
+        return result;
+      } }));
+    }
+
     // Function Local Tree
-    function render({ saves, users, filter, busy, selected, emptyText }) {
-      index(saves);
+    function render({ saves, allSaves = saves, users, filter, busy, selected, emptyText }) {
+      index(saves, allSaves);
       const selectedKey = selected ? fileKey(selected.entry, selected.file) : null;
       layout.setLibrary({ entries, users, filter, busy, emptyText, fileActionMenu: true,
         files: (entry) => filesByEntry.get(tree.saveKey(entry)) || [],
@@ -102,9 +155,10 @@
           const save = savesByFile.get(fileKey(entry, file)); if (save && !isBusy()) return openSave(save);
         },
         fileActions,
+        ...(getGameActions ? { gameActions } : {}),
       });
     }
     return { render };
   }
-  return { upload, library, fileKey };
+  return { upload, library, fileKey, gameKey, gameIndex };
 });

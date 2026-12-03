@@ -51,9 +51,7 @@ body[data-layout="cmp"] .cmp-connection {
 .cmp-worker input { width: auto; margin: 0; }
 body[data-layout="cmp"] #cmpConnectionSettings { grid-column: 2; justify-self: end; }
 body[data-layout="cmp"] #cmpViewLog { grid-column: 3; }
-body[data-layout="cmp"] .classic-remote-table, body[data-layout="cmp"] #uploadSaveSelectLabel,
-body[data-layout="cmp"] #myTitleList, body[data-layout="cmp"] #myTitleSaveList,
-body[data-layout="cmp"] .library-heading { display: none !important; }
+body[data-layout="cmp"] .classic-remote-table, body[data-layout="cmp"] #uploadSaveSelectLabel { display: none !important; }
 body[data-layout="cmp"] .cmp-tree { display: block; background: var(--skin-input); border: 1px solid var(--skin-inputEdge); border-radius: 2px; min-height: 260px; max-height: 56vh; overflow: auto; }
 body[data-layout="cmp"] #cmpRemoteTree { min-height: 330px; }
 body[data-layout="cmp"] #cmpUploadTree { margin: 16px 0; }
@@ -69,6 +67,7 @@ summary.cmp-tree-row::before { content: '▸'; flex-shrink: 0; color: var(--skin
 .cmp-tree-row:hover { background: var(--skin-hover); }
 .cmp-tree-label { flex: 1; min-width: 80px; overflow-wrap: anywhere; color: var(--skin-text); }
 .cmp-tree-meta { color: var(--skin-muted); white-space: nowrap; font-size: 12px; }
+.cmp-file-date { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 body[data-layout="cmp"] .cmp-check { margin: 0; width: 15px; height: 15px; min-height: 15px; flex: 0 0 15px; accent-color: var(--skin-accent); }
 body[data-layout="cmp"] .cmp-tree-action { margin-left: 10px; padding: 4px 10px; font-size: 12px; flex-shrink: 0; white-space: nowrap; }
 body[data-layout="cmp"] .cmp-tree-action + .cmp-tree-action { margin-left: 0; }

@@ -6,6 +6,7 @@ import os
 import re
 import stat
 import struct
+import sys
 import tempfile
 import threading
 import time
@@ -95,6 +96,65 @@ def archive_parts(name):
 
 
 WINDOWS_DEVICE = re.compile(r"^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]) *(?:\.|$)", re.I)
+
+
+# Function = Inspect Save ZIP
+def inspect_inputs(archive):
+    headers = {}
+    paths = {}
+    platforms = set()
+    keysets = []
+    save_names = []
+    with ZipFile(archive) as source:
+        items = source.infolist()
+        if len(items) > 16384:
+            raise ValueError("The save ZIP contains too many entries.")
+        for item in items:
+            parts = archive_parts(item.filename)
+            if any(re.search(r'[<>:"|?*\x00-\x1f]', part) or part.endswith((".", " ")) or WINDOWS_DEVICE.match(part) for part in parts):
+                raise ValueError(f"unsafe archive path: {item.filename!r}")
+            for index in range(1, len(parts) + 1):
+                prefix = "/".join(parts[:index])
+                if paths.setdefault(prefix.casefold(), prefix) != prefix:
+                    raise ValueError(f"conflicting archive paths: {item.filename!r}")
+            kind = stat.S_IFMT(item.external_attr >> 16)
+            if kind not in (0, stat.S_IFREG, stat.S_IFDIR):
+                raise ValueError("Save ZIP links and special files are not supported.")
+            if item.is_dir():
+                continue
+            name = "/".join(parts)
+            key = name.casefold()
+            if key in headers:
+                raise ValueError("The save ZIP contains duplicate or case-conflicting files.")
+            with source.open(item) as stream:
+                header = stream.read(0x860)
+            headers[key] = (name, item.file_size, header)
+    magic = b"pfsSKKey"
+    for key, (name, size, header) in headers.items():
+        if size == 96 and header[:8] == magic:
+            continue
+        if header[:1] == b"\x01":
+            parent, _, leaf = key.rpartition("/")
+            stem = leaf[6:] if leaf.startswith("sdimg_") else leaf
+            names = {f"{parent + '/' if parent else ''}{value}.bin" for value in (leaf, stem)}
+            companions = [headers[value] for value in names if value in headers]
+            if len(companions) != 1:
+                raise ValueError(f"The PS4 save needs one matching .bin companion: {name}")
+            _, key_size, sealed = companions[0]
+            if key_size != 96 or sealed[:8] != magic:
+                raise ValueError(f"The PS4 companion must be a 96-byte pfsSKKey file: {name}")
+            platforms.add("ps4")
+            keysets.append(int.from_bytes(sealed[8:10], "little"))
+            save_names.append(PurePosixPath(name).name)
+        elif header[0x800:0x808] == magic:
+            platforms.add("ps5")
+            save_names.append(PurePosixPath(name).name)
+    if len(platforms) > 1:
+        raise ValueError("This ZIP mixes PS4 and PS5 saves. Process each platform separately.")
+    if headers and all(size == 96 and header[:8] == magic for _, size, header in headers.values()):
+        raise ValueError("The ZIP needs encrypted save images together with their .bin companions.")
+    return {"platform": next(iter(platforms), None), "keysets": keysets,
+            "saveCount": len(save_names), "saveNames": save_names}
 
 
 def extract_archive(archive, workspace, portable=False):
@@ -308,7 +368,7 @@ def pack_local_workspace(workspace, archive):
 
 
 # Function Local Inputs
-def pack_local_inputs(archive, inputs):
+def pack_local_inputs(archive, inputs, expand_archives=True):
     archive = Path(archive).expanduser()
     entries = LocalEntries()
     with ExitStack() as stack:
@@ -319,7 +379,7 @@ def pack_local_inputs(archive, inputs):
                 raise ValueError(f"save links or special files are not supported: {selected}")
             if selected.resolve() == archive.resolve():
                 raise ValueError("save the local archive separately from its input files")
-            if selected.suffix.lower() == ".zip" or zipfile.is_zipfile(selected):
+            if expand_archives and (selected.suffix.lower() == ".zip" or zipfile.is_zipfile(selected)):
                 source = stack.enter_context(ZipFile(selected))
                 file_count = 0
                 for item in source.infolist():
@@ -364,7 +424,7 @@ def bundle_results(manifest, archive):
                 raise ValueError("invalid batch save result")
             title_id = result.get("titleId")
             name = result.get("encryptedName")
-            if not isinstance(title_id, str) or not re.fullmatch(r"PPSA[0-9]{5}", title_id):
+            if not isinstance(title_id, str) or not re.fullmatch(r"(?:PPSA|CUSA)[0-9]{5}", title_id):
                 raise ValueError("invalid batch result title ID")
             if (not isinstance(name, str) or not name or name in (".", "..")
                     or name.endswith((".", " "))
@@ -386,15 +446,32 @@ def bundle_results(manifest, archive):
             stream = stack.enter_context(open_local_file(selected, details.st_size))
             source = stack.enter_context(ZipFile(stream))
             members = source.infolist()
-            if len(members) != 1:
-                raise ValueError(f"batch result must contain exactly one encrypted save: {selected.name}")
-            item = members[0]
-            kind = stat.S_IFMT(item.external_attr >> 16)
-            if kind not in (0, stat.S_IFREG) or item.is_dir() or item.external_attr & 0x10:
+            ps4 = title_id.startswith("CUSA")
+            if len(members) != (2 if ps4 else 1):
+                raise ValueError(f"batch result must contain one encrypted save{' and its .bin companion' if ps4 else ''}: {selected.name}")
+            if any(stat.S_IFMT(item.external_attr >> 16) not in (0, stat.S_IFREG)
+                   or item.is_dir() or item.external_attr & 0x10 for item in members):
                 raise ValueError("batch result links, directories or special files are not supported")
-            if item.filename != name or item.file_size <= 0:
+            items = {item.filename: item for item in members}
+            item = items.get(name)
+            if not item or item.file_size <= 0:
                 raise ValueError(f"batch result does not contain the expected encrypted save: {name}")
             entries.append((destination, source, item))
+            if ps4:
+                stem = name[6:] if name.lower().startswith("sdimg_") else name
+                allowed = {f"{name}.bin".casefold(), f"{stem}.bin".casefold()}
+                companions = [value for value in members if value is not item and value.filename.casefold() in allowed]
+                if len(companions) != 1 or companions[0].file_size != 96:
+                    raise ValueError("PS4 batch result needs its matching 96-byte .bin companion")
+                companion = companions[0]
+                with source.open(item) as main_file, source.open(companion) as key_file:
+                    if main_file.read(1) != b"\x01" or key_file.read(8) != b"pfsSKKey":
+                        raise ValueError("PS4 batch result has invalid image or sealed-key headers")
+                companion_destination = f"{title_id}/{companion.filename}"
+                if companion_destination.casefold() in names:
+                    raise ValueError(f"duplicate batch result path: {companion_destination}")
+                names.add(companion_destination.casefold())
+                entries.append((companion_destination, source, companion))
         archive.parent.mkdir(parents=True, exist_ok=True)
         descriptor, temporary_name = tempfile.mkstemp(prefix=archive.name + ".", suffix=".tmp", dir=archive.parent)
         os.close(descriptor)
@@ -439,12 +516,34 @@ def main():
     local_inputs = subparsers.add_parser("local-inputs")
     local_inputs.add_argument("archive")
     local_inputs.add_argument("inputs", nargs="+")
+    original_inputs = subparsers.add_parser("original-inputs")
+    original_inputs.add_argument("archive")
+    original_inputs.add_argument("inputs", nargs="+")
     bundle = subparsers.add_parser("bundle-results")
     bundle.add_argument("manifest")
     bundle.add_argument("archive")
+    inspect = subparsers.add_parser("inspect-inputs")
+    inspect.add_argument("archive", nargs="?")
+    inspect.add_argument("--batch", action="store_true")
     args = parser.parse_args()
     try:
-        if args.command == "extract":
+        if args.command == "inspect-inputs":
+            if args.batch:
+                filenames = json.load(sys.stdin)
+                if not isinstance(filenames, list) or len(filenames) > 16384 or any(not isinstance(name, str) for name in filenames):
+                    raise ValueError("Invalid save ZIP inspection batch.")
+                results = []
+                for filename in filenames:
+                    try:
+                        results.append({"filename": filename, **inspect_inputs(filename)})
+                    except (OSError, ValueError, KeyError, zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError) as exc:
+                        results.append({"filename": filename, "error": str(exc)})
+                output = {"results": results}
+            else:
+                if not args.archive:
+                    raise ValueError("Choose a save ZIP to inspect.")
+                output = inspect_inputs(args.archive)
+        elif args.command == "extract":
             result = extract_archive(args.archive, args.workspace, portable=args.portable)
             output = {"workspace": str(result)}
         elif args.command == "pack":
@@ -457,7 +556,7 @@ def main():
             output = {"archive": str(result), "bytes": result.stat().st_size, "count": count}
         else:
             result = (pack_local_workspace(args.workspace, args.archive)
-                      if args.command == "local-pack" else pack_local_inputs(args.archive, args.inputs))
+                      if args.command == "local-pack" else pack_local_inputs(args.archive, args.inputs, args.command != "original-inputs"))
             output = {"archive": str(result), "bytes": result.stat().st_size}
         print(json.dumps(output), flush=True)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError) as exc:

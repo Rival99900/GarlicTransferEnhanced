@@ -7,6 +7,8 @@
   <title>GarlicTransfer</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="cmp_skin.css">
+  <link rel="stylesheet" href="youtube_mode.css">
+  <script src="youtube_mode.js"></script>
 </head>
 <body data-ui-page="console">
   <aside class="sidebar">
@@ -20,6 +22,11 @@
       <button id="cmpCryptoNav" class="cmp-nav-btn cmp-only" type="button">Encrypt / Decrypt</button>
       <div class="nav-divider"></div>
       <button class="nav-item" data-page="settings" type="button">Settings</button>
+      <div id="privacySidebar" class="privacy-sidebar">
+        <label class="checkbox"><input id="youtubeMode" type="checkbox" aria-describedby="privacyModeHint youtubeModeStatus"> Privacy mode</label>
+        <p id="youtubeModeStatus" class="hint" role="status" aria-live="polite"></p>
+        <p id="privacyModeHint" class="hint">App only. System file dialogs stay visible.</p>
+      </div>
     </nav>
     <div id="cmpUserPanel" class="cmp-only cmp-user-panel">
       <label for="cmpUserSelect">USER · source saves</label>
@@ -234,7 +241,11 @@
 
       <!-- ═══ Library ═══ -->
       <section id="libraryPage" class="page" hidden>
-        <button id="browseLocalBtn" type="button" hidden>Browse local saves</button>
+
+        <section id="localDownloadSession" class="local-download-session" hidden aria-label="Download session">
+          <p id="localDownloadSessionStatus" role="status"></p>
+          <button id="localFinishDownloadBtn" class="secondary" type="button">Finish download session</button>
+        </section>
 
         <div class="wizard-steps">
           <button class="wizard-step active" data-step="0" type="button"><span class="step-num">1</span> Browse</button>
@@ -249,20 +260,18 @@
           <div class="wizard-panel active" data-wizard="0">
             <div class="page-header">
               <h2>Browse Saves</h2>
-              <p class="page-desc">Pick a console profile and choose a title.</p>
+              <p class="page-desc">Choose an account or LocalFolder, then browse its PS5 and PS4 saves.</p>
             </div>
             <section class="card">
               <div class="section-heading">
                 <div class="profile-selectors">
-                  <label>Console
-                    <select id="localConsoleSelect"><option value="">Select a local console</option></select>
-                  </label>
                   <label>User
                     <select id="localUserSelect"><option value="">All users</option></select>
                   </label>
                 </div>
                 <div class="button-row local-save-toolbar">
-                  <button id="chooseLocalPcFolderBtn" class="secondary" type="button" hidden>Browse folder…</button>
+                  <button id="chooseSaveStorageBtn" class="secondary" type="button">Save storage…</button>
+                  <button id="openLocalFolderBtn" class="secondary" type="button">Open LocalFolder</button>
                   <button id="refreshMySavesBtn" class="secondary" type="button">Refresh</button>
                   <div class="local-save-actions">
                     <div id="decryptExternalDropZone" class="decrypt-drop-zone" title="Choose a save, or drop one encrypted save ZIP here.">
@@ -276,29 +285,13 @@
                   </div>
                 </div>
               </div>
-              <p id="localPcFolderLabel" class="hint" hidden></p>
+              <p id="saveStoragePath" class="hint"></p>
               <label class="save-search"><span>Search saves</span>
                 <span id="mySavesSearchCount" class="hint" aria-live="polite" hidden></span>
                 <input id="mySavesSearch" type="search" placeholder="Title, title ID, filename, user, or entry ID" spellcheck="false">
               </label>
               <div id="cmpLibraryTree" class="cmp-only"></div>
               <div id="classicLibraryTree" class="cmp-tree classic-library-tree"></div>
-              <div class="library-heading">
-                <button id="mySavesBackBtn" class="secondary" type="button" hidden>← All titles</button>
-                <span id="mySavesLibraryLabel">All titles</span>
-              </div>
-              <div id="myTitleList" class="table-wrap">
-                <table>
-                  <thead><tr><th>Title</th><th>Saves</th><th>Total size</th><th></th></tr></thead>
-                  <tbody id="myTitleEntries"><tr><td colspan="4" class="empty">Download a save with the Transfer tab to see it here.</td></tr></tbody>
-                </table>
-              </div>
-              <div id="myTitleSaveList" class="table-wrap" hidden>
-                <table>
-                  <thead><tr><th>Save file</th><th>Size</th><th></th></tr></thead>
-                  <tbody id="mySaveEntries"></tbody>
-                </table>
-              </div>
             </section>
           </div>
 
@@ -322,13 +315,6 @@
                     <button id="resignReRegionBtn" type="button">ReRegion…</button>
                   </div>
                 </div>
-              </div>
-              <div id="resignPanel" class="operation-form" hidden>
-                <label>Account ID to resign for
-                  <input id="resignAccountId" maxlength="16" spellcheck="false" placeholder="16 hexadecimal characters">
-                </label>
-                <p class="hint">The original save remains untouched. You will choose where to save the resigned copy.</p>
-                <button id="confirmResignBtn" class="secondary" type="button">Resign &amp; export</button>
               </div>
             </section>
             <button class="wizard-back" data-go="0" type="button">← Back to saves</button>
@@ -389,7 +375,6 @@
 
         <section class="card status-panel"><p id="mySavesStatus" aria-live="polite">Select a save to get started.</p></section>
         <details class="card log-panel" data-i18n-skip><summary>Save activity</summary><pre id="mySavesLog" aria-live="polite"></pre></details>
-        <section id="localBrowser" class="card" hidden><table><tbody id="localEntries"></tbody></table></section>
       </section>
 
       <section id="cryptoPage" class="page" data-layout-theme-only hidden>
@@ -429,18 +414,14 @@
         </div>
 
         <div class="card">
-          <h3>Transfer paths</h3>
-          <div class="settings-grid">
-            <label>Console profile root folder
-              <span class="file-row"><input id="output" value="dt_downloads" spellcheck="false"><button data-action="output" type="button">Browse</button></span>
-            </label>
-            <label>metadata.db (optional)
-              <span class="file-row"><input id="metadata" spellcheck="false" placeholder="Leave blank to generate"><button data-action="metadata" type="button">Browse</button></span>
-            </label>
-            <label>Upload save folder
-              <span class="file-row"><input id="assets" value="dt_downloads" spellcheck="false" placeholder="Folder containing downloaded saves"><button data-action="assets" type="button">Browse</button></span>
-            </label>
-          </div>
+          <h3>Save storage</h3>
+          <label>Save storage folder
+            <span class="file-row"><input id="saveStorageRoot" readonly spellcheck="false"><button id="chooseSaveStorageSettingsBtn" type="button">Choose folder…</button></span>
+          </label>
+          <p class="hint">This folder contains Saves, Saves\LocalFolder and Transfer-Metadata. Changing it does not move existing files.</p>
+          <input id="output" type="hidden">
+          <input id="metadata" type="hidden">
+          <input id="assets" type="hidden">
         </div>
 
         <div class="card">
@@ -605,6 +586,36 @@
         <button id="cancelReRegionBtn" type="button">Cancel</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="resignDialog" class="modal resign-modal" aria-labelledby="resignHeading" aria-describedby="resignStatus">
+    <form id="resignForm" novalidate>
+      <h2 id="resignHeading">Resign save</h2>
+      <label>Account ID to resign to
+        <select id="resignAccountSelect" aria-describedby="resignError" data-youtube-private></select>
+      </label>
+      <label id="resignAccountInputLabel" hidden>Account ID
+        <input id="resignAccountId" maxlength="16" spellcheck="false" autocomplete="off" placeholder="16 hexadecimal characters" aria-describedby="resignError" data-youtube-private>
+      </label>
+      <p id="resignStatus" class="modal-hint">Choose a saved account or select Other to enter an Account ID.</p>
+      <p id="resignError" class="account-name-error" role="status" aria-live="polite" data-youtube-private></p>
+      <div class="modal-actions">
+        <button id="confirmResignBtn" class="btn-primary" type="submit">Resign</button>
+        <button id="cancelResignBtn" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="readyResignDialog" class="modal resign-modal" aria-labelledby="resignResultHeading" aria-describedby="resignResultSummary">
+    <h2 id="resignResultHeading">Resigned save ready</h2>
+    <p id="resignResultSummary" class="modal-hint" data-youtube-private></p>
+    <p class="modal-hint">Export as a ZIP or move the resigned copy into its account folder. The original save is kept.</p>
+    <p id="resignResultError" class="account-name-error" role="status" aria-live="polite" data-youtube-private></p>
+    <div class="modal-actions">
+      <button id="resignExportBtn" class="btn-primary" type="button">Export ZIP</button>
+      <button id="resignMoveBtn" type="button">Move to account folder</button>
+      <button id="cancelResignResultBtn" type="button">Cancel</button>
+    </div>
   </dialog>
 
   <dialog id="accountNameDialog" class="modal account-name-modal" aria-labelledby="accountNameHeading" aria-describedby="accountNameDescription">

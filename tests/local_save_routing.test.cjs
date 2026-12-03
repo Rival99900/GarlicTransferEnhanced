@@ -8,20 +8,31 @@ const vm = require('node:vm');
 const http = require('node:http');
 const { EventEmitter } = require('node:events');
 const { createRequire } = require('node:module');
+const { makeSfo } = require('./fixtures/sfo.cjs');
 
 const editorPath = path.join(__dirname, '../electron/save_editor.cjs');
 const actualRequire = createRequire(editorPath);
 
 // Function Routing Fixture
-async function fixture(t, { workerError = null, helperError = null, allowRemote = false, imageResult = false } = {}) {
+async function fixture(t, { workerError = null, helperError = null, allowRemote = false, imageResult = false, platform = 'ps5' } = {}) {
   const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'garlic-routing-'));
   t.after(() => fsp.rm(root, { recursive: true, force: true }));
   const calls = { helper: [], worker: [], zip: [], events: [], fetch: 0 };
   const source = path.join(root, 'sdimg_DATA');
   const workspace = path.join(root, 'edited');
-  await fsp.writeFile(source, 'original encrypted save');
+  const original = platform === 'ps4' ? Buffer.concat([Buffer.from([1]), Buffer.alloc(127)]) : Buffer.from('original encrypted save');
+  await fsp.writeFile(source, original);
+  if (platform === 'ps4') {
+    const sealed = Buffer.alloc(96); sealed.write('pfsSKKey'); sealed.writeUInt16LE(20, 8);
+    await fsp.writeFile(path.join(root, 'DATA.bin'), sealed);
+  }
   await fsp.mkdir(workspace);
   await fsp.writeFile(path.join(workspace, 'game.dat'), 'edited save data');
+  if (platform === 'ps4') {
+    await fsp.mkdir(path.join(workspace, 'sce_sys'));
+    await fsp.writeFile(path.join(workspace, 'sce_sys/param.sfo'), makeSfo('0102030405060708', 'CUSA12345'));
+    await fsp.writeFile(path.join(workspace, 'sce_sys/keystone'), Buffer.alloc(96));
+  }
   const context = vm.createContext({
     module: { exports: {} },
     require(name) {
@@ -60,7 +71,10 @@ async function fixture(t, { workerError = null, helperError = null, allowRemote 
                   await fsp.writeFile(path.join(files[1], 'sdimg_DATA'), 'replacement image');
                 } else {
                   await fsp.writeFile(path.join(files[1], 'game.dat'), 'decrypted save data');
-                  await fsp.writeFile(path.join(files[1], 'chives.json'), JSON.stringify({ title_id: 'PPSA12345' }));
+                  if (platform === 'ps4') {
+                    await fsp.mkdir(path.join(files[1], 'sce_sys'));
+                    await fsp.writeFile(path.join(files[1], 'sce_sys/param.sfo'), makeSfo('0102030405060708', 'CUSA12345'));
+                  } else await fsp.writeFile(path.join(files[1], 'chives.json'), JSON.stringify({ title_id: 'PPSA12345' }));
                 }
               } else {
                 const archive = command === 'local-inputs' ? files[0] : files[1];
@@ -91,7 +105,7 @@ async function fixture(t, { workerError = null, helperError = null, allowRemote 
     },
     sender: { isDestroyed: () => false, send: (_channel, event) => calls.events.push(event) },
   };
-  return { root, source, workspace, calls, common, api: context.module.exports };
+  return { root, source, original, workspace, calls, common, api: context.module.exports };
 }
 
 test('local decrypt uses the PS5 helper without a server URL or key and opens its workspace', async (t) => {
@@ -119,7 +133,7 @@ test('local decrypt uses the PS5 helper without a server URL or key and opens it
 
 test('local encrypt packs a stored workspace and local resign packs original save files', async (t) => {
   const f = await fixture(t);
-  const accountId = '0833114e9585c53c';
+  const accountId = '0123456789abcdef';
   for (const operation of ['encrypt', 'resign']) {
     const output = path.join(f.root, `${operation}.zip`);
     const result = await f.api.runSaveJob({
@@ -129,7 +143,7 @@ test('local encrypt packs a stored workspace and local resign packs original sav
     const worker = f.calls.worker.at(-1);
     const packing = f.calls.zip.at(-1);
     assert.equal(worker.operation, operation);
-    assert.equal(worker.params.account_id, accountId);
+    assert.equal(worker.params.account_id, 'efcdab8967452301');
     assert.equal(packing.command, operation === 'encrypt' ? 'local-pack' : 'local-inputs');
     if (operation === 'encrypt') assert.equal(packing.files[0], f.workspace);
     assert.equal(result.output, output);
@@ -140,18 +154,40 @@ test('local encrypt packs a stored workspace and local resign packs original sav
   assert.equal(await fsp.readFile(f.source, 'utf8'), 'original encrypted save');
 });
 
+test('local PS4 decrypt encrypt and resign keep image companions and canonical account IDs', async t => {
+  const f = await fixture(t, { platform: 'ps4' });
+  for (const operation of ['decrypt', 'encrypt', 'resign']) {
+    const result = await f.api.runSaveJob({
+      ...f.common, operation, platform: 'ps5', accountId: '0102030405060708',
+      output: operation === 'decrypt' ? undefined : path.join(f.root, `${operation}-ps4.zip`),
+      ...(operation === 'encrypt' ? { workspace: f.workspace } : { inputs: [f.source] }),
+    });
+    const job = f.calls.worker.at(-1);
+    assert.equal(job.platform, 'ps4');
+    assert.equal(result.platform, 'ps4');
+    if (operation === 'decrypt') {
+      assert.equal(result.info.platform, 'ps4');
+      assert.equal(result.info.accountId, '0102030405060708');
+    } else assert.equal(job.params.account_id, '0102030405060708');
+    const packing = f.calls.zip.findLast(item => item.command.startsWith('local-'));
+    if (operation !== 'encrypt') assert.deepEqual(packing.files.slice(1), [f.source, path.join(f.root, 'DATA.bin')]);
+  }
+  assert.equal(f.calls.fetch, 0);
+  assert.deepEqual(await fsp.readFile(f.source), f.original);
+});
+
 test('PPSA changes reach local encrypt and resign without editing their source files', async (t) => {
   const f = await fixture(t);
   for (const operation of ['encrypt', 'resign']) {
     await f.api.runSaveJob({
-      ...f.common, operation, accountId: '0833114e9585c53c', targetTitleId: ' ppsa54321 ',
+      ...f.common, operation, accountId: '0123456789abcdef', targetTitleId: ' ppsa54321 ',
       output: path.join(f.root, `${operation}-new-title.zip`),
       ...(operation === 'encrypt' ? { workspace: f.workspace } : { inputs: [f.source] }),
     });
     const job = f.calls.worker.at(-1);
     assert.equal(job.operation, operation);
     assert.equal(job.params.target_title_id, 'PPSA54321');
-    assert.equal(job.params.account_id, '0833114e9585c53c');
+    assert.equal(job.params.account_id, 'efcdab8967452301');
   }
   assert.equal(f.calls.fetch, 0);
   assert.equal(await fsp.readFile(f.source, 'utf8'), 'original encrypted save');
@@ -162,7 +198,7 @@ test('invalid or unsupported PPSA changes stop before packing, deployment or upl
   const f = await fixture(t);
   const options = {
     ...f.common, operation: 'encrypt', workspace: f.workspace,
-    accountId: '0833114e9585c53c', output: path.join(f.root, 'retitled.zip'),
+    accountId: '0123456789abcdef', output: path.join(f.root, 'retitled.zip'),
   };
   for (const targetTitleId of ['PPSA1234', 'PPSA123456', 'CUSA12345', 'PPSA12A45', 'PPSA12345/../']) {
     await assert.rejects(f.api.runSaveJob({ ...options, targetTitleId }), /PPSA|title ID/i);
@@ -184,7 +220,7 @@ test('a blank PPSA target retains the normal local job format', async (t) => {
   const f = await fixture(t);
   await f.api.runSaveJob({
     ...f.common, operation: 'encrypt', workspace: f.workspace, targetTitleId: '   ',
-    accountId: '0833114e9585c53c', output: path.join(f.root, 'unchanged-title.zip'),
+    accountId: '0123456789abcdef', output: path.join(f.root, 'unchanged-title.zip'),
   });
   assert.equal(Object.hasOwn(f.calls.worker[0].params, 'target_title_id'), false);
 });
@@ -192,7 +228,7 @@ test('a blank PPSA target retains the normal local job format', async (t) => {
 test('local routing validates the PS5 address and never falls back to a hosted worker', async (t) => {
   const f = await fixture(t);
   await assert.rejects(f.api.runSaveJob({ ...f.common, oracleHost: 'https://garlicsaves.com', operation: 'decrypt', inputs: [f.source] }), /valid local oracle IP/);
-  await assert.rejects(f.api.runSaveJob({ ...f.common, platform: 'ps4', operation: 'decrypt', inputs: [f.source] }), /supports PS5 saves/);
+  await assert.rejects(f.api.runSaveJob({ ...f.common, platform: 'ps3', operation: 'decrypt', inputs: [f.source] }), /unsupported local save platform/);
   await assert.rejects(f.api.runSaveJob({ ...f.common, ensureLocalWorker: undefined, operation: 'decrypt', inputs: [f.source] }), /local save helper is not available/);
   assert.equal(f.calls.fetch, 0);
   assert.deepEqual(f.calls.helper, []);
@@ -205,7 +241,7 @@ test('local worker failure preserves the original save and existing export', asy
   await fsp.writeFile(output, 'previous successful export');
   await assert.rejects(f.api.runSaveJob({
     ...f.common, operation: 'encrypt', workspace: f.workspace,
-    accountId: '0833114e9585c53c', output,
+    accountId: '0123456789abcdef', output,
   }), /could not encrypt/);
   assert.equal(await fsp.readFile(output, 'utf8'), 'previous successful export');
   assert.equal(await fsp.readFile(f.source, 'utf8'), 'original encrypted save');
@@ -247,7 +283,7 @@ test('registered local jobs use the trusted helper callback from the main proces
   const result = await handlers.get('save-editor:job')({ sender: f.common.sender }, {
     useRemoteOracle: false, oracleHost: '192.168.0.42',
     ensureLocalWorker: 'renderer value must be ignored',
-    operation: 'resign', inputs: [f.source], accountId: '0833114e9585c53c', output,
+    operation: 'resign', inputs: [f.source], accountId: '0123456789abcdef', output,
   });
   assert.equal(result.output, output);
   assert.deepEqual(f.calls.helper, ['192.168.0.42']);
@@ -282,7 +318,7 @@ test('explicit remote mode submits, polls and downloads through its configured H
   const result = await f.api.runSaveJob({
     ...f.common, useRemoteOracle: true,
     serverUrl: `http://127.0.0.1:${server.address().port}`, workerKey: 'test-key',
-    operation: 'resign', inputs: [f.source], accountId: '0833114e9585c53c', output,
+    operation: 'resign', inputs: [f.source], accountId: '0123456789abcdef', output,
   });
   assert.equal(result.jobId, 'remote-routing');
   assert.equal(await fsp.readFile(output, 'utf8'), 'remote encrypted result');
@@ -303,7 +339,7 @@ test('completed local encrypt and resign release app inputs while preserving exp
   const f = await fixture(t);
   for (const operation of ['encrypt', 'resign']) {
     const output = path.join(f.root, operation + '-clean.zip');
-    await f.api.runSaveJob({ ...f.common, operation, output, accountId: '0833114e9585c53c',
+    await f.api.runSaveJob({ ...f.common, operation, output, accountId: '0123456789abcdef',
       ...(operation === 'encrypt' ? { workspace: f.workspace } : { inputs: [f.source] }) });
     assert.deepEqual(await fsp.readdir(path.join(f.common.userDataRoot, 'save-editor')), []);
     assert.equal(await fsp.readFile(output, 'utf8'), 'worker result fixture');
@@ -335,7 +371,7 @@ test('replacement images remain available through import and are released throug
     ensureLocalWorker: f.common.ensureLocalWorker });
   const event = { sender: f.common.sender };
   const result = await handlers.get('save-editor:encrypt-local')(event, { ...f.common,
-    operation: 'encrypt', workspace: f.workspace, accountId: '0833114e9585c53c' });
+    operation: 'encrypt', workspace: f.workspace, accountId: '0123456789abcdef' });
   assert.ok(result.temporaryId);
   const imported = path.join(f.root, 'imported-save');
   await fsp.copyFile(result.output, imported);

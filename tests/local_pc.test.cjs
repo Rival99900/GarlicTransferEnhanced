@@ -14,7 +14,6 @@ function fixture(t) {
   const settings = {
     stateFile: path.join(root, 'settings', 'local-pc.json'),
     backupRoot: path.join(root, 'app-backups'),
-    stagingRoot: path.join(root, 'app-staging'),
   };
   return { root, saves, settings, store: new LocalPcStore(settings) };
 }
@@ -50,12 +49,12 @@ test('PC inventory separates source users and includes saves without a user', as
 
 test('PC root selection accepts the Saves parent, a user and a direct title folder', async (t) => {
   const { root, saves, store } = fixture(t);
-  const game = path.join(saves, '18C60EA2', 'PPSA12345');
+  const game = path.join(saves, 'A1B2C3D4', 'PPSA12345');
   save(game);
   assert.equal((await store.setRoot(root)).entries.length, 1);
   const user = await store.setRoot(path.dirname(game));
   assert.equal(user.entries.length, 1);
-  assert.equal(user.entries[0].owner, '18c60ea2');
+  assert.equal(user.entries[0].owner, 'a1b2c3d4');
   const direct = await store.setRoot(game);
   assert.equal(direct.entries.length, 1);
   assert.equal(direct.entries[0].title, 'PPSA12345');
@@ -100,7 +99,7 @@ test('PC folder and active selection persist without depending on transfer metad
 
 test('PC inventory ignores non-save files and keeps companion files with their container', async (t) => {
   const { saves, store } = fixture(t);
-  const game = path.join(saves, 'PPSA12345');
+  const game = path.join(saves, 'CUSA12345');
   save(game, 'DATA', 'container');
   save(game, 'DATA.bin', 'companion');
   save(game, 'sdimg_sce_sdmemory', 'memory');
@@ -124,7 +123,6 @@ test('PC file actions reject forged IDs and paths outside the selected save', as
   await assert.rejects(store.file('../private.dat', 'private.dat'));
   await assert.rejects(store.file(entries[0].id, '../../private.dat'));
   await assert.rejects(store.file(entries[0].id, outside));
-  await assert.rejects(store.prepareUpload('../private.dat'));
   assert.equal(fs.readFileSync(outside, 'utf8'), 'private');
 });
 
@@ -180,7 +178,7 @@ test('PC replacement makes a recoverable backup and export does not overwrite a 
 
 test('PC paired-container replacement preserves old data and key together', async (t) => {
   const { root, saves, store } = fixture(t);
-  const game = path.join(saves, 'PPSA12345');
+  const game = path.join(saves, 'CUSA12345');
   const file = save(game, 'DATA', 'old container');
   save(game, 'DATA.bin', 'old key');
   const replacement = save(path.join(root, 'replacement'), 'DATA', 'new container');
@@ -203,7 +201,7 @@ test('PC paired-container replacement preserves old data and key together', asyn
 
 test('PC paired replacement rolls back if the second file cannot be installed', { concurrency: false }, async (t) => {
   const { root, saves, store } = fixture(t);
-  const game = path.join(saves, 'PPSA12345');
+  const game = path.join(saves, 'CUSA12345');
   const file = save(game, 'DATA', 'old container');
   const key = save(game, 'DATA.bin', 'old key');
   const replacement = save(path.join(root, 'replacement'), 'DATA', 'new container');
@@ -227,41 +225,6 @@ test('PC paired replacement rolls back if the second file cannot be installed', 
   assert.equal(fs.readFileSync(file, 'utf8'), 'old container');
   assert.equal(fs.readFileSync(key, 'utf8'), 'old key');
   assert.deepEqual(new Set(fs.readdirSync(game)), new Set(['DATA', 'DATA.bin']));
-});
-
-test('PC upload staging snapshots all payloads for one title and source user', async (t) => {
-  const { saves, store } = fixture(t);
-  const game = path.join(saves, 'UserOne', 'PPSA12345');
-  save(game, 'DATA', 'first');
-  save(game, 'DATA.bin', 'key');
-  save(game, 'sdimg_sce_sdmemory', 'memory');
-  save(game, 'manifest.json', '{}');
-  save(path.join(saves, 'UserTwo', 'PPSA12345'), 'save.dat', 'other user');
-  save(path.join(saves, 'PPSA54321'), 'save.dat', 'other title');
-  const { entries } = await store.setRoot(saves);
-  const entry = entries.find((item) => item.owner === 'userone');
-  const staged = await store.prepareUpload(entry.id);
-  assert.equal(staged.titleId, 'PPSA12345');
-  assert.deepEqual(new Set(fs.readdirSync(staged.folder)), new Set(['DATA', 'DATA.bin', 'sdimg_sce_sdmemory']));
-  assert.equal(fs.readFileSync(path.join(staged.folder, 'DATA'), 'utf8'), 'first');
-  save(game, 'DATA', 'changed later');
-  assert.equal(fs.readFileSync(path.join(staged.folder, 'DATA'), 'utf8'), 'first');
-  assert.deepEqual(new Set(fs.readdirSync(game)), new Set(['DATA', 'DATA.bin', 'sdimg_sce_sdmemory', 'manifest.json']));
-});
-
-test('PC upload staging removes only its old owned snapshots', async (t) => {
-  const { saves, settings, store } = fixture(t);
-  const game = path.join(saves, 'PPSA12345');
-  save(game, 'DATA', 'first');
-  const { entries } = await store.setRoot(saves);
-  const first = await store.prepareUpload(entries[0].id);
-  const unrelated = path.join(settings.stagingRoot, 'local-pc-upload-unowned');
-  save(unrelated, 'keep.txt', 'keep me');
-  save(game, 'DATA', 'second');
-  const second = await store.prepareUpload(entries[0].id);
-  assert.equal(fs.existsSync(first.folder), false);
-  assert.equal(fs.readFileSync(path.join(second.folder, 'DATA'), 'utf8'), 'second');
-  assert.equal(fs.readFileSync(path.join(unrelated, 'keep.txt'), 'utf8'), 'keep me');
 });
 
 test('PC folder disappearance and empty replacement are handled without changing source data', async (t) => {

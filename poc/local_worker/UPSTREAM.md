@@ -3,14 +3,15 @@
 - Repository: https://github.com/earthonion/garlic-worker
 - Commit: `4d1602847e8ee41d3de2f7e94a6e51ededfc8720`
 - Upstream version: `v1.6.6`
-- Local payload version: `v1.6.6-local1`
+- Local payload version: `v1.6.6-local3`
 - License: GNU GPL version 3; complete text in `LICENSE`.
 
 The full upstream `src` tree, original Makefile and original README accompany
 the local source. `Makefile.upstream` and `README.upstream.md` retain originals.
 
 Local changes add `local_main.c`, `local_runtime.h`, `local_loop.inc`,
-`local_validation.c` and `local_shutdown.c`/`local_shutdown.h`. The entry point supplies a direct save listener on 9023
+`local_validation.c`, `local_platform.c`/`local_platform.h`, `local_job_state.inc`
+and `local_shutdown.c`/`local_shutdown.h`. The entry point supplies a direct save listener on 9023
 and a compatible PPR listener on 9022. It does not start the public worker loops
 or read/modify the upstream worker configuration. Save/PPR operations share a
 mutex, and PPR credentials are restored after each request.
@@ -63,3 +64,19 @@ unrelated existing PPR listener is preserved; a failed unmount keeps shutdown
 pending rather than deleting its backing files or forcing termination.
 Current binary hashes, source hashes and build checks are in
 `BUILD-METADATA.json`. No live PS5 execution is claimed by those build checks.
+
+Local2 adds the `ps4` capability to the PS5-hosted helper. Local jobs carry a
+save-platform field, validate image/key pairs and metadata, and dispatch PS4
+encrypt/resign through the existing PS5 engine's PS4 container path. Numeric
+PS4 account IDs are converted locally; PS5 wire bytes stay unchanged. PS4 block
+sizes use 32 KiB. Local input discovery handles nested archives, rejects
+duplicate output names and avoids confusing PS5 `.bin` images with key files.
+Per-job PS5 SFO caches are cleared and PS4 resign never installs a cached PS5
+SFO. Local multi-save failures do not publish a partial success. The hosted
+online service and its worker protocol are unchanged.
+Local staging tracks job-specific image/key paths and defers removal until
+the save is unmounted. Native shutdown tests hold an actual backing/key pair
+through a blocked unmount and verify cleanup after the retry succeeds.
+
+Local3 shares complete image/key publication between local encrypt and resign.
+Local discovery retains specific filesystem, duplicate-name and limit errors.

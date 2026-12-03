@@ -8,10 +8,10 @@ const { localSaveFile, profileMetadata, resolveMetadata } = require('../electron
 test('save editor resolves organized files, PS4 companions, and legacy files', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-layout-'));
   try {
-    const savedir = path.join(root, 'Saves', '18c60ea2', 'PPSA12345');
+    const savedir = path.join(root, 'Saves', '11223344', 'PPSA12345');
     const metadir = path.join(root, 'Transfer-Metadata', '122');
     fs.mkdirSync(savedir, { recursive: true }); fs.mkdirSync(metadir, { recursive: true });
-    const manifest = { '122': { files: [{ file: 'sdimg_DATA', path: '/user/home/18c60ea2/savedata_prospero/PPSA12345/sdimg_DATA' }] } };
+    const manifest = { '122': { files: [{ file: 'sdimg_DATA', path: '/user/home/11223344/savedata_prospero/PPSA12345/sdimg_DATA' }] } };
     fs.writeFileSync(path.join(metadir, 'manifest.json'), JSON.stringify(manifest));
     fs.writeFileSync(path.join(savedir, 'sdimg_DATA'), 'save');
     assert.equal(localSaveFile(root, 122, 'sdimg_DATA'), path.join(savedir, 'sdimg_DATA'));
@@ -31,10 +31,10 @@ test('editor backup stays outside the save folder and PS4 companion lookup works
   const { registerSaveEditor } = require('../electron/save_editor.cjs');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-backup-'));
   try {
-    const savedir = path.join(root, 'Saves', '18c60ea2', 'CUSA12345');
+    const savedir = path.join(root, 'Saves', '11223344', 'CUSA12345');
     const metadir = path.join(root, 'Transfer-Metadata', '12');
     fs.mkdirSync(savedir, { recursive: true }); fs.mkdirSync(metadir, { recursive: true });
-    fs.writeFileSync(path.join(metadir, 'manifest.json'), JSON.stringify({ '12': { files: [{ file: 'SAVE', path: '/user/home/18c60ea2/savedata/CUSA12345/SAVE' }] } }));
+    fs.writeFileSync(path.join(metadir, 'manifest.json'), JSON.stringify({ '12': { files: [{ file: 'SAVE', path: '/user/home/11223344/savedata/CUSA12345/SAVE' }] } }));
     fs.writeFileSync(path.join(savedir, 'SAVE'), 'save'); fs.writeFileSync(path.join(savedir, 'SAVE.bin'), 'key');
     const handlers = new Map();
     registerSaveEditor({ ipcMain: { handle: (name, handler) => handlers.set(name, handler) }, app: { getPath: () => root }, dialog: {}, shell: {}, python: 'python3', resourceRoot: root, workDir: root });
@@ -56,10 +56,10 @@ function localFileHandler(root) {
 }
 
 function downloadedSave(root, title, name, entryId) {
-  const savedir = path.join(root, 'Saves', '18c60ea2', title);
+  const savedir = path.join(root, 'Saves', '11223344', title);
   const metadir = path.join(root, 'Transfer-Metadata', String(entryId));
   fs.mkdirSync(savedir, { recursive: true }); fs.mkdirSync(metadir, { recursive: true });
-  fs.writeFileSync(path.join(metadir, 'manifest.json'), JSON.stringify({ [entryId]: { files: [{ file: name, path: `/user/home/18c60ea2/savedata/${title}/${name}` }] } }));
+  fs.writeFileSync(path.join(metadir, 'manifest.json'), JSON.stringify({ [entryId]: { files: [{ file: name, path: `/user/home/11223344/savedata/${title}/${name}` }] } }));
   fs.writeFileSync(path.join(savedir, name), 'save');
   return savedir;
 }
@@ -91,7 +91,7 @@ test('stale or damaged index falls back to the individual manifest', () => {
   try {
     const directory = path.join(root, 'Transfer-Metadata', '122');
     fs.mkdirSync(directory, { recursive: true });
-    const entry = { files: [{ file: 'DATA', path: '/user/home/18c60ea2/savedata_prospero/PPSA12345/DATA' }], final_header: 'saved' };
+    const entry = { files: [{ file: 'DATA', path: '/user/home/11223344/savedata_prospero/PPSA12345/DATA' }], final_header: 'saved' };
     fs.writeFileSync(path.join(directory, 'manifest.json'), JSON.stringify({ '122': entry }));
     const index = path.join(root, 'Transfer-Metadata', 'manifest.json');
     fs.writeFileSync(index, JSON.stringify({ '999': { files: [] } }));
@@ -102,7 +102,7 @@ test('stale or damaged index falls back to the individual manifest', () => {
     assert.deepEqual(readManifestEntry(root, 122), entry);
     fs.writeFileSync(index, JSON.stringify({ '122': { files: [{ file: 'CURRENT' }] } }));
     assert.equal(readManifestEntry(root, 122).files[0].file, 'CURRENT');
-    const savedir = path.join(root, 'Saves', '18c60ea2', 'PPSA12345');
+    const savedir = path.join(root, 'Saves', '11223344', 'PPSA12345');
     fs.mkdirSync(savedir, { recursive: true });
     fs.writeFileSync(index, '{}');
     assert.throws(() => localSaveFile(root, 122, 'DATA'), /no longer exists/);

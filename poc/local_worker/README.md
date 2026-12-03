@@ -1,6 +1,6 @@
 # Garlic local helper
 
-Local PS5 save processing for GarlicTransfer. The helper combines the pinned
+Local PS4 and PS5 save processing on a PS5 for GarlicTransfer. The helper combines the pinned
 garlic-worker save engine with a local listener and the transfer PPR oracle.
 
 - TCP 9023: one decrypt, encrypt or resign job per connection.
@@ -30,6 +30,23 @@ result archives use the worker's `file_request`/`file_data` and
 `result_start`/`result_ok` framing. Every job frame contains its `job_id`.
 Stored ZIP archives are required; unsupported formats fail before extraction.
 The classic ZIP limits of the upstream save engine remain in effect.
+
+The greeting host platform remains `ps5` and advertises the `ps4` capability.
+Each job selects `platform: "ps4"` or `"ps5"`; a missing value retains the
+legacy PS5 behavior. PS4 account IDs use numeric transfer-folder order;
+PS5 account IDs use raw SFO byte order. The helper converts local PS4 IDs
+before patching SFO data. Mismatched image/metadata platforms are rejected.
+PS4 input needs a 96-byte `pfsSKKey` companion. Both `NAME` plus `NAME.bin`
+and `sdimg_NAME` plus `NAME.bin` work, including case-insensitive companion
+names and future keyset values. Output keeps the encrypted image and key
+together. Nested encrypted ZIP entries are read without treating metadata
+or key files as save images; duplicate output names require separate jobs.
+PS4 encryption uses 32 KiB save blocks. Jobs reset PS5 SFO caches between
+operations and reject incomplete multi-save results before publication.
+Staged images and companions use job-specific names and are removed together
+only after unmount completes, including canceled or failed jobs.
+Encrypt and resign share complete image/key publication and partial-output cleanup.
+Discovery reports unreadable folders, links, duplicate names and supported limits separately.
 
 Build with the official PS5 payload SDK and Clang/LLVM:
 

@@ -122,7 +122,7 @@ async function fixture(t, { failOperation = '' } = {}) {
 async function assertRegionUpload(f, index, expectedKeystone = replacement) {
   const job = f.jobs[index];
   assert.equal(job.operation, 'encrypt');
-  assert.equal(job.accountId, targetAccount);
+  assert.equal(job.accountId, '1122334455667788');
   assert.equal(job.key, 'test-key');
   assert.equal(job.inputs.length, 1);
   const uploaded = await f.uploadedWorkspace(index);
@@ -233,6 +233,7 @@ test('local ReRegion keeps its keystone by default and uses a chosen replacement
     assert.deepEqual(await fs.readFile(path.join(unpacked, 'sce_sys', 'keystone')),
       index ? replacement : Buffer.alloc(1024, 0x17));
     assert.equal(localJobs[index].params.target_title_id, targetTitle);
+    assert.equal(localJobs[index].params.account_id, '1122334455667788');
     await f.assertOriginal();
   }
   assert.deepEqual(f.requests, []);

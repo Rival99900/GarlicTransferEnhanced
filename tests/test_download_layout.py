@@ -23,7 +23,7 @@ class OrganizedLayoutTests(unittest.TestCase):
     def make_download(self, root, nested=False):
         profile = root / 'console-123'
         profile.mkdir()
-        source_path = '/user/home/18c60ea2/savedata_prospero/PPSA12345/' + ('nested/' if nested else '') + 'sdimg_DATA'
+        source_path = '/user/home/11223344/savedata_prospero/PPSA12345/' + ('nested/' if nested else '') + 'sdimg_DATA'
         entry_id = 65536
         header = bytearray(1304)
         struct.pack_into('<II', header, 0, 0x35504647, entry_id)
@@ -39,19 +39,19 @@ class OrganizedLayoutTests(unittest.TestCase):
         # Build a valid database independently, as the console supplies it before entries.
         image = root / 'sdimg_DATA'
         image.write_bytes(b'original')
-        create_external_save(metadata_file(profile), '18c60ea2', 'PPSA12345', image, root / 'staging')
+        create_external_save(metadata_file(profile), '11223344', 'PPSA12345', image, root / 'staging')
         return profile, entry_id
 
     def test_download_inventory_import_export_upload_and_ftp(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             profile, entry_id = self.make_download(root)
-            savedir = profile / 'Saves' / '18c60ea2' / 'PPSA12345'
+            savedir = profile / 'Saves' / '11223344' / 'PPSA12345'
             self.assertEqual((savedir / 'sdimg_DATA').read_bytes(), b'original')
             self.assertFalse((savedir / 'manifest.json').exists())
             self.assertFalse((profile / str(entry_id)).exists())
             self.assertTrue((profile / 'Transfer-Metadata' / str(entry_id) / 'manifest.json').is_file())
-            self.assertEqual(index_downloaded_manifests(profile), {('PPSA12345', '18c60ea2', '')})
+            self.assertEqual(index_downloaded_manifests(profile), {('PPSA12345', '11223344', '')})
             self.assertTrue((profile / 'Transfer-Metadata' / 'manifest.json').is_file())
             with redirect_stdout(io.StringIO()) as stdout:
                 list_inventory(metadata_file(profile))
@@ -68,7 +68,7 @@ class OrganizedLayoutTests(unittest.TestCase):
             self.assertEqual(load_manifest(profile, entry_id)[1]['files'][0]['size'], 11)
             metadata = root / 'upload.db'
             manifest = root / 'upload.json'
-            create_filtered_metadata(metadata, metadata_file(profile), '18c60ea2', 'tester', [entry_id], profile, manifest)
+            create_filtered_metadata(metadata, metadata_file(profile), '11223344', 'tester', [entry_id], profile, manifest)
             with patch.dict(os.environ, {'DT_ASSETS': str(profile), 'DT_METADATA': str(metadata), 'DT_MANIFEST': str(manifest)}), patch('poc.dt_source.send_record') as send:
                 send_save_chunks(None, None, None, 0, 2, entry_id)
             self.assertEqual(send.call_args_list[1].args[4], b'new content')
@@ -79,7 +79,7 @@ class OrganizedLayoutTests(unittest.TestCase):
     def test_nested_save_directory_is_preserved(self):
         with tempfile.TemporaryDirectory() as folder:
             profile, entry_id = self.make_download(Path(folder), nested=True)
-            self.assertTrue((profile / 'Saves/18c60ea2/PPSA12345/nested/sdimg_DATA').is_file())
+            self.assertTrue((profile / 'Saves/11223344/PPSA12345/nested/sdimg_DATA').is_file())
             self.assertEqual(load_manifest(profile, entry_id)[1]['files'][0]['size'], 8)
 
     def test_stale_and_corrupt_indexes_keep_individual_saves_readable(self):
@@ -90,7 +90,7 @@ class OrganizedLayoutTests(unittest.TestCase):
             index.write_text(json.dumps({'999': {'files': []}}))
             self.assertEqual(load_manifest(profile, entry_id)[1]['files'][0]['file'], 'sdimg_DATA')
             self.assertEqual(local_inventory(profile)[0]['id'], entry_id)
-            self.assertEqual(load_selected_manifest(profile, entry_id, metadata_file(profile), '18c60ea2')[0], entry_id)
+            self.assertEqual(load_selected_manifest(profile, entry_id, metadata_file(profile), '11223344')[0], entry_id)
             index.write_text('{')
             self.assertEqual(load_manifest(profile, entry_id)[1]['files'][0]['file'], 'sdimg_DATA')
             result = local_inventory(profile, include_warnings=True)
@@ -100,7 +100,7 @@ class OrganizedLayoutTests(unittest.TestCase):
             (profile / 'manifest.json').write_text(json.dumps({str(entry_id): {'files': [{'file': 'OLD'}]}}))
             self.assertEqual(load_manifest(profile, entry_id)[1]['files'][0]['file'], 'sdimg_DATA')
             index.write_text('{}')
-            (profile / 'Saves/18c60ea2/PPSA12345/sdimg_DATA').unlink()
+            (profile / 'Saves/11223344/PPSA12345/sdimg_DATA').unlink()
             with self.assertRaisesRegex(ValueError, 'is missing'):
                 load_manifest(profile, entry_id)
 
@@ -129,4 +129,4 @@ class OrganizedLayoutTests(unittest.TestCase):
     def test_other_content_and_path_validation(self):
         self.assertEqual(payload_directory(Path('/profile'), 12, '/user/app/PPSA12345/app.pkg'), Path('/profile/Other Needed Data/12'))
         with self.assertRaises(ValueError):
-            payload_directory(Path('/profile'), 12, '/user/home/18c60ea2/savedata_prospero/PPSA12345/../../outside/file')
+            payload_directory(Path('/profile'), 12, '/user/home/11223344/savedata_prospero/PPSA12345/../../outside/file')

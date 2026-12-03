@@ -23,7 +23,7 @@ class ExternalSaveTests(unittest.TestCase):
             assets = root / "cache"
             output = root / "metadata.db"
             manifest_path = root / "upload.json"
-            create_external_save(output, "18c60ea2", "PPSA12345", images, assets,
+            create_external_save(output, "11223344", "PPSA12345", images, assets,
                                  manifest_output=manifest_path)
             manifest = json.loads(manifest_path.read_text())
             files = manifest[str(0x10000)]["files"]
@@ -44,10 +44,10 @@ class ExternalSaveTests(unittest.TestCase):
             images = root / "input"
             images.mkdir()
             with self.assertRaisesRegex(ValueError, "missing or empty"):
-                create_external_save(root / "out.db", "18c60ea2", "PPSA12345", images, root / "cache")
+                create_external_save(root / "out.db", "11223344", "PPSA12345", images, root / "cache")
             (images / "nested").mkdir()
             with self.assertRaisesRegex(ValueError, "without subfolders"):
-                create_external_save(root / "out.db", "18c60ea2", "PPSA12345", images, root / "cache")
+                create_external_save(root / "out.db", "11223344", "PPSA12345", images, root / "cache")
 
     def test_new_container_creates_uploadable_library_entry(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -62,9 +62,9 @@ class ExternalSaveTests(unittest.TestCase):
             import shutil
             shutil.copyfile(template, source)
             with closing(sqlite3.connect(source)) as db, db:
-                db.execute("UPDATE user_info_tbl SET user_id = ?", (int("18c60ea2", 16),))
+                db.execute("UPDATE user_info_tbl SET user_id = ?", (int("11223344", 16),))
             create_external_save(
-                output, "18c60ea2", "PPSA12345", image, assets,
+                output, "11223344", "PPSA12345", image, assets,
                 user_name="tester", manifest_output=manifest_output, source_metadata=source,
             )
             entry_id = 0x10000
@@ -73,7 +73,7 @@ class ExternalSaveTests(unittest.TestCase):
                     "SELECT path, actual_size, transfer_size, required_size FROM dir_entry_info_tbl"
                 ).fetchone()
                 title = db.execute("SELECT title_id, size FROM users_savedata_tbl").fetchone()
-            expected_path = "/user/home/18c60ea2/savedata_prospero/PPSA12345/"
+            expected_path = "/user/home/11223344/savedata_prospero/PPSA12345/"
             self.assertEqual(directory, (expected_path, len(b"encrypted-save"), len(b"encrypted-save"), len(b"encrypted-save")))
             self.assertEqual(title, ("PPSA12345", len(b"encrypted-save")))
             manifest = json.loads(manifest_output.read_text())
@@ -99,13 +99,13 @@ class ExternalSaveTests(unittest.TestCase):
             image.write_bytes(b"encrypted-save")
             output = root / "metadata.db"
             create_external_save(
-                output, "18c60ea2", "PPSA12345", image,
+                output, "11223344", "PPSA12345", image,
                 root / "cache", user_name="tester",
             )
             self.assertTrue(output.is_file())
             with closing(sqlite3.connect(output)) as db:
                 owner = db.execute("SELECT user_id FROM user_info_tbl").fetchone()[0]
-            self.assertEqual(owner, int("18c60ea2", 16))
+            self.assertEqual(owner, int("11223344", 16))
 
 
 if __name__ == "__main__":

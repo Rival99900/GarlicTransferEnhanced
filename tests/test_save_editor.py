@@ -12,10 +12,61 @@ from unittest.mock import patch
 import zipfile
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
-from poc.dt_save_editor import bundle_results, extract_archive, pack_workspace, pack_local_workspace, pack_local_inputs
+from poc.dt_save_editor import bundle_results, extract_archive, inspect_inputs, pack_workspace, pack_local_workspace, pack_local_inputs
 
 
 class SaveEditorZipTests(unittest.TestCase):
+    def test_zip_header_detection_accepts_both_ps4_names_and_future_keysets(self):
+        image = b'\x01' + bytes(0x85f)
+        key = b'pfsSKKey' + (0x123).to_bytes(2, 'little') + bytes(86)
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ('SAVE', 'sdimg_SAVE'):
+                archive = Path(folder) / f'{name}.zip'
+                with ZipFile(archive, 'w') as output:
+                    output.writestr(f'wrapper/{name}', image)
+                    output.writestr('wrapper/SAVE.BIN', key)
+                self.assertEqual(inspect_inputs(archive), {'platform': 'ps4', 'keysets': [0x123], 'saveCount': 1, 'saveNames': [name]})
+
+    def test_zip_header_detection_requires_a_valid_pair_and_separates_platforms(self):
+        image = b'\x01' + bytes(0x85f)
+        key = b'pfsSKKey' + bytes(88)
+        ps5 = bytes(0x800) + b'pfsSKKey' + bytes(88)
+        cases = [
+            ({'SAVE': image}, 'matching .bin'),
+            ({'SAVE': image, 'SAVE.bin': bytes(96)}, '96-byte pfsSKKey'),
+            ({'SAVE.bin': key}, 'encrypted save images'),
+            ({'SAVE': image, 'SAVE.bin': key, 'PS5': ps5}, 'mixes PS4 and PS5'),
+            ({'../SAVE': image}, 'unsafe archive path'),
+            ({'Folder/SAVE': image, 'folder/SAVE.bin': key}, 'conflicting archive paths'),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            for index, (files, error) in enumerate(cases):
+                archive = Path(folder) / f'{index}.zip'
+                with ZipFile(archive, 'w') as output:
+                    for name, data in files.items():
+                        output.writestr(name, data)
+                with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                    inspect_inputs(archive)
+            archive = Path(folder) / 'ps5.zip'
+            with ZipFile(archive, 'w') as output:
+                output.writestr('SAVE.bin', ps5)
+            self.assertEqual(inspect_inputs(archive), {'platform': 'ps5', 'keysets': [], 'saveCount': 1, 'saveNames': ['SAVE.bin']})
+
+    def test_zip_inspection_counts_main_saves_without_ps4_companions(self):
+        image = b'\x01' + bytes(0x85f)
+        key = b'pfsSKKey' + (11).to_bytes(2, 'little') + bytes(86)
+        with tempfile.TemporaryDirectory() as folder:
+            archive = Path(folder) / 'paired-saves.zip'
+            with ZipFile(archive, 'w') as output:
+                for name in ('SLOT01', 'sdimg_SLOT02'):
+                    output.writestr(f'CUSA12345/{name}', image)
+                    output.writestr(f'CUSA12345/{name.removeprefix("sdimg_")}.bin', key)
+            result = inspect_inputs(archive)
+            self.assertEqual(result['platform'], 'ps4')
+            self.assertEqual(result['saveCount'], 2)
+            self.assertEqual(result['saveNames'], ['SLOT01', 'sdimg_SLOT02'])
+            self.assertEqual(result['keysets'], [11, 11])
+
     def make_archive(self, root):
         archive = root / "input.zip"
         with ZipFile(archive, "w") as output:
@@ -197,6 +248,20 @@ class LocalWorkerZipTests(unittest.TestCase):
                 self.assertEqual(set(result.namelist()), {save.name, companion.name})
                 self.assertEqual(result.read(save.name), save.read_bytes())
                 self.assertEqual(result.read(companion.name), companion.read_bytes())
+
+    def test_original_inputs_keep_nested_zip_bytes_and_original_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'original.zip'
+            with ZipFile(source, 'w', compression=ZIP_DEFLATED) as archive:
+                archive.writestr('CUSA12345/sdimg_SLOT01', b'encrypted save')
+                archive.writestr('CUSA12345/SLOT01.bin', b'sealed key')
+            original = source.read_bytes()
+            result = pack_local_inputs(root / 'originals.zip', [source], expand_archives=False)
+            with ZipFile(result) as archive:
+                self.assertEqual(archive.namelist(), ['original.zip'])
+                self.assertEqual(archive.read('original.zip'), original)
+            self.assertEqual(source.read_bytes(), original)
 
     def test_compressed_zip_inputs_are_repacked_stored_without_changing_layout(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -441,6 +506,64 @@ class BatchResultZipTests(unittest.TestCase):
             output = bundle_results(self.manifest(root, results), root / "combined.zip")
             with ZipFile(output) as archive:
                 self.assertEqual(archive.namelist(), ["PPSA12345/sdimg_save", "PPSA54321/sdimg_save"])
+
+    def test_ps4_results_bundle_main_and_companion_with_optional_sdimg_prefix(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            results = []
+            expected = {}
+            for index, name in enumerate(("SAVE", "sdimg_OTHER")):
+                title = f"CUSA1234{index}"
+                result = self.make_result(root, str(index), name, title, b"\x01" + bytes(127))
+                key_name = name.removeprefix("sdimg_") + ".bin"
+                key = b"pfsSKKey" + bytes([0x15, 0]) + bytes(86)
+                with ZipFile(result["archive"], "a") as archive:
+                    archive.writestr(key_name, key)
+                expected[f"{title}/{name}"] = b"\x01" + bytes(127)
+                expected[f"{title}/{key_name}"] = key
+                results.append(result)
+            output = bundle_results(self.manifest(root, results), root / "combined.zip")
+            with ZipFile(output) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual({name: archive.read(name) for name in archive.namelist()}, expected)
+
+    def test_ps4_batch_rejects_missing_invalid_or_unrelated_companions(self):
+        main = b"\x01" + bytes(127)
+        key = b"pfsSKKey" + bytes(88)
+        cases = [ [("SAVE", main)], [("SAVE", main), ("OTHER.bin", key)],
+                  [("SAVE", main), ("SAVE.bin", key[:-1])],
+                  [("SAVE", main), ("SAVE.bin", b"invalid!" + bytes(88))],
+                  [("SAVE", bytes(128)), ("SAVE.bin", key)] ]
+        for members in cases:
+            with self.subTest(members=[name for name, _ in members]), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                result = self.make_result(root, "one", "SAVE", "CUSA12345")
+                with ZipFile(result["archive"], "w") as archive:
+                    for name, content in members:
+                        archive.writestr(name, content)
+                original = Path(result["archive"]).read_bytes()
+                output = root / "combined.zip"
+                output.write_bytes(b"previous export")
+                with self.assertRaises(ValueError):
+                    bundle_results(self.manifest(root, [result]), output)
+                self.assertEqual(output.read_bytes(), b"previous export")
+                self.assertEqual(Path(result["archive"]).read_bytes(), original)
+                self.assertEqual(list(root.glob("*.tmp")), [])
+
+    def test_ps4_batch_companions_cannot_collide_with_another_main_save(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            results = []
+            for label, name in (("one", "SAVE"), ("two", "SAVE.bin")):
+                result = self.make_result(root, label, name, "CUSA12345", b"\x01" + bytes(127))
+                with ZipFile(result["archive"], "a") as archive:
+                    archive.writestr(name + ".bin", b"pfsSKKey" + bytes(88))
+                results.append(result)
+            output = root / "combined.zip"
+            output.write_bytes(b"previous export")
+            with self.assertRaisesRegex(ValueError, "duplicate batch result path"):
+                bundle_results(self.manifest(root, results), output)
+            self.assertEqual(output.read_bytes(), b"previous export")
 
     def test_duplicate_paths_are_case_insensitive_and_preserve_previous_output(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -11,10 +11,11 @@ for (const id of [
   'firewallHelperBtn', 'firewallStatus',
   'consoleNetwork', 'networkStatus', 'networkProfile', 'networkRefresh', 'networkProperties', 'networkInstructions', 'rememberPairing', 'rememberPairingStatus',
   'addExternalFolderBtn', 'externalUploadControls', 'addExternalSaveBtn', 'addExternalZipBtn', 'exportZipBtn', 'externalTitleId', 'userSelect', 'userSelectLabel', 'uploadSaveSelect', 'uploadSaveSelectLabel', 'confirmUploadBtn', 'sourcePort', 'dataPort', 'discoveryPort', 'uploadDisplayName',
+  'localDownloadSession', 'localDownloadSessionStatus', 'localFinishDownloadBtn',
   'downloadBtn', 'downloadSelectedBtn', 'uploadBtn', 'finishBtn', 'cancelBtn', 'powerBtn', 'status', 'entries', 'appEntries', 'profileEntries', 'mediaEntries', 'otherEntries', 'log', 'saveSearch',
   'consoleSelect', 'consoleLocatorRows', 'jbFirmwareLimit', 'transferConsoleHost', 'transferConsoleLabel', 'discoverBtn', 'manualHost', 'manualConnectBtn', 'pairBtn', 'pairingState', 'selectAllEntries', 'entryCount', 'powerModal',
   'pairingModal', 'pairingCancelBtn', 'uploadModal', 'uploadModalCloseBtn', 'authorizationModal', 'authorizationNowBtn', 'authorizationCancelBtn', 'authorizationDescription', 'authorizationFallback', 'authorizationUrl', 'authorizationCopyBtn', 'authorizationCode',
-  'browseLocalBtn', 'localBrowser', 'localEntries', 'importModal', 'importWarning', 'confirmImportBtn', 'cancelImportBtn',
+  'importModal', 'importWarning', 'confirmImportBtn', 'cancelImportBtn',
 ]) controls[id] = byId(id);
 let activeTransfer = null;
 let accountClosing = false;
@@ -35,6 +36,9 @@ let consoleScanVersion = 0;
 let locatorPairingVersion = 0;
 let selectedPairingVersion = 0;
 let settingsSaveVersion = 0;
+let workerModeVersion = 0;
+let workerModeQueue = Promise.resolve();
+let workerModeUnsaved = false;
 let proxyTestPending = false;
 let proxyTestVersion = 0;
 let firmwareLimitEditVersion = 0;
@@ -48,11 +52,13 @@ let externalUploadImage = null;
 let availableUsers = [];
 let availableEntries = [];
 let requestedDownloadIds = [];
+const downloadedAccountOffers = new Map();
 let pendingUploadOptions = null;
+let availableUploadEntries = [];
 let pendingUploadEntryIds = null;
 let pendingUploadUserId = null;
+let pendingUploadAccountId = null;
 let pendingExternalUpload = null;
-let localPcUploadId = null;
 let browserHost = null;
 let pendingBrowserHost = null;
 let browserOutput = null;
@@ -67,6 +73,10 @@ window.GarlicUiActions = window.UiActions.create({ onError: error => status(erro
 const selectedEntryIds = new Set();
 const downloadedEntryIds = new Set();
 let cmpFilesRequest = 0;
+let currentFileProgress = null;
+let fileProgressEnabled = false;
+let fileProgressTimer = null;
+const downloadProgressRows = new Map();
 const cmpLayout = window.CmpSkin.createController(document, {
   remoteSelection: () => [...selectedEntryIds],
   toggleRemote: (ids, checked) => {
@@ -85,19 +95,25 @@ const cmpLayout = window.CmpSkin.createController(document, {
 
 // Refresh cached tree filenames.
 async function refreshCmpFiles() {
-  if (!cmpLayout.active) return;
-  const assets = options().assets;
+  if (!cmpLayout.active || !availableEntries.length || !browserOutput) return;
+  const assets = browserOutput || options().output;
   const request = ++cmpFilesRequest;
   try {
     const result = await window.saveTransfer.localSaves(assets);
-    if (request === cmpFilesRequest && assets === options().assets) cmpLayout.setFiles(result.entries || []);
+    if (request === cmpFilesRequest && assets === (browserOutput || options().output)) {
+      const entries = (result.entries || []).map(entry => {
+        const remote = availableEntries.find(item => item.libraryEntryId === entry.id);
+        return remote ? { ...entry, id: remote.id } : entry;
+      });
+      cmpLayout.setFiles(entries);
+    }
   } catch (error) { appendLog(`[CMP] Could not load local filenames: ${error.message}`); }
 }
 
 // Function = Upload Tree
 const uploadTree = window.SaveTreeBridge.upload({
   layout: cmpLayout, select: controls.uploadSaveSelect, title: controls.externalTitleId,
-  summary: byId('cmpUploadSummary'), getEntries: () => availableEntries,
+  summary: byId('cmpUploadSummary'), getEntries: () => availableUploadEntries,
 });
 function renderCmpUpload() { uploadTree.render(); }
 controls.uploadSaveSelect.addEventListener('change', uploadTree.updateSelection);
@@ -125,7 +141,7 @@ const skinAppearance = window.SkinAppearance.create(document, window.saveTransfe
 });
 byId('cmpOracleHost').addEventListener('input', () => { selectedJbConsole = null; controls.oracleHost.value = byId('cmpOracleHost').value; renderConsoleLocator(); });
 controls.oracleHost.addEventListener('input', () => { selectedJbConsole = null; byId('cmpOracleHost').value = controls.oracleHost.value; renderConsoleLocator(); });
-byId('cmpWorker').addEventListener('change', () => { controls.useRemoteOracle.checked = byId('cmpWorker').checked; updateOracleMode(); });
+byId('cmpWorker').addEventListener('change', () => { void saveWorkerMode(byId('cmpWorker').checked); });
 byId('cmpConnectionSettings').addEventListener('click', () => showPage('settings'));
 byId('cmpViewLog').addEventListener('click', () => byId('logDock').classList.toggle('expanded'));
 byId('cmpCryptoNav').addEventListener('click', () => {
@@ -148,8 +164,12 @@ async function confirmAction(message) {
   }
 }
 
+// Function = Transfer Options
 function options() {
   const clientHost = targetIdentityChanged ? '' : controls.consoleSelect.value;
+  const hostId = targetIdentityChanged ? '' : controls.consoleSelect.selectedOptions[0]?.dataset.hostId || '';
+  const root = profileRoot || controls.output.value.trim() || 'dt_downloads';
+  const consoleManifest = /^[0-9a-f]{12}$/i.test(hostId);
   return {
     oracleHost: controls.oracleHost.value.trim(),
     oraclePort: 9022,
@@ -161,16 +181,17 @@ function options() {
     installationId: controls.installationId.value,
     authorizedUser: controls.authorizedUser.value,
     clientHost,
-    hostId: targetIdentityChanged ? '' : controls.consoleSelect.selectedOptions[0]?.dataset.hostId || '',
+    hostId,
     profileId: targetIdentityChanged ? '' : controls.consoleSelect.selectedOptions[0]?.dataset.profileId || controls.consoleSelect.selectedOptions[0]?.dataset.hostId || '',
     uiLayout: controls.uiLayout.value,
     systemVersion: targetIdentityChanged ? '' : controls.consoleSelect.selectedOptions[0]?.dataset.firmware || '',
     interface: transferInterface(clientHost),
     hardware: Number(controls.hardware.value || 0),
-    output: controls.output.value.trim() || 'dt_downloads',
-    profileRoot: profileRoot || controls.output.value.trim() || 'dt_downloads',
-    metadata: controls.metadata.value.trim(),
-    assets: controls.assets.value.trim() || controls.output.value.trim() || 'dt_downloads',
+    output: consoleManifest ? folderPaths.consoleProfilePath(root, hostId) : root,
+    profileRoot: root,
+    consoleManifest,
+    metadata: consoleManifest ? folderPaths.consoleManifestPath(root, hostId) : '',
+    assets: folderPaths.joinProfilePath(root, 'Saves'),
     userId: controls.userSelect.value,
     userName: controls.userSelect.selectedOptions[0]?.dataset.name || 'user',
     sourcePort: Number(controls.sourcePort.value || 1004),
@@ -183,6 +204,26 @@ function options() {
     skipLaunch: dataTransferArmedHost === clientHost,
     skipPower: dataTransferArmedHost === clientHost,
   };
+}
+
+// Function = Transfer Manifest
+function transferMetadata(current = options()) {
+  return current.consoleManifest ? folderPaths.consoleManifestPath(current.profileRoot, current.hostId)
+    : current.metadata || folderPaths.metadataPath(current.output, 'metadata.db');
+}
+
+// Function = Upload Inventory
+async function loadUploadInventory(current) {
+  const metadata = transferMetadata(current);
+  const inventory = await window.saveTransfer.inventory(current.consoleManifest
+    ? current.storage ? { metadata, storage: true } : { metadata, assets: current.assets } : metadata);
+  if (accountClosing || pendingUploadOptions !== current || transferStartLocked()) return false;
+  if (!inventory.users?.length) throw new Error('the console profile contains no users');
+  if (current.storage && inventory.root) current.storageRoot = inventory.root;
+  current.metadata = metadata;
+  controls.metadata.value = metadata;
+  showUploadConfirmation(inventory);
+  return true;
 }
 
 function formatFirmware(value) {
@@ -476,7 +517,8 @@ function selectTransferConsole(console) {
 
 // Function = Console Discovery
 function showLocatedConsoles(consoles) {
-  const selected = controls.consoleSelect.selectedOptions[0]?.cloneNode(true);
+  const previousOption = controls.consoleSelect.selectedOptions[0];
+  const selected = window.YouTubeMode?.cloneOption(previousOption) || previousOption?.cloneNode(true);
   const previous = selectedConsoleInfo();
   const host = controls.consoleSelect.value;
   locatedConsoles = consoles.map(console => ({ ...console, pairing: 'checking' }));
@@ -589,8 +631,9 @@ function applyConsoleProfile() {
   const selected = controls.consoleSelect.selectedOptions[0];
   const identity = selected?.dataset.profileId || selected?.dataset.hostId || selected?.value || 'default';
   const profile = identity.replace(/[^A-Za-z0-9_.-]/g, '_');
-  cmpFilesRequest++; cmpLayout.reset();
-  controls.output.value = profilePath(root, profile);
+  clearDownloadBrowser(); cmpLayout.reset();
+  controls.output.value = /^[0-9a-f]{12}$/i.test(selected?.dataset.hostId || '')
+    ? folderPaths.consoleProfilePath(root, selected.dataset.hostId) : profilePath(root, profile);
   controls.assets.value = controls.output.value;
   controls.metadata.value = '';
   refreshPairingStatus();
@@ -651,12 +694,29 @@ function updateSelection() {
   controls.selectAllEntries.indeterminate = visibleSelected > 0 && visibleSelected < visible.length;
   controls.selectAllEntries.disabled = accountClosing || Boolean(activeTransfer) || !visible.length;
   controls.downloadSelectedBtn.disabled = accountClosing || Boolean(activeTransfer) || count === 0;
-  controls.finishBtn.hidden = !browseSessionActive || Boolean(activeTransfer);
-  controls.finishBtn.disabled = accountClosing || Boolean(activeTransfer) || finishConfirmationPending;
+  updateDownloadSessionControls();
   for (const checkbox of document.querySelectorAll('.entry-check')) checkbox.disabled = accountClosing || Boolean(activeTransfer);
   for (const button of document.querySelectorAll('.row-download')) button.disabled = accountClosing || Boolean(activeTransfer);
   for (const button of document.querySelectorAll('.row-open-location')) button.disabled = accountClosing || Boolean(activeTransfer) || openingDownloadFolder;
   cmpLayout.syncSelection();
+}
+
+// Function = Download Session Controls
+function updateDownloadSessionControls() {
+  controls.finishBtn.hidden = !browseSessionActive || Boolean(activeTransfer);
+  controls.finishBtn.disabled = accountClosing || Boolean(activeTransfer) || finishConfirmationPending;
+  const session = browseSessionActive || ['browse', 'download', 'finish'].includes(activeTransfer);
+  controls.localDownloadSession.hidden = !session;
+  controls.localFinishDownloadBtn.disabled = !browseSessionActive || Boolean(activeTransfer) || accountClosing || finishConfirmationPending;
+  if (!session) return;
+  const message = activeTransfer === 'browse'
+    ? uiText('Connecting to the PS5 download session. Please wait.')
+    : activeTransfer === 'finish'
+    ? uiText('Finishing the download session. The console will reboot.')
+    : activeTransfer
+    ? uiText('A transfer is still running. Wait for it to finish before closing the download session.')
+    : uiText('The PS5 download session is still open. Finish it to use local save actions. The console will reboot.');
+  if (controls.localDownloadSessionStatus.textContent !== message) controls.localDownloadSessionStatus.textContent = message;
 }
 
 // Function = App Closing
@@ -677,13 +737,11 @@ function busy(value, { keepDialogs = false } = {}) {
   controls.addExternalZipBtn.disabled = disabled;
   controls.exportZipBtn.disabled = disabled;
   controls.externalTitleId.disabled = disabled;
-  controls.browseLocalBtn.disabled = disabled;
   controls.confirmImportBtn.disabled = disabled;
   controls.confirmUploadBtn.disabled = disabled || targetIdentityChanged;
   controls.userSelect.disabled = disabled;
   controls.uploadSaveSelect.disabled = disabled;
   controls.powerBtn.disabled = accountClosing;
-  for (const button of document.querySelectorAll('.local-action')) button.disabled = disabled;
   controls.pairBtn.disabled = !window.saveTransfer.pairingAvailable || !controls.consoleSelect.value || disabled || browseSessionActive || targetIdentityChanged;
   controls.cancelBtn.disabled = !value;
   controls.consoleSelect.disabled = disabled || browseSessionActive;
@@ -708,9 +766,85 @@ function status(message) {
   controls.status.textContent = message;
 }
 
+// Function = Log Line
 function appendLog(message) {
-  controls.log.textContent += `${message}\n`;
+  controls.log.appendChild(document.createTextNode(`${message}\n`));
   controls.log.scrollTop = controls.log.scrollHeight;
+}
+
+// Function = Remaining Time
+function fileRemainingTime(seconds) {
+  const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60), remainder = seconds % 60;
+  return `${hours ? `${hours}h ` : ''}${hours || minutes ? `${minutes}m ` : ''}${remainder}s`;
+}
+
+// Function = Transfer Speed
+function fileTransferSpeed(bytesPerSecond) {
+  if (bytesPerSecond < 1) return '<1 B/s';
+  const units = ['B/s', 'KiB/s', 'MiB/s', 'GiB/s'];
+  let value = bytesPerSecond, unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return `${value.toLocaleString('en-US', { minimumFractionDigits: unit ? 1 : 0, maximumFractionDigits: unit ? 1 : 0 })} ${units[unit]}`;
+}
+
+// Function = Progress Row
+function renderFileProgress(progress, ending = '') {
+  const log = controls.log, top = log.scrollTop;
+  const follow = log.scrollHeight - top - log.clientHeight <= 8;
+  const received = progress.received.toLocaleString('en-US');
+  const total = progress.total.toLocaleString('en-US');
+  const percent = progress.total ? (progress.received / progress.total * 100).toFixed(1) : progress.complete ? '100.0' : '0.0';
+  const speed = progress.bytesPerSecond ? `${fileTransferSpeed(progress.bytesPerSecond)} · ` : '';
+  const estimate = progress.waiting ? uiText('Waiting for data…')
+    : `${speed}${progress.etaSeconds ? uiText`~${fileRemainingTime(progress.etaSeconds)} remaining` : uiText('Estimating time…')}`;
+  const state = progress.complete ? uiText('Saved') : ending ? uiText(ending) : estimate;
+  progress.node.data = `[progress] ${progress.path}: ${received} / ${total} bytes (${percent}%) · ${state}\n`;
+  log.scrollTop = follow ? log.scrollHeight : top;
+}
+
+// Function = End File Progress
+function endFileProgress(ending = 'Interrupted') {
+  clearTimeout(fileProgressTimer);
+  fileProgressTimer = null;
+  if (currentFileProgress && !currentFileProgress.complete) renderFileProgress(currentFileProgress, ending);
+  currentFileProgress = null;
+  fileProgressEnabled = false;
+  downloadProgressRows.clear();
+}
+
+// Function = File Progress
+function updateFileProgress(event) {
+  if (accountClosing || !fileProgressEnabled || activeTransfer !== 'download' || !Number.isSafeInteger(event.entryId) || event.entryId < 0
+      || typeof event.path !== 'string' || !event.path || /[\r\n\0]/.test(event.path)
+      || !Number.isSafeInteger(event.received) || !Number.isSafeInteger(event.total)
+      || event.received < 0 || event.total < 0 || event.received > event.total
+      || typeof event.complete !== 'boolean' || (event.complete && event.received !== event.total)
+      || (requestedDownloadIds.length && !requestedDownloadIds.some(id => String(id) === String(event.entryId)))) return;
+  const key = `${event.entryId}:${event.path}`;
+  let progress = downloadProgressRows.get(key);
+  if (progress && (progress !== currentFileProgress || progress.complete || event.total !== progress.total
+      || event.received < progress.received)) return;
+  if (!progress) {
+    if (currentFileProgress && !currentFileProgress.complete) renderFileProgress(currentFileProgress, 'Interrupted');
+    progress = { ...event, node: document.createTextNode('') };
+    controls.log.appendChild(progress.node);
+    downloadProgressRows.set(key, progress);
+    currentFileProgress = progress;
+  } else {
+    progress.received = event.received;
+    progress.complete = event.complete;
+  }
+  progress.etaSeconds = Number.isSafeInteger(event.etaSeconds) && event.etaSeconds > 0 ? event.etaSeconds : null;
+  progress.bytesPerSecond = Number.isFinite(event.bytesPerSecond) && event.bytesPerSecond > 0
+    && event.bytesPerSecond <= Number.MAX_SAFE_INTEGER ? event.bytesPerSecond : null;
+  progress.waiting = false;
+  renderFileProgress(progress);
+  clearTimeout(fileProgressTimer);
+  fileProgressTimer = progress.complete ? null : setTimeout(() => {
+    if (accountClosing || !fileProgressEnabled || currentFileProgress !== progress) return;
+    progress.waiting = true;
+    renderFileProgress(progress);
+  }, 10000);
 }
 
 function showPowerModal() {
@@ -738,10 +872,11 @@ function hideUploadModal() {
 }
 
 function resetUploadUI() {
-  releasePcUpload();
   pendingUploadOptions = null;
+  availableUploadEntries = [];
   pendingUploadEntryIds = null;
   pendingUploadUserId = null;
+  pendingUploadAccountId = null;
   pendingExternalUpload = null;
   externalUploadImage = null;
   controls.externalUploadControls.hidden = true;
@@ -752,118 +887,20 @@ function resetUploadUI() {
   controls.uploadSaveSelectLabel.hidden = true;
 }
 
-// Function = Upload Release
-function releasePcUpload(stageId = localPcUploadId) {
-  if (stageId === localPcUploadId) localPcUploadId = null;
-  if (!stageId) return;
-  return Promise.resolve().then(() => window.saveTransfer.releaseLocalPcUpload(stageId))
-    .catch(error => appendLog(`[local] Could not remove upload staging: ${error.message}`));
-}
-
 function hideImportModal() {
   if (controls.importModal.open) controls.importModal.close();
   pendingImport = null;
-}
-
-function localEntryTitle(entry) {
-  return entry.name || availableEntries.find((candidate) => candidate.id === entry.id)?.name || entry.title;
-}
-
-function renderLocalEntries(entries) {
-  controls.localEntries.replaceChildren();
-  if (!entries.length) {
-    controls.localEntries.innerHTML = '<tr><td colspan="5" class="empty">No downloaded saves were found.</td></tr>';
-    return;
-  }
-  for (const entry of entries) {
-    for (const file of entry.files) {
-      const row = document.createElement('tr');
-      const title = document.createElement('td');
-      title.textContent = uiText`${localEntryTitle(entry)} · entry ${entry.id}`;
-      const owner = document.createElement('td');
-      owner.textContent = entry.owner;
-      const name = document.createElement('td');
-      name.textContent = file.file;
-      const size = document.createElement('td');
-      size.textContent = (file.size / 0x100000).toFixed(1);
-      const actions = document.createElement('td');
-      const exportButton = document.createElement('button');
-      exportButton.type = 'button';
-      exportButton.className = 'local-action';
-      exportButton.textContent = uiText('Export');
-      exportButton.addEventListener('click', () => exportLocalSave(entry, file));
-      const importButton = document.createElement('button');
-      importButton.type = 'button';
-      importButton.className = 'local-action';
-      importButton.textContent = uiText('Replace');
-      importButton.addEventListener('click', () => chooseImportReplacement(entry, file));
-      actions.append(exportButton, importButton);
-      row.append(title, owner, name, size, actions);
-      controls.localEntries.appendChild(row);
-    }
-  }
-}
-
-async function refreshLocalSaves() {
-  const result = await window.saveTransfer.localSaves(options().assets);
-  controls.localBrowser.hidden = false;
-  renderLocalEntries(result.entries || []);
-  return {
-    count: (result.entries || []).reduce((count, entry) => count + entry.files.length, 0),
-    warnings: result.warnings || [],
-  };
-}
-
-async function browseLocalSaves() {
-  if (accountClosing) return;
-  if (!options().clientHost) {
-    status(uiText('Discover your console first.'));
-    return;
-  }
-  if (activeTransfer || browseSessionActive) {
-    status(uiText('Stop the active transfer before changing local saves.'));
-    return;
-  }
-  activeTransfer = 'local';
-  busy(true);
-  try {
-    const { count, warnings } = await refreshLocalSaves();
-    const warning = warnings.length ? uiText` Skipped ${warnings.length} invalid manifest(s): ${warnings.join('; ')}` : '';
-    status(uiText`Found ${count} downloaded file(s). Export a copy or import a replacement.${warning}`);
-  } catch (error) {
-    status(uiText`Could not browse local saves: ${error.message}`);
-  } finally {
-    activeTransfer = null;
-    busy(false);
-  }
-}
-
-async function exportLocalSave(entry, file) {
-  if (accountClosing || activeTransfer || browseSessionActive) return;
-  activeTransfer = 'local';
-  busy(true);
-  try {
-    const result = await window.saveTransfer.exportLocalSave({
-      assets: options().assets,
-      ...(entry.localSource === 'pc' ? { localSource: 'pc' } : {}),
-      entryId: entry.id,
-      filename: file.file,
-    });
-    if (result) status(uiText`Exported ${file.file} to ${result.destination}`);
-  } catch (error) {
-    status(uiText`Could not export ${file.file}: ${error.message}`);
-  } finally {
-    activeTransfer = null;
-    busy(false);
-  }
 }
 
 async function chooseImportReplacement(entry, file) {
   if (accountClosing || activeTransfer || browseSessionActive) return;
   const source = await window.saveTransfer.chooseExternalSave();
   if (accountClosing || !source) return;
-  pendingImport = { assets: options().assets, ...(entry.localSource === 'pc' ? { localSource: 'pc' } : {}), entryId: entry.id, filename: file.file, source };
-  controls.importWarning.textContent = entry.localSource === 'pc'
+  const local = entry.localSource === 'pc' || entry.localSource === 'localfolder';
+  pendingImport = { assets: options().assets,
+    ...(local ? { localSource: entry.localSource, storageRoot: entry.storageRoot } : {}),
+    entryId: entry.id, filename: file.file, source };
+  controls.importWarning.textContent = local
     ? uiText`This will replace ${file.file}. A backup will be kept before replacement. Continue?`
     : uiText`This will replace ${file.file}. Make sure you have backed it up. Are you sure you want to do this?`;
   if (!controls.importModal.open) controls.importModal.showModal();
@@ -878,8 +915,8 @@ controls.confirmImportBtn.addEventListener('click', async () => {
   busy(true);
   try {
     await window.saveTransfer.importLocalSave(replacement);
-    if (replacement.localSource !== 'pc') await refreshLocalSaves();
-    status(replacement.localSource === 'pc' ? uiText`Replaced ${replacement.filename}. A backup is available.` : uiText`Replaced ${replacement.filename} and refreshed its upload metadata.`);
+    status(replacement.localSource === 'pc' || replacement.localSource === 'localfolder'
+      ? uiText`Replaced ${replacement.filename}. A backup is available.` : uiText`Replaced ${replacement.filename} and refreshed its upload metadata.`);
     document.dispatchEvent(new CustomEvent('local-save-replaced', { detail: replacement }));
   } catch (error) {
     status(uiText`Could not replace ${replacement.filename}: ${error.message}`);
@@ -985,6 +1022,51 @@ function renderEntries() {
 }
 controls.saveSearch.addEventListener('input', renderEntries);
 
+// Function = Clear Browser
+function clearDownloadBrowser() {
+  endFileProgress();
+  cmpFilesRequest++;
+  availableEntries = [];
+  availableUsers = [];
+  requestedDownloadIds = [];
+  selectedEntryIds.clear();
+  downloadedEntryIds.clear();
+  browserHost = null;
+  browserOutput = null;
+  pendingBrowserHost = null;
+  pendingBrowserOutput = null;
+  controls.saveSearch.value = '';
+  byId('saveBrowser').hidden = true;
+  cmpLayout.resetRemote();
+  renderClassicSaveEntries();
+  renderEntries();
+}
+
+// Function = Refresh Storage
+function refreshDownloadedStorage() {
+  document.dispatchEvent(new Event('save-storage-updated'));
+}
+
+// Function = Download Accounts
+function captureDownloadedAccounts(event) {
+  const ids = new Set((Array.isArray(event.entryIds) ? event.entryIds : requestedDownloadIds).map(String));
+  const users = Array.isArray(event.users) ? event.users : availableUsers;
+  for (const entry of availableEntries) {
+    if (entry.kind !== 'save' || !ids.has(String(entry.id))) continue;
+    const user = users.find(item => String(item.id).toLowerCase() === String(entry.owner).toLowerCase());
+    const id = String(user?.accountId || '').trim().toLowerCase();
+    if (!/^[0-9a-f]{16}$/.test(id) || /^0+$/.test(id)) continue;
+    downloadedAccountOffers.set(id, { id, name: typeof user.name === 'string' ? user.name : '' });
+  }
+}
+
+// Function = Offer Download Accounts
+function offerDownloadedAccounts() {
+  const accounts = [...downloadedAccountOffers.values()];
+  downloadedAccountOffers.clear();
+  if (accounts.length) document.dispatchEvent(new CustomEvent('download-accounts-ready', { detail: accounts }));
+}
+
 async function browseSaves(forUpload = false) {
   if (transferStartLocked()) return;
   if (!forUpload && browseSessionActive) {
@@ -996,6 +1078,8 @@ async function browseSaves(forUpload = false) {
     status(uiText('Discover and select a console first.'));
     return;
   }
+  downloadedAccountOffers.clear();
+  clearDownloadBrowser();
   pendingBrowserHost = current.clientHost;
   pendingBrowserOutput = current.output;
   activeTransfer = forUpload ? 'upload-metadata' : 'browse';
@@ -1015,6 +1099,7 @@ async function browseSaves(forUpload = false) {
   } catch (error) {
     status(uiText`Could not browse saves: ${error.message}`);
     activeTransfer = null;
+    clearDownloadBrowser();
     busy(false);
   }
 }
@@ -1029,8 +1114,10 @@ async function startDownload(entryIds) {
     status(uiText('The download session is not open. Browse the console again first.'));
     return;
   }
+  endFileProgress();
   requestedDownloadIds = entryIds;
   activeTransfer = 'download';
+  fileProgressEnabled = true;
   busy(true);
   status(uiText`Downloading ${entryIds.length} selected save(s) on the open Data Transfer session.`);
   try {
@@ -1040,8 +1127,14 @@ async function startDownload(entryIds) {
     activeTransfer = null;
     browseSessionActive = false;
     browseSessionVersion++;
+    clearDownloadBrowser();
     busy(false);
   }
+}
+
+// Function = Upload Entry
+function uploadEntryId(option) {
+  return availableUploadEntries.find(entry => String(entry.id) === option.value)?.id ?? Number(option.value);
 }
 
 async function startUploadSource() {
@@ -1049,7 +1142,8 @@ async function startUploadSource() {
   if (targetIdentityChanged) { status(uiText('Choose the OFW console again before starting a transfer.')); return; }
   const selectedUser = controls.userSelect.selectedOptions[0];
   const externalSelected = [...controls.uploadSaveSelect.selectedOptions].some((option) => option.value === 'external');
-  const entryIds = [...controls.uploadSaveSelect.selectedOptions].filter((option) => option.value !== 'external').map((option) => Number(option.value));
+  const selectedSaves = [...controls.uploadSaveSelect.selectedOptions].filter(option => option.value !== 'external');
+  const entryIds = selectedSaves.map(uploadEntryId);
   const titleId = controls.externalTitleId.value.trim().toUpperCase();
   if (externalSelected && (entryIds.length || !externalUploadImage || !/^PPSA[0-9]{5}$/.test(titleId))) {
     status(uiText('Select the external save by itself and enter its PPSA title ID (for example PPSA12345).'));
@@ -1060,11 +1154,17 @@ async function startUploadSource() {
     return;
   }
   const uploadKinds = new Set(entryIds.map((id) => {
-    const entry = availableEntries.find((candidate) => candidate.id === id);
+    const entry = availableUploadEntries.find((candidate) => candidate.id === id);
     return entry?.kind === 'save' ? 'save' : 'other';
   }));
   if (!externalSelected && uploadKinds.size !== 1) {
     status(uiText('Upload saves and other content in separate batches.'));
+    return;
+  }
+  const storage = Boolean(pendingUploadOptions?.storage && !externalSelected);
+  if (storage && entryIds.some(id => availableUploadEntries.find(entry => entry.id === id)?.accountId?.toLowerCase()
+      !== selectedUser.dataset.accountId?.toLowerCase())) {
+    status(uiText('Select saves belonging to the chosen account. Resign other saves before uploading them.'));
     return;
   }
   const current = {
@@ -1072,12 +1172,11 @@ async function startUploadSource() {
     userId: selectedUser.value,
     userName: selectedUser.dataset.name || 'user',
     entryIds,
+    storage,
     uploadKind: externalSelected ? 'external' : uploadKinds.values().next().value,
     externalImage: externalSelected ? externalUploadImage : undefined,
     titleId: externalSelected ? titleId : undefined,
-    ...(externalSelected && localPcUploadId ? { localPcUploadId } : {}),
   };
-  if (!externalSelected) releasePcUpload();
   activeTransfer = 'upload';
   showUploadModal();
   busy(true);
@@ -1095,49 +1194,63 @@ async function startUploadSource() {
   }
 }
 
-function showUploadConfirmation() {
-  cmpLayout.setRemote(availableEntries.filter((entry) => entry.kind === 'save'), availableUsers);
+function showUploadConfirmation({ entries = availableEntries, users = availableUsers } = {}) {
+  availableUploadEntries = entries;
   externalUploadImage = null;
   controls.externalTitleId.value = '';
-  controls.externalUploadControls.hidden = !availableUsers.length;
+  controls.externalUploadControls.hidden = !users.length;
   controls.userSelect.replaceChildren();
-  for (const user of availableUsers) {
+  for (const user of users) {
     const option = document.createElement('option');
     option.value = user.id;
     option.dataset.name = user.name;
+    option.dataset.accountId = user.accountId || '';
     option.textContent = `${user.name} (${user.id})`;
     controls.userSelect.appendChild(option);
   }
-  if (pendingUploadUserId) {
+  if (pendingUploadAccountId) {
+    const account = pendingUploadAccountId.toLowerCase();
+    const matchingUser = users.find(user => String(user.accountId || '').toLowerCase() === account);
+    if (!matchingUser) {
+      resetUploadUI();
+      status(uiText('The receiving PS5 has no matching PSN account. Resign the save before sending it to another account.'));
+      return;
+    }
+    controls.userSelect.value = matchingUser.id;
+    pendingUploadAccountId = null;
+    pendingUploadUserId = null;
+  } else if (pendingUploadUserId) {
     const owner = pendingUploadUserId.toLowerCase();
-    const matchingUser = availableUsers.find((user) => String(user.id).toLowerCase() === owner);
+    const matchingUser = users.find((user) => String(user.id).toLowerCase() === owner);
     if (matchingUser) controls.userSelect.value = matchingUser.id;
     pendingUploadUserId = null;
   }
   controls.uploadSaveSelect.replaceChildren();
-  const downloadedEntries = availableEntries.filter((entry) => entry.downloaded);
+  const downloadedEntries = entries.filter((entry) => entry.downloaded);
   for (const entry of downloadedEntries) {
     const option = document.createElement('option');
     option.value = entry.id;
+    option.dataset.privacyLabel = uiText`${entry.name || entry.title} (${entry.title})`;
     option.textContent = uiText`${entry.name || entry.title} (${entry.title}) — ${entry.owner} — entry ${entry.id}`;
     controls.uploadSaveSelect.appendChild(option);
   }
   if (pendingUploadEntryIds) {
     for (const option of controls.uploadSaveSelect.options) {
-      option.selected = pendingUploadEntryIds.includes(Number(option.value));
+      option.selected = pendingUploadEntryIds.some(id => String(id) === option.value);
     }
     pendingUploadEntryIds = null;
   }
-  if (pendingExternalUpload && availableUsers.length) {
+  if (pendingExternalUpload && users.length) {
     externalUploadImage = pendingExternalUpload.folder;
     controls.externalTitleId.value = pendingExternalUpload.titleId;
     const option = document.createElement('option'); option.value = 'external';
-    option.textContent = uiText`Local PC: ${pendingExternalUpload.titleId}`;
+    option.textContent = uiText`External save: ${pendingExternalUpload.titleId}`;
+    option.dataset.privacyLabel = option.textContent;
     controls.uploadSaveSelect.appendChild(option);
     for (const item of controls.uploadSaveSelect.options) item.selected = item === option;
     pendingExternalUpload = null;
   }
-  if (!availableUsers.length) {
+  if (!users.length) {
     resetUploadUI();
     status(uiText('No downloaded files are available. Download content before uploading it.'));
     return;
@@ -1149,18 +1262,30 @@ function showUploadConfirmation() {
   status(uiText('Select downloaded entries, or add an external encrypted save.'));
 }
 
-// Prepare upload selection.
-async function startUpload({ entryIds = null, userId = null, external = null } = {}) {
-  if (transferStartLocked()) {
-    if (external?.stageId) await releasePcUpload(external.stageId);
-    return;
-  }
-  releasePcUpload();
-  localPcUploadId = external?.stageId || null;
+// Function = Upload Selection
+async function startUpload({ entryIds = null, userId = null, accountId = null, sourceAssets = null, external = null,
+  storage = null, storageRoot = null } = {}) {
+  if (transferStartLocked()) return;
   pendingUploadEntryIds = entryIds;
   pendingUploadUserId = userId;
+  pendingUploadAccountId = accountId;
   pendingExternalUpload = external;
   const current = options();
+  if (sourceAssets) current.assets = sourceAssets;
+  current.storage = storage === null ? Boolean(current.consoleManifest && !sourceAssets && !external) : storage === true;
+  if (current.storage) {
+    if (!/^[0-9a-f]{12}$/i.test(current.hostId)) {
+      resetUploadUI();
+      status(uiText('Discover and select the receiving PS5 Console ID before uploading from Save storage.'));
+      return;
+    }
+    current.consoleManifest = true;
+    current.output = folderPaths.consoleProfilePath(current.profileRoot, current.hostId);
+    current.metadata = folderPaths.consoleManifestPath(current.profileRoot, current.hostId);
+    current.assets = folderPaths.joinProfilePath(current.profileRoot, 'Saves');
+    current.libraryRoot = current.profileRoot;
+    if (storageRoot) current.storageRoot = storageRoot;
+  }
   if (!current.clientHost) {
     resetUploadUI();
     status(uiText('Discover and select a console first.'));
@@ -1172,24 +1297,18 @@ async function startUpload({ entryIds = null, userId = null, external = null } =
     browseSessionActive = false;
     browseSessionVersion++;
     dataTransferArmedHost = null;
+    clearDownloadBrowser();
   }
-  if (transferStartLocked()) { await releasePcUpload(); return; }
+  if (transferStartLocked()) return;
   current.entryIds = [];
   pendingUploadOptions = current;
-  const hasExplicitMetadata = Boolean(current.metadata);
-  const previousMetadata = current.metadata || folderPaths.metadataPath(current.output, 'metadata.db');
+  const hasExplicitMetadata = Boolean(current.metadata) && !current.consoleManifest;
+  const previousMetadata = transferMetadata(current);
   try {
-    const inventory = await window.saveTransfer.inventory(previousMetadata);
-    if (transferStartLocked()) { await releasePcUpload(); return; }
-    availableUsers = inventory.users;
-    availableEntries = inventory.entries;
-    if (!availableUsers.length) throw new Error('the metadata contains no users');
-    current.metadata = previousMetadata;
-    controls.metadata.value = previousMetadata;
-    showUploadConfirmation();
+    await loadUploadInventory(current);
     return;
   } catch (error) {
-    if (transferStartLocked()) { await releasePcUpload(); return; }
+    if (transferStartLocked()) return;
     if (hasExplicitMetadata) {
       resetUploadUI();
       status(uiText`Could not read metadata inventory: ${error.message}`);
@@ -1198,6 +1317,7 @@ async function startUpload({ entryIds = null, userId = null, external = null } =
     appendLog(`[metadata] no usable previous metadata at ${previousMetadata}; fetching from console`);
   }
   pendingBrowserHost = current.clientHost;
+  pendingBrowserOutput = current.output;
   activeTransfer = 'upload-metadata';
   busy(true);
   status(uiText('Step 1/3: fetching the client user and save list before upload.'));
@@ -1218,7 +1338,48 @@ function updateOracleMode() {
   controls.serverUrl.disabled = !remote;
   controls.workerKey.disabled = !remote;
 }
-controls.useRemoteOracle.addEventListener('change', updateOracleMode);
+
+// Function = Save Worker Mode
+function saveWorkerMode(enabled, { report = true } = {}) {
+  if (accountClosing) return Promise.resolve(false);
+  controls.useRemoteOracle.checked = enabled;
+  workerModeUnsaved = true;
+  updateOracleMode();
+  const request = ++workerModeVersion, settingsVersion = settingsSaveVersion;
+  if (report) controls.settingsStatus.textContent = uiText('Saving worker mode…');
+  const saving = workerModeQueue.then(() => {
+    if (typeof window.saveTransfer.setWorkerMode !== 'function') throw new Error('Restart GarlicTransfer to update worker settings.');
+    return window.saveTransfer.setWorkerMode(enabled);
+  });
+  workerModeQueue = saving.then(() => {
+    if (request === workerModeVersion) workerModeUnsaved = false;
+    if (report && request === workerModeVersion && settingsVersion === settingsSaveVersion && !accountClosing) {
+      controls.settingsStatus.textContent = uiText('Worker mode saved.');
+    }
+    return true;
+  }, error => {
+    appendLog(`[settings] Could not save worker mode: ${error.message}`);
+    if (request === workerModeVersion && !accountClosing) {
+      const message = uiText`Could not save worker mode: ${error.message}`;
+      if (report && settingsVersion === settingsSaveVersion) controls.settingsStatus.textContent = message;
+      if (report && !activeTransfer && !browseSessionActive) status(message);
+    }
+    return false;
+  });
+  return workerModeQueue;
+}
+
+// Function = Flush Worker Mode
+async function flushWorkerMode({ retry = false } = {}) {
+  let pending;
+  do { pending = workerModeQueue; await pending; } while (pending !== workerModeQueue);
+  if (retry && workerModeUnsaved) {
+    await saveWorkerMode(controls.useRemoteOracle.checked, { report: false });
+    do { pending = workerModeQueue; await pending; } while (pending !== workerModeQueue);
+  }
+  return !workerModeUnsaved;
+}
+controls.useRemoteOracle.addEventListener('change', () => { void saveWorkerMode(controls.useRemoteOracle.checked); });
 updateOracleMode();
 
 function showPage(name) {
@@ -1253,18 +1414,27 @@ byId('logToggle').addEventListener('click', () => {
 });
 byId('logCopyBtn').addEventListener('click', async () => {
   const button = byId('logCopyBtn');
+  const content = window.YouTubeMode?.copyText(controls.log.textContent) ?? controls.log.textContent;
   let copied = false;
   try {
-    await navigator.clipboard.writeText(controls.log.textContent);
+    await navigator.clipboard.writeText(content);
     copied = true;
   } catch {
-    const range = document.createRange();
-    range.selectNodeContents(controls.log);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    copied = document.execCommand('copy');
-    selection.removeAllRanges();
+    if (window.YouTubeMode?.enabled) {
+      const safe = document.createElement('textarea');
+      safe.value = window.YouTubeMode.copyText(content); safe.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      document.body.appendChild(safe);
+      try { safe.focus(); safe.select(); copied = document.execCommand('copy'); }
+      finally { safe.remove(); button.focus(); }
+    } else {
+      const range = document.createRange();
+      range.selectNodeContents(controls.log);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copied = document.execCommand('copy');
+      selection.removeAllRanges();
+    }
   }
   button.textContent = copied ? uiText('Copied!') : uiText('Copy failed');
   setTimeout(() => { button.textContent = uiText('Copy'); }, 1500);
@@ -1487,6 +1657,7 @@ controls.settingsSave.addEventListener('click', async () => {
   let languageChanged = false;
   try {
     controls.settingsStatus.textContent = uiText('Saving settings…');
+    if (workerModeUnsaved && !await flushWorkerMode({ retry: true })) throw new Error('Worker mode was not saved. Check the log and retry.');
     languageChanged = await window.saveTransfer.saveSettings({
       ...current, interface: controls.interface.value.trim(), output: profileRoot || current.output, uiLanguage: controls.uiLanguage.value,
     });
@@ -1599,10 +1770,12 @@ async function loadSettings() {
   for (const [name, value] of Object.entries(settings)) {
     const control = controls[name];
     if (!control || name === 'uiLayout') continue;
+    if (name === 'useRemoteOracle' && workerModeVersion) continue;
     if (control.type === 'checkbox') control.checked = Boolean(value);
     else control.value = String(value ?? '');
   }
   profileRoot = controls.output.value || 'dt_downloads';
+  byId('saveStorageRoot').value = profileRoot;
   applyConsoleProfile();
   await skinAppearance.reload(settings.uiLayout);
   updateOracleMode();
@@ -1675,7 +1848,9 @@ async function openDownloadLocation(entryId) {
   openingDownloadFolder = true;
   updateSelection();
   try {
-    await window.saveTransfer.openDownloadFolder({ output: browserOutput || options().output, entryId });
+    const entry = availableEntries.find(item => item.id === entryId);
+    await window.saveTransfer.openDownloadFolder({ output: browserOutput || options().output,
+      entryId: entry?.libraryEntryId ?? entryId });
   } catch (error) {
     status(uiText`Could not open save location: ${error.message}`);
   } finally {
@@ -1692,13 +1867,13 @@ controls.selectAllEntries.addEventListener('change', () => {
   renderEntries();
 });
 controls.uploadBtn.addEventListener('click', () => startUpload());
-controls.browseLocalBtn.addEventListener('click', browseLocalSaves);
 controls.confirmUploadBtn.addEventListener('click', startUploadSource);
-controls.finishBtn.addEventListener('click', async () => {
+// Function = Finish Download Session
+async function finishDownloadSession() {
   if (accountClosing || !browseSessionActive || activeTransfer || finishConfirmationPending) return;
   finishConfirmationPending = true;
   const version = browseSessionVersion;
-  controls.finishBtn.disabled = true;
+  updateDownloadSessionControls();
   try {
     if (!await confirmAction(uiText('Close Data Transfer and reboot the console now?'))) return;
     if (accountClosing || !browseSessionActive || activeTransfer || version !== browseSessionVersion) return;
@@ -1707,25 +1882,31 @@ controls.finishBtn.addEventListener('click', async () => {
     status(uiText('Sending DisconnectPS5. The console will reboot.'));
     await window.saveTransfer.finish();
   } catch (error) {
+    if (version !== browseSessionVersion || (activeTransfer && activeTransfer !== 'finish')) return;
     activeTransfer = null;
     status(uiText`Could not finish the download session: ${error.message}`);
     busy(false);
   } finally {
     finishConfirmationPending = false;
-    if (browseSessionActive && !activeTransfer) controls.finishBtn.disabled = accountClosing;
+    updateDownloadSessionControls();
   }
-});
+}
+controls.finishBtn.addEventListener('click', finishDownloadSession);
+controls.localFinishDownloadBtn.addEventListener('click', finishDownloadSession);
 controls.cancelBtn.addEventListener('click', async () => {
   if (activeTransfer === 'save-editor') {
     await cancelMySaveOperation();
     return;
   }
+  endFileProgress('Cancelled');
+  downloadedAccountOffers.clear();
   await window.saveTransfer.cancel();
   activeTransfer = null;
   hidePairingModal();
   resetUploadUI();
   browseSessionActive = false;
   browseSessionVersion++;
+  clearDownloadBrowser();
   busy(false);
   status(uiText('Transfer cancelled.'));
 });
@@ -1735,23 +1916,6 @@ controls.powerBtn.addEventListener('click', async () => {
   controls.powerBtn.hidden = true;
   status(uiText('Power signal sent. Continue the transfer on the client console.'));
 });
-
-for (const name of ['output', 'metadata', 'assets']) {
-  document.querySelector(`[data-action="${name}"]`).addEventListener('click', async () => {
-    if (accountClosing) return;
-    const path = await window.saveTransfer[`choose${name[0].toUpperCase()}${name.slice(1)}`]();
-    if (accountClosing || !path) return;
-    controls[name].value = path;
-    if (name === 'output') {
-      profileRoot = path;
-      applyConsoleProfile();
-    }
-    if (name === 'metadata' && !controls.assets.value) controls.assets.value = folderPaths.profileRootPath(path.replace(/[/\\][^/\\]+$/, ''));
-    if (name === 'assets' && !controls.metadata.value) {
-      controls.metadata.value = folderPaths.metadataPath(path, 'metadata.db');
-    }
-  });
-}
 
 function transferStatus(event) {
   if (event.type === 'status' && event.progress) {
@@ -1766,6 +1930,7 @@ function transferStatus(event) {
 
 window.saveTransfer.onEvent((event) => {
   if (event.type === 'log') appendLog(event.message);
+  if (event.type === 'file-progress') updateFileProgress(event);
   if (event.type === 'pairingStarted') {
     activeTransfer = 'pair';
     showPairingModal();
@@ -1784,10 +1949,13 @@ window.saveTransfer.onEvent((event) => {
     status(transferStatus(event));
     if (event.step === 3) hidePowerModal();
     if (event.message === 'Transfer stopped.') {
+      endFileProgress('Stopped');
+      downloadedAccountOffers.clear();
       activeTransfer = null;
       resetUploadUI();
       browseSessionActive = false;
       browseSessionVersion++;
+      clearDownloadBrowser();
       busy(false);
     }
   }
@@ -1801,6 +1969,7 @@ window.saveTransfer.onEvent((event) => {
     browserOutput = pendingBrowserOutput || options().output;
     availableEntries = event.entries || [];
     availableUsers = event.users || [];
+    if (options().consoleManifest) downloadedEntryIds.clear();
     for (const entry of availableEntries) {
       if (entry.downloaded) downloadedEntryIds.add(entry.id);
     }
@@ -1808,34 +1977,51 @@ window.saveTransfer.onEvent((event) => {
     refreshCmpFiles();
   }
   if (event.type === 'ready') {
+    endFileProgress();
     browseSessionActive = true;
     browseSessionVersion++;
     dataTransferArmedHost = browserHost;
     activeTransfer = null;
     availableUsers = event.users || availableUsers;
-    controls.metadata.value = folderPaths.metadataPath(options().output, 'metadata.db');
+    controls.metadata.value = transferMetadata();
     status(transferStatus(event));
     busy(false);
   }
   if (event.type === 'downloaded') {
+    endFileProgress();
+    if (activeTransfer === 'download' || browseSessionActive) captureDownloadedAccounts(event);
     refreshCmpFiles();
     for (const id of event.entryIds || requestedDownloadIds) downloadedEntryIds.add(id);
-    controls.metadata.value = folderPaths.metadataPath(options().output, 'metadata.db');
+    controls.metadata.value = transferMetadata();
     renderEntries();
     status(transferStatus(event));
     controls.powerBtn.hidden = true;
+    refreshDownloadedStorage();
   }
   if (event.type === 'done' && event.metadataOnly) {
+    downloadedAccountOffers.clear();
     const mode = activeTransfer;
+    const entries = availableEntries, users = event.users || [];
     browseSessionActive = false;
     browseSessionVersion++;
     dataTransferArmedHost = event.consoleDisconnected ? null : browserHost;
     activeTransfer = null;
     availableUsers = event.users || [];
-    controls.metadata.value = folderPaths.metadataPath(options().output, 'metadata.db');
+    controls.metadata.value = transferMetadata();
+    clearDownloadBrowser();
     if (mode === 'upload-metadata') {
       pendingUploadOptions.metadata = controls.metadata.value;
-      showUploadConfirmation();
+      if (pendingUploadOptions.consoleManifest) {
+        const pending = pendingUploadOptions;
+        busy(false);
+        void loadUploadInventory(pending).catch(error => {
+          if (pendingUploadOptions !== pending || accountClosing) return;
+          resetUploadUI();
+          status(uiText`Could not read console manifest: ${error.message}`);
+        });
+        return;
+      }
+      showUploadConfirmation({ entries, users });
     } else {
       status(uiText('Save list ready. Select saves to download, or select downloaded saves to upload.'));
     }
@@ -1844,29 +2030,35 @@ window.saveTransfer.onEvent((event) => {
   }
   if (event.type === 'done') {
     const mode = activeTransfer;
+    if (mode === 'download') captureDownloadedAccounts(event);
+    const host = browserHost;
     browseSessionActive = false;
     browseSessionVersion++;
     if (mode === 'finish') dataTransferArmedHost = null;
     activeTransfer = null;
-    availableUsers = event.users || availableUsers;
     if (mode === 'upload') resetUploadUI();
     if (mode === 'download') {
-      dataTransferArmedHost = browserHost;
-      for (const id of event.entryIds || requestedDownloadIds) downloadedEntryIds.add(id);
-      controls.metadata.value = folderPaths.metadataPath(options().output, 'metadata.db');
-      renderEntries();
+      dataTransferArmedHost = event.consoleDisconnected ? null : host;
+      controls.metadata.value = transferMetadata();
+      refreshDownloadedStorage();
     }
+    if (mode === 'download' || mode === 'finish') offerDownloadedAccounts();
+    else downloadedAccountOffers.clear();
+    clearDownloadBrowser();
     status(transferStatus(event));
     busy(false);
     controls.powerBtn.hidden = true;
   }
   if (event.type === 'error') {
+    endFileProgress('Failed');
+    downloadedAccountOffers.clear();
     activeTransfer = null;
     resetUploadUI();
     hidePairingModal();
     browseSessionActive = false;
     browseSessionVersion++;
     dataTransferArmedHost = null;
+    clearDownloadBrowser();
     status(uiText`Stopped: ${event.message}\nCheck the log and the current step, then retry.`);
     appendLog(`[error] ${event.message}`);
     busy(false);
@@ -1878,7 +2070,6 @@ async function addExternalUpload(folder = false) {
   if (accountClosing) return;
   const image = folder ? await window.saveTransfer.chooseExternalFolder() : await window.saveTransfer.chooseExternalSave();
   if (accountClosing || !image) return;
-  releasePcUpload();
   pendingExternalUpload = null;
   externalUploadImage = image;
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
@@ -1889,6 +2080,7 @@ async function addExternalUpload(folder = false) {
   }
   for (const item of controls.uploadSaveSelect.options) item.selected = false;
   option.textContent = uiText`External: ${image.split(/[\\/]/).pop()}`;
+  option.dataset.privacyLabel = option.textContent;
   option.selected = true;
   const title = image.toUpperCase().match(/PPSA[0-9]{5}/);
   controls.externalTitleId.value = title ? title[0] : '';
@@ -1910,6 +2102,7 @@ async function addExternalZip() {
   }
   for (const item of controls.uploadSaveSelect.options) item.selected = false;
   option.textContent = uiText`External: ${result.folder.split(/[\\/]/).pop()}`;
+  option.dataset.privacyLabel = option.textContent;
   option.selected = true;
   controls.externalTitleId.value = result.titleId || '';
   renderCmpUpload();
@@ -1925,10 +2118,12 @@ async function exportSelectedZip() {
     status(uiText('Select exactly one downloaded save above, then click Export as ZIP.'));
     return;
   }
-  const entryId = Number(selected[0].value);
-  const suggestedName = `${controls.externalTitleId.value.trim() || `save-entry-${entryId}`}.zip`;
+  const entryId = uploadEntryId(selected[0]);
+  const entry = availableUploadEntries.find(item => item.id === entryId);
+  const suggestedName = `${controls.externalTitleId.value.trim() || entry?.title || `save-entry-${entryId}`}.zip`;
   try {
-    const result = await window.saveTransfer.exportEntryZip(options().output, entryId, suggestedName);
+    const result = await window.saveTransfer.exportEntryZip(pendingUploadOptions?.assets || options().assets, entryId, suggestedName,
+      Boolean(pendingUploadOptions?.storage));
     if (!result) { status(uiText('Export canceled.')); return; }
     status(uiText`Saved ${result.file_count} file(s) (${result.title_id}) to ${result.archive}`);
   } catch (error) {

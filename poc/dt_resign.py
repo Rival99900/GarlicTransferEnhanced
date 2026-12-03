@@ -25,9 +25,9 @@ browse) and a destination local user ID, it
   2. Resolves BOTH the owner's and the destination's PSN "account ID" (the
      16-hex value GarlicSaves needs for encrypt/resign) directly from
      metadata.db's own user_info_tbl.account_id column -- no manual
-     screenshot of PS4 Profiles required. (user_info_tbl.account_id is
-     stored as a big-endian 64-bit integer; f"{value:016x}" is the hex
-     account ID used everywhere else in this app.)
+     screenshot of PS4 Profiles required. The numeric 64-bit ID stays in
+     transfer-folder order. Only the outgoing PS5 worker request converts
+     it to the little-endian ACCOUNT_ID byte order used in param.sfo.
   3. If the destination already matches the owner, does nothing (no-op,
      safe to call unconditionally from the upload flow).
   4. Otherwise calls the EXISTING GarlicSaves /api/v1/jobs "resign"
@@ -51,7 +51,7 @@ Usage (standalone, for a save GarlicTransfer already downloaded):
     python3 -m poc.dt_resign \
         --library ~/TwistIt/SaveLibrary/<console-id> \
         --entry-id 117 \
-        --dest-user 146def5b \
+        --dest-user 55667788 \
         --worker-key <your GarlicSaves worker key>
 """
 import argparse
@@ -59,6 +59,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import struct
@@ -125,7 +126,12 @@ def account_id_hex(metadata_path, local_user_id):
             f"no account ID on file for local user {local_user_id}; "
             "browse the console at least once while that profile is active"
         )
-    return f"{row[0]:016x}"
+    value = row[0]
+    if isinstance(value, str) and value.isdecimal():
+        value = int(value)
+    if not isinstance(value, int) or not -(1 << 63) <= value < 1 << 64:
+        raise ResignError(f"invalid account ID on file for local user {local_user_id}")
+    return f"{value & ((1 << 64) - 1):016x}"
 
 
 def entry_owner(metadata_path, entry_id):
@@ -165,11 +171,16 @@ def _run_curl(args, *, check=True):
 
 def _multipart_resign_request(server_url, worker_key, account_id, platform, file_path):
     """POST the same multipart fields save_editor.cjs sends for resign, via curl."""
+    # Function = Worker Account
+    if not isinstance(account_id, str) or not re.fullmatch(r"[0-9a-fA-F]{16}", account_id):
+        raise ResignError("Enter a 16-digit hexadecimal account ID.")
+    account_bytes = bytes.fromhex(account_id)
+    worker_account = account_bytes[::-1].hex() if platform == "ps5" else account_bytes.hex()
     result = _run_curl([
         "-X", "POST", f"{server_url.rstrip('/')}/api/v1/jobs",
         "-H", f"X-Worker-Key: {worker_key}",
         "-F", "operation=resign",
-        "-F", f"account_id={account_id}",
+        "-F", f"account_id={worker_account}",
         "-F", f"platform={platform}",
         "-F", f"files=@{file_path};filename={os.path.basename(file_path)}",
     ])

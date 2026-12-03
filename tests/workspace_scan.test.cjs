@@ -8,6 +8,29 @@ const vm = require('node:vm');
 const { createRequire } = require('node:module');
 const { makeSfo } = require('./fixtures/sfo.cjs');
 const { workspaceInfo, runSaveJob } = require('../electron/save_editor.cjs');
+const { AccountStore } = require('../electron/account_store.cjs');
+
+test('multiple decrypted CUSA saves retain per-save ownership without PS5 metadata requirements', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'garlic-ps4-workspace-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  for (const [name, accountId, titleId] of [
+    ['SAVE', '0102030405060708', 'CUSA12345'], ['sdimg_SECOND', '1122334455667788', 'CUSA54321'],
+  ]) {
+    const directory = path.join(root, name, 'sce_sys');
+    await fs.mkdir(directory, { recursive: true });
+    await fs.writeFile(path.join(directory, 'param.sfo'), makeSfo(accountId, titleId));
+    await fs.writeFile(path.join(directory, 'keystone'), Buffer.alloc(96));
+  }
+  const info = await workspaceInfo(root);
+  assert.equal(info.batchError, '');
+  assert.equal(info.platform, 'ps4');
+  assert.deepEqual(info.saves.map(save => [save.encryptedName, save.titleId, save.accountId]), [
+    ['SAVE', 'CUSA12345', '0102030405060708'], ['sdimg_SECOND', 'CUSA54321', '1122334455667788'],
+  ]);
+  await assert.rejects(runSaveJob({ operation: 'encrypt', workspace: root, platform: 'ps4',
+    workerKey: 'test', accountId: '0102030405060708', output: path.join(root, 'result.zip'),
+    userDataRoot: root }), /LocalFolder or encrypt them one at a time/);
+});
 
 function editorWithReads(reads, opens = new Map()) {
   const filename = path.resolve(__dirname, '../electron/save_editor.cjs');
@@ -132,6 +155,20 @@ test('batch header, planning and current account share one fresh scan and SFO re
   assert.equal(refreshed.saves.find(save => save.label === 'Z').encryptedName, 'sdimg_UPDATED');
   for (const count of reads.values()) assert.equal(count, 1);
   for (const folder of ['A', 'Z']) assert.equal(opens.get(path.join(root, folder, 'sce_sys/param.sfo')), 1);
+});
+
+test('SFO account details and saved accounts retain the transfer folder ID order', async t => {
+  const root = await fixture(t, false), accountId = '0102030405060708';
+  const filename = path.join(root, 'A', 'sce_sys/param.sfo');
+  const original = makeSfo(accountId);
+  await fs.writeFile(filename, original);
+  const info = await workspaceInfo(root);
+  assert.equal(info.accountId, accountId);
+  const store = new AccountStore(path.join(root, 'accounts.json'));
+  await store.add(info.accountId, 'Save owner');
+  const state = await new AccountStore(path.join(root, 'accounts.json')).getState();
+  assert.deepEqual(state.accounts, [{ id: accountId, name: 'Save owner' }]);
+  assert.deepEqual(await fs.readFile(filename), original);
 });
 
 test('damaged metadata keeps the tree visible and blocks encryption before packaging', async t => {

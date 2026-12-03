@@ -5,7 +5,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { pairingPrefixPath, existingPairingPrefix } = require('../electron/pairing_store.cjs');
 
-const consoleIdentity = { hostId: '5c96661f7c1a', systemVersion: '14220000' };
+const consoleIdentity = { hostId: 'a1b2c3d4e5f6', systemVersion: '14220000' };
 
 test('pairing is isolated by console and firmware and requires a 32-byte file', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-pair-test-'));
