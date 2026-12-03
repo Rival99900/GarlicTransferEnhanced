@@ -129,7 +129,7 @@ function editor(port) {
 
 // Function = Local Fixture
 async function fixture(t, main, zipped) {
-  const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'garlic-local-ps4-flow-'));
+  const root = await fsp.realpath(await fsp.mkdtemp(path.join(os.tmpdir(), 'garlic-local-ps4-flow-')));
   let service;
   t.after(async () => { await service?.close(); await fsp.rm(root, { recursive: true, force: true }); });
   service = await worker(root, main);
