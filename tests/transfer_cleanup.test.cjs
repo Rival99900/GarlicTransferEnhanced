@@ -16,14 +16,11 @@ function fixture(t, pendingHelper = false, network) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-session-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.writeFileSync(path.join(root, 'metadata.db'), 'fixture');
-  const children = [], releases = [], helpers = [], revealedFiles = [];
+  const children = [], helpers = [], revealedFiles = [];
   let resolveHelper;
   const helper = pendingHelper ? new Promise(resolve => { resolveHelper = resolve; }) : Promise.resolve();
   const handlers = new Map();
-  class Store {
-    retainUpload(id, folder) { assert.equal(id, 'owned-stage'); assert.equal(folder, '/staged'); return async () => { releases.push(id); }; }
-    releaseUpload(id) { releases.push('request:' + id); }
-  }
+  class Store {}
   const context = vm.createContext({
     require(name) {
       if (network && name === './windows_network.cjs') return network;
@@ -51,10 +48,10 @@ function fixture(t, pendingHelper = false, network) {
     __dirname: path.dirname(mainPath), process: network ? { platform: 'win32' } : process, Buffer, console, setTimeout, clearTimeout,
   });
   vm.runInContext(fs.readFileSync(mainPath, 'utf8'), context, { filename: mainPath });
-  const options = { accountId: '0833114e9585c53c', hostId: 'AABBCCDDEEFF', systemVersion: '13600000', output: root, assets: root, metadata: path.join(root, 'metadata.db'),
+  const options = { accountId: '0123456789abcdef', hostId: 'AABBCCDDEEFF', systemVersion: '13600000', output: root, assets: root, metadata: path.join(root, 'metadata.db'),
     useRemoteOracle: false, oracleHost: '192.168.0.42', userId: '1', userName: 'Demo', uploadKind: 'external',
-    externalImage: '/staged', titleId: 'PPSA12345', localPcUploadId: 'owned-stage' };
-  return { context, root, options, children, releases, helpers, resolveHelper, handlers, revealedFiles };
+    externalImage: '/staged', titleId: 'PPSA12345' };
+  return { context, root, options, children, helpers, resolveHelper, handlers, revealedFiles };
 }
 
 test('Windows adapter settings accept the app page and exclude overlapping transfers', async t => {
@@ -118,9 +115,9 @@ test('each saved entry reveals its actual downloaded file, including nested and 
   const openFolder = f.handlers.get('transfer:open-download-folder');
   const root = path.join(f.root, 'downloaded', 'console-a');
   const entries = [
-    { id: 122, source: '/user/home/18c60ea2/savedata_prospero/PPSA12345/sdimg_DATA', relative: 'Saves/18c60ea2/PPSA12345/sdimg_DATA' },
+    { id: 122, source: '/user/home/11223344/savedata_prospero/PPSA12345/sdimg_DATA', relative: 'Saves/11223344/PPSA12345/sdimg_DATA' },
     { id: 123, source: '/user/home/22aabbcc/savedata_prospero/PPSA54321/nested/sdimg_DATA', relative: 'Saves/22aabbcc/PPSA54321/nested/sdimg_DATA' },
-    { id: 124, source: '/user/home/18c60ea2/savedata_prospero/PPSA99999/legacy', relative: '124/legacy' },
+    { id: 124, source: '/user/home/11223344/savedata_prospero/PPSA99999/legacy', relative: '124/legacy' },
   ];
   const manifest = {};
   for (const entry of entries) {
@@ -167,41 +164,67 @@ test('cached metadata does not skip pairing in a fresh app session', t => {
   assert.equal(f.children.length, 0);
 });
 
-test('canceling metadata preparation keeps the PC snapshot until that child closes', async t => {
+// Function = Upload Profile
+function stagedOptions(f) {
+  const handle = path.join(f.root, 'Transfer-Metadata', f.options.hostId);
+  fs.mkdirSync(handle, { recursive: true });
+  const metadata = path.join(handle, 'manifest.json');
+  fs.writeFileSync(metadata, JSON.stringify({ format: 'garlic-console-manifest', version: 1,
+    consoleId: f.options.hostId, users: {}, saves: {}, deviceInfo: [] }));
+  return { ...f.options, metadata, output: handle, consoleManifest: true };
+}
+
+// Function = Upload Stage
+function uploadStage(f) {
+  const args = f.children[0].args;
+  return path.dirname(args[args.indexOf('--output') + 1]);
+}
+
+// Function = Stage Cleanup
+async function cleaned(stage) {
+  const deadline = Date.now() + 3000;
+  while (fs.existsSync(stage)) {
+    if (Date.now() > deadline) assert.fail('Upload staging was not removed after child close');
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+}
+
+test('canceling metadata preparation keeps fresh upload staging until that child closes', async t => {
   const f = fixture(t);
-  f.context.startUpload({ ...f.options });
+  f.context.startUpload(stagedOptions(f));
   assert.equal(f.children.length, 1);
+  const stage = uploadStage(f);
+  assert.equal(fs.existsSync(stage), true);
   f.context.stopActive();
   assert.equal(f.children[0].killed, true);
-  assert.deepEqual(f.releases, []);
-  f.children[0].emit('close', 0); await tick();
-  assert.deepEqual(f.releases, ['owned-stage']);
+  assert.equal(fs.existsSync(stage), true);
+  f.children[0].emit('close', 0); await cleaned(stage);
   assert.deepEqual(f.helpers, []);
   assert.equal(f.children.length, 1);
 });
 
-test('canceling an active upload releases staging only after the source process closes', async t => {
+test('canceling an active upload removes fresh staging only after the source process closes', async t => {
   const f = fixture(t);
-  f.context.startUpload({ ...f.options });
+  f.context.startUpload(stagedOptions(f));
+  const stage = uploadStage(f);
   f.children[0].emit('close', 0); await tick();
   assert.equal(f.children.length, 2);
   const source = f.children[1];
   f.context.stopActive();
   assert.equal(source.killed, true);
-  assert.deepEqual(f.releases, []);
-  source.emit('close', 1); await tick();
-  assert.deepEqual(f.releases, ['owned-stage']);
+  assert.equal(fs.existsSync(stage), true);
+  source.emit('close', 1); await cleaned(stage);
 });
 
-test('a completed upload releases staging after close and leaves no retained consumer', async t => {
+test('a completed upload removes its fresh staging after source close', async t => {
   const f = fixture(t);
-  f.context.startUpload({ ...f.options });
+  f.context.startUpload(stagedOptions(f));
+  const stage = uploadStage(f);
   f.children[0].emit('close', 0); await tick();
   const source = f.children[1];
   source.stdout.emit('data', Buffer.from('cmd=0xb3\n'));
-  assert.deepEqual(f.releases, []);
-  source.emit('close', 0); await tick();
-  assert.deepEqual(f.releases, ['owned-stage']);
+  assert.equal(fs.existsSync(stage), true);
+  source.emit('close', 0); await cleaned(stage);
   assert.equal(vm.runInContext('active', f.context), null);
 });
 

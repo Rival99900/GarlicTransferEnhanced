@@ -5,7 +5,7 @@
 })(typeof window === 'object' ? window : globalThis, function build() {
   const { t: uiText } = typeof module === 'object' && module.exports ? require('./i18n.js') : globalThis.GarlicI18n;
   // Function Account Controls
-  function create(document, bridge, { onTargetChange = () => {}, isBusy = () => false, onStatus = () => {} } = {}) {
+  function create(document, bridge, { onTargetChange = () => {}, onAccountsRemoved = () => {}, isBusy = () => false, onStatus = () => {} } = {}) {
     const byId = id => document.getElementById(id);
     const current = byId('workspaceAccountId');
     const target = byId('targetAccountSelect');
@@ -22,9 +22,12 @@
     const nameError = byId('accountNameError');
     const nameSave = byId('accountNameSaveBtn');
     const nameCancel = byId('accountNameCancelBtn');
+    const nameHeading = byId('accountNameHeading');
+    const nameDescription = byId('accountNameDescription');
     let state = { accounts: [], selectedId: '', displayMode: 'name', useCurrent: true };
     let currentId = '', loaded = false, pending = false, busy = false;
     let pendingChange = null, loadError = null;
+    let stateRevision = 0;
     let naming = null;
     const accountRows = new Map();
     let nameTimer = null, nameRun = null;
@@ -79,18 +82,23 @@
     }
 
     // Function Account Naming
-    function openNameDialog(id, opener) {
-      if (blocked()) return;
+    function openNameDialog(id, opener, offer = null) {
+      if (blocked() || naming) return false;
       const account = state.accounts.find(item => item.id === id);
-      if (!accountId(id) || account) return;
+      if (!accountId(id) || account) return false;
       if (!nameDialog || !nameForm || !nameInput) {
         report(uiText('Account naming is unavailable. Restart GarlicTransfer and try again.'), true);
-        return;
+        return false;
       }
-      naming = { id, opener };
+      naming = { id, opener, resolve: offer?.resolve };
       if (nameId) nameId.textContent = id;
       if (nameError) nameError.textContent = '';
-      nameInput.value = '';
+      if (nameHeading) nameHeading.textContent = uiText(offer ? offer.kind === 'resign' ? 'Save account' : 'Save downloaded account' : 'Add account');
+      if (nameDescription) nameDescription.textContent = uiText(offer
+        ? offer.kind === 'resign' ? 'Save this Account ID for later use?' : 'Save this downloaded account for resigning?'
+        : 'Choose a display name for this account.');
+      if (nameCancel) nameCancel.textContent = uiText(offer ? 'Not now' : 'Cancel');
+      nameInput.value = typeof offer?.name === 'string' ? offer.name.trim().slice(0, nameInput.maxLength > 0 ? nameInput.maxLength : 64) : '';
       updateBusy();
       if (!nameDialog.open) {
         if (typeof nameDialog.showModal === 'function') nameDialog.showModal();
@@ -98,10 +106,11 @@
       }
       nameInput.focus();
       nameInput.select();
+      return true;
     }
 
     // Function Name Dialog Closing
-    function closeNameDialog() {
+    function closeNameDialog(result = 'dismissed') {
       if (!naming || pending) return;
       const previous = naming;
       naming = null;
@@ -109,10 +118,14 @@
         if (typeof nameDialog.close === 'function') nameDialog.close();
         else nameDialog.removeAttribute('open');
       }
+      if (nameHeading) nameHeading.textContent = uiText('Add account');
+      if (nameDescription) nameDescription.textContent = uiText('Choose a display name for this account.');
+      if (nameCancel) nameCancel.textContent = uiText('Cancel');
       let opener = previous.opener;
       if (!opener?.isConnected || opener.disabled || opener.hidden) opener = add;
       if (!opener || opener.disabled || opener.hidden) opener = [useCurrent, target, display].find(control => control && !control.disabled && !control.hidden);
       opener?.focus();
+      previous.resolve?.(result);
     }
 
     // Function Name Saving
@@ -248,7 +261,9 @@
 
     // Function Account State
     function apply(value, notify = false) {
+      stateRevision++;
       const previous = activeId();
+      const previousIds = state.accounts.map(account => account.id);
       const seen = new Set();
       const accounts = [];
       for (const item of Array.isArray(value?.accounts) ? value.accounts : []) {
@@ -261,12 +276,15 @@
       state = { accounts, selectedId: seen.has(selected) ? selected : '', displayMode: value?.displayMode === 'id' ? 'id' : 'name', useCurrent: value?.useCurrent !== false };
       render();
       if (notify || previous !== activeId()) onTargetChange(activeId());
+      const removed = previousIds.filter(id => !seen.has(id));
+      if (removed.length && !value?.warning) onAccountsRemoved(removed);
       if (value?.warning) report(String(value.warning), true);
     }
 
     // Function Account Saving
     function mutate(action, message, queued = false, applyResult = true) {
       if (!queued && blocked()) { render(); return; }
+      stateRevision++;
       const previous = pendingChange;
       pending = true; updateBusy();
       let resolveChange, rejectChange;
@@ -300,14 +318,14 @@
       if (nameError) nameError.textContent = '';
       try {
         await mutate(() => bridge.add(id, value), 'Account name saved.');
-        closeNameDialog();
+        closeNameDialog('saved');
       } catch (error) {
         if (nameError) nameError.textContent = uiText(error?.message || 'Could not save the account name.');
         nameInput.focus();
       }
     }
     nameForm?.addEventListener('submit', saveDialogName);
-    nameCancel?.addEventListener('click', closeNameDialog);
+    nameCancel?.addEventListener('click', () => closeNameDialog());
     nameInput?.addEventListener('keydown', event => {
       if (event.key === 'Enter' && !event.isComposing) saveDialogName(event);
     });
@@ -315,6 +333,18 @@
       if (event.key === 'Escape') { event.preventDefault(); closeNameDialog(); }
     });
     nameDialog?.addEventListener('cancel', event => { event.preventDefault(); closeNameDialog(); });
+    // Function = Closed Account Dialog
+    nameDialog?.addEventListener('close', async () => {
+      const previous = naming;
+      if (!previous || nameDialog.open) return;
+      while (pendingChange) {
+        try { await pendingChange; } catch {}
+        if (naming !== previous || nameDialog.open) return;
+      }
+      if (naming === previous && !nameDialog.open) {
+        closeNameDialog(state.accounts.some(account => account.id === previous.id) ? 'saved' : 'dismissed');
+      }
+    });
 
     target?.addEventListener('change', () => {
       if (state.useCurrent) { render(); return; }
@@ -330,6 +360,26 @@
       if (currentId && !state.accounts.some(account => account.id === currentId)) {
         openNameDialog(currentId, opener);
       }
+    }
+
+    // Function = Offer Account
+    async function offerAccount(value, { name = '', opener = document.activeElement, kind = 'download' } = {}) {
+      const id = accountId(value);
+      if (!id || /^0+$/.test(id)) return false;
+      for (;;) {
+        await waitForChanges();
+        if (blocked() || naming || document.querySelector('dialog[open]')) return false;
+        const revision = stateRevision;
+        const latest = await bridge.getState();
+        if (revision !== stateRevision) continue;
+        if (blocked() || naming || document.querySelector('dialog[open]')) return false;
+        apply(latest);
+        break;
+      }
+      if (state.accounts.some(account => account.id === id)) return 'known';
+      return new Promise(resolve => {
+        if (!openNameDialog(id, opener, { name, resolve, kind })) resolve(false);
+      });
     }
     add?.addEventListener('click', () => addCurrentAccount());
     display?.addEventListener('change', () => {
@@ -375,6 +425,7 @@
     return {
       ready,
       addCurrentAccount,
+      offerAccount,
       waitForChanges,
       prepareClose,
       setCurrentAccount(value) {

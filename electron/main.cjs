@@ -1,7 +1,7 @@
 const { loadSkins, getSkinMascot, getSkinTheme, resolveSkinAsset, externalSkinsFolder } = require('./skins.cjs');
 const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs');
-const { resolveMetadata, readManifestEntry, localSaveFile } = require('./download_layout.cjs');
-const { metadataPath, otherDataPath } = require('./folder_paths.js');
+const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest } = require('./download_layout.cjs');
+const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -20,6 +20,8 @@ const { titleName } = require('./titles.cjs');
 const { pairingPrefixPath, existingPairingPrefix, pairingInfo, pairingInfos } = require('./pairing_store.cjs');
 const { registerSaveEditor, stopSaveJobs, hasActiveSaveJob } = require('./save_editor.cjs');
 const { LocalPcStore } = require('./local_pc.cjs');
+const { LocalFolderStore } = require('./local_folder.cjs');
+const { inspectInputs, inspectArchives } = require('./save_platform.cjs');
 const { AccountStore } = require('./account_store.cjs');
 const { registerAccountClose } = require('./account_close.cjs');
 const { createStartup } = require('./window_startup.cjs');
@@ -37,22 +39,119 @@ let deviceAuthorizationPending = false;
 const localPcRoot = path.join(app.getPath('userData'), 'local-pc');
 const accountStore = new AccountStore(path.join(app.getPath('userData'), 'account-list.json'));
 const pcStore = new LocalPcStore({
-  stateFile: path.join(app.getPath('userData'), 'local-pc.json'),
+  persistState: false,
+  canonicalAccountsOnly: true,
   backupRoot: path.join(localPcRoot, 'backups'),
-  stagingRoot: path.join(localPcRoot, 'staging'),
+  onWarning: message => send('log', { message: `[storage] ${message}` }),
 });
+const localFolder = new LocalFolderStore({
+  backupRoot: path.join(localPcRoot, 'local-folder-backups'),
+  onWarning: message => send('log', { message: `[storage] ${message}` }),
+  inspectInputs: (inputs, options) => inspectInputs(inputs, { ...options, python: pythonBin(), resourceRoot, workDir }),
+  inspectArchives: (inputs, options) => inspectArchives(inputs, { ...options, python: pythonBin(), resourceRoot, workDir }),
+});
+let storageQueue = Promise.resolve(), storageOperations = 0;
+
+// Function = Storage Root
+function configuredStorageRoot(settings = loadSettings()) {
+  if (typeof settings?.output !== 'string' || !settings.output.trim()) throw new Error('Choose Save storage first.');
+  return path.resolve(settings.output);
+}
+
+// Function = Storage Paths
+async function syncStorageRoot() {
+  const libraryRoot = configuredStorageRoot();
+  await fs.promises.mkdir(libraryRoot, { recursive: true });
+  if (fs.lstatSync(libraryRoot).isSymbolicLink()) throw new Error('Linked save storage is not supported.');
+  const root = path.join(await fs.promises.realpath(libraryRoot), 'Saves');
+  await fs.promises.mkdir(root, { recursive: true });
+  if (fs.lstatSync(root).isSymbolicLink()) throw new Error('Linked save storage is not supported.');
+  const current = await pcStore.status();
+  if (current.root !== root) await pcStore.setRoot(root, { inventory: false });
+  return { libraryRoot: path.dirname(root), root };
+}
+
+// Function = Storage Check
+function runStorageCommand(command, libraryRoot, ...args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(pythonBin(), ['-m', 'poc.dt_storage', command, libraryRoot, ...args],
+      { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
+    let output = '';
+    child.stdout.on('data', data => { output += data; });
+    child.stderr.on('data', data => { output += data; });
+    child.on('error', reject);
+    child.on('close', code => {
+      if (code !== 0) return reject(new Error(output.trim() || 'Could not validate Save storage.'));
+      try { resolve(JSON.parse(output.trim().split('\n').pop())); }
+      catch (error) { reject(error); }
+    });
+  });
+}
+
+// Function = Storage Access
+function withStorage(action, entryId, expectedRoot) {
+  storageOperations++;
+  const result = storageQueue.then(async () => {
+    const paths = await syncStorageRoot();
+    if (expectedRoot && path.resolve(expectedRoot) !== paths.root) throw new Error('Save storage changed. Refresh the library.');
+    if (entryId !== undefined) {
+      if (String(entryId).startsWith('LocalFolder/')) {
+        await localFolder.folder(paths.libraryRoot);
+        await localFolder.validate(entryId);
+      }
+      else await runStorageCommand('validate', paths.libraryRoot, String(entryId));
+    }
+    return action(paths);
+  }).catch(error => {
+    if (typeof error?.message === 'string') error.message = storageMessage(error.message);
+    throw error;
+  }).finally(() => { storageOperations--; });
+  storageQueue = result.catch(() => {});
+  return result;
+}
+
+// Function = Storage Message
+function storageMessage(message) {
+  return String(message).replace(/Local PC(?: saves)? folder/g, 'Save storage').replace(/Local PC save/g, 'stored save')
+    .replace(/Choose it again\./g, 'Choose Save storage again.').replace(/Choose the destination again\./g, 'Refresh the library.');
+}
+
+// Function = Storage Inventory
+function storageInventory() {
+  return withStorage(async paths => {
+    const [inventory, validated, local] = await Promise.all([
+      pcStore.inventory(), runStorageCommand('inventory', paths.libraryRoot),
+      localFolder.inventory(paths.libraryRoot).catch(error => ({ entries: [], warnings: [`Could not read LocalFolder: ${error.message}`] })),
+    ]);
+    const allowed = new Set(validated.entryIds || []);
+    const entries = inventory.entries.filter(entry => allowed.has(entry.id)).map(entry => ({ ...entry,
+      name: titleName(entry.title), accountId: entry.owner, storage: true, storageRoot: paths.root,
+      libraryRoot: paths.libraryRoot, kind: 'save', downloaded: true }));
+    entries.push(...local.entries.map(entry => ({ ...entry, storageRoot: paths.root, libraryRoot: paths.libraryRoot,
+      name: entry.titleId ? titleName(entry.titleId) : entry.name })));
+    const owners = new Set(entries.map(entry => entry.owner));
+    const names = new Map((await accountStore.getState()).accounts.map(account => [account.id, account.name]));
+    return { ...inventory, ...paths, active: true, entries,
+      users: [...inventory.users.filter(user => owners.has(user.id)).map(user => ({ ...user, name: names.get(user.id) || user.name })),
+        { id: 'localfolder', name: 'LocalFolder' }],
+      warnings: [...(inventory.warnings || []), ...(validated.warnings || []), ...(local.warnings || [])].map(storageMessage) };
+  });
+}
 const localHelper = new LocalHelper({
   elfPath: localWorkerElf,
   onLog: message => send('log', { message }),
 });
 let closeServicesTask;
+const downloadSessions = new Set();
 
 // Function = Local Shutdown
 function closeLocalServices() {
   if (!closeServicesTask) closeServicesTask = (async () => {
     stopActive();
     await stopSaveJobs();
+    await storageQueue;
     await localHelper.shutdown();
+    await Promise.all([...downloadSessions].map(session => session.downloadCleanup));
   })();
   return closeServicesTask;
 }
@@ -123,6 +222,28 @@ function stopActive() {
   stopOracle();
 }
 
+// Function = Download Staging
+function createDownloadSession(session) {
+  const root = app.getPath('temp');
+  fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+  session.downloadRoot = fs.mkdtempSync(path.join(root, 'garlic-download-session-'));
+  session.downloadCleanup = new Promise(resolve => { session.resolveDownloadCleanup = resolve; });
+  downloadSessions.add(session);
+  return session.downloadRoot;
+}
+
+// Function = Download Cleanup
+function releaseDownloadSession(session) {
+  if (!session.downloadRoot || session.downloadReleasing) return;
+  session.downloadReleasing = true;
+  fs.promises.rm(session.downloadRoot, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 })
+    .catch(error => send('log', { message: `[local] Download cleanup: ${error.message}` }))
+    .finally(() => {
+      downloadSessions.delete(session);
+      session.resolveDownloadCleanup();
+    });
+}
+
 // Keep the storage choice stable during transfers; changes apply on restart.
 const rememberPairing = loadSettings()?.rememberPairing !== false;
 let pairingSessionDirectory;
@@ -137,6 +258,8 @@ function pairingSessionRoot() {
 function requireTransferAvailable() {
   requireStableNetwork();
   if (active) throw new Error('another transfer is already running');
+  if (hasActiveSaveJob()) throw new Error('Finish the current save operation first.');
+  if (storageOperations) throw new Error('Finish the current save storage operation first.');
 }
 
 // Function = Adapter Guard
@@ -146,6 +269,14 @@ function requireStableNetwork() {
 
 function startDownload(options) {
   requireTransferAvailable();
+  options = { ...options };
+  delete options._downloadSessionRoot;
+  if (options.consoleManifest) {
+    const libraryRoot = options.libraryRoot || options.profileRoot;
+    if (typeof libraryRoot !== 'string' || !libraryRoot.trim()) throw new Error('Choose the saves library folder.');
+    options = { ...options, libraryRoot: path.resolve(libraryRoot),
+      output: consoleProfilePath(path.resolve(libraryRoot), options.hostId) };
+  }
   // The renderer never chooses a local credential file. Resolve it only from
   // the console identity reported by discovery, inside the main process.
   delete options.approvalPrefixPath;
@@ -163,12 +294,14 @@ function startDownload(options) {
   (async () => {
     await ensureOracle(options, session);
     if (active !== session) return;
+    const environment = { ...process.env, PYTHONPATH: resourceRoot };
+    delete environment.DT_DOWNLOAD_SESSION_ROOT;
+    if (options.consoleManifest) environment.DT_DOWNLOAD_SESSION_ROOT = createDownloadSession(session);
     const child = spawn(pythonBin(), ['-u', '-m', 'poc.dt_backend', 'download', '-'], {
       cwd: workDir,
-      env: { ...process.env, PYTHONPATH: resourceRoot },
+      env: environment,
     });
     session.process = child;
-    child.stdin.write(`${JSON.stringify(options)}\n`);
     let buffer = '';
     child.stdout.on('data', (chunk) => {
       buffer += chunk;
@@ -190,13 +323,19 @@ function startDownload(options) {
     child.stderr.on('data', (data) => { if (active === session) send('log', { message: String(data).trim() }); });
     child.on('error', (error) => finish(error, session));
     child.on('close', (code) => {
+      releaseDownloadSession(session);
       if (active === session && !session.completed && code !== 0) {
         finish(new Error(`download backend exited with status ${code}`), session);
       } else {
         finish(undefined, session);
       }
     });
-  })().catch((error) => finish(error, session));
+    child.stdin.on?.('error', error => finish(error, session));
+    child.stdin.write(`${JSON.stringify(options)}\n`);
+  })().catch((error) => {
+    if (!session.process) releaseDownloadSession(session);
+    finish(error, session);
+  });
 }
 
 function startPairing(options) {
@@ -324,6 +463,8 @@ function getConsoles(options) {
 }
 
 function getUsers(metadataPath) {
+  const manifest = consoleManifest(metadataPath);
+  if (manifest) return runConsoleInventory('users', manifest.path).then(result => result.users || []);
   metadataPath = resolveMetadata(metadataPath, path.dirname(metadataPath));
   if (!fs.existsSync(metadataPath)) return Promise.reject(new Error('Browse the console to obtain user metadata.'));
   return new Promise((resolve, reject) => {
@@ -346,6 +487,16 @@ function getUsers(metadataPath) {
 
 // Read upload inventory.
 function getInventory(metadataPath) {
+  const request = metadataPath && typeof metadataPath === 'object' ? metadataPath : null;
+  const selected = request ? request.metadata : metadataPath;
+  if (typeof selected !== 'string' || !selected) return Promise.reject(new Error('Browse the receiving PS5 to save its console profile.'));
+  const manifest = consoleManifest(selected);
+  if (manifest && request?.storage) return Promise.all([runConsoleInventory('users', manifest.path), storageInventory()])
+    .then(([profile, inventory]) => ({ users: profile.users || [], entries: inventory.entries.filter(entry => entry.localSource !== 'localfolder'), warnings: inventory.warnings,
+      root: inventory.root, libraryRoot: inventory.libraryRoot }));
+  if (manifest) return runConsoleInventory('inventory', manifest.path, request?.assets).then(result => ({ ...result,
+    entries: (result.entries || []).map(entry => ({ ...entry, name: titleName(entry.title) })) }));
+  metadataPath = selected;
   metadataPath = resolveMetadata(metadataPath, path.dirname(metadataPath));
   return new Promise((resolve, reject) => {
     const child = spawn(pythonBin(), ['-m', 'poc.dt_backend', 'inventory', metadataPath], { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
@@ -364,6 +515,24 @@ function getInventory(metadataPath) {
       } catch (error) {
         reject(error);
       }
+    });
+  });
+}
+
+// Function = Console Inventory
+function runConsoleInventory(command, manifest, assets) {
+  return new Promise((resolve, reject) => {
+    const args = ['-m', 'poc.dt_console_manifest', command, manifest];
+    if (assets) args.push('--assets', assets);
+    const child = spawn(pythonBin(), args, { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
+    let output = '';
+    child.stdout.on('data', data => { output += data; });
+    child.stderr.on('data', data => { output += data; });
+    child.on('error', reject);
+    child.on('close', code => {
+      if (code !== 0) return reject(new Error(output.trim() || 'Could not read the console profile.'));
+      try { resolve(JSON.parse(output.trim().split('\n').pop())); }
+      catch (error) { reject(error); }
     });
   });
 }
@@ -393,14 +562,52 @@ function runLocalSaveOperation(command, args) {
   });
 }
 
-// Build upload metadata.
+// Function = Upload Stage
+function createUploadStage(session) {
+  if (!session) throw new Error('An upload session is required.');
+  const root = app.getPath('temp');
+  fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+  const stage = fs.mkdtempSync(path.join(root, 'garlic-upload-'));
+  const releasePrevious = session.releaseStage;
+  session.releaseStage = async () => {
+    try { await fs.promises.rm(stage, { recursive: true, force: true }); }
+    finally { if (releasePrevious) await releasePrevious(); }
+  };
+  return stage;
+}
+
+// Function = Upload Metadata
 function createMetadata(options, session) {
+  if (Array.isArray(options.entryIds) && options.entryIds.some(id => String(id).startsWith('LocalFolder/'))) {
+    throw new Error('Decrypt and resign LocalFolder saves to an account before uploading.');
+  }
+  if (options.storage) {
+    const libraryRoot = fs.realpathSync(configuredStorageRoot());
+    const root = path.join(libraryRoot, 'Saves');
+    const selectedLibrary = options.libraryRoot || options.profileRoot;
+    if (typeof selectedLibrary !== 'string' || fs.realpathSync(selectedLibrary) !== libraryRoot
+        || typeof options.storageRoot !== 'string' || fs.realpathSync(options.storageRoot) !== root
+        || typeof options.assets !== 'string' || fs.realpathSync(options.assets) !== root) {
+      throw new Error('Save storage changed. Refresh the library before uploading.');
+    }
+    options.libraryRoot = libraryRoot;
+    options.assets = root;
+  }
   options.metadata = resolveMetadata(options.metadata, options.output);
+  const receivingManifest = consoleManifest(options.metadata);
+  if (options.consoleManifest && !receivingManifest) throw new Error('Browse the receiving PS5 to save its console profile before uploading.');
+  if (receivingManifest && String(options.hostId || '').toUpperCase() !== receivingManifest.document.consoleId.toUpperCase()) {
+    throw new Error('The saved console profile does not match the receiving PS5. Select the console again.');
+  }
   return new Promise((resolve, reject) => {
-    fs.mkdirSync(metadataPath(options.output), { recursive: true });
-    const generatedMetadata = metadataPath(options.output, 'generated-metadata.db');
-    const generatedManifest = metadataPath(options.output, 'generated-upload-manifest.json');
-    if (options.uploadKind === 'external') options.assets = otherDataPath(options.output, `external-save-${Date.now()}`);
+    const stage = receivingManifest ? createUploadStage(session) : null;
+    const destination = stage || metadataPath(options.output);
+    fs.mkdirSync(destination, { recursive: true });
+    const generatedMetadata = path.join(destination, 'generated-metadata.db');
+    const generatedManifest = path.join(destination, 'generated-upload-manifest.json');
+    const generatedRegistry = stage ? path.join(stage, 'user-registry.json') : null;
+    const generatedAssets = stage ? path.join(stage, 'assets') : null;
+    if (!stage && options.uploadKind === 'external') options.assets = otherDataPath(options.output, `external-save-${Date.now()}`);
     const args = [
       '-m', 'poc.dt_metadata',
       '--output', generatedMetadata,
@@ -410,7 +617,15 @@ function createMetadata(options, session) {
       '--manifest-output', generatedManifest,
     ];
     const sourceMetadata = resolveMetadata(options.metadata, options.output);
-    if (options.uploadKind === 'external') {
+    if (stage) {
+      if (options.uploadKind === 'other') throw new Error('Console manifests currently support save uploads.');
+      args.push('--console-manifest', receivingManifest.path,
+        '--registry-output', generatedRegistry, '--payload-output', generatedAssets);
+      if (options.uploadKind === 'external') {
+        args.push('--external-image', options.externalImage, '--title-id', options.titleId || '');
+        if (options.externalAccountId) args.push('--external-account-id', String(options.externalAccountId));
+      }
+    } else if (options.uploadKind === 'external') {
       args.push('--external-image', options.externalImage, '--title-id', options.titleId || '', '--source', sourceMetadata);
     } else if (options.uploadKind === 'other') {
       args.push('--other', '--source', sourceMetadata);
@@ -420,7 +635,15 @@ function createMetadata(options, session) {
       if (options.workerKey) args.push('--worker-key', options.workerKey);
     }
     const entryIds = Array.isArray(options.entryIds) ? options.entryIds : [];
-    for (const entryId of entryIds) args.push('--entry-id', String(entryId));
+    if (options.storage) {
+      if (!stage || options.uploadKind === 'external' || options.uploadKind === 'other') throw new Error('Select shared storage saves separately from external files.');
+      const libraryRoot = options.libraryRoot;
+      const selection = path.join(stage, 'storage-selection.json');
+      fs.writeFileSync(selection, JSON.stringify(entryIds), { mode: 0o600, flag: 'wx' });
+      args.push('--storage-root', libraryRoot, '--storage-selection', selection);
+    } else {
+      for (const entryId of entryIds) args.push('--entry-id', String(entryId));
+    }
     const child = spawn(pythonBin(), args, { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
     if (session) session.metadataProcess = child;
     let output = '';
@@ -433,6 +656,11 @@ function createMetadata(options, session) {
       if (code !== 0) return reject(new Error(output.trim() || 'metadata generation failed'));
       options.metadata = generatedMetadata;
       options.uploadManifest = generatedManifest;
+      if (stage) {
+        options.assets = generatedAssets;
+        options.userRegistry = generatedRegistry;
+        options.transferLog = path.join(stage, 'dt-source.log');
+      }
       send('log', { message: `[metadata] generated ${options.metadata} for ${entryIds.length || 1} save(s)` });
       resolve();
     });
@@ -441,8 +669,7 @@ function createMetadata(options, session) {
 
 function startUpload(options) {
   requireTransferAvailable();
-  const releaseStage = options.localPcUploadId ? pcStore.retainUpload(options.localPcUploadId, options.externalImage) : null;
-  const session = { kind: 'upload', completed: false, process: null, releaseStage, preparing: true };
+  const session = { kind: 'upload', completed: false, process: null, preparing: true };
   active = session;
   (async () => {
     await createMetadata(options, session);
@@ -455,9 +682,9 @@ function startUpload(options) {
       DT_METADATA: path.resolve(options.metadata),
       DT_ASSETS: path.resolve(options.assets),
       DT_MANIFEST: path.resolve(options.uploadManifest),
-      DT_USER_REGISTRY: metadataPath(path.resolve(options.output), 'user-registry.json'),
+      DT_USER_REGISTRY: options.userRegistry || metadataPath(path.resolve(options.output), 'user-registry.json'),
       DT_UPLOAD_KIND: options.uploadKind || 'save',
-      DT_LOG: metadataPath(path.resolve(options.output), 'dt-source.log'),
+      DT_LOG: options.transferLog || metadataPath(path.resolve(options.output), 'dt-source.log'),
       DT_PAIRING_PREFIX: prefixPath,
       DT_EXPECTED_HOST_ID: String(options.hostId),
       DT_EXIT_ON_EOF: '1',
@@ -582,7 +809,7 @@ async function loadInterface(language, page) {
   const previous = interfaceLanguage;
   interfaceLanguage = language;
   i18n.setLanguage(language);
-  const query = page ? { language, page } : { language };
+  const query = { ...(page ? { language, page } : { language }), youtubeMode: loadSettings().youtubeMode === true ? '1' : '0' };
   try {
     await window.loadFile(path.join(__dirname, 'index.html'), { query });
   } catch (error) {
@@ -706,12 +933,14 @@ function runExportZip(args) {
   });
 }
 
-ipcMain.handle('dialog:export-zip', async (_event, { output, entryId, suggestedName }) => {
+ipcMain.handle('dialog:export-zip', async (_event, { output, entryId, suggestedName, storage = false }) => {
   const result = await dialog.showSaveDialog(window, {
     defaultPath: suggestedName || `save-entry-${entryId}.zip`,
     filters: [{ name: i18n.t('ZIP archive'), extensions: ['zip'] }],
   });
   if (result.canceled || !result.filePath) return null;
+  if (storage) return withStorage(paths => runStorageCommand('export', paths.libraryRoot,
+    '--entry', String(entryId), '--out', result.filePath), entryId, output);
   return runExportZip(['export', '--library', output, '--entry-id', String(entryId), '--out', result.filePath]);
 });
 
@@ -778,52 +1007,23 @@ ipcMain.handle('transfer:inventory', (_event, metadataPath) => getInventory(meta
 ipcMain.handle('local:inventory', (_event, assets) => runLocalSaveOperation('list', [assets]));
 ipcMain.handle('local:profiles', (_event, assets) => runLocalSaveOperation('profiles', [assets]));
 
-// Function = PC Loading
-function pcInventoryNames(result) {
-  return { ...result, entries: result.entries.map((entry) => ({ ...entry, name: titleName(entry.title) })) };
-}
+// Function = Storage State
+ipcMain.handle('storage:state', () => withStorage(async paths => ({ ...await pcStore.status(), ...paths, active: true })));
+ipcMain.handle('storage:inventory', storageInventory);
 
-ipcMain.handle('local-pc:state', () => pcStore.status());
-ipcMain.handle('local-pc:inventory', async () => pcInventoryNames(await pcStore.inventory()));
-ipcMain.handle('local-pc:choose-folder', async (_event, issue) => {
-  if (active) throw new Error('stop the active transfer before choosing PC saves');
-  const options = { title: i18n.t('Choose PC saves folder'), properties: ['openDirectory'] };
-  if (issue?.needsLocalFolder) {
-    const { root } = await pcStore.status();
-    if (root) options.defaultPath = path.dirname(root);
-    if (issue.reason === 'game' && /^PPSA[0-9]{5}$/i.test(issue.targetTitleId)) {
-      options.title = i18n.t`Choose a parent Saves folder for ${issue.targetTitleId}`;
-    } else if (issue.reason === 'account' || issue.reason === 'multiple-accounts') {
-      options.title = i18n.t('Choose the Saves folder that contains the target accounts');
-    } else {
-      options.title = i18n.t('Choose an available Local PC saves folder');
-    }
-  }
-  const result = await dialog.showOpenDialog(window, options);
-  if (result.canceled) return null;
-  if (active) throw new Error('stop the active transfer before choosing PC saves');
-  return pcInventoryNames(await pcStore.setRoot(result.filePaths[0]));
-});
-ipcMain.handle('local-pc:active', async (_event, selected) => {
-  if (active) throw new Error('stop the active transfer before changing local saves');
-  return pcStore.setActive(Boolean(selected));
-});
-ipcMain.handle('local-pc:prepare-upload', (_event, { entryId }) => {
-  if (active) throw new Error('stop the active transfer before preparing PC saves');
-  return pcStore.prepareUpload(entryId);
-});
-ipcMain.handle('local-pc:release-upload', (_event, id) => pcStore.releaseUpload(id));
-
-ipcMain.handle('local:export', async (_event, { assets, entryId, filename, localSource }) => {
+ipcMain.handle('local:export', async (_event, { assets, entryId, filename, localSource, storageRoot }) => {
   if (active) throw new Error('stop the active transfer before exporting a local save');
   const result = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] });
   if (result.canceled) return null;
-  if (localSource === 'pc') return pcStore.export(entryId, filename, result.filePaths[0]);
+  if (active) throw new Error('stop the active transfer before exporting a local save');
+  if (localSource === 'localfolder') return withStorage(() => localFolder.export(entryId, filename, result.filePaths[0]), entryId, storageRoot);
+  if (localSource === 'pc') return withStorage(() => pcStore.export(entryId, filename, result.filePaths[0]), entryId, storageRoot);
   return runLocalSaveOperation('export', [assets, String(entryId), filename, result.filePaths[0]]);
 });
-ipcMain.handle('local:import', (_event, { assets, entryId, filename, source, localSource }) => {
+ipcMain.handle('local:import', (_event, { assets, entryId, filename, source, localSource, storageRoot }) => {
   if (active) throw new Error('stop the active transfer before replacing a local save');
-  if (localSource === 'pc') return pcStore.replace(entryId, filename, source);
+  if (localSource === 'localfolder') return withStorage(() => localFolder.replace(entryId, filename, source), entryId, storageRoot);
+  if (localSource === 'pc') return withStorage(() => pcStore.replace(entryId, filename, source), entryId, storageRoot);
   return runLocalSaveOperation('import', [assets, String(entryId), filename, source]);
 });
 ipcMain.handle('app:version', () => app.getVersion());
@@ -899,12 +1099,33 @@ ipcMain.handle('device:authorize', async (_event, options) => {
   }
 });
 ipcMain.handle('settings:get', () => loadSettings());
+// Function = Save Privacy Mode
+ipcMain.handle('settings:youtube-mode', (_event, enabled) => {
+  if (typeof enabled !== 'boolean') throw new TypeError('Choose whether Privacy mode is enabled.');
+  saveSettings({ ...loadSettings(), youtubeMode: enabled });
+  return enabled;
+});
+// Function = Save Worker Mode
+ipcMain.handle('settings:worker-mode', (_event, enabled) => {
+  if (typeof enabled !== 'boolean') throw new TypeError('Choose local or GarlicWorker mode.');
+  saveSettings({ ...loadSettings(), useRemoteOracle: enabled });
+  return enabled;
+});
 ipcMain.handle('settings:test-proxy', async (_event, options) => {
   try { return await testProxy(options); }
   catch (error) { return { error: error.message }; }
 });
 ipcMain.handle('settings:set', (_event, settings) => {
-  saveSettings(settings);
+  const previous = loadSettings();
+  const storageChanged = typeof settings?.output === 'string' && previous?.output
+    && path.resolve(settings.output) !== path.resolve(previous.output);
+  if (storageChanged && (active || hasActiveSaveJob() || storageOperations)) {
+    throw new Error('Finish the current transfer or save operation before changing Save storage.');
+  }
+  const updated = { ...settings };
+  if (typeof previous?.useRemoteOracle === 'boolean') updated.useRemoteOracle = previous.useRemoteOracle;
+  if (typeof previous?.youtubeMode === 'boolean') updated.youtubeMode = previous.youtubeMode;
+  saveSettings(updated);
   return resolvedInterfaceLanguage(settings.uiLanguage) !== interfaceLanguage;
 });
 ipcMain.handle('settings:reload-language', async (event) => {
@@ -954,6 +1175,9 @@ registerSaveEditor({
   resourceRoot,
   workDir,
   pcStore,
+  storageAccess: withStorage,
+  localFolder,
+  requireLocalFolderAvailable: requireTransferAvailable,
   requireStableNetwork,
   ensureLocalWorker: host => localHelper.ensure(host),
 });

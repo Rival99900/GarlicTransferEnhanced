@@ -96,7 +96,7 @@ if "%RUNTESTS%"=="1" (
     if errorlevel 1 goto :fail
 
     echo [CHECK] node --test
-    call node --test tests/account_id.test.cjs tests/pairing_store.test.cjs
+    call node --test tests/*.test.cjs
     if errorlevel 1 goto :fail
 
     if "%HAVEPY%"=="1" (

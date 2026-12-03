@@ -222,7 +222,7 @@ int local_shutdown_greeting(char *output, size_t capacity) {
     return snprintf(output, capacity,
         "{\"type\":\"hello\",\"protocol\":\"garlic-local-v1\",\"platform\":\"ps5\","
         "\"instance_id\":\"%s\",\"shutdown_port\":%d,\"owns_ppr\":%s,"
-        "\"capabilities\":[\"target_title_id\"%s]}",
+        "\"capabilities\":[\"target_title_id\",\"ps4\"%s]}",
         instance_id, control_started ? control_port : 0, owns_ppr ? "true" : "false",
         control_started ? ",\"shutdown\"" : "");
 }

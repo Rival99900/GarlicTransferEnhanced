@@ -668,12 +668,42 @@ def main():
     parser.add_argument("--assets", required=True)
     parser.add_argument("--user-name", default="user")
     parser.add_argument("--manifest-output")
+    parser.add_argument("--console-manifest", help="receiving console profile manifest")
+    parser.add_argument("--registry-output", help="temporary account registry output")
+    parser.add_argument("--payload-output", help="temporary selected-save payload directory")
+    parser.add_argument("--external-account-id", help="known PSN owner of an external encrypted save")
+    parser.add_argument("--storage-root", help="shared save storage root")
+    storage_selection = parser.add_mutually_exclusive_group()
+    storage_selection.add_argument("--storage-entry", action="append", default=[], help="selected Account ID/Game ID folder")
+    storage_selection.add_argument("--storage-selection", type=Path, help="temporary JSON array of selected storage entries")
     parser.add_argument("--other", action="store_true", help="preserve non-savedata transfer entries")
     parser.add_argument("--external-image", type=Path, help="encrypted save container to import")
     parser.add_argument("--server-url", default=None, help="GarlicSaves server URL, for auto-resign on upload")
     parser.add_argument("--worker-key", default=None, help="GarlicSaves worker key, for auto-resign on upload")
     args = parser.parse_args()
-    if args.external_image:
+    storage_entries = args.storage_entry
+    if args.storage_selection:
+        try:
+            storage_entries = json.loads(args.storage_selection.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            parser.error(f"could not read storage selection: {exc}")
+        if not isinstance(storage_entries, list) or not storage_entries or not all(isinstance(key, str) for key in storage_entries):
+            parser.error("storage selection must contain an array of save entry names")
+    if (args.storage_root or storage_entries) and not args.console_manifest:
+        parser.error("shared storage uploads require the receiving console manifest")
+    if bool(args.storage_root) != bool(storage_entries):
+        parser.error("select a storage folder and at least one ready save")
+    if args.console_manifest:
+        from poc.dt_console_upload import create_console_metadata
+        if args.other:
+            parser.error("console-manifest uploads support saves only")
+        path = create_console_metadata(
+            args.output, args.user_id, args.assets, args.console_manifest,
+            args.entry_id, args.user_name, args.manifest_output, args.registry_output,
+            args.payload_output, args.external_image, args.title_id, args.external_account_id,
+            storage_root=args.storage_root, storage_entries=storage_entries,
+        )
+    elif args.external_image:
         path = create_external_save(
             args.output, args.user_id, args.title_id, args.external_image,
             args.assets, args.user_name, args.manifest_output, args.source,

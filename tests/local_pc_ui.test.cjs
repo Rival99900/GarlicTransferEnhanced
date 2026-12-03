@@ -5,8 +5,9 @@ const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 const sourceRoot = path.join(__dirname, '..');
-const PC = '__local_pc__';
-const owner = '11223344';
+const owner = '0011223344556677';
+const otherOwner = '8899aabbccddeeff';
+const otherId = `${otherOwner}/PPSA54321`;
 const firstId = `${owner}/PPSA12345`;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const pause = () => new Promise((resolve) => setTimeout(resolve, 15));
@@ -23,14 +24,14 @@ async function discoverConsole(document) {
 function inventory(root = '/pc/Saves', active = true) {
   return {
     root, active, warnings: [],
-    users: [{ id: owner, name: 'PC user' }, { id: 'unassigned', name: 'Unassigned' }],
+    users: [{ id: owner, name: 'PC user' }, { id: otherOwner, name: 'Second account' }],
     entries: [
-      { id: firstId, owner, title: 'PPSA12345', name: 'PC Adventure', localSource: 'pc', files: [
+      { id: firstId, owner, accountId: owner, storage: true, kind: 'save', downloaded: true, title: 'PPSA12345', name: 'PC Adventure', localSource: 'pc', files: [
         { file: 'sdimg_DATA', path: `${firstId}/sdimg_DATA`, size: 4096, sha256: '' },
         { file: 'sdimg_sce_sdmemory', path: `${firstId}/sdimg_sce_sdmemory`, size: 1024, sha256: '' },
       ] },
-      { id: 'PPSA54321', owner: 'unassigned', title: 'PPSA54321', name: 'PC Racing', localSource: 'pc', files: [
-        { file: 'sdimg_OTHER', path: 'PPSA54321/sdimg_OTHER', size: 2048, sha256: '' },
+      { id: otherId, owner: otherOwner, accountId: otherOwner, storage: true, kind: 'save', downloaded: true, title: 'PPSA54321', name: 'PC Racing', localSource: 'pc', files: [
+        { file: 'sdimg_OTHER', path: `${otherId}/sdimg_OTHER`, size: 2048, sha256: '' },
       ] },
     ],
   };
@@ -62,6 +63,9 @@ async function app({ profiles = true, active = true, folder = '/pc/Saves', profi
       window.TextEncoder = TextEncoder;
       window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
+      window.cmpFixture.settings.output = '/pc'; window.cmpFixture.settings.assets = '/pc/Saves';
+      const savedProfiles = window.saveTransfer.localProfiles;
+      window.saveTransfer.localProfiles = async root => ({ profiles: (await savedProfiles(root)).profiles.map(profile => ({ ...profile, path: profile.path.replace('/profiles', '/pc') })) });
       const loader = require('../electron/skins.cjs');
       const bundled = path.join(sourceRoot, 'electron/skins');
       window.saveTransfer.getSkins = async () => loader.loadSkins(bundled, '/nonexistent');
@@ -72,23 +76,14 @@ async function app({ profiles = true, active = true, folder = '/pc/Saves', profi
       const data = inventory(folder, active);
       if (!folder) { data.entries = []; data.users = []; }
       const pc = window.pcFixture = {
-        state: data, chooseResult: inventory(),
+        state: data,
         calls: { state: 0, inventory: 0, choose: 0, active: [], prepare: [], files: [], backups: [], jobs: [], encrypt: [], writes: [], temporaryRelease: [], stageRelease: [] },
       };
-      window.saveTransfer.localPcState = async () => { pc.calls.state++; return plain({ root: pc.state.root, active: pc.state.active, warnings: pc.state.warnings }); };
-      window.saveTransfer.localPcInventory = async () => { pc.calls.inventory++; return plain(pc.state); };
-      window.saveTransfer.chooseLocalPcFolder = async () => {
-        pc.calls.choose++;
-        if (!pc.chooseResult) return null;
-        pc.state = plain(pc.chooseResult);
-        return plain(pc.state);
-      };
-      window.saveTransfer.setLocalPcActive = async (value) => { pc.calls.active.push(value); pc.state.active = value; };
-      window.saveTransfer.prepareLocalPcUpload = async (value) => {
-        pc.calls.prepare.push(plain(value));
-        return { folder: '/app/staging/upload-1/PPSA12345', titleId: 'PPSA12345', files: ['sdimg_DATA', 'sdimg_sce_sdmemory'], stageId: `stage-${pc.calls.prepare.length}` };
-      };
-      window.saveTransfer.releaseLocalPcUpload = async id => { pc.calls.stageRelease.push(id); return true; };
+      window.saveTransfer.storageState = async () => { pc.calls.state++; pc.state.root = `${window.cmpFixture.settings.output}/Saves`; return plain({ root: pc.state.root, libraryRoot: window.cmpFixture.settings.output, warnings: pc.state.warnings }); };
+      window.saveTransfer.storageInventory = async () => { pc.calls.inventory++; pc.state.root = `${window.cmpFixture.settings.output}/Saves`; return plain(pc.state); };
+      window.saveTransfer.discover = async () => [{ type: 'PS5', host: '192.168.0.125', hostId: 'AABBCCDDEEFF', firmware: '13600000', name: 'Receiver' }];
+      window.cmpFixture.users[0].accountId = owner; window.cmpFixture.users[1].accountId = otherOwner;
+      window.saveTransfer.inventory = async request => ({ entries: request?.storage ? plain(pc.state.entries) : window.cmpFixture.entries, users: window.cmpFixture.users });
       window.saveEditor.releaseTemporary = async id => { pc.calls.temporaryRelease.push(id); return true; };
       window.saveTransfer.importLocalSave = async (value) => {
         window.cmpFixture.calls.imports.push(value);
@@ -98,7 +93,7 @@ async function app({ profiles = true, active = true, folder = '/pc/Saves', profi
         pc.calls.files.push(plain(value));
         return [`${pc.state.root}/${value.entryId}/${value.filename}`];
       };
-      const info = { root: '/app/workspace', titleId: 'PPSA12345', accountId: '0000000000000001', files: [{ path: 'DATA/save.dat', size: 8, protected: false }] };
+      const info = { root: '/app/workspace', titleId: 'PPSA12345', accountId: owner, files: [{ path: 'DATA/save.dat', size: 8, protected: false }] };
       window.saveEditor.chooseOutput = async () => '/exports/resigned.zip';
       window.saveEditor.run = async (value) => {
         pc.calls.jobs.push(plain(value));
@@ -124,16 +119,8 @@ async function app({ profiles = true, active = true, folder = '/pc/Saves', profi
 // Function Test Library
 async function openLibrary(context) {
   context.document.querySelector('[data-page="library"]').click();
-  await until(() => context.document.querySelector(`#localConsoleSelect option[value="${PC}"]`), 'Local PC option was not available');
-  await pause();
-}
-
-// Function Test PC Selection
-async function selectPc(context) {
-  const select = context.document.getElementById('localConsoleSelect');
-  select.value = PC;
-  select.dispatchEvent(new context.window.Event('change'));
-  await until(() => context.document.getElementById('cmpLibraryTree').textContent.includes('PC Adventure'), 'PC folder inventory did not load');
+  await until(() => context.pc.calls.inventory > 0, 'Save storage was not scanned');
+  await idle(context);
 }
 
 // Function Test Save Selection
@@ -154,74 +141,86 @@ async function openTextEditorFile(context) {
   mode.dispatchEvent(new context.window.Event('change'));
 }
 
-test('Local PC remains available without a prepared transfer profile and browses an unassigned save', async () => {
-  const context = await app({ profiles: false, active: false, folder: '' });
-  const { dom, document, pc, window, errors } = context;
+test('Save storage is available without a console profile and filters its accounts', async () => {
+  const context = await app({ profiles: false, active: false });
+  const { dom, document, window, errors } = context;
   try {
-    const originalPaths = ['output', 'assets', 'metadata'].map((id) => document.getElementById(id).value);
-    await openLibrary(context);
-    assert.equal(document.getElementById('localConsoleSelect').value, PC);
-    assert.equal(document.getElementById('chooseLocalPcFolderBtn').hidden, false);
-    document.getElementById('chooseLocalPcFolderBtn').click();
-    await until(() => document.getElementById('cmpLibraryTree').textContent.includes('PC Racing'), 'Chosen PC folder was not listed');
-    assert.equal(pc.calls.choose, 1);
-    assert.ok(document.getElementById('localPcFolderLabel').textContent.includes('/pc/Saves'));
+    await openLibrary(context); await idle(context);
+    assert.equal(document.getElementById('localConsoleSelect'), null);
+    assert.equal(document.getElementById('localLibrarySelector'), null);
+    assert.equal(document.getElementById('chooseLocalPcFolderBtn'), null);
+    assert.equal(document.getElementById('localPcFolderLabel'), null);
     assert.equal(document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length, 3);
+    assert.equal(document.getElementById('assets').value, '/pc/Saves');
     const users = document.getElementById('localUserSelect');
-    assert.ok([...users.options].some((option) => option.value === 'unassigned' && option.textContent.includes('Unassigned')));
-    users.value = 'unassigned'; users.dispatchEvent(new window.Event('change'));
-    await until(() => document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length === 1, 'PC source-user filter was not applied');
+    assert.ok([...users.options].some(option => option.value === otherOwner));
+    users.value = otherOwner; users.dispatchEvent(new window.Event('change'));
+    await until(() => document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length === 1, 'Storage account filter was not applied');
     assert.ok(document.getElementById('cmpLibraryTree').textContent.includes('sdimg_OTHER'));
-    assert.deepEqual(['output', 'assets', 'metadata'].map((id) => document.getElementById(id).value), originalPaths);
     assert.deepEqual(errors, []);
   } finally { await pause(); dom.window.close(); }
 });
 
-test('a failed console profile lookup still allows Local PC browsing', async () => {
+test('storage browsing does not query retired console profiles', async () => {
   const context = await app({ profilesError: true });
   try {
     await openLibrary(context);
     await idle(context);
-    assert.equal(context.document.getElementById('localConsoleSelect').value, PC);
+    assert.equal(context.document.getElementById('localConsoleSelect'), null);
     assert.ok(context.document.getElementById('cmpLibraryTree').textContent.includes('PC Adventure'));
-    assert.ok(context.document.getElementById('mySavesLog').textContent.includes('test transfer profile unavailable'));
+    assert.doesNotMatch(context.document.getElementById('mySavesLog').textContent, /test transfer profile unavailable/);
     assert.deepEqual(context.errors, []);
   } finally { context.dom.window.close(); }
 });
 
-test('switching to Local PC preserves transfer paths and returning to a console restores its files', async () => {
+test('Save storage is the only browser source and legacy paths are hidden', async () => {
   const context = await app({ active: false });
-  const { dom, document, window, pc, errors } = context;
+  const { dom, document, pc, errors } = context;
   try {
     await openLibrary(context);
-    await until(() => document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length === 6, 'Console inventory did not load');
-    const originalPaths = ['output', 'assets', 'metadata'].map((id) => document.getElementById(id).value);
-    await selectPc(context);
-    assert.deepEqual(['output', 'assets', 'metadata'].map((id) => document.getElementById(id).value), originalPaths);
-    assert.equal(document.getElementById('chooseLocalPcFolderBtn').hidden, false);
-    const select = document.getElementById('localConsoleSelect');
-    select.value = 'HOST1'; select.dispatchEvent(new window.Event('change'));
-    await until(() => document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length === 6, 'Console inventory was not restored');
-    assert.equal(document.getElementById('chooseLocalPcFolderBtn').hidden, true);
-    assert.ok(pc.calls.active.includes(false));
+    assert.match(document.getElementById('cmpLibraryTree').textContent, /PC Adventure/);
+    assert.equal(document.getElementById('localConsoleSelect'), null);
+    assert.equal(document.getElementById('legacyTransferPaths'), null);
+    for (const id of ['output', 'metadata', 'assets']) assert.equal(document.getElementById(id).type, 'hidden');
+    assert.equal(document.querySelector('[data-action="assets"]'), null);
+    assert.equal(document.getElementById('assets').value, '/pc/Saves');
+    assert.deepEqual(pc.calls.active, []);
     assert.deepEqual(errors, []);
   } finally { await pause(); dom.window.close(); }
 });
 
-test('canceling a PC folder choice keeps the previous inventory', async () => {
+test('canceling Save storage selection keeps the previous inventory', async () => {
   const context = await app({ profiles: false });
-  const { dom, document, pc, errors } = context;
+  const { dom, document, window, errors } = context;
   try {
-    await openLibrary(context);
-    await until(() => document.getElementById('cmpLibraryTree').textContent.includes('PC Adventure'), 'Saved PC folder was not restored');
+    await openLibrary(context); await idle(context);
     const original = document.getElementById('cmpLibraryTree').textContent;
-    pc.chooseResult = null;
-    document.getElementById('chooseLocalPcFolderBtn').click();
-    await until(() => pc.calls.choose === 1, 'Folder chooser was not called');
-    await pause();
+    let choices = 0;
+    window.saveTransfer.chooseOutput = async () => { choices++; return null; };
+    document.getElementById('chooseSaveStorageBtn').click();
+    await until(() => choices === 1 && !document.getElementById('chooseSaveStorageBtn').disabled, 'Storage selection did not settle');
     assert.equal(document.getElementById('cmpLibraryTree').textContent, original);
-    assert.ok(document.getElementById('localPcFolderLabel').textContent.includes('/pc/Saves'));
+    assert.equal(document.getElementById('saveStorageRoot').value, '/pc');
     assert.deepEqual(errors, []);
+  } finally { await pause(); dom.window.close(); }
+});
+
+test('a failed scan after changing storage clears the previous library rows', async () => {
+  const context = await app({ profiles: false });
+  const { dom, document, window } = context;
+  try {
+    await openLibrary(context); await selectFirstFile(context);
+    window.saveTransfer.chooseOutput = async () => '/new-library';
+    window.saveTransfer.storageInventory = async () => { throw new Error('Storage scan unavailable'); };
+    document.getElementById('chooseSaveStorageBtn').click();
+    await until(() => window.cmpFixture.settings.output === '/new-library'
+      && !document.getElementById('chooseSaveStorageBtn').disabled, 'Storage change did not finish');
+    assert.equal(document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length, 0);
+    assert.equal(document.querySelectorAll('#classicLibraryTree .cmp-file-open').length, 0);
+    assert.equal(document.getElementById('selectedSavePanel').hidden, true);
+    assert.equal(document.getElementById('saveStorageRoot').value, '/new-library');
+    assert.match(document.getElementById('mySavesStatus').textContent, /Storage scan unavailable/);
+    assert.deepEqual(context.errors, []);
   } finally { await pause(); dom.window.close(); }
 });
 
@@ -233,16 +232,14 @@ test('Local PC files remain usable in Garlic Classic', async () => {
     await until(() => document.getElementById('cmpLibraryTree').textContent.includes('PC Adventure'), 'PC inventory was not loaded');
     const layout = document.getElementById('uiLayout');
     layout.value = 'classic'; layout.dispatchEvent(new window.Event('change'));
-    await until(() => document.querySelector('#myTitleEntries button'), 'Classic PC titles were not rendered');
-    document.querySelector('#myTitleEntries button').click();
-    await until(() => document.querySelector('#mySaveEntries button'), 'Classic PC files were not rendered');
-    document.querySelector('#mySaveEntries button').click();
+    await until(() => document.querySelector('#classicLibraryTree .cmp-file-open'), 'Classic PC files were not rendered');
+    document.querySelector('#classicLibraryTree .cmp-file-open').click();
     await idle(context);
     document.getElementById('mySaveDecryptBtn').click();
     await until(() => pc.calls.files.length === 1, 'Classic PC decryption was not requested');
     await idle(context);
     assert.equal(pc.calls.files[0].localSource, 'pc');
-    assert.equal(document.getElementById('localConsoleSelect').value, PC);
+    assert.equal(document.getElementById('localConsoleSelect'), null);
     assert.deepEqual(errors, []);
   } finally { await pause(); dom.window.close(); }
 });
@@ -254,16 +251,14 @@ test('Classic Local PC context menus open by keyboard and mouse and export the c
     await openLibrary(context);
     const layout = document.getElementById('uiLayout');
     layout.value = 'classic'; layout.dispatchEvent(new window.Event('change'));
-    await until(() => document.querySelector('#myTitleEntries tr'), 'Classic PC titles were not rendered');
-    const title = document.querySelector('#myTitleEntries tr');
-    title.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
-    assert.deepEqual([...document.querySelectorAll('.save-context-menu:not(.workspace-file-menu) button')].map((button) => button.textContent), ['View saves']);
-    document.querySelector('.save-context-menu:not(.workspace-file-menu) button').click();
-    await until(() => document.querySelector('#mySaveEntries tr'), 'Classic PC files were not rendered');
-    const file = document.querySelector('#mySaveEntries tr');
+    await until(() => document.querySelector('#classicLibraryTree .cmp-file'), 'Classic PC files were not rendered');
+    const file = document.querySelector('#classicLibraryTree .cmp-file');
+    file.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
+    assert.equal(document.querySelectorAll('.cmp-context button').length, 7);
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     file.getBoundingClientRect = () => ({ left: 100, bottom: 120 });
     file.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }));
-    const menu = document.querySelector('.save-context-menu:not(.workspace-file-menu)');
+    const menu = document.querySelector('.cmp-context');
     assert.ok(menu);
     assert.equal(menu.style.left, '120px');
     assert.equal(menu.style.top, '120px');
@@ -273,10 +268,10 @@ test('Classic Local PC context menus open by keyboard and mouse and export the c
     await idle(context);
     assert.equal(window.cmpFixture.calls.exports[0].localSource, 'pc');
     assert.equal(window.cmpFixture.calls.exports[0].filename, 'sdimg_DATA');
-    assert.equal(document.querySelector('.save-context-menu:not(.workspace-file-menu)'), null);
-    const other = [...document.querySelectorAll('#mySaveEntries tr')].find((row) => row.textContent.includes('sdimg_sce_sdmemory'));
+    assert.equal(document.querySelector('.cmp-context'), null);
+    const other = [...document.querySelectorAll('#classicLibraryTree .cmp-file')].find((row) => row.textContent.includes('sdimg_sce_sdmemory'));
     other.dispatchEvent(new window.MouseEvent('contextmenu', { clientX: 200, clientY: 180, bubbles: true, cancelable: true }));
-    [...document.querySelectorAll('.save-context-menu:not(.workspace-file-menu) button')].find((button) => button.textContent === 'Export').click();
+    [...document.querySelectorAll('.cmp-context button')].find((button) => button.textContent === 'Export').click();
     await until(() => window.cmpFixture.calls.exports.length === 2, 'Mouse PC export was not requested');
     await idle(context);
     assert.equal(window.cmpFixture.calls.exports[1].filename, 'sdimg_sce_sdmemory');
@@ -293,10 +288,8 @@ for (const view of ['classic', 'cmp']) {
       if (view === 'classic') {
         const layout = document.getElementById('uiLayout');
         layout.value = 'classic'; layout.dispatchEvent(new window.Event('change'));
-        await until(() => document.querySelector('#myTitleEntries button'), 'Classic PC titles were not rendered');
-        document.querySelector('#myTitleEntries button').click();
-        await until(() => document.querySelector('#mySaveEntries button'), 'Classic PC files were not rendered');
-        document.querySelector('#mySaveEntries button').click();
+        await until(() => document.querySelector('#classicLibraryTree .cmp-file-open'), 'Classic PC files were not rendered');
+        document.querySelector('#classicLibraryTree .cmp-file-open').click();
         await idle(context);
       } else await selectFirstFile(context);
       document.getElementById('mySaveDecryptBtn').click();
@@ -308,11 +301,11 @@ for (const view of ['classic', 'cmp']) {
       let prompts = 0;
       window.confirm = () => { prompts++; return false; };
       const target = view === 'classic'
-        ? [...document.querySelectorAll('#mySaveEntries tr')].find((row) => row.textContent.includes('sdimg_sce_sdmemory'))
+        ? [...document.querySelectorAll('#classicLibraryTree .cmp-file')].find((row) => row.textContent.includes('sdimg_sce_sdmemory'))
         : [...document.querySelectorAll('#cmpLibraryTree .cmp-file')].find((row) => row.textContent.includes('sdimg_sce_sdmemory'));
       assert.ok(target);
       target.dispatchEvent(new window.MouseEvent('contextmenu', { clientX: 30, clientY: 30, bubbles: true, cancelable: true }));
-      const selector = view === 'classic' ? '.save-context-menu:not(.workspace-file-menu) button' : '.cmp-context button';
+      const selector = '.cmp-context button';
       [...document.querySelectorAll(selector)].find((button) => button.textContent === 'Export').click();
       await pause();
       assert.equal(prompts, 1);
@@ -330,23 +323,83 @@ for (const view of ['classic', 'cmp']) {
   });
 }
 
-test('a late PC inventory cannot replace a newly selected console', async () => {
+test('a late inventory cannot replace saves from newly chosen storage', async () => {
   const context = await app();
   const { dom, document, window, errors } = context;
   try {
     await openLibrary(context);
-    await until(() => document.getElementById('cmpLibraryTree').textContent.includes('PC Adventure'), 'PC inventory was not loaded');
     let resolveInventory;
-    window.saveTransfer.localPcInventory = () => new Promise((resolve) => { resolveInventory = resolve; });
+    window.saveTransfer.storageInventory = () => new Promise(resolve => { resolveInventory = resolve; });
     document.dispatchEvent(new window.Event('local-save-replaced'));
     assert.equal(typeof resolveInventory, 'function');
-    const select = document.getElementById('localConsoleSelect');
-    select.value = 'HOST1'; select.dispatchEvent(new window.Event('change'));
-    await until(() => document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length === 6, 'Console inventory was not loaded');
+    const replacement = inventory('/new-library/Saves');
+    replacement.entries = [replacement.entries[1]];
+    window.saveTransfer.storageInventory = async () => plain(replacement);
+    window.saveTransfer.chooseOutput = async () => '/new-library';
+    document.getElementById('chooseSaveStorageBtn').click();
+    await until(() => document.getElementById('saveStorageRoot').value === '/new-library'
+      && !document.getElementById('chooseSaveStorageBtn').disabled, 'New Save storage was not loaded');
+    const message = document.getElementById('mySavesStatus').textContent;
     resolveInventory(inventory()); await pause();
-    assert.equal(select.value, 'HOST1');
-    assert.equal(document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length, 6);
-    assert.ok(!document.getElementById('cmpLibraryTree').textContent.includes('PC Adventure'));
+    assert.equal(document.getElementById('mySavesStatus').textContent, message);
+    assert.equal(document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length, 1);
+    assert.match(document.getElementById('cmpLibraryTree').textContent, /PC Racing/);
+    assert.doesNotMatch(document.getElementById('cmpLibraryTree').textContent, /PC Adventure/);
+    assert.deepEqual(errors, []);
+  } finally { await pause(); dom.window.close(); }
+});
+
+test('a failed replacement refresh reports its error without losing the current saves', async () => {
+  const context = await app();
+  const { dom, document, window, errors } = context;
+  try {
+    await openLibrary(context);
+    window.saveTransfer.storageInventory = async () => { throw new Error('Storage drive unavailable'); };
+    document.dispatchEvent(new window.Event('local-save-replaced'));
+    await until(() => document.getElementById('mySavesLog').textContent.includes('Storage drive unavailable'), 'Refresh failure was not logged');
+    assert.match(document.getElementById('mySavesStatus').textContent, /Could not refresh Save storage: Storage drive unavailable/);
+    assert.equal(document.querySelectorAll('#cmpLibraryTree .cmp-file-open').length, 3);
+    assert.deepEqual(errors, []);
+  } finally { await pause(); dom.window.close(); }
+});
+
+test('a late failed replacement refresh preserves the new storage status', async () => {
+  const context = await app();
+  const { dom, document, window, errors } = context;
+  try {
+    await openLibrary(context);
+    let rejectInventory;
+    window.saveTransfer.storageInventory = () => new Promise((_resolve, reject) => { rejectInventory = reject; });
+    document.dispatchEvent(new window.Event('local-save-replaced'));
+    const replacement = inventory('/new-library/Saves');
+    replacement.entries = [replacement.entries[1]];
+    window.saveTransfer.storageInventory = async () => plain(replacement);
+    window.saveTransfer.chooseOutput = async () => '/new-library';
+    document.getElementById('chooseSaveStorageBtn').click();
+    await until(() => document.getElementById('saveStorageRoot').value === '/new-library'
+      && !document.getElementById('chooseSaveStorageBtn').disabled, 'New storage did not finish loading');
+    const message = document.getElementById('mySavesStatus').textContent;
+    rejectInventory(new Error('Old drive unavailable'));
+    await until(() => document.getElementById('mySavesLog').textContent.includes('Old drive unavailable'), 'Late refresh error was not handled');
+    assert.equal(document.getElementById('mySavesStatus').textContent, message);
+    assert.match(document.getElementById('cmpLibraryTree').textContent, /PC Racing/);
+    assert.deepEqual(errors, []);
+  } finally { await pause(); dom.window.close(); }
+});
+
+test('a completed background refresh preserves a newer save selection message', async () => {
+  const context = await app();
+  const { dom, document, window, errors } = context;
+  try {
+    await openLibrary(context);
+    let resolveInventory;
+    window.saveTransfer.storageInventory = () => new Promise(resolve => { resolveInventory = resolve; });
+    document.dispatchEvent(new window.Event('local-save-replaced'));
+    await selectFirstFile(context);
+    const message = document.getElementById('mySavesStatus').textContent;
+    assert.match(message, /sdimg_DATA selected/);
+    resolveInventory(inventory()); await pause();
+    assert.equal(document.getElementById('mySavesStatus').textContent, message);
     assert.deepEqual(errors, []);
   } finally { await pause(); dom.window.close(); }
 });
@@ -362,6 +415,7 @@ test('PC decrypt and save-encrypt keep their source context and preserve the wor
     await idle(context);
     assert.equal(pc.calls.files[0].localSource, 'pc');
     assert.equal(pc.calls.files[0].entryId, firstId);
+    assert.equal(pc.calls.files[0].storageRoot, '/pc/Saves');
     assert.equal(pc.calls.jobs[0].operation, 'decrypt');
     document.querySelector('#workspaceFiles tr[data-file-path]').click();
     await pause();
@@ -385,9 +439,31 @@ test('PC decrypt and save-encrypt keep their source context and preserve the wor
     const replacement = window.cmpFixture.calls.imports[0];
     assert.equal(replacement.localSource, 'pc');
     assert.equal(replacement.entryId, firstId);
+    assert.equal(replacement.storageRoot, '/pc/Saves');
     assert.equal(replacement.source, '/app/encrypted/sdimg_DATA');
     assert.deepEqual(errors, []);
   } finally { await pause(); dom.window.close(); }
+});
+
+test('changing the account of a stored save exports a copy without replacing its original account folder', async () => {
+  const context = await app({ profiles: false });
+  const { dom, document, pc, window } = context;
+  try {
+    await openLibrary(context); await selectFirstFile(context);
+    document.getElementById('mySaveDecryptBtn').click(); await idle(context);
+    document.getElementById('encryptAccountId').value = '1111111111111111';
+    document.getElementById('encryptSaveBtn').click();
+    await until(() => pc.calls.jobs.some(job => job.operation === 'encrypt'), 'Account-changing encryption did not export');
+    await idle(context);
+    const encryption = pc.calls.jobs.find(job => job.operation === 'encrypt');
+    assert.equal(encryption.accountId, '1111111111111111');
+    assert.equal(encryption.output, '/exports/resigned.zip');
+    assert.deepEqual(pc.calls.encrypt, []);
+    assert.deepEqual(pc.calls.backups, []);
+    assert.equal(window.cmpFixture.calls.imports.length, 0);
+    assert.equal(pc.state.entries[0].accountId, owner);
+    assert.deepEqual(context.errors, []);
+  } finally { dom.window.close(); }
 });
 
 test('switching PC saves requires closing the previous decrypted workspace before writeback', async () => {
@@ -445,9 +521,16 @@ test('PC export, resign and replacement use the selected PC file', async () => {
     await idle(context);
     assert.equal(window.cmpFixture.calls.exports[0].localSource, 'pc');
     document.getElementById('saveMoreBtn').click(); document.getElementById('mySaveResignBtn').click();
+    await until(() => document.getElementById('resignDialog').open && !document.getElementById('confirmResignBtn').disabled, 'Resign account picker did not open');
+    document.getElementById('resignAccountSelect').value = '__other__';
+    document.getElementById('resignAccountSelect').dispatchEvent(new window.Event('change'));
     document.getElementById('resignAccountId').value = '0000000000000001';
+    document.getElementById('resignAccountId').dispatchEvent(new window.Event('input'));
     document.getElementById('confirmResignBtn').click();
     await until(() => pc.calls.jobs.some((job) => job.operation === 'resign'), 'PC resign was not requested');
+    await until(() => document.getElementById('readyResignDialog').open, 'Resigned result choices did not open');
+    document.getElementById('resignExportBtn').click();
+    await until(() => !document.getElementById('readyResignDialog').open, 'Resigned ZIP was not exported');
     await idle(context);
     assert.equal(pc.calls.files.at(-1).localSource, 'pc');
     assert.deepEqual(pc.calls.jobs.at(-1).inputs, [`/pc/Saves/${firstId}/sdimg_DATA`]);
@@ -458,57 +541,58 @@ test('PC export, resign and replacement use the selected PC file', async () => {
     await idle(context);
     assert.equal(window.cmpFixture.calls.imports[0].localSource, 'pc');
     assert.equal(window.cmpFixture.calls.imports[0].entryId, firstId);
-    assert.equal(document.getElementById('localConsoleSelect').value, PC);
+    assert.equal(document.getElementById('localConsoleSelect'), null);
     assert.deepEqual(errors, []);
   } finally { await pause(); dom.window.close(); }
 });
 
-test('PC upload prepares the complete title folder and retains the chosen destination user', async () => {
+test('Save storage upload keeps its selected key and receiving account', async () => {
   const context = await app({ profiles: false });
   const { dom, document, window, pc, errors } = context;
   try {
     await discoverConsole(document);
     await openLibrary(context); await selectFirstFile(context);
     document.getElementById('uploadSaveBtn').click();
-    await until(() => pc.calls.prepare.length === 1 && [...document.getElementById('uploadSaveSelect').selectedOptions].some((option) => option.value === 'external'), 'PC upload was not prepared as an external save');
-    assert.equal(pc.calls.prepare[0].entryId, firstId);
-    const destination = document.getElementById('userSelect');
-    destination.value = '22aabbcc';
+    await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Storage upload was not prepared');
+    assert.deepEqual([...document.getElementById('uploadSaveSelect').selectedOptions].map(option => option.value), [firstId]);
+    assert.equal(document.getElementById('userSelect').value, '11223344');
+    assert.deepEqual(pc.calls.prepare, []);
     document.getElementById('confirmUploadBtn').click();
-    await until(() => window.cmpFixture.calls.uploads.length === 1, 'PC upload did not start');
+    await until(() => window.cmpFixture.calls.uploads.length === 1, 'Storage upload did not start');
     const upload = window.cmpFixture.calls.uploads[0];
-    assert.equal(upload.uploadKind, 'external');
-    assert.equal(upload.externalImage, '/app/staging/upload-1/PPSA12345');
-    assert.equal(upload.titleId, 'PPSA12345');
-    assert.equal(upload.userId, '22aabbcc');
-    assert.deepEqual(Array.from(upload.entryIds), []);
-    assert.notEqual(upload.output, '/pc/Saves');
+    assert.equal(upload.storage, true);
+    assert.equal(upload.storageRoot, '/pc/Saves');
+    assert.equal(upload.userId, '11223344');
+    assert.deepEqual(Array.from(upload.entryIds), [firstId]);
+    assert.equal(upload.externalImage, undefined);
     assert.deepEqual(errors, []);
   } finally { await pause(); dom.window.close(); }
 });
 
-test('PC upload continues with its staged folder after fetching console metadata', async () => {
+test('storage selection continues after receiving console metadata is fetched', async () => {
   const context = await app({ profiles: false });
   const { dom, document, window, pc, errors } = context;
   try {
     await discoverConsole(document);
     await openLibrary(context); await selectFirstFile(context);
-    window.saveTransfer.inventory = async () => { throw new Error('No cached metadata'); };
-    window.saveTransfer.download = async (value) => { window.cmpFixture.calls.downloads.push(value); };
+    let ready = false;
+    window.saveTransfer.inventory = async () => {
+      if (!ready) throw new Error('No cached metadata');
+      return { entries: plain(pc.state.entries), users: window.cmpFixture.users };
+    };
+    window.saveTransfer.download = async value => { window.cmpFixture.calls.downloads.push(value); };
     document.getElementById('uploadSaveBtn').click();
-    await until(() => window.cmpFixture.calls.downloads.length === 1, 'Console metadata fetch did not start');
+    await until(() => window.cmpFixture.calls.downloads.length === 1, 'Console profile fetch did not start');
     assert.equal(window.cmpFixture.calls.downloads[0].metadataOnly, true);
-    window.cmpFixture.emit({ type: 'entries', entries: window.cmpFixture.entries, users: window.cmpFixture.users });
+    ready = true;
     window.cmpFixture.emit({ type: 'done', metadataOnly: true, users: window.cmpFixture.users });
-    await until(() => [...document.getElementById('uploadSaveSelect').selectedOptions].some((option) => option.value === 'external'), 'PC selection did not continue after metadata fetch');
-    document.getElementById('userSelect').value = '22aabbcc';
+    await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Storage selection did not resume');
+    assert.deepEqual([...document.getElementById('uploadSaveSelect').selectedOptions].map(option => option.value), [firstId]);
     document.getElementById('confirmUploadBtn').click();
-    await until(() => window.cmpFixture.calls.uploads.length === 1, 'PC upload did not start after metadata fetch');
-    const upload = window.cmpFixture.calls.uploads[0];
-    assert.equal(upload.externalImage, '/app/staging/upload-1/PPSA12345');
-    assert.equal(upload.titleId, 'PPSA12345');
-    assert.equal(upload.userId, '22aabbcc');
-    assert.equal(pc.calls.prepare.length, 1);
+    await until(() => window.cmpFixture.calls.uploads.length === 1, 'Storage upload did not start after fetch');
+    assert.equal(window.cmpFixture.calls.uploads[0].storage, true);
+    assert.deepEqual(Array.from(window.cmpFixture.calls.uploads[0].entryIds), [firstId]);
+    assert.deepEqual(pc.calls.prepare, []);
     assert.deepEqual(errors, []);
   } finally { await pause(); dom.window.close(); }
 });
@@ -530,9 +614,9 @@ for (const outcome of ['cancel', 'error', 'rejection']) {
       if (outcome === 'cancel') document.getElementById('cancelBtn').click();
       if (outcome === 'error') window.cmpFixture.emit({ type: 'error', message: 'Test metadata failure' });
       await until(() => document.getElementById('cancelBtn').disabled, 'Stopped metadata fetch remained busy');
-      window.saveTransfer.inventory = async () => ({ entries: window.cmpFixture.entries, users: window.cmpFixture.users });
+      window.saveTransfer.inventory = async () => ({ entries: plain(window.pcFixture.state.entries), users: window.cmpFixture.users });
       document.getElementById('uploadBtn').click();
-      await until(() => document.getElementById('uploadSaveSelect').options.length === window.cmpFixture.entries.length, 'Ordinary upload did not load console entries');
+      await until(() => document.getElementById('uploadSaveSelect').options.length === window.pcFixture.state.entries.length, 'Ordinary upload did not load console entries');
       assert.ok(![...document.getElementById('uploadSaveSelect').options].some((option) => option.value === 'external'));
       assert.equal(document.getElementById('externalTitleId').value, '');
       assert.equal(window.cmpFixture.calls.uploads.length, 0);
@@ -714,110 +798,96 @@ test('a workspace without an ownership token never requests filesystem cleanup',
   } finally { dom.window.close(); }
 });
 
-test('PC staging stays through metadata success and is released after the upload completes', async () => {
+test('storage upload state clears after completion without client-owned staging', async () => {
   const context = await app({ profiles: false });
   const { document, window, pc, dom } = context;
   try {
-    await discoverConsole(document);
-    await openLibrary(context); await selectFirstFile(context);
-    window.saveTransfer.inventory = async () => { throw new Error('No prior metadata'); };
-    window.saveTransfer.download = async value => { window.cmpFixture.calls.downloads.push(value); };
+    await discoverConsole(document); await openLibrary(context); await selectFirstFile(context);
     window.saveTransfer.upload = async value => { window.cmpFixture.calls.uploads.push(value); };
     document.getElementById('uploadSaveBtn').click();
-    await until(() => window.cmpFixture.calls.downloads.length === 1, 'Metadata fetch did not begin');
-    assert.deepEqual(pc.calls.stageRelease, []);
-    window.cmpFixture.emit({ type: 'entries', entries: window.cmpFixture.entries, users: window.cmpFixture.users });
-    window.cmpFixture.emit({ type: 'done', metadataOnly: true, users: window.cmpFixture.users });
-    await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Upload selection did not resume');
-    assert.deepEqual(pc.calls.stageRelease, []);
+    await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Storage selection did not open');
     document.getElementById('confirmUploadBtn').click();
     await until(() => window.cmpFixture.calls.uploads.length === 1, 'Upload did not begin');
-    assert.equal(window.cmpFixture.calls.uploads[0].localPcUploadId, 'stage-1');
-    assert.deepEqual(pc.calls.stageRelease, []);
+    assert.equal(window.cmpFixture.calls.uploads[0].storage, true);
+    assert.equal(window.cmpFixture.calls.uploads[0].localPcUploadId, undefined);
     window.cmpFixture.emit({ type: 'done', message: 'Upload finished.' });
-    await until(() => pc.calls.stageRelease.length === 1, 'Completed upload stage was not released');
-    assert.deepEqual(pc.calls.stageRelease, ['stage-1']);
+    assert.equal(document.getElementById('confirmUploadBtn').hidden, true);
+    assert.deepEqual(pc.calls.prepare, []);
+    assert.deepEqual(pc.calls.stageRelease, []);
     assert.deepEqual(context.errors, []);
-  } finally { dom.window.close(); }
+  } finally { await pause(); dom.window.close(); }
 });
 
 for (const outcome of ['cancel', 'error', 'rejection']) {
-  test(`PC staging is released after a metadata ${outcome}`, async () => {
+  test(`a pending storage selection is cleared after a profile ${outcome}`, async () => {
     const context = await app({ profiles: false });
     const { document, window, pc, dom } = context;
     try {
-      await discoverConsole(document);
-      await openLibrary(context); await selectFirstFile(context);
-      window.saveTransfer.inventory = async () => { throw new Error('No prior metadata'); };
+      await discoverConsole(document); await openLibrary(context); await selectFirstFile(context);
+      window.saveTransfer.inventory = async () => { throw new Error('No prior profile'); };
       window.saveTransfer.download = async value => {
         window.cmpFixture.calls.downloads.push(value);
-        if (outcome === 'rejection') throw new Error('Test metadata failure');
+        if (outcome === 'rejection') throw new Error('Test profile failure');
       };
       document.getElementById('uploadSaveBtn').click();
-      await until(() => window.cmpFixture.calls.downloads.length === 1, 'Metadata fetch did not begin');
+      await until(() => window.cmpFixture.calls.downloads.length === 1, 'Profile fetch did not begin');
       if (outcome === 'cancel') document.getElementById('cancelBtn').click();
-      if (outcome === 'error') window.cmpFixture.emit({ type: 'error', message: 'Test metadata failure' });
-      await until(() => pc.calls.stageRelease.length === 1, 'Discarded stage was not released');
-      assert.deepEqual(pc.calls.stageRelease, ['stage-1']);
+      if (outcome === 'error') window.cmpFixture.emit({ type: 'error', message: 'Test profile failure' });
+      await until(() => document.getElementById('cancelBtn').disabled, 'Stopped profile fetch remained busy');
+      assert.equal(document.getElementById('confirmUploadBtn').hidden, true);
+      assert.equal(window.cmpFixture.calls.uploads.length, 0);
+      assert.deepEqual(pc.calls.prepare, []);
+      assert.deepEqual(pc.calls.stageRelease, []);
       assert.deepEqual(context.errors, []);
-    } finally { dom.window.close(); }
+    } finally { await pause(); dom.window.close(); }
   });
 }
 
-test('manual external selection releases a PC stage only after a new file is chosen', async () => {
+test('manual external selection replaces a storage selection only after a file is chosen', async () => {
   const context = await app({ profiles: false });
   const { document, window, pc, dom } = context;
   try {
-    await discoverConsole(document);
-    await openLibrary(context); await selectFirstFile(context);
+    await discoverConsole(document); await openLibrary(context); await selectFirstFile(context);
     document.getElementById('uploadSaveBtn').click();
-    await until(() => !document.getElementById('confirmUploadBtn').hidden, 'PC upload was not prepared');
+    await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Storage selection did not open');
     window.saveTransfer.chooseExternalSave = async () => null;
     document.getElementById('addExternalSaveBtn').click(); await pause();
-    assert.deepEqual(pc.calls.stageRelease, []);
+    assert.deepEqual([...document.getElementById('uploadSaveSelect').selectedOptions].map(option => option.value), [firstId]);
     window.saveTransfer.chooseExternalSave = async () => '/user/PPSA99999/save';
     document.getElementById('addExternalSaveBtn').click();
-    await until(() => pc.calls.stageRelease.length === 1, 'Overridden PC stage was not released');
-    assert.deepEqual(pc.calls.stageRelease, ['stage-1']);
+    await until(() => [...document.getElementById('uploadSaveSelect').selectedOptions].some(option => option.value === 'external'), 'External save did not replace storage selection');
+    document.getElementById('confirmUploadBtn').click();
+    await until(() => window.cmpFixture.calls.uploads.length === 1, 'External upload did not start');
+    assert.equal(window.cmpFixture.calls.uploads[0].storage, false);
+    assert.equal(window.cmpFixture.calls.uploads[0].uploadKind, 'external');
+    assert.deepEqual(pc.calls.prepare, []);
     assert.deepEqual(context.errors, []);
-  } finally { dom.window.close(); }
+  } finally { await pause(); dom.window.close(); }
 });
 
-test('an inactive PC folder is not scanned on console startup, refresh or source changes', async () => {
+test('the shared root is scanned even if an old independent source was inactive', async () => {
   const context = await app({ active: false });
-  const { document, window, pc, dom } = context;
+  const { document, pc, dom } = context;
   try {
     assert.equal(pc.calls.inventory, 0);
     await openLibrary(context); await idle(context);
-    const consoleSelect = document.getElementById('localConsoleSelect');
-    assert.equal(consoleSelect.value, 'HOST1');
-    assert.equal(pc.calls.state, 1);
-    assert.equal(pc.calls.inventory, 0);
+    assert.equal(document.getElementById('localConsoleSelect'), null);
+    assert.equal(pc.calls.inventory, 1);
+    assert.equal(pc.calls.state, 0);
     document.getElementById('refreshMySavesBtn').click(); await idle(context);
-    assert.equal(pc.calls.state, 2);
-    assert.equal(pc.calls.inventory, 0);
-    await selectPc(context); await idle(context);
-    assert.equal(pc.calls.inventory, 1);
-    consoleSelect.value = 'HOST1'; consoleSelect.dispatchEvent(new window.Event('change'));
-    await idle(context);
-    assert.equal(pc.calls.inventory, 1);
-    document.getElementById('refreshMySavesBtn').click(); await idle(context);
-    assert.equal(pc.calls.inventory, 1);
-    await selectPc(context); await idle(context);
     assert.equal(pc.calls.inventory, 2);
-    document.getElementById('refreshMySavesBtn').click(); await idle(context);
-    assert.equal(pc.calls.inventory, 3);
+    assert.deepEqual(pc.calls.active, []);
     assert.deepEqual(context.errors, []);
   } finally { dom.window.close(); }
 });
 
-for (const options of [{ profiles: true, active: true }, { profiles: false, active: false }]) {
-  test(`${options.active ? 'stored PC selection' : 'PC fallback'} scans once when the library opens`, async () => {
-    const context = await app(options);
+for (const profiles of [true, false]) {
+  test(`Save storage scans once on opening${profiles ? ' with older libraries present' : ''}`, async () => {
+    const context = await app({ profiles, active: false });
     try {
       await openLibrary(context); await idle(context);
-      assert.equal(context.document.getElementById('localConsoleSelect').value, PC);
-      assert.equal(context.pc.calls.state, 1);
+      assert.equal(context.document.getElementById('localConsoleSelect'), null);
+      assert.equal(context.pc.calls.state, 0);
       assert.equal(context.pc.calls.inventory, 1);
       assert.deepEqual(context.errors, []);
     } finally { context.dom.window.close(); }

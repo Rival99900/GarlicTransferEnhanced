@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const { groupEntries, createTree } = require('../electron/cmp_skin.js');
+const { groupEntries, createTree, createController } = require('../electron/cmp_skin.js');
 const sourceRoot = path.join(__dirname, '..');
 const tick = () => new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -16,7 +16,7 @@ async function discoverConsole(document) {
   assert.equal(document.getElementById('consoleSelect').value, '192.168.0.125');
 }
 
-async function app() {
+async function app(configure = () => {}) {
   const errors = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (error) => errors.push(error));
@@ -29,6 +29,7 @@ async function app() {
       window.saveTransfer.getSkins = async () => loader.loadSkins(bundled, '/nonexistent');
       window.saveTransfer.getSkinMascot = async (id) => loader.getSkinMascot(bundled, '/nonexistent', id);
       window.saveTransfer.openSkinsFolder = async () => '/Skins';
+      configure(window);
     },
   });
   await new Promise((resolve) => dom.window.addEventListener('load', resolve, { once: true }));
@@ -46,16 +47,49 @@ test('tree keeps same-title saves separated by user and supports partial selecti
     assert.equal(groupEntries(entries).size, 2);
     const tree = createTree(root);
     tree.render({ entries, selected: () => [...selected], onToggle: (ids, value) => ids.forEach((id) => value ? selected.add(id) : selected.delete(id)) });
-    const checks = root.querySelectorAll('input');
-    checks[1].click();
+    const userCheck = root.querySelector('[data-tree-branch="u:a"] > summary input');
+    root.querySelector('[data-tree-branch="g:a:PPSA12345"] > summary input').click();
     assert.deepEqual([...selected], ['1']);
-    assert.equal(checks[0].indeterminate, true);
-    checks[0].click();
+    assert.equal(userCheck.indeterminate, true);
+    userCheck.click();
     assert.deepEqual([...selected], ['1', '2']);
-    assert.equal(checks[0].indeterminate, false);
+    assert.equal(userCheck.indeterminate, false);
     tree.setBusy(true);
     assert.ok([...root.querySelectorAll('input')].every((check) => check.disabled));
   } finally { dom.window.close(); }
+});
+
+test('shared upload titles display their own files and keep their string selection IDs', t => {
+  const dom = new JSDOM('<select id="cmpUserSelect"></select><div id="cmpConnection"></div><div id="cmpRemoteTree"></div><div id="cmpUploadTree"></div><div id="cmpLibraryTree"></div><select id="uploads" multiple></select><input id="title"><span id="summary"></span>');
+  t.after(() => dom.window.close());
+  const { document } = dom.window, owner = '0102030405060708';
+  const entries = [
+    { id: `${owner}/PPSA12345`, owner, title: 'PPSA12345', files: [
+      { file: 'sdimg_PLAYER', path: `${owner}/PPSA12345/sdimg_PLAYER`, size: 4096 },
+      { file: 'sdimg_MEMORY', path: `${owner}/PPSA12345/sdimg_MEMORY`, size: 1024 },
+    ] },
+    { id: `${owner}/CUSA54321`, owner, title: 'CUSA54321', files: [
+      { file: 'PS4DATA', path: `${owner}/CUSA54321/PS4DATA`, size: 2048 },
+    ] },
+  ];
+  const layout = createController(document, { remoteSelection: () => [], toggleRemote() {}, download() {} });
+  layout.applyLayout(true); layout.setPage('upload');
+  layout.setFiles([{ ...entries[0], files: [{ file: 'stale-cache', path: '/old', size: 1 }] }]);
+  const select = document.getElementById('uploads');
+  for (const entry of entries) {
+    const option = document.createElement('option'); option.value = entry.id; select.append(option);
+  }
+  const adapter = require('../electron/tree_bridge.js').upload({ layout, select,
+    title: document.getElementById('title'), summary: document.getElementById('summary'), getEntries: () => entries });
+  adapter.render();
+  const tree = document.getElementById('cmpUploadTree');
+  assert.deepEqual([...tree.querySelectorAll('.cmp-file-open')].map(file => file.textContent), ['sdimg_PLAYER', 'sdimg_MEMORY', 'PS4DATA']);
+  assert.equal(tree.querySelector('.cmp-file-placeholder'), null);
+  assert.ok(!tree.textContent.includes('stale-cache'));
+  tree.querySelector(`[data-tree-branch="u:${owner}"] > summary .cmp-check`).click();
+  assert.deepEqual([...select.selectedOptions].map(option => option.value), entries.map(entry => entry.id));
+  tree.querySelector(`[data-tree-branch="g:${owner}:PPSA12345"] > summary .cmp-check`).click();
+  assert.deepEqual([...select.selectedOptions].map(option => option.value), [entries[1].id]);
 });
 
 test('layout switches persist and Classic remains available', async () => {
@@ -126,16 +160,16 @@ test('upload tree selects source entries without changing destination user', asy
     document.querySelector('[data-page="upload"]').click();
     document.getElementById('uploadBtn').click(); await tick();
     const destination = document.getElementById('userSelect');
-    destination.value = '18c60ea2';
+    destination.value = '11223344';
     const filter = document.getElementById('cmpUserSelect');
     filter.value = '22aabbcc'; filter.dispatchEvent(new window.Event('change'));
     document.getElementById('cmpUploadTree').querySelector('.cmp-check').click();
-    assert.equal(destination.value, '18c60ea2');
+    assert.equal(destination.value, '11223344');
     assert.deepEqual([...document.getElementById('uploadSaveSelect').selectedOptions].map((option) => option.value), ['124']);
     document.getElementById('confirmUploadBtn').click(); await tick();
     const upload = window.cmpFixture.calls.uploads[0];
     assert.deepEqual(Array.from(upload.entryIds), [124]);
-    assert.equal(upload.userId, '18c60ea2');
+    assert.equal(upload.userId, '11223344');
     assert.equal(errors.length, 0);
   } finally { dom.window.close(); }
 });
@@ -228,6 +262,16 @@ test('color changes and reloads preserve remote, upload and local tree nodes and
     await discoverConsole(document);
     document.querySelector('[data-page="download"]').click();
     document.getElementById('downloadBtn').click(); await tick();
+    const liveRemote = document.getElementById('cmpRemoteTree');
+    const liveContent = liveRemote.firstElementChild, liveBranch = liveRemote.querySelector('details');
+    liveBranch.open = false; liveRemote.scrollTop = 75;
+    const select = document.getElementById('uiLayout');
+    select.value = 'chill'; select.dispatchEvent(new window.Event('change')); await tick();
+    document.getElementById('reloadSkins').click(); await tick();
+    assert.equal(liveRemote.firstElementChild, liveContent);
+    assert.equal(liveRemote.querySelector('details'), liveBranch);
+    assert.equal(liveBranch.open, false);
+    assert.equal(liveRemote.scrollTop, 75);
     document.getElementById('finishBtn').click(); await tick();
     document.querySelector('[data-page="upload"]').click();
     document.getElementById('uploadBtn').click(); await tick();
@@ -236,18 +280,18 @@ test('color changes and reloads preserve remote, upload and local tree nodes and
     const trees = ['cmpRemoteTree', 'cmpUploadTree', 'cmpLibraryTree'].map((id) => document.getElementById(id));
     const snapshots = trees.map((tree) => {
       const branch = tree.querySelector('details');
-      assert.ok(branch, tree.id);
-      branch.open = false; tree.scrollTop = 75;
+      if (tree.id === 'cmpRemoteTree') assert.equal(branch, null);
+      else { assert.ok(branch, tree.id); branch.open = false; }
+      tree.scrollTop = 75;
       return { content: tree.firstElementChild, branch, scroll: tree.scrollTop };
     });
     const focused = document.getElementById('cmpLibraryTree').querySelector('summary'); focused.focus();
-    const select = document.getElementById('uiLayout');
     select.value = 'chill'; select.dispatchEvent(new window.Event('change')); await tick();
     document.getElementById('reloadSkins').click(); await tick();
     trees.forEach((tree, index) => {
       assert.equal(tree.firstElementChild, snapshots[index].content);
       assert.equal(tree.querySelector('details'), snapshots[index].branch);
-      assert.equal(tree.querySelector('details').open, false);
+      if (snapshots[index].branch) assert.equal(tree.querySelector('details').open, false);
       assert.equal(tree.scrollTop, snapshots[index].scroll);
     });
     assert.equal(document.activeElement, focused);
@@ -417,50 +461,76 @@ test('an older local inventory cannot replace the newest refresh', async () => {
   try {
     document.querySelector('[data-page="library"]').click(); await tick(); await tick();
     const pending = [];
-    window.saveTransfer.localSaves = () => new Promise((resolve) => pending.push(resolve));
+    window.saveTransfer.storageInventory = () => new Promise((resolve) => pending.push(resolve));
     document.dispatchEvent(new window.Event('local-save-replaced'));
     document.dispatchEvent(new window.Event('local-save-replaced'));
     assert.equal(pending.length, 2);
     const entry = window.cmpFixture.local[0];
-    pending[1]({ entries: [{ ...entry, files: [{ ...entry.files[0], file: 'newest-save' }] }], warnings: [] }); await tick();
-    pending[0]({ entries: [{ ...entry, files: [{ ...entry.files[0], file: 'older-save' }] }], warnings: [] }); await tick();
+    const state = await window.saveTransfer.storageState();
+    pending[1]({ ...state, users: window.cmpFixture.users, entries: [{ ...entry, files: [{ ...entry.files[0], file: 'newest-save' }] }], warnings: [] }); await tick();
+    pending[0]({ ...state, users: window.cmpFixture.users, entries: [{ ...entry, files: [{ ...entry.files[0], file: 'older-save' }] }], warnings: [] }); await tick();
     assert.ok(document.getElementById('cmpLibraryTree').textContent.includes('newest-save'));
     assert.ok(!document.getElementById('cmpLibraryTree').textContent.includes('older-save'));
   } finally { dom.window.close(); }
 });
 
-test('tree mode skips hidden Classic save tables and switching fills current data', async () => {
+test('tree mode skips Classic rows and switching keeps ended console lists empty', async () => {
   const { dom, window, document } = await app();
   try {
     const classicEntries = document.getElementById('entries');
-    const placeholder = classicEntries.firstElementChild;
     await discoverConsole(document);
     document.querySelector('[data-page="download"]').click();
     document.getElementById('downloadBtn').click(); await tick();
-    assert.equal(classicEntries.firstElementChild, placeholder);
     assert.equal(classicEntries.querySelectorAll('.entry-check').length, 0);
     document.getElementById('finishBtn').click(); await tick();
     document.querySelector('[data-page="library"]').click(); await tick(); await tick();
-    assert.equal(document.getElementById('myTitleEntries').querySelectorAll('button').length, 0);
+    assert.equal(document.getElementById('myTitleEntries'), null);
     const select = document.getElementById('uiLayout');
     select.value = 'classic'; select.dispatchEvent(new window.Event('change')); await tick();
-    assert.equal(classicEntries.querySelectorAll('.entry-check').length, 3);
-    assert.ok(document.getElementById('myTitleEntries').textContent.includes('Adventure Game'));
+    assert.equal(classicEntries.querySelectorAll('.entry-check').length, 0);
+    assert.ok(document.getElementById('classicLibraryTree').textContent.includes('Adventure Game'));
     const entry = window.cmpFixture.local[0];
     window.saveTransfer.localSaves = async () => ({ entries: [{ ...entry, files: [{ ...entry.files[0], file: 'classic-refresh-save' }] }], warnings: [] });
     document.getElementById('refreshMySavesBtn').click(); await tick(); await tick();
     select.value = 'cmp'; select.dispatchEvent(new window.Event('change')); await tick();
     assert.ok(document.getElementById('cmpLibraryTree').textContent.includes('classic-refresh-save'));
-    const classicTitles = document.getElementById('myTitleEntries').firstElementChild;
+    const classicTitles = document.getElementById('classicLibraryTree').firstElementChild;
     document.getElementById('refreshMySavesBtn').click(); await tick(); await tick();
-    assert.equal(document.getElementById('myTitleEntries').firstElementChild, classicTitles);
+    assert.equal(document.getElementById('classicLibraryTree').firstElementChild, classicTitles);
+  } finally { dom.window.close(); }
+});
+
+test('Classic selects from a large save tree without rebuilding hidden tables', async () => {
+  const { dom, window, document } = await app(window => {
+    window.cmpFixture.settings.uiLayout = 'classic';
+    window.saveTransfer.localSaves = async () => ({ warnings: [], entries: Array.from({ length: 1000 }, (_, index) => ({
+      id: index, owner: '11223344', title: `PPSA${String(index).padStart(5, '0')}`, name: `Game ${index}`,
+      files: [{ file: 'sdimg_DATA', path: `/saves/${index}/sdimg_DATA`, size: 1 }],
+    })) });
+  });
+  try {
+    document.querySelector('[data-page="library"]').click(); await tick(); await tick();
+    const tree = document.getElementById('classicLibraryTree');
+    assert.equal(tree.querySelectorAll('.cmp-file-open').length, 1000);
+    for (const id of ['myTitleEntries', 'mySaveEntries', 'myTitleList', 'myTitleSaveList', 'browseLocalBtn', 'localBrowser']) {
+      assert.equal(document.getElementById(id), null);
+    }
+    let tableRows = 0;
+    const create = document.createElement.bind(document);
+    document.createElement = (name, ...args) => { if (name.toLowerCase() === 'tr') tableRows++; return create(name, ...args); };
+    const file = tree.querySelector('.cmp-file-open');
+    file.click();
+    assert.equal(document.getElementById('selectedSavePanel').hidden, false);
+    assert.equal(tree.querySelector('.cmp-file-open'), file);
+    assert.equal(tableRows, 0);
+    assert.equal(window.cmpFixture.calls.exports.length, 0);
   } finally { dom.window.close(); }
 });
 
 test('other content stays available in tree mode', async () => {
   const { dom, window, document } = await app();
   try {
-    const extra = { id: 900, owner: '18c60ea2', title: 'PPSA99999', name: 'Application Entry', kind: 'app', size: 4096 };
+    const extra = { id: 900, owner: '11223344', title: 'PPSA99999', name: 'Application Entry', kind: 'app', size: 4096 };
     window.cmpFixture.emit({ type: 'entries', entries: [...window.cmpFixture.entries, extra], users: window.cmpFixture.users }); await tick();
     assert.equal(document.getElementById('otherBlock').hidden, false);
     assert.ok(document.getElementById('appEntries').textContent.includes('Application Entry'));

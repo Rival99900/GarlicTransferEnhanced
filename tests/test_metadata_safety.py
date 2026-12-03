@@ -10,7 +10,7 @@ from poc.dt_backend import index_downloaded_manifests
 from poc.dt_metadata import create_metadata, create_filtered_metadata, load_selected_manifest, remap_upload_entry
 
 
-USER_ID = "138c0dbf"
+USER_ID = "11223344"
 ENTRY_ID = 137
 TITLE_ID = "PPSA01289"
 
@@ -87,13 +87,13 @@ class MetadataSafetyTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             root, assets, source = self.make_case(folder)
-            output = self.generate(root, assets, source, user_id="18c60eaa")
+            output = self.generate(root, assets, source, user_id="55667799")
             self.assertTrue(output.is_file())
             with closing(sqlite3.connect(output)) as db:
                 path = db.execute("SELECT path FROM dir_entry_info_tbl").fetchone()[0]
                 owner = db.execute("SELECT user_id FROM user_info_tbl").fetchone()[0]
-            self.assertEqual(path, f"/user/home/18c60eaa/savedata_prospero/{TITLE_ID}/")
-            self.assertEqual(owner, int("18c60eaa", 16))
+            self.assertEqual(path, f"/user/home/55667799/savedata_prospero/{TITLE_ID}/")
+            self.assertEqual(owner, int("55667799", 16))
 
     def test_resized_file_regenerates_manifest_and_metadata(self):
         import hashlib

@@ -791,7 +791,7 @@ test('a cold lowercase discovery preserves its profile and armed session through
   await f.find(); radio(f, 'ofw', consoles[1].host).click(); radio(f, 'jb', consoles[0].host).click();
   const selected = document.getElementById('consoleSelect').selectedOptions[0];
   const output = document.getElementById('output').value;
-  assert.match(output, /aabbccddeeff$/);
+  assert.equal(output, '/profiles/Transfer-Metadata/AABBCCDDEEFF');
   assert.equal(selected.dataset.hostId, 'AABBCCDDEEFF');
   assert.equal(selected.dataset.profileId, 'aabbccddeeff');
   document.getElementById('downloadBtn').click();
@@ -941,14 +941,22 @@ async function armConsole(f, console) {
   window.cmpFixture.emit({ type: 'done', message: 'Browse session finished' });
   document.getElementById('assets').value = '/custom/existing-saves';
   document.getElementById('metadata').value = '/custom/existing-metadata.db';
-  return document.getElementById('output').value;
+  const accounts = ['0011223344556677', '8899aabbccddeeff'];
+  const users = window.cmpFixture.users.map((user, index) => ({ ...user, accountId: accounts[index] }));
+  const entries = window.cmpFixture.entries.map(entry => {
+    const accountId = users.find(user => user.id === entry.owner).accountId;
+    return { ...entry, id: `${accountId}/${entry.title}`, owner: accountId, accountId, storage: true };
+  });
+  f.storageInventory = { entries, users, root: '/profiles/Saves' };
+  window.saveTransfer.inventory = async () => f.storageInventory;
+  return window.options().output;
 }
 
 for (const [firmware, description] of [['14220000', 'major/minor firmware upgrade'], ['13600001', 'raw firmware patch revision']]) {
   test(`a ${description} clears armed transfer flags while preserving the selected profile`, async t => {
     const f = await app(t);
     const { document, window } = f;
-    const target = consoles[0];
+    const target = { ...consoles[0], hostId: 'AA11BB22CC33' };
     const output = await armConsole(f, target);
     f.setDiscover(async () => [{ ...target, firmware }]); await f.find();
     assert.equal(document.getElementById('output').value, output);
@@ -963,8 +971,8 @@ for (const [firmware, description] of [['14220000', 'major/minor firmware upgrad
     assert.equal(job.hostId, target.hostId);
     assert.equal(job.systemVersion, firmware);
     assert.equal(job.output, output);
-    assert.equal(job.assets, '/custom/existing-saves');
-    assert.equal(job.metadata, '/custom/existing-metadata.db');
+    assert.equal(job.assets, '/profiles/Saves');
+    assert.equal(job.metadata, '/profiles/Transfer-Metadata/AA11BB22CC33/manifest.json');
     assert.equal(job.skipLaunch, false);
     assert.equal(job.skipPower, false);
     assert.deepEqual(f.errors, []);
@@ -974,7 +982,7 @@ for (const [firmware, description] of [['14220000', 'major/minor firmware upgrad
 test('manual refresh of the same target firmware clears its armed flags without resetting profile paths', async t => {
   const f = await app(t);
   const { document, window } = f;
-  const target = consoles[0], firmware = '14220000';
+  const target = { ...consoles[0], hostId: 'AA11BB22CC33' }, firmware = '14220000';
   const output = await armConsole(f, target);
   f.setDiscover(async () => [{ ...target, firmware }]);
   const count = f.calls.discover.length;
@@ -999,7 +1007,7 @@ test('manual refresh of the same target firmware clears its armed flags without 
 test('a prepared upload refreshes firmware and armed flags without losing its pending selections', async t => {
   const f = await app(t);
   const { document, window } = f;
-  const target = consoles[0], firmware = '14220000';
+  const target = { ...consoles[0], hostId: 'AA11BB22CC33' }, firmware = '14220000';
   const output = await armConsole(f, target);
   const uploads = [];
   window.saveTransfer.upload = async value => { uploads.push(plain(value)); };
@@ -1016,7 +1024,7 @@ test('a prepared upload refreshes firmware and armed flags without losing its pe
   assert.equal(document.getElementById('confirmUploadBtn').hidden, false);
   assert.equal(saveSelect.selectedOptions[0].value, selectedSave);
   assert.equal(userSelect.value, selectedUser);
-  assert.equal(document.getElementById('metadata').value, '/custom/existing-metadata.db');
+  assert.equal(document.getElementById('metadata').value, '/profiles/Transfer-Metadata/AA11BB22CC33/manifest.json');
   document.querySelector('[data-page="upload"]').click();
   document.getElementById('confirmUploadBtn').click();
   await until(() => uploads.length === 1, 'The prepared upload did not start after the firmware rescan');
@@ -1025,17 +1033,18 @@ test('a prepared upload refreshes firmware and armed flags without losing its pe
   assert.equal(uploads[0].systemVersion, firmware);
   assert.equal(uploads[0].skipLaunch, false);
   assert.equal(uploads[0].skipPower, false);
-  assert.equal(uploads[0].metadata, '/custom/existing-metadata.db');
+  assert.equal(uploads[0].metadata, '/profiles/Transfer-Metadata/AA11BB22CC33/manifest.json');
   assert.equal(uploads[0].output, output);
   assert.equal(uploads[0].userId, selectedUser);
-  assert.deepEqual(uploads[0].entryIds, [Number(selectedSave)]);
+  assert.deepEqual(uploads[0].entryIds, [selectedSave]);
+  assert.equal(uploads[0].storage, true);
   assert.deepEqual(f.errors, []);
 });
 
 test('an inventory fallback uses refreshed firmware while preserving desired upload selections', async t => {
   const f = await app(t);
   const { document, window } = f;
-  const target = consoles[0], firmware = '14220000';
+  const target = { ...consoles[0], hostId: 'AA11BB22CC33' }, firmware = '14220000';
   const output = await armConsole(f, target);
   const downloads = [], uploads = [];
   let rejectInventory;
@@ -1044,7 +1053,8 @@ test('an inventory fallback uses refreshed firmware while preserving desired upl
   window.saveTransfer.upload = async value => { uploads.push(plain(value)); };
   document.getElementById('metadata').value = '';
   document.querySelector('[data-page="upload"]').click();
-  const preparation = window.startUpload({ entryIds: [123], userId: '22aabbcc' });
+  const selectedSave = f.storageInventory.entries.find(entry => entry.owner === '8899aabbccddeeff').id;
+  const preparation = window.startUpload({ entryIds: [selectedSave], userId: '22aabbcc' });
   await until(() => typeof rejectInventory === 'function', 'Upload preparation did not wait for inventory');
   f.setDiscover(async () => [{ ...target, firmware }]); await f.find();
   rejectInventory(new Error('Test previous metadata missing'));
@@ -1057,12 +1067,13 @@ test('an inventory fallback uses refreshed firmware while preserving desired upl
   assert.equal(downloads[0].skipLaunch, false);
   assert.equal(downloads[0].skipPower, false);
   assert.equal(downloads[0].output, output);
-  assert.equal(downloads[0].assets, '/custom/existing-saves');
+  assert.equal(downloads[0].assets, '/profiles/Saves');
+  window.saveTransfer.inventory = async () => f.storageInventory;
   window.cmpFixture.emit({ type: 'entries', entries: window.cmpFixture.entries, users: window.cmpFixture.users });
   window.cmpFixture.emit({ type: 'done', metadataOnly: true, message: 'Fresh metadata ready', users: window.cmpFixture.users });
-  assert.equal(document.getElementById('confirmUploadBtn').hidden, false);
+  await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Fresh console manifest did not restore the storage selection');
   assert.equal(document.getElementById('userSelect').value, '22aabbcc');
-  assert.deepEqual([...document.getElementById('uploadSaveSelect').selectedOptions].map(option => option.value), ['123']);
+  assert.deepEqual([...document.getElementById('uploadSaveSelect').selectedOptions].map(option => option.value), [selectedSave]);
   assert.equal(document.getElementById('output').value, output);
   assert.equal(radio(f, 'ofw', target.host).checked, true);
   const metadata = document.getElementById('metadata').value;
@@ -1074,7 +1085,8 @@ test('an inventory fallback uses refreshed firmware while preserving desired upl
   assert.equal(uploads[0].output, output);
   assert.equal(uploads[0].metadata, metadata);
   assert.equal(uploads[0].userId, '22aabbcc');
-  assert.deepEqual(uploads[0].entryIds, [123]);
+  assert.deepEqual(uploads[0].entryIds, [selectedSave]);
+  assert.equal(uploads[0].storage, true);
   assert.deepEqual(f.errors, []);
 });
 

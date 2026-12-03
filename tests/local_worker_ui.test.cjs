@@ -95,9 +95,16 @@ for (const remote of [false, true]) {
       routed(calls.encrypt[0]);
       assert.equal(calls.imports[0].localSource, 'pc');
       byId('mySaveResignBtn').click();
+      await until(() => byId('resignDialog').open && !byId('confirmResignBtn').disabled, 'Resign account picker did not open');
+      byId('resignAccountSelect').value = '__other__';
+      byId('resignAccountSelect').dispatchEvent(new window.Event('change'));
       byId('resignAccountId').value = '0000000000000001';
+      byId('resignAccountId').dispatchEvent(new window.Event('input'));
       byId('confirmResignBtn').click();
       await until(() => calls.jobs.some(job => job.operation === 'resign'), 'PC resign was not requested');
+      await until(() => byId('readyResignDialog').open, 'Resigned result choices did not open');
+      byId('resignExportBtn').click();
+      await until(() => !byId('readyResignDialog').open, 'Resigned ZIP was not exported');
       await idle();
       routed(calls.jobs.find(job => job.operation === 'resign'));
       byId('decryptExternalBtn').click();

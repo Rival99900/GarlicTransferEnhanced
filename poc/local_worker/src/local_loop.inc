@@ -61,6 +61,11 @@ void worker_loop_local(int listener) {
             worker_set_status(&cfg, id, "failed", "Unsupported local save operation");
             local_job_close(&connection); continue;
         }
+        int ps4;
+        if (local_job_platform(request, &ps4) || local_save_name(params)) {
+            worker_set_status(&cfg, id, "failed", "Choose a supported local save platform and filename");
+            local_job_close(&connection); continue;
+        }
         if (strcmp(operation, "decrypt")) {
             char account[64] = {0};
             json_get_string(params, "account_id", account, sizeof(account));
@@ -87,12 +92,13 @@ void worker_loop_local(int listener) {
         }
         local_credentials_t saved;
         local_credentials_save(&saved);
+        local_job_begin(ps4);
         g_last_error[0] = 0;
         worker_set_status(&cfg, id, "running", NULL);
         int result;
         if (!strcmp(operation, "decrypt")) result = process_decrypt(&cfg, id, params, work_dir);
-        else if (!strcmp(operation, "encrypt")) result = process_encrypt(&cfg, id, params, work_dir, 0);
-        else result = process_resign(&cfg, id, params, work_dir, 0);
+        else if (!strcmp(operation, "encrypt")) result = process_encrypt(&cfg, id, params, work_dir, ps4);
+        else result = process_resign(&cfg, id, params, work_dir, ps4);
         int unmount_warning = 0;
         while (save_is_mounted()) {
             if (save_unmount() == 0) break;
@@ -102,6 +108,7 @@ void worker_loop_local(int listener) {
             }
             usleep(250000);
         }
+        local_job_end();
         local_credentials_restore(&saved);
         pthread_mutex_unlock(&local_operation_mutex);
         if (result == 0) worker_set_status(&cfg, id, "done", NULL);

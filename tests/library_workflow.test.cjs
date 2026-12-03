@@ -139,7 +139,7 @@ test('Classic Actions lock and close when a console session starts, then unlock 
   const f = await fixture(t);
   f.el('uiLayout').value = 'classic'; f.el('uiLayout').dispatchEvent(new f.window.Event('change'));
   await until(() => f.document.body.dataset.layout === 'classic');
-  const trigger = f.document.querySelector('#classicLibraryTree .cmp-tree-actions');
+  const trigger = f.document.querySelector('#classicLibraryTree .cmp-file-actions');
   trigger.click();
   assert.ok(f.document.querySelector('.cmp-context'));
   f.window.cmpFixture.emit({ type: 'ready', users: [], message: 'Console session ready' });

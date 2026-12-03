@@ -256,6 +256,52 @@ test('local worker requires the matching PS5 helper protocol', async (t) => {
   await f.unchanged();
 });
 
+test('local PS4 operations negotiate support and keep the canonical account ID on the wire', async t => {
+  for (const operation of ['decrypt', 'encrypt', 'resign']) {
+    await t.test(operation, async t => {
+      const params = operation === 'decrypt' ? { include_sce_sys: true } : { account_id: '0102030405060708' };
+      const f = await fixture(t, async peer => {
+        const job = await begin(peer, { type: 'hello', protocol: 'garlic-local-v1', platform: 'ps5', capabilities: ['ps4'] });
+        assert.equal(job.platform, 'ps4');
+        assert.equal(job.operation, operation);
+        assert.deepEqual(job.params, params);
+        assert.deepEqual(await inputFor(peer, job), f.input);
+        await resultFor(peer, job, Buffer.from('PK\x03\x04PS4 image and companion'));
+        peer.socket.end(frame({ type: 'status', job_id: job.id, status: 'done' }));
+      });
+      await f.run({ operation, platform: 'ps4', params });
+      assert.equal(await fs.readFile(f.options.resultPath, 'utf8'), 'PK\x03\x04PS4 image and companion');
+    });
+  }
+});
+
+test('old local helpers receive no PS4 job or archive bytes', async t => {
+  for (const capabilities of [undefined, [], 'ps4', ['target_title_id', 'shutdown']]) {
+    await t.test(JSON.stringify(capabilities) || 'no capabilities', async t => {
+      let received = 0;
+      const closed = gate();
+      const f = await fixture(t, async peer => {
+        peer.socket.on('data', chunk => { received += chunk.length; });
+        peer.socket.once('close', closed.resolve);
+        await peer.send({ type: 'hello', protocol: 'garlic-local-v1', platform: 'ps5', capabilities });
+      });
+      await assert.rejects(f.run({ platform: 'ps4' }), /updated GarlicWorker\.elf.*PS4/);
+      await closed.promise;
+      assert.equal(received, 0);
+      await f.unchanged();
+    });
+  }
+});
+
+test('unsupported local save platforms and PS4 PPSA changes stop before connecting', async t => {
+  let connected = 0;
+  const f = await fixture(t, () => { connected++; });
+  await assert.rejects(f.run({ platform: 'ps3' }), /Unsupported local save platform/);
+  await assert.rejects(f.run({ platform: 'ps4', operation: 'encrypt', params: { target_title_id: 'PPSA12345' } }), /Invalid target PPSA/);
+  assert.equal(connected, 0);
+  await f.unchanged();
+});
+
 test('local PPSA changes negotiate support and stream the target with encrypt and resign', async (t) => {
   for (const operation of ['encrypt', 'resign']) {
     await t.test(operation, async t => {
@@ -265,12 +311,12 @@ test('local PPSA changes negotiate support and stream the target with encrypt an
         });
         assert.equal(job.operation, operation);
         assert.equal(job.params.target_title_id, 'PPSA54321');
-        assert.equal(job.params.account_id, '0833114e9585c53c');
+        assert.equal(job.params.account_id, '0123456789abcdef');
         assert.deepEqual(await inputFor(peer, job), f.input);
         await resultFor(peer, job, Buffer.from('PK\x03\x04retitled'));
         peer.socket.end(frame({ type: 'status', job_id: job.id, status: 'done' }));
       });
-      await f.run({ operation, params: { account_id: '0833114e9585c53c', target_title_id: 'PPSA54321' } });
+      await f.run({ operation, params: { account_id: '0123456789abcdef', target_title_id: 'PPSA54321' } });
       assert.equal(await fs.readFile(f.options.resultPath, 'utf8'), 'PK\x03\x04retitled');
       assert.deepEqual(await fs.readFile(f.options.inputArchive), f.input);
     });
@@ -288,7 +334,7 @@ test('older or unsupported helpers receive no PPSA-change job or input archive',
         await peer.send({ type: 'hello', protocol: 'garlic-local-v1', platform: 'ps5', capabilities });
       });
       await assert.rejects(f.run({
-        operation: 'encrypt', params: { account_id: '0833114e9585c53c', target_title_id: 'PPSA54321' },
+        operation: 'encrypt', params: { account_id: '0123456789abcdef', target_title_id: 'PPSA54321' },
       }), /PPSA|title.?ID|restart|update|upgrade/i);
       await closed.promise;
       assert.equal(receivedBytes, 0);
@@ -302,7 +348,7 @@ test('invalid PPSA parameters are rejected before a local helper connection open
   const f = await fixture(t, () => { connections++; });
   for (const target_title_id of ['PPSA1234', 'PPSA123456', 'CUSA12345', 'PPSA12A45']) {
     await assert.rejects(f.run({
-      operation: 'encrypt', params: { account_id: '0833114e9585c53c', target_title_id },
+      operation: 'encrypt', params: { account_id: '0123456789abcdef', target_title_id },
     }), /PPSA|title ID/i);
   }
   await assert.rejects(f.run({

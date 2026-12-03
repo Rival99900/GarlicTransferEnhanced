@@ -33,18 +33,18 @@ class AppInventoryTests(unittest.TestCase):
                 db.executemany(
                     "INSERT INTO dir_entry_info_tbl VALUES (?, ?, ?, ?)",
                     [
-                        (1, "/system_data/priv/cache/profile/0x18C60EA2/", 475760, 0),
+                        (1, "/system_data/priv/cache/profile/0x11223344/", 475760, 0),
                         (349, "/user/app/PPSA98513/", 43763, 1),
                         (348, "/user/app/PPSA98513/sce_sys/", 16633876, 1),
-                        (122, "/user/home/18c60ea2/savedata_prospero/PPSA21564/", 20971520, 3),
-                        (126, "/user/home/18c60ea2/savedata_prospero_for_cloud/syndy_auto_sync/", 65536, 3),
+                        (122, "/user/home/11223344/savedata_prospero/PPSA21564/", 20971520, 3),
+                        (126, "/user/home/11223344/savedata_prospero_for_cloud/syndy_auto_sync/", 65536, 3),
                         (87, "/user/av_contents/", 1056720102, 2),
                         (5, "/system_data/priv/appmeta/NPXS40074/", 160, 1),
                         (205, "/user/playgo/app/IV0005-PPSA01385_00-DIAGQAINSPECTION/00/", 2156, 1),
                     ],
                 )
                 db.execute("CREATE TABLE user_info_tbl (user_id, user_name, login_id, online_id)")
-                db.execute("INSERT INTO user_info_tbl VALUES (415633058, 'tester', 'tester@example.invalid', 'tester')")
+                db.execute("INSERT INTO user_info_tbl VALUES (287454020, 'tester', 'tester@example.invalid', 'tester')")
 
             entry_directory = Path(folder) / "126"
             entry_directory.mkdir()
@@ -52,7 +52,7 @@ class AppInventoryTests(unittest.TestCase):
             (entry_directory / "manifest.json").write_text(json.dumps({
                 "126": {
                     "files": [{
-                        "path": "/user/home/18c60ea2/savedata_prospero_for_cloud/syndy_auto_sync/save.bin",
+                        "path": "/user/home/11223344/savedata_prospero_for_cloud/syndy_auto_sync/save.bin",
                         "file": "save.bin",
                         "header": "aa",
                     }],
@@ -71,7 +71,7 @@ class AppInventoryTests(unittest.TestCase):
             self.assertEqual(entries[5]["kind"], "other")
             self.assertEqual(entries[87]["kind"], "media")
             self.assertEqual(entries[122]["kind"], "save")
-            self.assertEqual(entries[122]["owner"], "18c60ea2")
+            self.assertEqual(entries[122]["owner"], "11223344")
             self.assertEqual(entries[126]["kind"], "save")
             self.assertFalse(entries[126]["downloaded"])
             self.assertEqual(entries[205]["kind"], "other")

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "local_shutdown.h"
+#include "local_platform.h"
 
 #define LOCAL_SAVE_PORT 9023
 #define LOCAL_PPR_PORT 9022

@@ -7,116 +7,239 @@ const vm = require('node:vm');
 const { createRequire } = require('node:module');
 const { registerSaveEditor } = require('../electron/save_editor.cjs');
 
-// Function PC IPC Fixture
+const mainPath = path.join(__dirname, '../electron/main.cjs');
+const repo = path.dirname(path.dirname(mainPath));
+const python = process.platform === 'win32' ? 'python' : 'python3';
+const account = '0102030405060708';
+
+// Function = Storage Fixture
 function mainFixture(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-pc-ipc-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const handlers = new Map(), calls = [];
-  const inventory = { root, active: true, entries: [{ id: 'PPSA12345', title: 'PPSA12345', owner: 'unassigned', localSource: 'pc', files: [] }], users: [], warnings: [] };
-  class Store {
-    constructor(options) { calls.push(['constructor', options]); }
-    async inventory() { calls.push(['inventory']); return inventory; }
-    async status() { return { root: path.join(root, 'Saves', 'PPSA11111') }; }
-    async setRoot(folder) { calls.push(['setRoot', folder]); return inventory; }
-    async setActive(selected) { calls.push(['setActive', selected]); }
-    async prepareUpload(id) { calls.push(['prepareUpload', id]); return { folder: '/staged', titleId: 'PPSA12345', files: ['sdimg_DATA'] }; }
-    async export(...args) { calls.push(['export', ...args]); return { destination: '/exported' }; }
-    async replace(...args) { calls.push(['replace', ...args]); return { entryId: args[0] }; }
-  }
-  const mainPath = path.join(__dirname, '../electron/main.cjs');
-  const actualRequire = createRequire(mainPath);
-  const dialog = { showOpenDialog: async () => ({ canceled: false, filePaths: ['/chosen'] }) };
-  const app = { getPath: () => root, whenReady: () => ({ then() {} }), on() {} };
-  const context = vm.createContext({
-    require(name) {
-      if (name === 'electron') return { app, ipcMain: { handle: (name, handler) => handlers.set(name, handler) }, dialog, shell: {} };
-      if (name === './local_pc.cjs') return { LocalPcStore: Store };
-      if (name === './config.cjs') return { loadSettings() {}, saveSettings() {} };
-      if (name === './titles.cjs') return { titleName: () => 'Demo title' };
-      if (name === './paths.cjs') return { resourceRoot: root, oracleElf: '', workDir: root, pythonBin: () => 'python3' };
-      return actualRequire(name);
-    },
-    __dirname: path.dirname(mainPath), process, console, Buffer, setTimeout, clearTimeout,
-  });
+  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-storage-ipc-')));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const library = path.join(directory, 'library'), userData = path.join(directory, 'app');
+  const root = path.join(library, 'Saves'), game = path.join(root, account, 'PPSA12345');
+  fs.mkdirSync(game, { recursive: true }); fs.mkdirSync(userData);
+  fs.writeFileSync(path.join(game, 'sdimg_DATA'), 'original-save');
+  fs.writeFileSync(path.join(userData, 'local-pc.json'), JSON.stringify({ root: '/old-independent-folder', active: true }));
+  let settings = { output: library, uiLanguage: 'en' };
+  const handlers = new Map(), actualRequire = createRequire(mainPath);
+  const dialog = { showOpenDialog: async () => ({ canceled: false, filePaths: [path.join(directory, 'export')] }) };
+  const app = { getPath: () => userData, getPreferredSystemLanguages: () => ['en'], whenReady: () => ({ then() {} }), on() {} };
+  const context = vm.createContext({ require(name) {
+    if (name === 'electron') return { app, ipcMain: { handle: (name, handler) => handlers.set(name, handler) }, dialog, shell: {} };
+    if (name === './config.cjs') return { loadSettings: () => ({ ...settings }), saveSettings: value => { settings = { ...settings, ...value }; } };
+    if (name === './titles.cjs') return { titleName: () => 'Demo title' };
+    if (name === './paths.cjs') return { resourceRoot: repo, localWorkerElf: '', workDir: repo, pythonBin: () => python };
+    return actualRequire(name);
+  }, __dirname: path.dirname(mainPath), process, console, Buffer, setTimeout, clearTimeout });
   vm.runInContext(fs.readFileSync(mainPath, 'utf8'), context);
-  return { root, context, handlers, calls, dialog };
+  return { directory, library, userData, root, game, context, handlers, dialog, settings: () => settings };
 }
 
-test('PC source IPC returns title names and keeps folder, active mode and upload preparation in the store', async (t) => {
-  const { handlers, calls, root } = mainFixture(t);
-  const inventory = await handlers.get('local-pc:inventory')();
+test('shared storage ignores old independent folder settings and exposes only the common root APIs', async t => {
+  const f = mainFixture(t), before = fs.readFileSync(path.join(f.userData, 'local-pc.json'), 'utf8');
+  const state = await f.handlers.get('storage:state')();
+  assert.equal(state.root, f.root); assert.equal(state.libraryRoot, f.library);
+  await f.handlers.get('accounts:add')(null, account, 'Saved owner');
+  const inventory = await f.handlers.get('storage:inventory')();
+  assert.equal(inventory.users[0].name, 'Saved owner');
   assert.equal(inventory.entries[0].name, 'Demo title');
-  assert.equal(inventory.root, root);
-  await handlers.get('local-pc:choose-folder')();
-  await handlers.get('local-pc:active')(null, false);
-  const upload = await handlers.get('local-pc:prepare-upload')(null, { entryId: 'PPSA12345' });
-  assert.equal(upload.folder, '/staged');
-  assert.ok(calls.some(call => call[0] === 'setRoot' && call[1] === '/chosen'));
-  assert.ok(calls.some(call => call[0] === 'setActive' && call[1] === false));
-  assert.ok(calls.some(call => call[0] === 'prepareUpload' && call[1] === 'PPSA12345'));
-  const configuration = calls.find(call => call[0] === 'constructor')[1];
-  assert.equal(configuration.stateFile, path.join(root, 'local-pc.json'));
-  assert.equal(configuration.backupRoot, path.join(root, 'local-pc', 'backups'));
+  assert.equal(inventory.entries[0].id, `${account}/PPSA12345`);
+  assert.equal(inventory.entries[0].accountId, account);
+  assert.equal(inventory.entries[0].storageRoot, f.root);
+  for (const name of f.handlers.keys()) assert.ok(!name.startsWith('local-pc:'), name);
+  assert.equal(fs.readFileSync(path.join(f.userData, 'local-pc.json'), 'utf8'), before);
 });
 
-test('the encryption folder picker opens at the parent and identifies the target game', async t => {
-  const { handlers, calls, root, dialog } = mainFixture(t);
-  let options;
-  dialog.showOpenDialog = async (_window, choice) => {
-    options = choice;
-    return { canceled: true, filePaths: [] };
-  };
-  const pick = handlers.get('local-pc:choose-folder');
-  assert.equal(await pick(null, { needsLocalFolder: true, reason: 'game', targetTitleId: 'PPSA22222' }), null);
-  assert.equal(options.defaultPath, path.join(root, 'Saves'));
-  assert.match(options.title, /PPSA22222/);
-  assert.ok(!calls.some(([operation]) => operation === 'setRoot'));
-});
-
-test('PC export and replacement use the selected entry and leave the replacement source distinct from its mode', async (t) => {
-  const { handlers, calls, dialog } = mainFixture(t);
-  const options = { localSource: 'pc', entryId: 'Taylor/PPSA12345', filename: 'sdimg_DATA', source: '/replacement' };
-  assert.equal((await handlers.get('local:export')(null, options)).destination, '/exported');
-  await handlers.get('local:import')(null, options);
-  assert.deepEqual(calls.find(call => call[0] === 'export'), ['export', 'Taylor/PPSA12345', 'sdimg_DATA', '/chosen']);
-  assert.deepEqual(calls.find(call => call[0] === 'replace'), ['replace', 'Taylor/PPSA12345', 'sdimg_DATA', '/replacement']);
-  dialog.showOpenDialog = async () => ({ canceled: true, filePaths: [] });
-  assert.equal(await handlers.get('local-pc:choose-folder')(), null);
-});
-
-test('PC root changes, imports and upload staging reject an active transfer', async (t) => {
-  const { handlers, context } = mainFixture(t);
-  vm.runInContext("active = { kind: 'download' }", context);
-  await assert.rejects(handlers.get('local-pc:choose-folder')(), /stop the active transfer/);
-  await assert.rejects(handlers.get('local-pc:active')(null, true), /stop the active transfer/);
-  assert.throws(() => handlers.get('local-pc:prepare-upload')(null, { entryId: 'PPSA12345' }), /stop the active transfer/);
-  assert.throws(() => handlers.get('local:import')(null, { localSource: 'pc' }), /stop the active transfer/);
-});
-
-test('save editor routes PC decryption inputs and backups through the PC store without transfer manifests', async () => {
-  const handlers = new Map(), calls = [];
-  registerSaveEditor({
-    ipcMain: { handle: (name, handler) => handlers.set(name, handler) }, app: { getPath: () => '/private' }, dialog: {}, shell: {},
-    pcStore: {
-      inputs: async (...args) => { calls.push(['inputs', ...args]); return ['/pc/save', '/pc/save.bin']; },
-      backup: async (...args) => { calls.push(['backup', ...args]); return '/private/backup'; },
-    },
+test('storage inventory shares LocalFolder inspection through the production callback', async t => {
+  const f = mainFixture(t), directory = path.join(f.root, 'LocalFolder', 'CUSA12345');
+  fs.mkdirSync(directory, { recursive: true });
+  const image = Buffer.alloc(0x900); image[0] = 1;
+  const key = Buffer.alloc(96); key.write('pfsSKKey');
+  for (const name of ['FIRST', 'SECOND']) {
+    fs.writeFileSync(path.join(directory, name), image);
+    fs.writeFileSync(path.join(directory, `${name}.bin`), key);
+  }
+  let directoryReads = 0, headerOpens = 0;
+  const readdir = fs.promises.readdir, open = fs.promises.open;
+  t.mock.method(fs.promises, 'readdir', async (filename, ...options) => {
+    if (filename === directory) directoryReads++;
+    return readdir(filename, ...options);
   });
-  const selected = { localSource: 'pc', entryId: 'PPSA12345', filename: 'save' };
-  assert.deepEqual(await handlers.get('save-editor:local-file')(null, selected), ['/pc/save', '/pc/save.bin']);
-  assert.equal(await handlers.get('save-editor:backup-local')(null, selected), '/private/backup');
-  assert.deepEqual(calls, [['inputs', 'PPSA12345', 'save'], ['backup', 'PPSA12345', 'save']]);
+  t.mock.method(fs.promises, 'open', async (filename, ...options) => {
+    if (String(filename).startsWith(directory + path.sep)) headerOpens++;
+    return open(filename, ...options);
+  });
+  const inventory = await f.handlers.get('storage:inventory')();
+  assert.equal(inventory.entries.filter(entry => entry.localSource === 'localfolder').length, 2);
+  assert.equal(directoryReads, 1);
+  assert.equal(headerOpens, 4);
 });
 
-test('preload exposes the four PC browsing APIs through their matching IPC channels', async () => {
+test('a committed import reports cleanup warnings in the activity log', async t => {
+  const f = mainFixture(t), events = [];
+  await f.handlers.get('storage:state')();
+  const source = path.join(f.directory, 'encrypted-result');
+  fs.writeFileSync(source, 'new encrypted save');
+  f.context.importRoot = f.root;
+  f.context.importFiles = [{ source, accountId: account, titleId: 'PPSA54321', filename: 'sdimg_NEW' }];
+  f.context.recordEvent = (channel, event) => events.push({ channel, ...event });
+  vm.runInContext('window = { isDestroyed: () => false, webContents: { isDestroyed: () => false, send: recordEvent } }', f.context);
+  const remove = fs.promises.rm;
+  t.mock.method(fs.promises, 'rm', async (folder, ...options) => {
+    if (path.basename(String(folder)).startsWith('.garlic-import-')) {
+      throw Object.assign(new Error('temporary folder is locked'), { code: 'EPERM' });
+    }
+    return remove(folder, ...options);
+  });
+  const result = await vm.runInContext('pcStore.importEncrypted(importRoot, importFiles)', f.context);
+  assert.equal(result.length, 1);
+  assert.equal(fs.readFileSync(result[0], 'utf8'), 'new encrypted save');
+  assert.equal(events.length, 1);
+  assert.equal(events[0].channel, 'transfer:event');
+  assert.equal(events[0].type, 'log');
+  assert.match(events[0].message, /\[storage\].*temporary folder is locked/);
+});
+
+test('LocalFolder replacement keeps a newer file and logs its retained backup', async t => {
+  const f = mainFixture(t), events = [];
+  const folder = path.join(f.root, 'LocalFolder', 'CUSA54321');
+  const sourceFolder = path.join(f.directory, 'replacement');
+  fs.mkdirSync(folder, { recursive: true }); fs.mkdirSync(sourceFolder);
+  const image = Buffer.alloc(128, 0x41); image[0] = 1;
+  const key = Buffer.alloc(96); key.write('pfsSKKey');
+  const target = path.join(folder, 'DATA'), companion = path.join(folder, 'DATA.bin');
+  fs.writeFileSync(target, image); fs.writeFileSync(companion, key);
+  const source = path.join(sourceFolder, 'NEW');
+  fs.writeFileSync(source, Buffer.from([1, 2, 3])); fs.writeFileSync(`${source}.bin`, key);
+  const foreign = path.join(f.directory, 'newer-file'); fs.writeFileSync(foreign, 'newer file from another program');
+  f.context.recordEvent = (channel, event) => events.push({ channel, ...event });
+  vm.runInContext('window = { isDestroyed: () => false, webContents: { isDestroyed: () => false, send: recordEvent } }', f.context);
+  const rename = fs.promises.rename;
+  let changed = false;
+  const failure = Object.assign(new Error('companion installation failed'), { code: 'EIO' });
+  t.mock.method(fs.promises, 'rename', async (from, to) => {
+    if (to === companion) { changed = true; await rename(foreign, target); throw failure; }
+    await rename(from, to);
+  });
+  await assert.rejects(f.handlers.get('local:import')(null, { localSource: 'localfolder', storageRoot: f.root,
+    entryId: 'LocalFolder/CUSA54321/DATA', filename: 'DATA', source }), error => error === failure);
+  assert.equal(changed, true);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'newer file from another program');
+  assert.deepEqual(fs.readFileSync(companion), key);
+  assert.ok(events.some(event => event.channel === 'transfer:event' && event.type === 'log'
+    && /\[storage\].*backup/i.test(event.message)));
+  const backups = path.join(f.userData, 'local-pc', 'local-folder-backups');
+  const backup = fs.readdirSync(backups)[0];
+  assert.deepEqual(fs.readFileSync(path.join(backups, backup, 'DATA')), image);
+});
+
+test('canonical inventory excludes pending items but ignores obsolete completion records', async t => {
+  const f = mainFixture(t);
+  for (const relative of ['Resign/PPSA22222', 'PPSA33333', '00000000/PPSA44444']) {
+    const folder = path.join(f.root, relative); fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(path.join(folder, 'sdimg_DATA'), 'inbox');
+  }
+  const handle = path.join(f.library, 'Transfer-Metadata', 'AABBCCDDEEFF');
+  fs.mkdirSync(handle, { recursive: true });
+  fs.writeFileSync(path.join(handle, 'manifest.json'), JSON.stringify({ format: 'garlic-console-manifest', version: 1, consoleId: 'AABBCCDDEEFF',
+    deviceInfo: [], users: {}, saves: { '123': { id: 123, accountId: account, titleId: 'PPSA12345', complete: false } } }));
+  const inventory = await f.handlers.get('storage:inventory')();
+  assert.deepEqual(Array.from(inventory.entries, entry => entry.id), [`${account}/PPSA12345`]);
+  assert.ok(!inventory.warnings.join('\n').includes('incomplete'));
+  assert.deepEqual(await f.handlers.get('save-editor:local-file')(null, { localSource: 'pc', storageRoot: f.root,
+    entryId: `${account}/PPSA12345`, filename: 'sdimg_DATA' }), [path.join(f.game, 'sdimg_DATA')]);
+});
+
+test('ready and finished resigned folders list despite unreadable or malformed console metadata', async t => {
+  const f = mainFixture(t), second = '1122334455667788';
+  const resigned = path.join(f.root, second, 'PPSA54321'); fs.mkdirSync(resigned, { recursive: true });
+  fs.writeFileSync(path.join(resigned, 'sdimg_RESIGNED'), 'completed-resigned-save');
+  const metadata = path.join(f.library, 'Transfer-Metadata'); fs.mkdirSync(metadata);
+  fs.writeFileSync(path.join(metadata, 'ignored-note'), 'not-a-profile');
+  const handle = path.join(metadata, 'AABBCCDDEEFF'); fs.mkdirSync(handle);
+  fs.writeFileSync(path.join(handle, 'manifest.json'), '{not valid JSON');
+  const before = fs.readFileSync(path.join(handle, 'manifest.json'), 'utf8');
+  const inventory = await f.handlers.get('storage:inventory')();
+  assert.deepEqual(new Set(inventory.entries.map(entry => entry.id)), new Set([`${account}/PPSA12345`, `${second}/PPSA54321`]));
+  assert.equal(fs.readFileSync(path.join(handle, 'manifest.json'), 'utf8'), before);
+  assert.deepEqual(await f.handlers.get('save-editor:local-file')(null, { localSource: 'pc', storageRoot: f.root,
+    entryId: `${second}/PPSA54321`, filename: 'sdimg_RESIGNED' }), [path.join(resigned, 'sdimg_RESIGNED')]);
+});
+
+test('shared storage preserves CUSA companion files and excludes their separate action rows', async t => {
+  const f = mainFixture(t), game = path.join(f.root, account, 'CUSA54321');
+  fs.mkdirSync(game);
+  fs.writeFileSync(path.join(game, 'sdimg_DATA'), 'ps4-image');
+  fs.writeFileSync(path.join(game, 'DATA.bin'), 'ps4-key');
+  const inventory = await f.handlers.get('storage:inventory')();
+  const entry = inventory.entries.find(item => item.title === 'CUSA54321');
+  assert.deepEqual(entry.files.map(file => file.file), ['sdimg_DATA']);
+  assert.deepEqual(await f.handlers.get('save-editor:local-file')(null, { localSource: 'pc', storageRoot: f.root,
+    entryId: entry.id, filename: 'sdimg_DATA' }), [path.join(game, 'sdimg_DATA'), path.join(game, 'DATA.bin')]);
+});
+
+test('storage export and replacement revalidate the selected entry and retain backups', async t => {
+  const f = mainFixture(t), exported = path.join(f.directory, 'export');
+  fs.mkdirSync(exported);
+  const options = { localSource: 'pc', storageRoot: f.root, entryId: `${account}/PPSA12345`, filename: 'sdimg_DATA' };
+  const result = await f.handlers.get('local:export')(null, options);
+  assert.equal(fs.readFileSync(result.destination, 'utf8'), 'original-save');
+  const replacement = path.join(f.directory, 'replacement'); fs.writeFileSync(replacement, 'changed-save');
+  const changed = await f.handlers.get('local:import')(null, { ...options, source: replacement });
+  assert.equal(fs.readFileSync(path.join(f.game, 'sdimg_DATA'), 'utf8'), 'changed-save');
+  assert.equal(fs.readFileSync(changed.backup, 'utf8'), 'original-save');
+});
+
+test('changing storage cannot reuse a stale save selection from a previous library', async t => {
+  const f = mainFixture(t);
+  await f.handlers.get('storage:state')();
+  const other = path.join(f.directory, 'other-library'), otherGame = path.join(other, 'Saves', account, 'PPSA12345');
+  fs.mkdirSync(otherGame, { recursive: true }); fs.writeFileSync(path.join(otherGame, 'sdimg_DATA'), 'other-save');
+  f.handlers.get('settings:set')(null, { output: other });
+  const state = await f.handlers.get('storage:state')();
+  assert.equal(state.root, path.join(other, 'Saves'));
+  await assert.rejects(f.handlers.get('save-editor:local-file')(null, { localSource: 'pc', storageRoot: f.root,
+    entryId: `${account}/PPSA12345`, filename: 'sdimg_DATA' }), /Save storage changed/);
+  assert.equal(fs.readFileSync(path.join(f.game, 'sdimg_DATA'), 'utf8'), 'original-save');
+  assert.equal(fs.readFileSync(path.join(otherGame, 'sdimg_DATA'), 'utf8'), 'other-save');
+});
+
+test('queued storage access and active jobs prevent location changes but allow unrelated settings', async t => {
+  const f = mainFixture(t);
+  let finish;
+  f.context.holdStorage = () => new Promise(resolve => { finish = resolve; });
+  const pending = vm.runInContext('withStorage(holdStorage)', f.context);
+  while (!finish) await new Promise(resolve => setTimeout(resolve, 5));
+  assert.throws(() => f.handlers.get('settings:set')(null, { output: path.join(f.directory, 'new') }), /Finish the current/);
+  f.handlers.get('settings:set')(null, { output: f.library, uiLanguage: 'ja' });
+  assert.equal(f.settings().uiLanguage, 'ja');
+  finish(); await pending;
+  vm.runInContext("active = { kind: 'download' }", f.context);
+  assert.throws(() => f.handlers.get('settings:set')(null, { output: path.join(f.directory, 'new') }), /Finish the current/);
+  assert.throws(() => f.handlers.get('local:import')(null, { localSource: 'pc' }), /stop the active transfer/);
+  vm.runInContext('active = null', f.context);
+});
+
+test('save editor uses shared storage validation for decryption inputs and backups', async () => {
+  const handlers = new Map(), calls = [];
+  registerSaveEditor({ ipcMain: { handle: (name, handler) => handlers.set(name, handler) }, app: { getPath: () => '/private' }, dialog: {}, shell: {},
+    storageAccess: async (action, id, root) => { calls.push(['validate', id, root]); return action(); },
+    pcStore: { inputs: async (...args) => { calls.push(['inputs', ...args]); return ['/shared/save', '/shared/save.bin']; },
+      backup: async (...args) => { calls.push(['backup', ...args]); return '/private/backup'; } },
+  });
+  const selected = { localSource: 'pc', storageRoot: '/shared', entryId: `${account}/PPSA12345`, filename: 'save' };
+  assert.deepEqual(await handlers.get('save-editor:local-file')(null, selected), ['/shared/save', '/shared/save.bin']);
+  assert.equal(await handlers.get('save-editor:backup-local')(null, selected), '/private/backup');
+  assert.deepEqual(calls.map(call => call[0]), ['validate', 'inputs', 'validate', 'backup']);
+});
+
+test('preload exposes one storage source and no independent PC folder controls', async () => {
   const exposed = {}, calls = [];
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../electron/preload.cjs'), 'utf8'), {
-    require: () => ({ contextBridge: { exposeInMainWorld: (name, api) => { exposed[name] = api; } }, ipcRenderer: { invoke: async (...args) => { calls.push(args); } } }),
-    process,
+    require: () => ({ contextBridge: { exposeInMainWorld: (name, api) => { exposed[name] = api; } }, ipcRenderer: { invoke: async (...args) => { calls.push(args); } } }), process,
   });
-  await exposed.saveTransfer.localPcInventory();
-  await exposed.saveTransfer.chooseLocalPcFolder();
-  await exposed.saveTransfer.setLocalPcActive(true);
-  await exposed.saveTransfer.prepareLocalPcUpload({ entryId: 'PPSA12345' });
-  assert.deepEqual(calls, [['local-pc:inventory'], ['local-pc:choose-folder'], ['local-pc:active', true], ['local-pc:prepare-upload', { entryId: 'PPSA12345' }]]);
+  await exposed.saveTransfer.storageState(); await exposed.saveTransfer.storageInventory();
+  await exposed.saveTransfer.exportEntryZip('/shared/Saves', `${account}/PPSA12345`, 'save.zip', true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['storage:state'], ['storage:inventory'], ['dialog:export-zip', { output: '/shared/Saves', entryId: `${account}/PPSA12345`, suggestedName: 'save.zip', storage: true }]]);
+  for (const key of ['localPcState', 'localPcInventory', 'chooseLocalPcFolder', 'setLocalPcActive', 'prepareLocalPcUpload', 'releaseLocalPcUpload']) assert.equal(exposed.saveTransfer[key], undefined);
 });

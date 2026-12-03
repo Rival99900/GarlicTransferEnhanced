@@ -296,7 +296,11 @@ test('invalid local save archives fail validation before attempting helper start
   }), /zip/i);
   assert.equal(starts, 0);
   assert.equal(await fsp.readFile(input, 'utf8'), 'not a ZIP archive');
-  assert.deepEqual(await fsp.readdir(path.join(root, 'save-editor')), []);
+  const leftovers = await fsp.readdir(path.join(root, 'save-editor')).catch(error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
+  assert.deepEqual(leftovers, []);
 });
 
 test('remote cancellation aborts a result download without publishing partial bytes', { timeout: 10000 }, async t => {

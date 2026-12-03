@@ -15,7 +15,7 @@ class ExportZipTests(unittest.TestCase):
     def make_library(self, root):
         entry_id = 137
         title_id = "PPSA01547"
-        user_id = "18c60ea2"
+        user_id = "11223344"
         source_path = f"/user/home/{user_id}/savedata_prospero/{title_id}/sdimg_TEST"
         payload = root / "Saves" / user_id / title_id / "sdimg_TEST"
         payload.parent.mkdir(parents=True)

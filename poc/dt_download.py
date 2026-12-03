@@ -2,11 +2,13 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import socket
 import sqlite3
 import struct
 import time
+from collections import deque
 from contextlib import closing
 from pathlib import Path
 
@@ -158,7 +160,43 @@ def read_user_registry(channel, user_id, key, value_type, size):
     return channel.recv_body(value_size)
 
 
-def download_entry(channel, entry_id, output, package_only=False):
+class FileProgress:
+    # Function = File Progress
+    def __init__(self, callback, entry_id, path, total):
+        self.callback = callback
+        self.entry_id = entry_id
+        self.path = path
+        self.total = total
+        self.updated = time.monotonic()
+        self.samples = deque(maxlen=22)
+        self.report(0)
+
+    # Function = Progress Report
+    def report(self, received, complete=False):
+        self.samples.append((self.updated, received))
+        while len(self.samples) > 2 and self.samples[1][0] <= self.updated - 10:
+            self.samples.popleft()
+        elapsed = self.updated - self.samples[0][0]
+        transferred = received - self.samples[0][1]
+        rate = transferred / elapsed if elapsed >= 1 and transferred > 0 else None
+        eta = None
+        if complete:
+            eta = 0
+        elif rate is not None:
+            eta = max(1, math.ceil((self.total - received) / rate))
+        self.callback({"entryId": self.entry_id, "path": self.path,
+                       "received": received, "total": self.total, "complete": complete,
+                       "bytesPerSecond": rate, "etaSeconds": eta})
+
+    # Function = Progress Update
+    def update(self, received, complete=False):
+        now = time.monotonic()
+        if complete or now - self.updated >= 0.5:
+            self.updated = now
+            self.report(received, complete)
+
+
+def download_entry(channel, entry_id, output, package_only=False, on_progress=None):
     """Download one entry."""
     sub = channel.request(0xB2, struct.pack("<II", 2, entry_id))
     result, _ = channel.response(0xB2, sub)
@@ -190,6 +228,7 @@ def download_entry(channel, entry_id, output, package_only=False):
         digest = hashlib.sha256()
         remaining = size
         print(f"[file] {source_path} ({size} bytes)")
+        progress = FileProgress(on_progress, entry_id, source_path, size) if keep and on_progress is not None else None
         with (partial.open("wb") if keep else open(os.devnull, "wb")) as stream:
             while remaining:
                 chunk = recv_record(channel.sock, channel.recv_key, channel.recv_nonce, channel.recv_sequence)
@@ -200,6 +239,8 @@ def download_entry(channel, entry_id, output, package_only=False):
                 if keep:
                     digest.update(chunk)
                 remaining -= len(chunk)
+                if progress is not None:
+                    progress.update(size - remaining)
         if not keep:
             print(f"[file] ignored non-PKG payload {source_path}")
             continue
@@ -211,6 +252,8 @@ def download_entry(channel, entry_id, output, package_only=False):
             "sha256": digest.hexdigest(),
             "header": header.hex(),
         })
+        if progress is not None:
+            progress.update(size, complete=True)
         print(f"[file] saved {destination} sha256={digest.hexdigest()}")
 
     manifest_path = entry_manifest(output, entry_id, for_write=True)

@@ -10,14 +10,14 @@ const main = fs.readFileSync(path.join(root, 'electron', 'main.cjs'), 'utf8');
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
 
 test('local save browser exposes export and confirmed import', () => {
-  assert.match(html, /id="browseLocalBtn"[^>]*>Browse local saves/);
-  assert.match(html, /id="localEntries"/);
+  assert.match(html, /id="classicLibraryTree"/);
+  assert.match(html, /id="cmpLibraryTree"/);
+  assert.doesNotMatch(html, /id="(?:browseLocalBtn|localEntries|localBrowser)"/);
   assert.match(html, /This will replace an existing save\. Make sure you have backed it up\. Are you sure you want to do this\?/);
-  assert.match(renderer, /refreshLocalSaves/);
-  assert.match(renderer, /exportLocalSave/);
+  const saves = fs.readFileSync(path.join(root, 'electron', 'my_saves.js'), 'utf8');
+  assert.match(saves, /window\.saveTransfer\.exportLocalSave\(localSaveOptions\(\)\)/);
   assert.match(renderer, /importLocalSave/);
   assert.match(renderer, /confirmImportBtn\.addEventListener\('click'/);
-  assert.match(renderer, /Discover your console first\./);
 });
 
 test('local save IPC uses the backend inventory, export, and import operations', () => {
@@ -43,12 +43,12 @@ test('external save upload is not exposed', () => {
 test('local save rows expose the full context menu by mouse and keyboard', () => {
   const saves = fs.readFileSync(path.join(root, 'electron', 'my_saves.js'), 'utf8');
   const styles = fs.readFileSync(path.join(root, 'electron', 'style.css'), 'utf8');
-  assert.match(saves, /attachSaveContextMenu\(row, localSaveActions\(save\)/);
-  assert.match(saves, /attachSaveContextMenu\(row, \[\{ label: 'View saves'/);
+  assert.match(saves, /getActions: localSaveActions/);
+  const tree = fs.readFileSync(path.join(root, 'electron', 'cmp_skin.js'), 'utf8');
   for (const action of ['Select save', 'Decrypt & edit', 'Upload to PS5', 'Decrypt and export', 'Export', 'Replace', 'Resign']) {
     assert.ok(saves.includes(`action('${action}'`), `missing context action: ${action}`);
   }
-  assert.match(saves, /event\.key === 'ContextMenu'/);
-  assert.match(saves, /event\.shiftKey && event\.key === 'F10'/);
+  assert.match(tree, /event\.key === 'ContextMenu'/);
+  assert.match(tree, /event\.shiftKey && event\.key === 'F10'/);
   assert.match(styles, /\.save-context-menu/);
 });

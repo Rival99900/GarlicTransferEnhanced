@@ -26,6 +26,28 @@
     return users;
   }
 
+  // Function = Save Platform
+  function savePlatform(entry) {
+    if (entry.kind && entry.kind !== 'save') return 'other';
+    const platform = String(entry.platform || '').toLowerCase();
+    if (platform === 'ps5' || platform === 'ps4') return platform;
+    const title = String(entry.title || '').trim().toUpperCase();
+    return /^PPSA\d{5}$/.test(title) ? 'ps5' : /^CUSA\d{5}$/.test(title) ? 'ps4' : 'other';
+  }
+
+  // Function = Platform Groups
+  function platformGroups(games) {
+    const platforms = new Map([['ps5', new Map()], ['ps4', new Map()], ['other', new Map()]]);
+    for (const [title, entries] of games) {
+      for (const entry of entries) {
+        const group = platforms.get(savePlatform(entry));
+        if (!group.has(title)) group.set(title, []);
+        group.get(title).push(entry);
+      }
+    }
+    return [...platforms].filter(([, titles]) => titles.size);
+  }
+
   // Function Save Identity
   function saveKey(entry) {
     const id = String(entry.id ?? '').trim();
@@ -38,7 +60,7 @@
     const document = container.ownerDocument;
     const expanded = new Map();
     let checks = [], buttons = [], selectedRows = [], current = {}, menu = null, menuTrigger = null, signature = null, stateVersion = 0;
-    let entryMap = new Map(), fileMap = new Map();
+    let entryMap = new Map(), fileMap = new Map(), menuAvailability = new Map();
     container.classList.add('cmp-tree');
 
     // Function Tree Element
@@ -51,6 +73,28 @@
 
     // Function File Identity
     function fileKey(file) { return JSON.stringify([file.file, file.path || '']); }
+
+    // Function = File Date
+    function fileDate(file) {
+      const date = typeof file.modifiedAt === 'number' && Number.isFinite(file.modifiedAt) ? new Date(file.modifiedAt) : null;
+      const valid = date && Number.isFinite(date.getTime());
+      const label = file.archive ? uiText('Archive modified (local file)') : uiText('Date modified (local file)');
+      const text = valid ? date.toLocaleString() : '—';
+      const element = node('time', 'cmp-tree-meta cmp-file-date', text);
+      element.title = valid ? `${label}: ${text}. ${uiText('Downloaded files may show the download time.')}` : uiText('Date modified is unavailable.');
+      element.setAttribute('aria-label', `${label}: ${text}`);
+      if (valid) element.dateTime = date.toISOString();
+      return element;
+    }
+
+    // Function = Entry Size
+    function entrySize(entry) {
+      const files = fileMap.get(saveKey(entry));
+      if (!files.size) return Number(entry.size) || 0;
+      let total = 0;
+      for (const file of files.values()) total += Number(file.size) || 0;
+      return total;
+    }
 
     // Function Branch Memory
     function rememberBranch(key, open) {
@@ -104,6 +148,7 @@
         const button = node('button', '', action.label);
         button.type = 'button'; button.setAttribute('role', 'menuitem');
         button.disabled = Boolean(current.busy || action.disabled);
+        if (action.title) button.title = action.title;
         button.addEventListener('click', () => {
           if (menu !== openedMenu || !openedMenu.isConnected) return;
           const selected = getActions().find(item => action.id !== undefined ? item.id === action.id : item.label === action.label);
@@ -156,9 +201,11 @@
         check.indeterminate = count > 0 && count < ids.length;
         check.disabled = Boolean(current.busy || !ids.length);
       }
-      for (const { button, action, label } of buttons) {
+      for (const { button, action, available, label } of buttons) {
+        if (current.busy) { button.disabled = true; continue; }
+        if (available) { button.disabled = !available(); continue; }
         const value = action();
-        button.disabled = Boolean(current.busy || !value || value.disabled);
+        button.disabled = Boolean(!value || value.disabled);
         if (label) button.textContent = value?.label || label;
       }
       for (const { line, selected } of selectedRows) line.classList.toggle('cmp-file-selected', Boolean(selected()));
@@ -222,7 +269,10 @@
           if (event.key === 'ArrowUp') [...(menu?.querySelectorAll('button:not(:disabled)') || [])].at(-1)?.focus();
         }
       });
-      buttons.push({ button, action: () => getActions().length ? {} : null });
+      buttons.push({ button, available: () => {
+        if (!menuAvailability.has(key)) menuAvailability.set(key, getActions().length > 0);
+        return menuAvailability.get(key);
+      } });
       return button;
     }
 
@@ -240,6 +290,7 @@
       const focused = container.contains(document.activeElement) ? document.activeElement.dataset.treeFocus : null;
       for (const details of container.querySelectorAll('[data-tree-branch]')) rememberBranch(details.dataset.treeBranch, details.open);
       current = options;
+      menuAvailability.clear();
       const entries = options.entries || [];
       entryMap = new Map(entries.map((entry) => [saveKey(entry), entry]));
       fileMap = new Map();
@@ -250,10 +301,11 @@
         return { entry, key, files };
       });
       const nextSignature = JSON.stringify({
-        rows: rows.map(({ entry, files }) => [saveKey(entry), entry.owner, entry.title, entry.name, entry.size, entry.external, entry.downloaded,
-          files.map((file) => [file.file, file.path, file.size])]),
+        rows: rows.map(({ entry, files }) => [saveKey(entry), entry.owner, entry.title, entry.name, entry.size, entry.external, entry.downloaded, entry.platform, entry.kind,
+          files.map((file) => [file.file, file.path, file.size, file.modifiedAt, file.archive])]),
         users: options.users || [], toggles: Boolean(options.onToggle), empty: options.emptyText, inlineActions: options.inlineActionCount || 1,
         fileActionMenu: Boolean(options.fileActionMenu),
+        gameActionMenu: Boolean(options.gameActions),
         actions: rows.map(({ entry, files }) => [(options.actions?.(entry) || []).length,
           files.map((file) => (options.fileActions?.(entry, file) || options.actions?.(entry) || []).length)]),
       });
@@ -266,50 +318,77 @@
         const tree = node('div', 'cmp-tree-content');
         for (const [owner, games] of groupEntries(entries)) {
           const userEntries = [...games.values()].flat();
-          const label = names.get(owner) ? `${names.get(owner)} · ${owner}` : owner === 'external' ? uiText('External upload') : uiText`User ${owner}`;
-          const user = branch(`u:${owner}`, label, uiText`${games.size} game${games.size === 1 ? '' : 's'}`, userEntries.map((entry) => entry.id));
-          for (const [title, items] of games) {
-            const first = items[0];
-            const name = first.name && first.name !== 'Unknown title' ? `${first.name} · ${title}` : title;
-            const total = items.reduce((sum, entry) => sum + (Number(entry.size) || 0), 0);
-            const game = branch(`g:${owner}:${title}`, name, sizeText(total), items.map((entry) => entry.id));
-            for (const entry of items) {
-              const key = saveKey(entry);
-              const getEntry = () => entryMap.get(key);
-              const getActions = () => getEntry() ? current.actions?.(getEntry()) || [] : [];
-              if (items.length === 1 && getActions().length) {
-                context(game.summary, getActions);
-                appendInlineActions(game.summary, getActions, key);
-              }
-              const files = [...fileMap.get(key).values()];
-              if (!files.length) {
-                const line = node('div', 'cmp-tree-row cmp-file-placeholder');
-                line.appendChild(node('span', 'cmp-tree-label', entry.external ? entry.external : uiText`Save entry ${entry.id} · ${uiText(entry.downloaded ? 'Downloaded' : 'Download to view files')}`));
-                if (items.length > 1 && options.onToggle) line.prepend(checkbox([entry.id], `save entry ${entry.id}`, `${key}:check`));
-                if (getActions().length && items.length > 1) appendInlineActions(line, getActions, key);
-                context(line, getActions); game.details.appendChild(line);
-              }
-              for (const file of files) {
-                const identity = fileKey(file), getFile = () => fileMap.get(key)?.get(identity);
-                const fileActions = () => getEntry() && getFile() ? current.fileActions?.(getEntry(), getFile()) || getActions() : [];
-                const open = () => !getEntry() || !getFile() ? null
-                  : current.onOpen ? { run: () => current.onOpen(getEntry(), getFile()) } : fileActions()[0];
-                const line = node('div', 'cmp-tree-row cmp-file');
-                const label = node('button', 'cmp-file-open', file.file); label.type = 'button';
-                label.dataset.treeFocus = `${key}:${identity}:file`; label.title = file.path || file.file;
-                label.addEventListener('click', () => { const action = open(); if (!current.busy && action && !action.disabled) action.run(); });
-                buttons.push({ button: label, action: open });
-                selectedRows.push({ line, selected: () => current.selectedFile?.(getEntry(), getFile()) });
-                line.append(label, node('span', 'cmp-tree-meta', sizeText(file.size)));
-                if (items.length > 1 && current.inlineActionCount > 1 && file === files[0]) appendInlineActions(line, getActions, key);
-                if (current.fileActionMenu) line.appendChild(menuButton(fileActions, `${key}:${identity}`));
-                else for (const action of fileActions().filter((item) => item.id === 'mySaveExportBtn' || item.id === 'mySaveImportBtn')) {
-                    line.appendChild(actionButton(() => fileActions().find(item => item.id === action.id), `${key}:${identity}:${action.id}`));
-                  }
-                context(label, fileActions); context(line, fileActions); game.details.appendChild(line);
-              }
+          const platforms = platformGroups(games);
+          const gameCount = platforms.reduce((count, [, titles]) => count + titles.size, 0);
+          const label = owner === 'localfolder' ? 'LocalFolder' : names.get(owner) ? `${names.get(owner)} · ${owner}` : owner === 'external' ? uiText('External upload') : uiText`User ${owner}`;
+          const user = branch(`u:${owner}`, label, uiText`${gameCount} game${gameCount === 1 ? '' : 's'}`, userEntries.map((entry) => entry.id));
+          for (const [platform, titles] of platforms) {
+            const platformEntries = [...titles.values()].flat(), totals = new Map();
+            let platformTotal = 0;
+            for (const [title, items] of titles) {
+              const total = items.reduce((sum, entry) => sum + entrySize(entry), 0);
+              totals.set(title, total); platformTotal += total;
             }
-            user.details.appendChild(game.details);
+            const platformBranch = branch(`p:${owner}:${platform}`, platform === 'other' ? uiText('Other content') : platform.toUpperCase(), sizeText(platformTotal), platformEntries.map(entry => entry.id));
+            for (const [title, items] of titles) {
+              const first = items[0];
+              const name = first.name && first.name !== 'Unknown title' && first.name !== title ? `${first.name} · ${title}` : title;
+              const sharedTitle = new Set(games.get(title).map(savePlatform)).size > 1;
+              const game = branch(`g:${owner}:${title}${sharedTitle ? `:${platform}` : ''}`, name, sizeText(totals.get(title)), items.map((entry) => entry.id));
+              if (current.gameActions) {
+                const keys = items.map(saveKey);
+                const gameActions = () => {
+                  const latest = keys.map(key => entryMap.get(key));
+                  return latest.every(Boolean) ? current.gameActions(latest) || [] : [];
+                };
+                const button = menuButton(gameActions, `game:${owner}:${platform}:${title}`);
+                button.classList.add('cmp-game-actions');
+                game.summary.appendChild(button);
+                context(game.summary, gameActions);
+              }
+              for (const entry of items) {
+                const key = saveKey(entry);
+                const getEntry = () => entryMap.get(key);
+                const getActions = () => getEntry() ? current.actions?.(getEntry()) || [] : [];
+                if (!current.gameActions && items.length === 1 && getActions().length) {
+                  context(game.summary, getActions);
+                  appendInlineActions(game.summary, getActions, key);
+                }
+                const files = [...fileMap.get(key).values()];
+                if (!files.length) {
+                  const line = node('div', 'cmp-tree-row cmp-file-placeholder');
+                  line.appendChild(node('span', 'cmp-tree-label', entry.external ? entry.external : uiText`Save entry ${entry.id} · ${uiText(entry.downloaded ? 'Downloaded' : 'Download to view files')}`));
+                  if (items.length > 1 && options.onToggle) line.prepend(checkbox([entry.id], `save entry ${entry.id}`, `${key}:check`));
+                  if (getActions().length && items.length > 1) appendInlineActions(line, getActions, key);
+                  context(line, getActions); game.details.appendChild(line);
+                }
+                for (const file of files) {
+                  const identity = fileKey(file), getFile = () => fileMap.get(key)?.get(identity);
+                  const fileActions = () => getEntry() && getFile() ? current.fileActions?.(getEntry(), getFile()) || getActions() : [];
+                  const open = () => !getEntry() || !getFile() ? null
+                    : current.onOpen ? { run: () => current.onOpen(getEntry(), getFile()) } : fileActions()[0];
+                  const line = node('div', 'cmp-tree-row cmp-file');
+                  const label = node('button', 'cmp-file-open', file.file); label.type = 'button';
+                  label.dataset.treeFocus = `${key}:${identity}:file`; label.title = file.path || file.file;
+                  label.addEventListener('click', () => { const action = open(); if (!current.busy && action && !action.disabled) action.run(); });
+                  buttons.push({ button: label, action: open });
+                  selectedRows.push({ line, selected: () => current.selectedFile?.(getEntry(), getFile()) });
+                  line.append(label, fileDate(file), node('span', 'cmp-tree-meta cmp-file-size', sizeText(file.size)));
+                  if (items.length > 1 && current.inlineActionCount > 1 && file === files[0]) appendInlineActions(line, getActions, key);
+                  if (current.fileActionMenu) {
+                    const button = menuButton(fileActions, `${key}:${identity}`);
+                    button.classList.add('cmp-file-actions');
+                    line.appendChild(button);
+                  }
+                  else for (const action of fileActions().filter((item) => item.id === 'mySaveExportBtn' || item.id === 'mySaveImportBtn')) {
+                      line.appendChild(actionButton(() => fileActions().find(item => item.id === action.id), `${key}:${identity}:${action.id}`));
+                    }
+                  context(label, fileActions); context(line, fileActions); game.details.appendChild(line);
+                }
+              }
+              platformBranch.details.appendChild(game.details);
+            }
+            user.details.appendChild(platformBranch.details);
           }
           tree.appendChild(user.details);
         }
@@ -324,11 +403,19 @@
     function clearState() {
       closeMenu(); stateVersion++; expanded.clear(); signature = null;
       checks = []; buttons = []; selectedRows = []; current = {};
-      entryMap.clear(); fileMap.clear(); container.replaceChildren();
+      entryMap.clear(); fileMap.clear(); menuAvailability.clear(); container.replaceChildren();
       container.scrollTop = 0; container.scrollLeft = 0;
     }
 
-    return { render, syncSelection, setBusy: (value) => { current.busy = value; syncSelection(); }, closeMenu, clearState };
+    // Function = Tree Busy
+    function setBusy(value) {
+      const busy = Boolean(value);
+      if (Boolean(current.busy) === busy) return;
+      current.busy = busy;
+      syncSelection();
+    }
+
+    return { render, syncSelection, setBusy, closeMenu, clearState };
   }
 
   // Function Tree Controls
@@ -338,14 +425,14 @@
     const upload = createTree(byId('cmpUploadTree'));
     const library = createTree(byId('cmpLibraryTree'));
     let active = false, page = 'console', remoteEntries = [], users = [], localFiles = new Map(), libraryData = null;
-    let remoteFilter = '', localFilter = '', busy = false, libraryBusy = false, uploadData = null;
+    let remoteFilter = '', uploadFilter = '', localFilter = '', busy = false, libraryBusy = false, uploadData = null;
     const filter = byId('cmpUserSelect');
     const originalLabels = new Map([...document.querySelectorAll('.nav-item')].map((button) => [button, button.textContent]));
     const labels = { console: 'Locate PS5', download: 'PS5 to PC', upload: 'PC to PS5', library: 'Local files', settings: 'Settings' };
 
-    // Function Save Files
+    // Function = Save Files
     function files(entry) {
-      return localFiles.get(saveKey(entry)) || [];
+      return Array.isArray(entry.files) ? entry.files : localFiles.get(saveKey(entry)) || [];
     }
 
     // Function User Filter
@@ -353,20 +440,22 @@
 
     // Function User List
     function renderUsers() {
-      const local = page === 'library';
-      const entries = local ? (libraryData?.entries || []) : remoteEntries;
-      const candidates = local ? (libraryData?.users || []) : users;
+      const local = page === 'library', uploading = page === 'upload';
+      const entries = local ? (libraryData?.entries || []) : uploading ? (uploadData?.entries || []) : remoteEntries;
+      const candidates = local ? (libraryData?.users || []) : uploading ? (uploadData?.users || []) : users;
       const owners = new Map(candidates.map((user) => [String(user.id).toLowerCase(), user.name]));
       for (const entry of entries) if (entry.owner && entry.owner !== 'external') owners.set(String(entry.owner).toLowerCase(), owners.get(String(entry.owner).toLowerCase()) || entry.owner);
       const all = document.createElement('option'); all.value = ''; all.textContent = uiText('All users');
       filter.replaceChildren(all);
       for (const [id, name] of owners) {
-        const option = document.createElement('option'); option.value = id; option.textContent = name && name !== id ? `${name} · ${id}` : id;
+        const option = document.createElement('option'); option.value = id; option.textContent = id === 'localfolder' ? 'LocalFolder' : name && name !== id ? `${name} · ${id}` : id;
         filter.appendChild(option);
       }
-      const value = local ? localFilter : remoteFilter;
+      const value = local ? localFilter : uploading ? uploadFilter : remoteFilter;
       filter.value = owners.has(value) ? value : '';
-      if (local) localFilter = filter.value; else remoteFilter = filter.value;
+      if (local) localFilter = filter.value;
+      else if (uploading) uploadFilter = filter.value;
+      else remoteFilter = filter.value;
       updateBusy();
     }
 
@@ -392,8 +481,8 @@
     // Function Upload Tree
     function renderUpload() {
       if (!uploadData) return;
-      upload.render({ ...uploadData, entries: visible(uploadData.entries, remoteFilter), users, files, busy,
-        emptyText: uiText('Download a save or add an external save folder to upload.') });
+      upload.render({ ...uploadData, entries: visible(uploadData.entries, uploadFilter), users: uploadData.users || [], files, busy,
+        emptyText: uiText('No ready saves in Save storage. Prepare a LocalFolder save for an account first.') });
     }
 
     // Function Local Tree
@@ -405,7 +494,8 @@
 
     filter.addEventListener('change', () => {
       if (page === 'library') { localFilter = filter.value; callbacks.localUser?.(localFilter); renderLibrary(); }
-      else { remoteFilter = filter.value; renderRemote(); renderUpload(); callbacks.filterChanged?.(); }
+      else if (page === 'upload') { uploadFilter = filter.value; renderUpload(); }
+      else { remoteFilter = filter.value; renderRemote(); callbacks.filterChanged?.(); }
     });
 
     // Function Tree Layout
@@ -425,16 +515,17 @@
       setPage: (value) => { if (page !== value) { page = value; renderUsers(); } },
       setRemote: (entries, names) => { remoteEntries = entries; users = names; renderUsers(); renderRemote(); renderUpload(); },
       setFiles: (entries) => { localFiles = new Map(entries.map((entry) => [saveKey(entry), entry.files || []])); renderRemote(); renderUpload(); },
-      setUpload: (value) => { uploadData = value; renderUpload(); },
+      setUpload: (value) => { uploadData = value; if (page === 'upload') renderUsers(); renderUpload(); },
       setLibrary: (value) => { libraryData = value; libraryBusy = Boolean(value.busy); localFilter = value.filter || ''; if (page === 'library') renderUsers(); renderLibrary(); },
       setLibraryBusy: (value) => { libraryBusy = Boolean(value); updateBusy(); },
       setBusy: (value) => { busy = value; updateBusy(); },
       syncSelection: () => { remote.syncSelection(); upload.syncSelection(); },
       visibleRemoteEntries: () => visible(remoteEntries, remoteFilter),
+      resetRemote: () => { remote.clearState(); remoteEntries = []; users = []; localFiles.clear(); remoteFilter = ''; renderUsers(); renderRemote(); },
       resetLibrary: () => { library.clearState(); libraryData = null; localFilter = ''; libraryBusy = false; },
-      reset: () => { remote.clearState(); upload.clearState(); remoteEntries = []; users = []; localFiles.clear(); remoteFilter = ''; uploadData = null; renderUsers(); renderRemote(); upload.render({ entries: [] }); },
+      reset: () => { remote.clearState(); upload.clearState(); remoteEntries = []; users = []; localFiles.clear(); remoteFilter = ''; uploadFilter = ''; uploadData = null; renderUsers(); renderRemote(); upload.render({ entries: [] }); },
     };
   }
 
-  return { sizeText, saveKey, groupEntries, createTree, createController };
+  return { sizeText, saveKey, savePlatform, groupEntries, createTree, createController };
 });

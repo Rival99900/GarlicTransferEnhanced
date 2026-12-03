@@ -17,9 +17,11 @@ const actualRequire = createRequire(editorPath);
 
 // Function SFO Fixture
 function saveSfo(accountId, titleId, includeAccount = true) {
+  const accountBytes = Buffer.alloc(8);
+  accountBytes.writeBigUInt64LE(BigInt(`0x${accountId}`));
   const fields = [
     ['TITLE_ID', Buffer.from(`${titleId}\0`), 0x0204],
-    ...(includeAccount ? [['ACCOUNT_ID', Buffer.from(accountId, 'hex'), 0x0004]] : []),
+    ...(includeAccount ? [['ACCOUNT_ID', accountBytes, 0x0004]] : []),
   ];
   const keys = Buffer.from(fields.map(([key]) => `${key}\0`).join(''));
   const keyOffset = 20 + fields.length * 16;
@@ -62,7 +64,7 @@ async function snapshot(directory) {
 }
 
 // Function Batch Fixture
-async function fixture(t, { failAt = 0, cancelAt = 0, collect } = {}) {
+async function fixture(t, { failAt = 0, cancelAt = 0, collect, platform = 'ps5' } = {}) {
   const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'garlic-batch-'));
   t.after(() => fsp.rm(root, { recursive: true, force: true }));
   const workspace = path.join(root, 'decrypted');
@@ -70,13 +72,14 @@ async function fixture(t, { failAt = 0, cancelAt = 0, collect } = {}) {
   for (let number = 1; number <= 5; number++) {
     const encryptedName = `sdimg_SLOT${number}`;
     const saveRoot = path.join(workspace, encryptedName);
-    const accountId = `0833114e9585c53${number}`;
-    const titleId = `PPSA1234${number}`;
+    const accountId = `0123456789abcde${number}`;
+    const titleId = `${platform === 'ps4' ? 'CUSA' : 'PPSA'}1234${number}`;
     await fsp.mkdir(path.join(saveRoot, 'sce_sys'), { recursive: true });
     await fsp.writeFile(path.join(saveRoot, 'sce_sys/param.sfo'), saveSfo(accountId, titleId));
     await fsp.writeFile(path.join(saveRoot, 'game.dat'), `game payload ${number}`);
-    await fsp.writeFile(path.join(saveRoot, 'PS5KEY'), `key ${number}`);
-    await fsp.writeFile(path.join(saveRoot, 'chives.json'), JSON.stringify({
+    await fsp.writeFile(path.join(saveRoot, 'sce_sys/keystone'), Buffer.alloc(96));
+    if (platform === 'ps5') await fsp.writeFile(path.join(saveRoot, 'PS5KEY'), `key ${number}`);
+    if (platform === 'ps5') await fsp.writeFile(path.join(saveRoot, 'chives.json'), JSON.stringify({
       schema_version: 1, platform: 'PS5', title_id: titleId, encrypted_name: encryptedName,
       original_image_size_bytes: 8 * 65536,
       pfs: { version: 2, block_size_bytes: 65536, block_count: 8, mode_raw: 13, fs_ext: 1, backup_header_count: 1 },
@@ -100,13 +103,13 @@ async function fixture(t, { failAt = 0, cancelAt = 0, collect } = {}) {
           active++;
           calls.maximumActive = Math.max(calls.maximumActive, active);
           const number = calls.worker.length + 1;
-          const call = { params: JSON.parse(JSON.stringify(options.params)), operation: options.operation };
+          const call = { params: JSON.parse(JSON.stringify(options.params)), operation: options.operation, platform: options.platform };
           calls.worker.push(call);
           try {
             const inspected = await execute(python, ['-c', [
               'import json,sys,zipfile',
               'with zipfile.ZipFile(sys.argv[1]) as z:',
-              ' print(json.dumps({"names":z.namelist(),"payload":z.read("game.dat").decode(),"metadata":json.loads(z.read("chives.json"))}))',
+              ' print(json.dumps({"names":z.namelist(),"payload":z.read("game.dat").decode(),"metadata":json.loads(z.read("chives.json")) if "chives.json" in z.namelist() else None}))',
             ].join('\n'), options.inputArchive]);
             call.input = JSON.parse(inspected.stdout);
             if (number === cancelAt) {
@@ -117,8 +120,9 @@ async function fixture(t, { failAt = 0, cancelAt = 0, collect } = {}) {
             await execute(python, ['-c', [
               'import sys,zipfile',
               'with zipfile.ZipFile(sys.argv[1],"w") as z:',
-              ' z.writestr(sys.argv[2],("encrypted "+sys.argv[2]).encode())',
-            ].join('\n'), options.resultPath, options.params.savename]);
+              ' z.writestr(sys.argv[2],b"\\x01"+bytes(127) if sys.argv[3]=="ps4" else ("encrypted "+sys.argv[2]).encode())',
+              ' if sys.argv[3]=="ps4":z.writestr(sys.argv[2].removeprefix("sdimg_")+".bin",b"pfsSKKey"+bytes(88))',
+            ].join('\n'), options.resultPath, options.params.savename, options.platform]);
             options.onLog(`Encrypted ${options.params.savename}`);
             options.onStatus('done');
             return { jobId: `batch-job-${number}`, output: options.resultPath };
@@ -132,7 +136,7 @@ async function fixture(t, { failAt = 0, cancelAt = 0, collect } = {}) {
   vm.runInContext(fs.readFileSync(editorPath, 'utf8'), context, { filename: editorPath });
   const options = {
     operation: 'encrypt', workspace, accountId: saves[0].accountId,
-    targetTitleId: ' ppsa54321 ', useCurrentAccount: true,
+    targetTitleId: platform === 'ps4' ? '' : ' ppsa54321 ', useCurrentAccount: true,
     output: path.join(root, 'encrypted-saves.zip'), useRemoteOracle: false,
     oracleHost: '192.168.0.42', python, resourceRoot, workDir: resourceRoot,
     userDataRoot: path.join(root, 'settings'), signal: controller.signal,
@@ -158,7 +162,7 @@ test('five saves encrypt sequentially with their current owners and one selected
   assert.equal(f.calls.maximumActive, 1);
   for (const [index, job] of f.calls.worker.entries()) {
     assert.equal(job.operation, 'encrypt');
-    assert.equal(job.params.account_id, f.saves[index].accountId);
+    assert.equal(job.params.account_id, `e${index + 1}cdab8967452301`);
     assert.equal(job.params.target_title_id, 'PPSA54321');
     assert.equal(job.params.savename, f.saves[index].encryptedName);
     assert.equal(job.input.payload, `game payload ${index + 1}`);
@@ -183,7 +187,25 @@ test('an explicit target account applies to each separate save job', async t => 
   const f = await fixture(t);
   await f.api.runSaveJob({ ...f.options, useCurrentAccount: false, accountId: '1122334455667788' });
   assert.equal(f.calls.worker.length, 5);
-  assert.ok(f.calls.worker.every(job => job.params.account_id === '1122334455667788'));
+  assert.ok(f.calls.worker.every(job => job.params.account_id === '8877665544332211'));
+  await assertClean(f);
+});
+
+test('local PS4 batches keep each current owner and bundle image and key together', async t => {
+  const f = await fixture(t, { platform: 'ps4' });
+  const before = await snapshot(f.workspace);
+  const result = await f.api.runSaveJob({ ...f.options, accountId: '' });
+  assert.equal(result.saveCount, 5);
+  for (const [index, job] of f.calls.worker.entries()) {
+    assert.equal(job.platform, 'ps4');
+    assert.equal(job.params.account_id, f.saves[index].accountId);
+    assert.equal(job.input.metadata, null);
+  }
+  const inspected = await execute(python, ['-c', 'import json,sys,zipfile;print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))', f.options.output]);
+  assert.deepEqual(JSON.parse(inspected.stdout), f.saves.flatMap(save => [
+    `${save.titleId}/${save.encryptedName}`, `${save.titleId}/${save.encryptedName.replace(/^sdimg_/, '')}.bin`,
+  ]));
+  assert.deepEqual(await snapshot(f.workspace), before);
   await assertClean(f);
 });
 

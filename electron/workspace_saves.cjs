@@ -70,7 +70,7 @@ function readSfo(bytes) {
     titleId = title.value.subarray(0, 9).toString('latin1');
     if (!/^(?:PPSA|CUSA)\d{5}$/.test(titleId)) invalid();
   }
-  return { accountId: account.value.toString('hex'), titleId };
+  return { accountId: account.value.readBigUInt64LE().toString(16).padStart(16, '0'), titleId };
 }
 
 // Function = Read Metadata

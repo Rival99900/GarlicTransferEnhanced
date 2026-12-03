@@ -15,7 +15,7 @@ class LocalSaveTests(unittest.TestCase):
         entry_id = 150
         assets = root / "assets"
         (assets / str(entry_id)).mkdir(parents=True)
-        source_path = "/user/home/18c60ea2/savedata_prospero/PPSA24003/sdimg_DATA"
+        source_path = "/user/home/11223344/savedata_prospero/PPSA24003/sdimg_DATA"
         header = bytearray(1304)
         struct.pack_into("<I", header, 0, 0x35504647)
         struct.pack_into("<I", header, 4, entry_id)
@@ -92,7 +92,7 @@ class LocalSaveTests(unittest.TestCase):
                 "id": assets.name,
                 "name": "",
                 "path": str(assets),
-                "users": ["18c60ea2"],
+                "users": ["11223344"],
                 "save_count": 1,
             }])
 

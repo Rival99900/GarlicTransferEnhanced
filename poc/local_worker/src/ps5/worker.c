@@ -128,7 +128,22 @@ static void worker_self_update(worker_config_t *cfg) {
 #define WORK_BASE      "/data/garlic/work"
 #define KEYSTONE_SIZE  0x400
 
+static int g_local_job_active;
+static int g_local_job_ps4;
+
+// Function = Remove Staged Save
+static void local_discard_staged(const char *filename) {
+    if (g_local_job_active) {
+        if (save_is_mounted()) return;
+        char companion[MAX_PATH_LEN + 4];
+        snprintf(companion, sizeof(companion), "%s.bin", filename);
+        unlink(companion);
+    }
+    unlink(filename);
+}
+
 static int account_id_to_sfo_bytes(const char *hex, uint8_t out[8]) {
+    if (g_local_job_active) return local_account_bytes(hex, g_local_job_ps4, out);
     if (hex[0] == '0' && (hex[1] == 'x' || hex[1] == 'X')) hex += 2;
     if (strlen(hex) != 16) return -1;
     return hex_to_bytes(hex, out, 8) == 8 ? 0 : -1;
@@ -477,6 +492,7 @@ static int copy_mounted_to_result(const char *result_dir, const char *save_name,
  * same base also exists in the same dir (true PS4 companion) — otherwise
  * keep it (it's a standalone PS5 image). */
 static int find_save_files(const char *dir, char saves[][MAX_PATH_LEN], int max) {
+    if (g_local_job_active) return local_find_save_files(dir, saves, max);
     DIR *d = opendir(dir);
     if (!d) return 0;
     int count = 0;
@@ -526,6 +542,7 @@ static int find_save_files(const char *dir, char saves[][MAX_PATH_LEN], int max)
  *      preferring one whose stem is a suffix of the image stem.
  * Returns 0 + writes path to `out` on success, -1 if none found. */
 static int find_ps4_companion_bin(const char *image_path, char *out, size_t out_sz) {
+    if (g_local_job_active) return local_ps4_companion(image_path, out, out_sz);
     /* Step 1: <image>.bin */
     snprintf(out, out_sz, "%s.bin", image_path);
     if (access(out, R_OK) == 0) return 0;
@@ -585,6 +602,7 @@ static int find_ps4_companion_bin(const char *image_path, char *out, size_t out_
  * (image header byte 0 == 0x01), also copy the companion sealed-key .bin
  * to <data_path>.bin. Returns 0 on success, -1 on copy failure. */
 static int stage_save_to_data(const char *src_path, const char *data_path) {
+    if (g_local_job_active && local_stage_file(data_path)) return -1;
     if (copy_file(src_path, data_path) < 0) return -1;
 
     /* If image is PS4, also stage the companion .bin */
@@ -596,7 +614,14 @@ static int stage_save_to_data(const char *src_path, const char *data_path) {
     uint8_t hdr = 0;
     int n = pread(hfd, &hdr, 1, 0);
     close(hfd);
-    if (n != 1 || hdr != 0x01) return 0;  /* not PS4 — image-only is fine */
+    if (n != 1 || hdr != 0x01) {
+        if (g_local_job_active) {
+            char stale[MAX_PATH_LEN];
+            snprintf(stale, sizeof(stale), "%s.bin", data_path);
+            unlink(stale);
+        }
+        return 0;
+    }
 
     char src_bin[MAX_PATH_LEN], dst_bin[MAX_PATH_LEN];
     if (find_ps4_companion_bin(src_path, src_bin, sizeof(src_bin)) < 0) {
@@ -611,6 +636,21 @@ static int stage_save_to_data(const char *src_path, const char *data_path) {
     }
     chmod(dst_bin, 0755);
     garlic_log("[Garlic] PS4 stage: copied sealed key %s -> %s\n", src_bin, dst_bin);
+    return 0;
+}
+
+// Function = Local Save Validation
+static int local_validate_saves(worker_config_t *cfg, const char *id,
+                                 char saves[][MAX_PATH_LEN], int count) {
+    if (!g_local_job_active) return 0;
+    for (int i = 0; i < count; i++) {
+        if (local_validate_image(saves[i], g_local_job_ps4)) {
+            worker_log(cfg, id, "ERROR", g_local_job_ps4
+                ? "Local PS4 saves need matching 96-byte pfsSKKey companions"
+                : "The save image does not match the local PS5 job platform");
+            return -1;
+        }
+    }
     return 0;
 }
 
@@ -743,10 +783,11 @@ static int process_decrypt(worker_config_t *cfg, const char *job_id,
     /* Find save files without exhausting the worker thread's stack. */
     static char saves[64][MAX_PATH_LEN];
     int save_count = find_save_files(files_dir, saves, 64);
-    if (save_count == 0) {
-        worker_log(cfg, job_id, "ERROR", "No save files found");
+    if (save_count <= 0) {
+        worker_log(cfg, job_id, "ERROR", g_local_job_active ? local_find_error(save_count) : "No save files found");
         return -1;
     }
+    if (local_validate_saves(cfg, job_id, saves, save_count)) return -1;
     {
         /* Log what we picked up so users can see if a file got dropped */
         DIR *_d = opendir(files_dir);
@@ -772,6 +813,7 @@ static int process_decrypt(worker_config_t *cfg, const char *job_id,
 
     int processed = 0;
     for (int i = 0; i < save_count; i++) {
+        if (g_local_job_active && save_is_mounted()) return -1;
         const char *save_path = saves[i];
         const char *basename = strrchr(save_path, '/');
         basename = basename ? basename + 1 : save_path;
@@ -781,7 +823,8 @@ static int process_decrypt(worker_config_t *cfg, const char *job_id,
 
         /* Copy to /data/ for mount */
         char data_path[MAX_PATH_LEN];
-        snprintf(data_path, sizeof(data_path), "/data/save_files/_work_%s", basename);
+        if (g_local_job_active) snprintf(data_path, sizeof(data_path), "/data/save_files/_local_%s_%s", job_id, basename);
+        else snprintf(data_path, sizeof(data_path), "/data/save_files/_work_%s", basename);
         if (stage_save_to_data(save_path, data_path) < 0) {
             worker_logf(cfg, job_id, "WARNING", "Failed to stage %s", basename);
             continue;
@@ -802,7 +845,7 @@ static int process_decrypt(worker_config_t *cfg, const char *job_id,
             else
                 worker_logf(cfg, job_id, "WARNING",
                             "Failed to mount %s (rc=%d)", basename, mret);
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
 
@@ -818,7 +861,7 @@ static int process_decrypt(worker_config_t *cfg, const char *job_id,
                                   !include_sce_sys) < 0) {
             worker_log(cfg, job_id, "ERROR", "Decrypted output is missing or truncated");
             save_unmount();
-            unlink(data_path);
+            local_discard_staged(data_path);
             return -1;
         }
         if (!detect_is_ps4(data_path)) {
@@ -834,13 +877,13 @@ static int process_decrypt(worker_config_t *cfg, const char *job_id,
                 if (install_sfo_file(result_sfo, real_sfo, (uint32_t)real_sfo_len) < 0) {
                     worker_log(cfg, job_id, "ERROR", "Failed to write real param.sfo into decrypted output");
                     save_unmount();
-                    unlink(data_path);
+                    local_discard_staged(data_path);
                     return -1;
                 }
             } else if (zero_sfo) {
                 worker_log(cfg, job_id, "ERROR", "Cannot recover real param.sfo for chives.json export");
                 save_unmount();
-                unlink(data_path);
+                local_discard_staged(data_path);
                 return -1;
             }
             char nested_chives[MAX_PATH_LEN];
@@ -849,11 +892,19 @@ static int process_decrypt(worker_config_t *cfg, const char *job_id,
                 worker_log(cfg, job_id, "WARNING", "Failed to export chives.json geometry");
             }
         }
-        save_unmount();
-        unlink(data_path);
+        int unmounted = save_unmount();
+        if (g_local_job_active && unmounted < 0) {
+            worker_log(cfg, job_id, "ERROR", "Waiting for local save unmount before cleanup");
+            return -1;
+        }
+        local_discard_staged(data_path);
         processed++;
     }
 
+    if (g_local_job_active && processed != save_count) {
+        worker_log(cfg, job_id, "ERROR", "The local save selection could not be completely decrypted");
+        return -1;
+    }
     if (processed == 0) {
         worker_log(cfg, job_id, "ERROR", "No saves could be decrypted");
         return -1;
@@ -1039,6 +1090,11 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
         snprintf(savename, sizeof(savename), "save_%s", job_id);
 
     int detected_ps4 = detect_upload_is_ps4(files_dir);
+    if (g_local_job_active && ((detected_ps4 >= 0 && detected_ps4 != is_ps4_job)
+                              || (is_ps4_job && detected_ps4 < 0))) {
+        worker_log(cfg, job_id, "ERROR", "The decrypted save metadata does not match the local job platform");
+        return -1;
+    }
     if (detected_ps4 >= 0 && detected_ps4 != is_ps4_job) {
         worker_logf(cfg, job_id, "INFO", "Using %s container format from save metadata",
                     detected_ps4 ? "PS4" : "PS5");
@@ -1088,7 +1144,8 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
 
     uint64_t data_size;
     if (saveblocks > 0) {
-        data_size = (uint64_t)saveblocks * 65536;
+        data_size = g_local_job_active ? local_save_size(saveblocks, is_ps4_job)
+                                      : (uint64_t)saveblocks * 65536;
     } else {
         /* No SAVEDATA_BLOCKS — estimate from file sizes */
         data_size = 0;
@@ -1108,7 +1165,10 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
     }
 
     char img_path[MAX_PATH_LEN];
-    snprintf(img_path, sizeof(img_path), "/data/save_files/_work_%s", savename);
+    if (g_local_job_active) {
+        snprintf(img_path, sizeof(img_path), "/data/save_files/_local_%s_%s", job_id, savename);
+        if (local_stage_file(img_path)) return -1;
+    } else snprintf(img_path, sizeof(img_path), "/data/save_files/_work_%s", savename);
     uint8_t original_key[0x20] = {0};
     int has_original_key = 0;
     {
@@ -1200,7 +1260,7 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
         if (copy_file(original_image, img_path) < 0 ||
             save_mount_new(img_path, has_original_key ? original_key : NULL) < 0) {
             worker_log(cfg, job_id, "ERROR", "Failed to mount original PFS image");
-            unlink(img_path);
+            local_discard_staged(img_path);
             return -1;
         }
         ps5param_capture_for_image(img_path);
@@ -1214,8 +1274,10 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
             }
             if (save_mount_new_ps4(img_path) < 0) {
                 worker_log(cfg, job_id, "ERROR", "Failed to mount new PS4 PFS");
-                unlink(img_path);
-                char bin[MAX_PATH_LEN]; snprintf(bin, sizeof(bin), "%s.bin", img_path); unlink(bin);
+                local_discard_staged(img_path);
+                if (!g_local_job_active) {
+                    char bin[MAX_PATH_LEN]; snprintf(bin, sizeof(bin), "%s.bin", img_path); unlink(bin);
+                }
                 return -1;
             }
         } else {
@@ -1228,7 +1290,7 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
             }
             if (save_mount_new(img_path, has_original_key ? original_key : NULL) < 0) {
                 worker_log(cfg, job_id, "ERROR", "Failed to mount new PFS");
-                unlink(img_path);
+                local_discard_staged(img_path);
                 return -1;
             }
         }
@@ -1360,7 +1422,7 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
     }
     if (!is_ps4_job && has_chives && original_geometry.fs_ext && !use_original &&
         chives_ppr_convert_cow(img_path, &original_geometry) < 0) {
-        unlink(img_path);
+        local_discard_staged(img_path);
         worker_log(cfg, job_id, "ERROR", "Cannot finalize the populated CoW image");
         return -1;
     }
@@ -1382,7 +1444,7 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
         } else {
             int wr = enc_sfo_len ? finalize_ps5_sfo(img_path, enc_sfo, enc_sfo_len, 1) : -1;
             if (wr < 0) {
-                unlink(img_path);
+                local_discard_staged(img_path);
                 worker_logf(cfg, job_id, "ERROR", "%s",
                             ps5param_error()[0] ? ps5param_error() : "Cannot read complete final PS5 param.sfo; output was not published");
                 return -1;
@@ -1393,7 +1455,7 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
         unlink(saved_sidecar);
         if (!enc_sfo_len ||
             verify_physical_sfo(img_path, original_key, enc_sfo, enc_sfo_len) < 0) {
-            unlink(img_path);
+            local_discard_staged(img_path);
             worker_log(cfg, job_id, "ERROR",
                        "Cannot read complete final PS5 param.sfo; output was not published");
             return -1;
@@ -1403,7 +1465,7 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
         int wr = ps5param_write_sfo(img_path, enc_sfo, enc_sfo_len);
         if (wr < 0) {
             unlink(saved_sidecar);
-            unlink(img_path);
+            local_discard_staged(img_path);
             worker_logf(cfg, job_id, "ERROR", "PS5PARAM blob write failed (%d), read-back=%d ioctl=%d errno=%d",
                         wr, g_ps5param_last_read_size,
                         g_ps5param_last_ioctl_result, g_ps5param_last_ioctl_errno);
@@ -1424,16 +1486,21 @@ static int process_encrypt(worker_config_t *cfg, const char *job_id,
 
     char result_save[MAX_PATH_LEN];
     snprintf(result_save, sizeof(result_save), "%s/%s", result_dir, savename);
-    if (copy_file(img_path, result_save) < 0) {
+    if (g_local_job_active) {
+        if (save_is_mounted() || local_publish_save(img_path, result_save, is_ps4_job, copy_file) < 0) {
+            worker_log(cfg, job_id, "ERROR", "Failed to publish the complete local save result");
+            return -1;
+        }
+    } else if (copy_file(img_path, result_save) < 0) {
         worker_log(cfg, job_id, "ERROR", "Failed to copy finalized save to the result");
         unlink(result_save);
-        unlink(img_path);
+        local_discard_staged(img_path);
         return -1;
     }
-    unlink(img_path);
+    if (!g_local_job_active) local_discard_staged(img_path);
 
     /* PS4: include the companion sealed-key .bin in the result zip */
-    if (is_ps4_job) {
+    if (is_ps4_job && !g_local_job_active) {
         char src_bin[MAX_PATH_LEN], dst_bin[MAX_PATH_LEN];
         snprintf(src_bin, sizeof(src_bin), "%s.bin", img_path);
         snprintf(dst_bin, sizeof(dst_bin), "%s.bin", result_save);
@@ -1496,15 +1563,17 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
     snprintf(result_dir, sizeof(result_dir), "%s/result", work_dir);
     mkdir(result_dir, 0777);
 
-    char saves[64][MAX_PATH_LEN];
+    static char saves[64][MAX_PATH_LEN];
     int save_count = find_save_files(files_dir, saves, 64);
-    if (save_count == 0) {
-        worker_log(cfg, job_id, "ERROR", "No save files found");
+    if (save_count <= 0) {
+        worker_log(cfg, job_id, "ERROR", g_local_job_active ? local_find_error(save_count) : "No save files found");
         return -1;
     }
+    if (local_validate_saves(cfg, job_id, saves, save_count)) return -1;
 
     int processed = 0;
     for (int i = 0; i < save_count; i++) {
+        if (g_local_job_active && save_is_mounted()) return -1;
         const char *save_path = saves[i];
         const char *basename = strrchr(save_path, '/');
         basename = basename ? basename + 1 : save_path;
@@ -1513,7 +1582,8 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
                     basename, i + 1, save_count);
 
         char data_path[MAX_PATH_LEN];
-        snprintf(data_path, sizeof(data_path), "/data/save_files/_work_%s", basename);
+        if (g_local_job_active) snprintf(data_path, sizeof(data_path), "/data/save_files/_local_%s_%s", job_id, basename);
+        else snprintf(data_path, sizeof(data_path), "/data/save_files/_work_%s", basename);
         if (stage_save_to_data(save_path, data_path) < 0) {
             worker_logf(cfg, job_id, "WARNING", "Failed to stage %s", basename);
             continue;
@@ -1523,7 +1593,7 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
         int is_ps4_save = detect_is_ps4(data_path);
         if (change_title && is_ps4_save != 0) {
             worker_log(cfg, job_id, "ERROR", "Changing the PPSA title requires a recognized PS5 save");
-            unlink(data_path);
+            local_discard_staged(data_path);
             return -1;
         }
         if (is_ps4_save <= 0)
@@ -1535,7 +1605,7 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
                 worker_log(cfg, job_id, "ERROR", "Corrupted save! Is your FTP server set to binary mode?");
             else
                 worker_logf(cfg, job_id, "WARNING", "Failed to mount %s", basename);
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
 
@@ -1543,13 +1613,13 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
         char sfo_path[MAX_PATH_LEN];
         snprintf(sfo_path, sizeof(sfo_path), "%s/sce_sys/param.sfo",
                  save_get_mount_point());
-        if (ps5param_get_cached_sfo_len()) {
+        if (is_ps4_save <= 0 && ps5param_get_cached_sfo_len()) {
             int installed = install_sfo_file(sfo_path, ps5param_get_cached_sfo(),
                                             ps5param_get_cached_sfo_len());
             if (change_title && installed < 0) {
                 worker_logf(cfg, job_id, "ERROR", "Cannot install the real param.sfo for %s", basename);
                 save_unmount();
-                unlink(data_path);
+                local_discard_staged(data_path);
                 return -1;
             }
         }
@@ -1557,13 +1627,13 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
         if (patch_sfo_account(sfo_path, new_aid, NULL) < 0) {
             worker_logf(cfg, job_id, "WARNING", "Cannot patch and verify param.sfo for %s", basename);
             save_unmount();
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
         if (change_title && sfo_title_patch_file(sfo_path, target_title) < 0) {
             worker_logf(cfg, job_id, "ERROR", "Cannot validate and update PPSA fields for %s", basename);
             save_unmount();
-            unlink(data_path);
+            local_discard_staged(data_path);
             return -1;
         }
 
@@ -1581,14 +1651,15 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
             if (!resign_sfo_len) {
                 worker_logf(cfg, job_id, "WARNING", "Cannot read final param.sfo for %s", basename);
                 save_unmount();
-                unlink(data_path);
+                local_discard_staged(data_path);
                 continue;
             }
         }
 
         if (save_unmount() < 0) {
             worker_logf(cfg, job_id, "WARNING", "Cannot finalize %s", basename);
-            unlink(data_path);
+            local_discard_staged(data_path);
+            if (g_local_job_active) return -1;
             continue;
         }
 
@@ -1597,7 +1668,7 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
             int wr = ps5param_write_sfo(data_path, resign_sfo, resign_sfo_len);
             if (wr < 0) {
                 worker_logf(cfg, job_id, "WARNING", "PS5PARAM blob write failed for %s (%d)", basename, wr);
-                unlink(data_path);
+                local_discard_staged(data_path);
                 continue;
             }
             worker_logf(cfg, job_id, "INFO",
@@ -1609,10 +1680,18 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
          * but must travel with the image so the user can put both back. */
         char result_save[MAX_PATH_LEN];
         snprintf(result_save, sizeof(result_save), "%s/%s", result_dir, basename);
+        if (g_local_job_active) {
+            if (save_is_mounted() || local_publish_save(data_path, result_save, is_ps4_save > 0, copy_file) < 0) {
+                worker_logf(cfg, job_id, "ERROR", "Failed to publish the complete local resigned save %s", basename);
+                return -1;
+            }
+            processed++;
+            continue;
+        }
         if (copy_file(data_path, result_save) < 0) {
             worker_logf(cfg, job_id, "WARNING", "Failed to copy resigned %s to the result", basename);
             unlink(result_save);
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
 
@@ -1626,17 +1705,21 @@ static int process_resign(worker_config_t *cfg, const char *job_id,
                 unlink(result_save);
                 unlink(dst_bin);
                 unlink(src_bin);
-                unlink(data_path);
+                local_discard_staged(data_path);
                 continue;
             }
             unlink(src_bin);
         }
-        unlink(data_path);
+        local_discard_staged(data_path);
         processed++;
     }
 
     if (change_title && processed != save_count) {
         worker_log(cfg, job_id, "ERROR", "Not every save could be retitled; no result was published");
+        return -1;
+    }
+    if (g_local_job_active && processed != save_count) {
+        worker_log(cfg, job_id, "ERROR", "The local save selection could not be completely resigned");
         return -1;
     }
     if (processed == 0) {
@@ -1735,7 +1818,7 @@ static int process_reregion(worker_config_t *cfg, const char *job_id,
         }
         save_unmount();
     }
-    unlink(data_path);
+    local_discard_staged(data_path);
 
     if (!have_keystone) {
         worker_log(cfg, job_id, "ERROR", "Failed to extract keystone from sample");
@@ -1780,7 +1863,7 @@ static int process_reregion(worker_config_t *cfg, const char *job_id,
                 worker_log(cfg, job_id, "ERROR", "Corrupted save! Is your FTP server set to binary mode?");
             else
                 worker_logf(cfg, job_id, "WARNING", "Failed to mount %s", basename);
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
 
@@ -1797,7 +1880,7 @@ static int process_reregion(worker_config_t *cfg, const char *job_id,
         if (patch_sfo_account(sfo_path, new_aid, NULL) < 0) {
             worker_logf(cfg, job_id, "WARNING", "Cannot patch and verify param.sfo for %s", basename);
             save_unmount();
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
 
@@ -1810,7 +1893,7 @@ static int process_reregion(worker_config_t *cfg, const char *job_id,
         if (ks_written != KEYSTONE_SIZE) {
             worker_logf(cfg, job_id, "WARNING", "Cannot write complete keystone for %s", basename);
             save_unmount();
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
         sync();
@@ -1829,14 +1912,14 @@ static int process_reregion(worker_config_t *cfg, const char *job_id,
             if (!rereg_sfo_len) {
                 worker_logf(cfg, job_id, "WARNING", "Cannot read final param.sfo for %s", basename);
                 save_unmount();
-                unlink(data_path);
+                local_discard_staged(data_path);
                 continue;
             }
         }
 
         if (save_unmount() < 0) {
             worker_logf(cfg, job_id, "WARNING", "Cannot finalize %s", basename);
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
 
@@ -1845,7 +1928,7 @@ static int process_reregion(worker_config_t *cfg, const char *job_id,
             int wr = ps5param_write_sfo(data_path, rereg_sfo, rereg_sfo_len);
             if (wr < 0) {
                 worker_logf(cfg, job_id, "WARNING", "PS5PARAM blob write failed for %s (%d)", basename, wr);
-                unlink(data_path);
+                local_discard_staged(data_path);
                 continue;
             }
         }
@@ -1855,10 +1938,10 @@ static int process_reregion(worker_config_t *cfg, const char *job_id,
         if (copy_file(data_path, result_save) < 0) {
             worker_logf(cfg, job_id, "WARNING", "Failed to copy reregioned %s to the result", basename);
             unlink(result_save);
-            unlink(data_path);
+            local_discard_staged(data_path);
             continue;
         }
-        unlink(data_path);
+        local_discard_staged(data_path);
         processed++;
     }
 
@@ -2196,4 +2279,5 @@ void worker_loop_tcp(worker_config_t *cfg) {
     }
 }
 
+#include "../local_job_state.inc"
 #include "../local_loop.inc"

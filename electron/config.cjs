@@ -14,7 +14,7 @@ const fields = [
   'useRemoteOracle', 'serverUrl', 'proxyUrl', 'workerKey', 'workerKeyRevision', 'oracleHost', 'oraclePort',
   'interface', 'hardware', 'output', 'metadata', 'assets',
   'userId', 'titleId', 'entryId', 'userName', 'sourcePort', 'dataPort', 'discoveryPort', 'preferIpv6', 'rememberPairing',
-  'uploadDisplayName', 'uiLayout', 'jbFirmwareLimit', 'uiLanguage', 'installationId', 'authorizedUser',
+  'uploadDisplayName', 'uiLayout', 'jbFirmwareLimit', 'uiLanguage', 'installationId', 'authorizedUser', 'youtubeMode',
 ];
 const defaults = {
   useRemoteOracle: true,
@@ -44,6 +44,7 @@ const defaults = {
   uiLanguage: 'auto',
   installationId: '',
   authorizedUser: '',
+  youtubeMode: false,
 };
 
 function parse(text) {
@@ -90,12 +91,15 @@ function loadSettings() {
     uiLanguage: i18n.preference(stored.uiLanguage),
     preferIpv6: defaults.preferIpv6,
     rememberPairing: stored.rememberPairing !== 'false',
+    youtubeMode: stored.youtubeMode === 'true',
     jbFirmwareLimit: normalizeFirmwareLimit(stored.jbFirmwareLimit) || defaults.jbFirmwareLimit,
   };
 }
 
 function saveSettings(settings) {
   const previous = loadSettings();
+  if (settings.youtubeMode !== undefined && typeof settings.youtubeMode !== 'boolean') throw new TypeError('Choose whether Privacy mode is enabled.');
+  const youtubeMode = settings.youtubeMode === undefined ? previous.youtubeMode : settings.youtubeMode;
   const limit = settings.jbFirmwareLimit === undefined ? previous.jbFirmwareLimit : normalizeFirmwareLimit(settings.jbFirmwareLimit);
   const rememberPairing = settings.rememberPairing === undefined ? previous.rememberPairing : Boolean(settings.rememberPairing);
   const proxyUrl = normalizeProxyUrl(settings.proxyUrl ?? previous.proxyUrl);
@@ -108,6 +112,7 @@ function saveSettings(settings) {
       : field === 'preferIpv6' ? defaults.preferIpv6
       : field === 'interface' ? (settings.interface ?? previous.interface)
       : field === 'rememberPairing' ? rememberPairing
+      : field === 'youtubeMode' ? youtubeMode
       : field === 'proxyUrl' ? proxyUrl
       : field === 'useRemoteOracle' ? Boolean(settings[field]) : field === 'jbFirmwareLimit' ? limit : settings[field];
     lines.push(`${field}=${value ?? ''}`);

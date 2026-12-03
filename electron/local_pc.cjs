@@ -2,13 +2,14 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { companionNames, ps4Companion } = require('./save_platform.cjs');
 
-const TITLE = /^PPSA[0-9]{5}$/i;
+const TITLE = /^(?:PPSA|CUSA)[0-9]{5}$/i;
 const ACCOUNT = /^[0-9a-f]{16}$/i;
 const EXTENSIONS = new Set(['', '.bin', '.img', '.save', '.dat']);
-const STAGING_MARKER = 'GarlicTransfer Local PC upload 1';
+const CLEANUP_RETRY = new Set(['EBUSY', 'EMFILE', 'ENFILE', 'ENOTEMPTY', 'EPERM', 'EACCES']);
 
-// Function Local File Name
+// Function = Local File Name
 function saveName(name) {
   if (typeof name !== 'string' || !name || path.basename(name) !== name || /[\\/:\x00-\x1f]/.test(name)) return false;
   const lower = name.toLowerCase();
@@ -17,7 +18,7 @@ function saveName(name) {
   return lower.startsWith('sdimg_') || EXTENSIONS.has(path.extname(lower));
 }
 
-// Function Local Path Check
+// Function = Local Path Check
 function inside(root, selected) {
   const relative = path.relative(root, selected);
   return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
@@ -28,7 +29,14 @@ function folderChoiceError(reason, message, details = {}) {
   return Object.assign(new Error(message), { folderChoice: { needsLocalFolder: true, reason, ...details } });
 }
 
-// Function Local File Copy
+// Function = File Snapshot
+function sameFile(current, expected, changeTime = true) {
+  return current?.isFile() && current.dev === expected.dev && current.ino === expected.ino
+    && current.mode === expected.mode && current.size === expected.size && current.mtimeNs === expected.mtimeNs
+    && (!changeTime || current.ctimeNs === expected.ctimeNs);
+}
+
+// Function = Local File Copy
 async function copySynced(source, destination, exclusive = false, trackIdentity = false) {
   await fsp.copyFile(source, destination, exclusive ? fs.constants.COPYFILE_EXCL : 0);
   let handle;
@@ -47,19 +55,21 @@ async function copySynced(source, destination, exclusive = false, trackIdentity 
 }
 
 class LocalPcStore {
-  constructor({ stateFile, backupRoot, stagingRoot }) {
-    this.stateFile = path.resolve(stateFile);
+  constructor({ stateFile, backupRoot, persistState = true, canonicalAccountsOnly = false, onWarning }) {
+    this.persistState = persistState;
+    this.canonicalAccountsOnly = canonicalAccountsOnly;
+    this.stateFile = stateFile ? path.resolve(stateFile) : null;
     this.backupRoot = path.resolve(backupRoot);
-    this.stagingRoot = path.resolve(stagingRoot);
     this.state = { root: '', active: false };
     this.stateWarning = '';
     this.pending = Promise.resolve();
-    this.stages = new Map();
+    this.onWarning = typeof onWarning === 'function' ? onWarning : null;
     this.ready = this.loadState();
   }
 
-  // Function Local Settings
+  // Function = Local Settings
   async loadState() {
+    if (!this.persistState) return;
     try {
       const value = JSON.parse(await fsp.readFile(this.stateFile, 'utf8'));
       if (typeof value.root !== 'string' || (value.root && !path.isAbsolute(value.root))) throw new Error('invalid folder');
@@ -69,8 +79,9 @@ class LocalPcStore {
     }
   }
 
-  // Function Local Settings Save
+  // Function = Local Settings Save
   async saveState() {
+    if (!this.persistState) return;
     await fsp.mkdir(path.dirname(this.stateFile), { recursive: true, mode: 0o700 });
     const temporary = `${this.stateFile}.${randomUUID()}.tmp`;
     try {
@@ -79,15 +90,15 @@ class LocalPcStore {
     } finally { await fsp.rm(temporary, { force: true }); }
   }
 
-  // Function Local Operation
+  // Function = Local Operation
   serial(action) {
     const result = this.pending.then(async () => { await this.ready; return action(); });
     this.pending = result.catch(() => {});
     return result;
   }
 
-  // Function Local Folder
-  async setRoot(folder) {
+  // Function = Local Folder
+  async setRoot(folder, { inventory = true } = {}) {
     return this.serial(async () => {
       const root = await fsp.realpath(path.resolve(folder));
       if (!(await fsp.stat(root)).isDirectory()) throw new Error('Choose a folder containing PS5 saves.');
@@ -96,11 +107,11 @@ class LocalPcStore {
       try { await this.saveState(); }
       catch (error) { this.state = previous; throw error; }
       this.stateWarning = '';
-      return (await this.scan()).result;
+      return inventory ? (await this.scan()).result : this.status();
     });
   }
 
-  // Function Local Selection
+  // Function = Local Selection
   async setActive(active) {
     return this.serial(async () => {
       const previous = this.state.active;
@@ -111,19 +122,19 @@ class LocalPcStore {
     });
   }
 
-  // Function Local State
+  // Function = Local State
   async status() {
     await this.ready;
     return { root: this.state.root, active: this.state.active,
       warnings: this.stateWarning ? [this.stateWarning] : [] };
   }
 
-  // Function Local Children
+  // Function = Local Children
   async children(folder) {
     return (await fsp.readdir(folder, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  // Function Local Path Info
+  // Function = Local Path Info
   async checkedInfo(root, selected, directory = false, allowEmpty = false) {
     if (!inside(root, selected)) throw new Error('The selected save is outside the Local PC folder.');
     let current = selected;
@@ -145,18 +156,19 @@ class LocalPcStore {
     return { path: real, stat: selectedStat };
   }
 
-  // Function Local Path
+  // Function = Local Path
   async checked(root, selected, directory = false) {
     return (await this.checkedInfo(root, selected, directory)).path;
   }
 
-  // Function Local Layout
+  // Function = Local Layout
   async layout(selectedRoot) {
     await this.ready;
     const root = selectedRoot === undefined ? this.state.root : selectedRoot;
     if (!root || (await fsp.realpath(root)) !== root || !(await fsp.lstat(root)).isDirectory()) {
       throw folderChoiceError('unavailable', 'The Local PC folder is unavailable. Choose it again.');
     }
+    if (this.canonicalAccountsOnly) return { root, base: root, children: await this.children(root), single: false, userRoot: false };
     let base = root;
     let children = [];
     if (!TITLE.test(path.basename(root))) {
@@ -173,12 +185,12 @@ class LocalPcStore {
     return { root, base, children, single, userRoot };
   }
 
-  // Function Local Title
+  // Function = Local Title
   title(folder, owner) {
     return { folder, owner: owner.toLowerCase(), title: path.basename(folder).toUpperCase() };
   }
 
-  // Function Local Title Files
+  // Function = Local Title Files
   async readTitle(root, candidate, warnings) {
     const folder = await this.checked(root, candidate.folder, true);
     const all = [];
@@ -191,7 +203,7 @@ class LocalPcStore {
       if (!selected.stat.size) { ignored++; continue; }
       paths.set(entry.name, selected.path);
       all.push({ file: entry.name, path: path.relative(root, selected.path).split(path.sep).join('/'),
-        size: selected.stat.size, sha256: '' });
+        size: selected.stat.size, modifiedAt: selected.stat.mtimeMs, sha256: '' });
     }
     const counts = new Map();
     for (const file of all) counts.set(file.file.toLowerCase(), (counts.get(file.file.toLowerCase()) || 0) + 1);
@@ -199,7 +211,12 @@ class LocalPcStore {
     const unique = all.filter(file => !conflicts.has(file.file.toLowerCase()));
     if (unique.length !== all.length) warnings.push(`Skipped case-conflicting save names in ${path.relative(root, folder) || candidate.title}.`);
     const names = new Set(unique.map(file => file.file.toLowerCase()));
-    const files = unique.filter(file => !file.file.toLowerCase().endsWith('.bin') || !names.has(file.file.slice(0, -4).toLowerCase()));
+    const files = unique.filter(file => {
+      const lower = file.file.toLowerCase();
+      if (!/^CUSA/i.test(candidate.title) || !lower.endsWith('.bin')) return true;
+      const stem = lower.slice(0, -4);
+      return !names.has(stem) && !names.has(`sdimg_${stem}`);
+    });
     if (ignored) warnings.push(`Skipped ${ignored} unsupported file(s) or subfolder(s) in ${path.relative(root, folder) || candidate.title}.`);
     if (!files.length) return null;
     const id = path.relative(root, folder).split(path.sep).join('/') || candidate.title;
@@ -207,7 +224,7 @@ class LocalPcStore {
     return { entry, folder, files: unique, paths, conflicts };
   }
 
-  // Function Local Scan
+  // Function = Local Scan
   async scan() {
     const result = { ...await this.status(), entries: [], users: [] };
     if (!result.root) return { result };
@@ -223,6 +240,7 @@ class LocalPcStore {
           const selected = path.join(base, entry.name);
           if (entry.isSymbolicLink()) { warnings.push(`Skipped linked folder or file: ${entry.name}`); continue; }
           if (!entry.isDirectory()) continue;
+          if (this.canonicalAccountsOnly && (!ACCOUNT.test(entry.name) || /^0+$/.test(entry.name))) continue;
           if (TITLE.test(entry.name)) { titles.push(this.title(selected, userRoot ? path.basename(base) : 'unassigned')); continue; }
           if (userRoot || entry.name.startsWith('.') || /[\\/:\x00-\x1f]/.test(entry.name)) continue;
           let nested;
@@ -248,10 +266,10 @@ class LocalPcStore {
     return { result };
   }
 
-  // Function Local Inventory
+  // Function = Local Inventory
   async inventory() { return (await this.scan()).result; }
 
-  // Function Local Title Selection
+  // Function = Local Title Selection
   async selectedTitle(entryId) {
     const unavailable = () => new Error('The selected Local PC save is no longer available. Refresh the folder.');
     const id = String(entryId);
@@ -267,6 +285,7 @@ class LocalPcStore {
       const selected = path.resolve(root, ...parts);
       if (!inside(base, selected)) throw unavailable();
       const relative = path.relative(base, selected).split(path.sep);
+      if (this.canonicalAccountsOnly && (relative.length !== 2 || !ACCOUNT.test(relative[0]) || /^0+$/.test(relative[0]))) throw unavailable();
       if (relative.length !== 1 && (relative.length !== 2 || userRoot)) throw unavailable();
       const first = children.find(entry => entry.name === relative[0]);
       if (!first || !first.isDirectory() || first.isSymbolicLink()) throw unavailable();
@@ -286,26 +305,45 @@ class LocalPcStore {
     return { root, record };
   }
 
-  // Function Local Save
-  async selection(entryId, filename) {
-    const { root, record } = await this.selectedTitle(entryId);
+  // Function = Local Save
+  async selection(entryId, filename, context) {
+    const key = String(entryId);
+    let title = context?.titles.get(key);
+    if (!title) {
+      title = await this.selectedTitle(entryId);
+      context?.titles.set(key, title);
+    }
+    const { root, record } = title;
     const item = record.entry.files.find(file => file.file === filename);
     if (!item || !saveName(filename)) throw new Error('Choose a save file listed in the Local PC folder.');
-    if (record.conflicts.has(`${filename}.bin`.toLowerCase())) throw new Error('The selected save has ambiguous sidecar names.');
+    if (companionNames(filename).some(name => record.conflicts.has(name))) throw new Error('The selected save has ambiguous sidecar names.');
     const selected = record.paths.get(filename);
-    const companion = record.files.find(file => file.file.toLowerCase() === `${filename}.bin`.toLowerCase());
     const inputs = [selected];
-    if (companion) inputs.push(record.paths.get(companion.file));
-    return { root, record, selected, inputs };
+    let ps4 = false;
+    if (/^CUSA/i.test(record.entry.title)) {
+      let siblings = context?.children.get(record.folder);
+      if (!siblings) {
+        siblings = await this.children(record.folder);
+        context?.children.set(record.folder, siblings);
+        context?.inspection.directory(record.folder, siblings);
+      }
+      const keys = companionNames(filename);
+      ps4 = !/\.bin$/i.test(filename) || siblings.some(entry => !entry.isDirectory() && keys.includes(entry.name.toLowerCase()));
+      if (ps4) {
+        const name = context ? await context.inspection.companion(selected) : ps4Companion(filename, siblings);
+        inputs.push(await this.checked(root, path.join(record.folder, name)));
+      }
+    }
+    return { root, record, selected, inputs, ps4 };
   }
 
-  // Function Local File
+  // Function = Local File
   async file(entryId, filename) { return (await this.selection(entryId, filename)).selected; }
 
-  // Function Local Inputs
+  // Function = Local Inputs
   async inputs(entryId, filename) { return (await this.selection(entryId, filename)).inputs; }
 
-  // Function Local Backup
+  // Function = Local Backup
   async backupFiles(selection) {
     await fsp.mkdir(this.backupRoot, { recursive: true, mode: 0o700 });
     const directory = await fsp.mkdtemp(path.join(this.backupRoot, `${selection.record.entry.title}-${Date.now()}-`));
@@ -315,10 +353,10 @@ class LocalPcStore {
     return path.join(directory, path.basename(selection.selected));
   }
 
-  // Function Save Backup
+  // Function = Save Backup
   async backup(entryId, filename) { return this.serial(async () => this.backupFiles(await this.selection(entryId, filename))); }
 
-  // Function Local Export
+  // Function = Local Export
   async export(entryId, filename, destinationDir) {
     return this.serial(async () => {
       const selection = await this.selection(entryId, filename);
@@ -356,10 +394,18 @@ class LocalPcStore {
     if (mixed && (single || userRoot || fixedOwner)) {
       throw folderChoiceError('multiple-accounts', 'Choose the parent Local PC saves folder to import multiple accounts.');
     }
-    for (const { titleId, accountId, filename } of files) {
+    for (const { titleId, accountId, filename, companion } of files) {
       if (typeof accountId !== 'string' || !ACCOUNT.test(accountId) || typeof titleId !== 'string' || !TITLE.test(titleId) || !saveName(filename)
           || /[<>"|?*]|[. ]$/.test(filename) || /^(?:aux|con|prn|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(filename)) {
         throw new Error('Invalid encrypted save name, title or account ID.');
+      }
+      if (companion !== undefined) {
+        const expected = [`${filename}.bin`, `${filename.replace(/^sdimg_/i, '')}.bin`].map(name => name.toLowerCase());
+        if (!titleId.toUpperCase().startsWith('CUSA') || !companion || typeof companion !== 'object'
+            || typeof companion.source !== 'string' || !companion.source || !saveName(companion.filename)
+            || !expected.includes(companion.filename.toLowerCase())) {
+          throw new Error('Choose the PS4 save with its matching .bin companion.');
+        }
       }
       if (fixedOwner && selectedOwner.toLowerCase() !== accountId.toLowerCase()) {
         throw folderChoiceError('account', 'Choose the Local PC folder for the target account or its parent Saves folder.', { targetAccountId: accountId });
@@ -405,11 +451,19 @@ class LocalPcStore {
       }
       const names = destinations.get(folder), name = file.filename.toLowerCase();
       const target = path.join(folder, file.filename);
-      if (names.has(name) || names.has(`${name}.bin`) || (name.endsWith('.bin') && names.has(name.slice(0, -4)))) {
+      const companions = [`${name}.bin`, `${name.replace(/^sdimg_/i, '')}.bin`];
+      if (names.has(name) || (/^CUSA/i.test(file.titleId) && (companions.some(companion => names.has(companion))
+          || (name.endsWith('.bin') && (names.has(name.slice(0, -4)) || names.has(`sdimg_${name.slice(0, -4)}`)))))) {
         throw new Error(`An encrypted save with this name already exists: ${target}`);
       }
       names.add(name);
       plans.push({ source: file.source, folder, target });
+      if (file.companion) {
+        const companion = file.companion.filename.toLowerCase();
+        if (names.has(companion)) throw new Error(`An encrypted save with this name already exists: ${file.companion.filename}`);
+        names.add(companion);
+        plans.push({ source: file.companion.source, folder, target: path.join(folder, file.companion.filename) });
+      }
     }
     return { root, missing, plans };
   }
@@ -426,7 +480,7 @@ class LocalPcStore {
     });
   }
 
-  // Function Import Encrypted Saves
+  // Function = Import Encrypted Saves
   async importEncrypted(expectedRoot, files, signal) {
     return this.serial(async () => {
       signal?.throwIfAborted();
@@ -446,7 +500,7 @@ class LocalPcStore {
         for (const [index, plan] of plans.entries()) {
           signal?.throwIfAborted();
           const stat = await fsp.lstat(plan.source);
-          if (!stat.isFile() || !stat.size) throw new Error('The encrypted save is missing or empty.');
+          if (!stat.isFile() || stat.isSymbolicLink() || !stat.size) throw new Error('The encrypted save is missing, linked or empty.');
           plan.staged = path.join(temporary, String(index));
           await copySynced(plan.source, plan.staged, true);
         }
@@ -480,12 +534,65 @@ class LocalPcStore {
         }
         throw error;
       } finally {
-        await fsp.rm(temporary, { recursive: true, force: true });
+        await this.cleanupTemporary(temporary);
       }
     });
   }
 
-  // Function Local Replacement
+  // Function = Storage Warning
+  async reportWarning(message) {
+    if (this.onWarning) {
+      try { await this.onWarning(message); return; } catch {}
+    }
+    try { console.warn(message); } catch {}
+  }
+
+  // Function = Temporary Cleanup
+  async cleanupTemporary(temporary, directory = true) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        await fsp.rm(temporary, { recursive: directory, force: true });
+        return;
+      } catch (error) {
+        if (error.code === 'ENOENT') return;
+        if (attempt < 3 && CLEANUP_RETRY.has(error.code)) {
+          await new Promise(resolve => setTimeout(resolve, 25 * (attempt + 1)));
+          continue;
+        }
+        await this.reportWarning(`Could not remove temporary save ${directory ? 'folder' : 'file'} ${temporary}: ${error.message}`);
+        return;
+      }
+    }
+  }
+
+  // Function = Replacement Rollback
+  async rollbackReplacement(selection, targets, backup, committed) {
+    for (const { index, identity, changeTime } of committed.reverse()) {
+      const target = targets[index];
+      let rollback;
+      try {
+        await this.checked(selection.root, path.dirname(target), true);
+        let current = await fsp.lstat(target, { bigint: true }).catch(error => {
+          if (error.code !== 'ENOENT') throw error;
+          return null;
+        });
+        if (!sameFile(current, identity, changeTime)) throw new Error('The save path changed after replacement.');
+        if (index >= selection.inputs.length) { await fsp.unlink(target); continue; }
+        rollback = path.join(path.dirname(target), `.garlic-pc-${randomUUID()}.tmp`);
+        await copySynced(path.join(path.dirname(backup), path.basename(target)), rollback, true);
+        await this.checked(selection.root, path.dirname(target), true);
+        current = await fsp.lstat(target, { bigint: true });
+        if (!sameFile(current, identity, changeTime)) throw new Error('The save path changed during rollback.');
+        await fsp.rename(rollback, target);
+      } catch (error) {
+        await this.reportWarning(`Could not restore ${target}: ${error.message} Backup retained at ${path.dirname(backup)}.`);
+      } finally {
+        if (rollback) await this.cleanupTemporary(rollback, false);
+      }
+    }
+  }
+
+  // Function = Local Replacement
   async replace(entryId, filename, source) {
     return this.serial(async () => {
       const selection = await this.selection(entryId, filename);
@@ -493,129 +600,46 @@ class LocalPcStore {
       const sourceStat = await fsp.lstat(sourcePath);
       if (!sourceStat.isFile() || sourceStat.isSymbolicLink() || !sourceStat.size) throw new Error('Choose a nonempty encrypted replacement file.');
       if (await fsp.realpath(sourcePath) === selection.selected) throw new Error('The replacement is the same as the selected save.');
-      const siblings = await fsp.readdir(path.dirname(sourcePath));
-      const sourceCompanions = siblings.filter(name => name.toLowerCase() === `${path.basename(sourcePath)}.bin`.toLowerCase());
-      if (sourceCompanions.length > 1) throw new Error('The replacement has ambiguous sidecar names.');
+      const siblings = await fsp.readdir(path.dirname(sourcePath), { withFileTypes: true });
+      const sourceName = path.basename(sourcePath);
       const sourceFiles = [sourcePath];
-      if (sourceCompanions.length) {
-        const companion = path.join(path.dirname(sourcePath), sourceCompanions[0]);
+      if (selection.ps4 ?? (/^CUSA/i.test(selection.record.entry.title) || selection.inputs.length === 2)) {
+        const companion = path.join(path.dirname(sourcePath), ps4Companion(sourceName, siblings));
         const stat = await fsp.lstat(companion);
         if (!stat.isFile() || stat.isSymbolicLink() || !stat.size) throw new Error('The replacement sidecar is missing or empty.');
         sourceFiles.push(companion);
       }
       if (selection.inputs.length === 2 && sourceFiles.length !== 2) throw new Error('Choose the replacement with its matching .bin sidecar.');
       const targets = [...selection.inputs];
-      if (sourceFiles.length === 2 && targets.length === 1) targets.push(`${selection.selected}.bin`);
+      if (sourceFiles.length === 2 && targets.length === 1) targets.push(path.join(path.dirname(selection.selected),
+        `${path.basename(selection.selected).replace(/^sdimg_/i, '')}.bin`));
       const backup = await this.backupFiles(selection);
       const temporary = targets.map(file => path.join(path.dirname(file), `.garlic-pc-${randomUUID()}.tmp`));
       const committed = [];
       try {
-        for (let index = 0; index < targets.length; index++) await copySynced(sourceFiles[index], temporary[index], true);
+        const identities = [];
+        for (let index = 0; index < targets.length; index++) identities.push(await copySynced(sourceFiles[index], temporary[index], true, true));
         for (let index = 0; index < targets.length; index++) {
           await this.checked(selection.root, path.dirname(targets[index]), true);
           const targetStat = await fsp.lstat(targets[index]).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
           if (targetStat?.isSymbolicLink() || (targetStat && !targetStat.isFile())) throw new Error('The selected save path changed. Refresh the folder.');
           if (index >= selection.inputs.length && targetStat) throw new Error('A sidecar appeared while replacing the save. Refresh the folder.');
-          await fsp.rename(temporary[index], targets[index]); committed.push(index);
+          await fsp.rename(temporary[index], targets[index]);
+          const installed = { index, identity: identities[index], changeTime: false };
+          committed.push(installed);
+          const current = await fsp.lstat(targets[index], { bigint: true });
+          if (!sameFile(current, installed.identity, false)) throw new Error('The selected save changed while replacing. Refresh the folder.');
+          installed.identity = current;
+          installed.changeTime = true;
         }
       } catch (error) {
-        for (const index of committed.reverse()) {
-          if (index >= selection.inputs.length) { await fsp.rm(targets[index], { force: true }); continue; }
-          const rollback = path.join(path.dirname(targets[index]), `.garlic-pc-${randomUUID()}.tmp`);
-          try {
-            await copySynced(path.join(path.dirname(backup), path.basename(targets[index])), rollback, true);
-            await fsp.rename(rollback, targets[index]);
-          } finally { await fsp.rm(rollback, { force: true }); }
-        }
+        await this.rollbackReplacement(selection, targets, backup, committed);
         throw error;
-      } finally { for (const file of temporary) await fsp.rm(file, { force: true }); }
+      } finally { for (const file of temporary) await this.cleanupTemporary(file, false); }
       return { destination: selection.selected, backup, files: targets };
     });
   }
 
-  // Function Upload Staging
-  async prepareUpload(entryId) {
-    return this.serial(async () => {
-      const { root, record } = await this.selectedTitle(entryId);
-      if (record.conflicts.size) throw new Error('The selected save folder has case-conflicting names.');
-      await fsp.mkdir(this.stagingRoot, { recursive: true, mode: 0o700 });
-      const stagingRoot = await fsp.realpath(this.stagingRoot);
-      for (const entry of await fsp.readdir(stagingRoot, { withFileTypes: true })) {
-        if (!entry.isDirectory() || !entry.name.startsWith('local-pc-upload-')) continue;
-        const selected = path.join(stagingRoot, entry.name);
-        try {
-          const marker = path.join(selected, '.garlic-local-pc-upload');
-          if ((await fsp.lstat(marker)).isSymbolicLink()) continue;
-          if ((await fsp.readFile(marker, 'utf8')) === STAGING_MARKER) {
-            const retained = [...this.stages.values()].some(stage => stage.root === selected && stage.uses);
-            if (retained) continue;
-            await fsp.rm(selected, { recursive: true, force: true });
-            for (const [id, stage] of this.stages) if (stage.root === selected) this.stages.delete(id);
-          }
-        } catch (error) { if (error.code !== 'ENOENT') throw error; }
-      }
-      const stage = await fsp.mkdtemp(path.join(stagingRoot, 'local-pc-upload-'));
-      const folder = path.join(stage, record.entry.title);
-      try {
-        await fsp.mkdir(folder);
-        await fsp.writeFile(path.join(stage, '.garlic-local-pc-upload'), STAGING_MARKER, { mode: 0o600 });
-        for (const item of record.files) {
-          const selected = await this.checked(root, path.join(record.folder, item.file));
-          await copySynced(selected, path.join(folder, item.file), true);
-        }
-      } catch (error) { await fsp.rm(stage, { recursive: true, force: true }); throw error; }
-      const stageId = randomUUID();
-      this.stages.set(stageId, { root: stage, folder, parent: stagingRoot, uses: 0, released: false });
-      return { folder, titleId: record.entry.title, files: record.files.map(file => file.file), stageId };
-    });
-  }
-
-  // Function Upload Retaining
-  retainUpload(id, folder) {
-    const stage = typeof id === 'string' ? this.stages.get(id) : null;
-    if (!stage || stage.released || stage.folder !== path.resolve(folder || '')) {
-      throw new Error('The prepared Local PC upload is no longer available. Select the save again.');
-    }
-    stage.uses++;
-    let retained = true;
-    return async () => this.serial(async () => {
-      if (!retained) return;
-      retained = false;
-      stage.uses--;
-      stage.released = true;
-      if (!stage.uses) await this.removeUpload(id, stage);
-    });
-  }
-
-  // Function Upload Release
-  releaseUpload(id) {
-    return this.serial(async () => {
-      const stage = typeof id === 'string' ? this.stages.get(id) : null;
-      if (!stage) return false;
-      stage.released = true;
-      if (stage.uses) return false;
-      await this.removeUpload(id, stage);
-      return true;
-    });
-  }
-
-  // Function Upload Removal
-  async removeUpload(id, stage) {
-    try {
-      const parent = await fsp.realpath(this.stagingRoot);
-      const stat = await fsp.lstat(stage.root);
-      if (parent !== stage.parent || !inside(parent, stage.root) ||
-          !stat.isDirectory() || stat.isSymbolicLink() || await fsp.realpath(stage.root) !== stage.root) {
-        throw new Error('The upload staging folder has changed.');
-      }
-      const marker = path.join(stage.root, '.garlic-local-pc-upload');
-      if ((await fsp.lstat(marker)).isSymbolicLink() || await fsp.readFile(marker, 'utf8') !== STAGING_MARKER) {
-        throw new Error('The upload staging marker has changed.');
-      }
-      await fsp.rm(stage.root, { recursive: true, force: true });
-    } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    this.stages.delete(id);
-  }
 
 }
 

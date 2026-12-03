@@ -23,14 +23,14 @@ const {
 const root = path.join(__dirname, '..');
 const python = process.platform === 'win32' ? 'python' : 'python3';
 
-async function makeWorkspace(parent) {
+async function makeWorkspace(parent, titleId = 'PPSA24003') {
   const workspace = path.join(parent, 'source-workspace');
   await fsPromises.mkdir(path.join(workspace, 'DATA', 'sce_sys'), { recursive: true });
-  const sfo = makeSfo('3e338f700e51db91');
+  const sfo = makeSfo('0102030405060708', titleId);
   await fsPromises.writeFile(path.join(workspace, 'DATA', 'sce_sys', 'param.sfo'), sfo);
   await fsPromises.writeFile(path.join(workspace, 'DATA', 'save.dat'), Buffer.from([0, 1, 2, 255]));
   await fsPromises.writeFile(path.join(workspace, 'DATA', 'empty.dat'), '');
-  await fsPromises.writeFile(path.join(workspace, 'chives.json'), JSON.stringify({ title_id: 'PPSA24003' }));
+  await fsPromises.writeFile(path.join(workspace, 'chives.json'), JSON.stringify({ title_id: titleId }));
   return workspace;
 }
 
@@ -52,7 +52,7 @@ test('workspace editing preserves bytes and reads account ID', async () => {
   const parent = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'garlic-editor-info-'));
   const workspace = await makeWorkspace(parent);
   const info = await workspaceInfo(workspace);
-  assert.equal(info.accountId, '3e338f700e51db91');
+  assert.equal(info.accountId, '0102030405060708');
   assert.equal(info.titleId, 'PPSA24003');
   assert.equal(info.files.length, 4);
   assert.equal(info.files.find((file) => file.path === 'DATA/empty.dat').size, 0);
@@ -228,9 +228,9 @@ test('large saves upload in chunks before creating the job', async () => {
   }
 });
 
-test('decrypt, encrypt, and resign complete through the API workflow', async () => {
+for (const platform of ['ps5', 'ps4']) test(`${platform} decrypt, encrypt, and resign preserve displayed IDs and submit the worker byte order`, async () => {
   const parent = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'garlic-editor-jobs-'));
-  const sourceWorkspace = await makeWorkspace(parent);
+  const sourceWorkspace = await makeWorkspace(parent, platform === 'ps5' ? 'PPSA24003' : 'CUSA24003');
   const resultArchive = path.join(parent, 'result.zip');
   await runZip(python, root, root, 'pack', sourceWorkspace, resultArchive);
   const records = [];
@@ -265,6 +265,7 @@ test('decrypt, encrypt, and resign complete through the API workflow', async () 
   const events = [];
   const sender = { isDestroyed: () => false, send: (_channel, event) => events.push(event) };
   const shared = {
+    platform: platform === 'ps4' ? 'ps5' : platform,
     sender,
     serverUrl: `http://127.0.0.1:${server.address().port}`,
     workerKey: 'test-key',
@@ -277,9 +278,17 @@ test('decrypt, encrypt, and resign complete through the API workflow', async () 
   };
   try {
     const encryptedInput = path.join(parent, 'encrypted.img');
-    await fsPromises.writeFile(encryptedInput, 'encrypted');
+    const encryptedHeader = Buffer.alloc(0x900);
+    if (platform === 'ps4') {
+      encryptedHeader[0] = 1;
+      const sealed = Buffer.alloc(96);
+      sealed.write('pfsSKKey'); sealed.writeUInt16LE(12, 8);
+      await fsPromises.writeFile(`${encryptedInput}.bin`, sealed);
+    } else encryptedHeader.write('pfsSKKey', 0x800);
+    await fsPromises.writeFile(encryptedInput, encryptedHeader);
     const decrypted = await runSaveJob({ ...shared, operation: 'decrypt', inputs: [encryptedInput] });
-    assert.equal(decrypted.info.accountId, '3e338f700e51db91');
+    assert.equal(decrypted.info.accountId, '0102030405060708');
+    assert.equal(decrypted.info.platform, platform);
     assert.deepEqual(
       await fsPromises.readFile(path.join(decrypted.workspace, 'DATA', 'save.dat')),
       Buffer.from([0, 1, 2, 255]),
@@ -307,9 +316,14 @@ test('decrypt, encrypt, and resign complete through the API workflow', async () 
     assert.equal(resigned.output, resignedOutput);
     assert.equal(records.length, 3);
     assert.match(records[0].body.toString('latin1'), /name="include_sce_sys"/);
-    assert.match(records[1].body.toString('latin1'), /name="account_id"\r\n\r\n3e338f700e51db91/);
+    assert.doesNotMatch(records[0].body.toString('latin1'), /name="account_id"/);
+    assert.ok(records.every(record => record.body.toString('latin1').includes(`name="platform"\r\n\r\n${platform}\r\n`)));
+    if (platform === 'ps4') assert.ok(records[0].body.toString('latin1').includes('filename="encrypted.img.bin"'));
+    const expectedAccount = platform === 'ps5' ? '0807060504030201' : '0102030405060708';
+    assert.ok(records[1].body.toString('latin1').includes(`name="account_id"\r\n\r\n${expectedAccount}\r\n`));
     assert.match(records[1].body.toString('latin1'), /DATA\/save.dat/);
-    assert.match(records[2].body.toString('latin1'), /name="account_id"\r\n\r\n0000000000000001/);
+    const expectedTarget = platform === 'ps5' ? '0100000000000000' : '0000000000000001';
+    assert.ok(records[2].body.toString('latin1').includes(`name="account_id"\r\n\r\n${expectedTarget}\r\n`));
     assert.equal(events.some((event) => event.type === 'log' && event.message === 'worker complete'), true);
   } finally {
     await new Promise((resolve) => server.close(resolve));
@@ -321,19 +335,27 @@ test('My Saves tab exposes the complete local workflow', () => {
   const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
   const renderer = fs.readFileSync(path.join(root, 'electron', 'my_saves.js'), 'utf8');
   for (const id of [
-    'mySaveEntries', 'myTitleEntries', 'mySavesBackBtn', 'localConsoleSelect', 'localUserSelect', 'decryptExternalBtn', 'mySaveDecryptBtn', 'mySaveResignBtn',
+    'classicLibraryTree', 'cmpLibraryTree', 'localUserSelect', 'chooseSaveStorageBtn', 'chooseSaveStorageSettingsBtn', 'saveStorageRoot', 'saveStoragePath', 'decryptExternalBtn', 'mySaveDecryptBtn', 'mySaveResignBtn',
     'mySaveExportBtn', 'mySaveImportBtn', 'exportDecryptedBtn', 'addFilesBtn',
     'encryptSaveBtn', 'editorMode', 'editorSearch', 'editorOffset', 'editorRevert', 'saveFileBtn', 'saveEncryptFileBtn', 'saveMoreBtn', 'decryptExportBtn', 'deleteFileBtn',
     'uploadSaveBtn', 'uploadEncryptedBtn', 'workspaceMoreBtn', 'fileMoreBtn',
+    'resignDialog', 'resignAccountSelect', 'resignAccountId', 'confirmResignBtn',
+    'readyResignDialog', 'resignExportBtn', 'resignMoveBtn',
   ]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
   assert.match(html, /data-page="library"/);
+  for (const id of ['localConsoleSelect', 'chooseLocalPcFolderBtn', 'localPcFolderLabel', 'legacyTransferPaths', 'myTitleEntries', 'mySaveEntries', 'mySavesBackBtn', 'browseLocalBtn', 'localBrowser']) {
+    assert.doesNotMatch(html, new RegExp(`id="${id}"`));
+  }
+  assert.doesNotMatch(html, /data-action="(?:output|metadata|assets)"/);
   assert.match(renderer, /operation: 'decrypt'/);
   assert.match(renderer, /operation: 'encrypt'/);
-  assert.match(renderer, /operation: 'resign'/);
+  for (const method of ['prepareResign', 'finishResign', 'releaseResign']) {
+    assert.match(renderer, new RegExp(`window\\.saveEditor\\.${method}\\(`));
+  }
   assert.match(renderer, /editorDirty/);
-  for (const method of ['chooseInput', 'localFile', 'localProfiles', 'backupLocal', 'encryptLocal', 'read', 'write', 'add', 'delete', 'downloadFile', 'downloadArchive', 'run']) {
+  for (const method of ['chooseInput', 'localFile', 'storageState', 'storageInventory', 'backupLocal', 'encryptLocal', 'read', 'write', 'add', 'delete', 'downloadFile', 'downloadArchive', 'run', 'prepareResign', 'finishResign', 'releaseResign']) {
     assert.match(preload, new RegExp(`${method}:`));
   }
 });

@@ -27,10 +27,31 @@
     return joinProfilePath(profileRootPath(directory), FOLDERS.metadata, ...parts);
   }
 
-  // Build auxiliary path.
-  function otherDataPath(directory, ...parts) {
-    return joinProfilePath(profileRootPath(directory), FOLDERS.other, ...parts);
+  // Function = Console Folder
+  function consoleProfilePath(directory, consoleId) {
+    if (typeof consoleId !== 'string' || !/^[0-9a-fA-F]{12}$/.test(consoleId)) throw new Error('Choose a discovered PS5 console ID.');
+    return metadataPath(directory, consoleId.toUpperCase());
   }
 
-  return Object.freeze({ FOLDERS, profileRootPath, joinProfilePath, metadataPath, otherDataPath });
+  // Function = Console Manifest
+  function consoleManifestPath(directory, consoleId) {
+    return joinProfilePath(consoleProfilePath(directory, consoleId), 'manifest.json');
+  }
+
+  // Function = Console Library
+  function consoleLibraryRootPath(directory) {
+    const clean = directory.replace(/[\\/]+$/, '');
+    const match = /^(.*)[\\/]Transfer-Metadata[\\/][0-9a-fA-F]{12}$/.exec(clean);
+    if (!match) return profileRootPath(directory);
+    if (/^[A-Za-z]:$/.test(match[1])) return `${match[1]}${directory.includes('\\') ? '\\' : '/'}`;
+    return profileRootPath(match[1] || '/');
+  }
+
+  // Build auxiliary path.
+  function otherDataPath(directory, ...parts) {
+    return joinProfilePath(consoleLibraryRootPath(directory), FOLDERS.other, ...parts);
+  }
+
+  return Object.freeze({ FOLDERS, profileRootPath, joinProfilePath, metadataPath, otherDataPath,
+    consoleProfilePath, consoleManifestPath, consoleLibraryRootPath });
 });

@@ -19,7 +19,7 @@ async function until(check, message) {
 
 // Function Test Theme Actions
 async function app(t) {
-  const errors = [], calls = { picked: 0, prepared: [], decrypted: [], encrypted: [], released: [], profiles: 0 };
+  const errors = [], calls = { picked: 0, prepared: [], decrypted: [], encrypted: [], released: [], inventories: 0 };
   const console = new VirtualConsole();
   console.on('jsdomError', error => errors.push(error.message));
   const info = {
@@ -27,7 +27,8 @@ async function app(t) {
     files: [{ path: 'memory.dat', size: 4, protected: false }],
   };
   const result = { temporaryId: 'theme-workspace', workspace: info.root, archivePath: '/private/decrypted.zip', info };
-  let loadProfiles = async () => ({ profiles: [] });
+  const storage = { libraryRoot: '/pc', root: '/pc/Saves', users: [], entries: [], warnings: [] };
+  let loadStorage = async () => storage;
   const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
     url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: 'usable', virtualConsole: console,
     beforeParse(window) {
@@ -35,10 +36,9 @@ async function app(t) {
       window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
       window.saveTransfer.getSkins = async () => ({ skins: [], warnings: [] });
-      window.saveTransfer.localProfiles = async () => { calls.profiles++; return loadProfiles(); };
-      window.saveTransfer.localPcState = async () => ({ root: '/pc/Saves', active: true, warnings: [] });
-      window.saveTransfer.localPcInventory = async () => ({ root: '/pc/Saves', users: [], entries: [], warnings: [] });
-      window.saveTransfer.setLocalPcActive = async () => {};
+      window.cmpFixture.settings.output = '/pc';
+      window.saveTransfer.storageState = async () => ({ libraryRoot: storage.libraryRoot, root: storage.root, warnings: [] });
+      window.saveTransfer.storageInventory = async () => { calls.inventories++; return loadStorage(); };
       window.saveEditor.chooseInput = async () => { calls.picked++; return ['/encrypted/save.zip']; };
       window.saveEditor.chooseSaveZip = async () => { calls.picked++; return '/decrypted/save.zip'; };
       window.saveEditor.prepareExternalEncrypt = async input => { calls.prepared.push(input); return result; };
@@ -55,7 +55,7 @@ async function app(t) {
   await until(() => dom.window.GarlicUiActions?.has('encrypt-save'), 'Theme save actions did not initialize');
   await wait();
   return { window: dom.window, document: dom.window.document, errors, calls, info,
-    setProfiles: callback => { loadProfiles = callback; } };
+    setStorage: callback => { loadStorage = callback; } };
 }
 
 test('UI actions call their current handler directly and report rejected actions once', async () => {
@@ -91,11 +91,11 @@ test('theme navigation updates the current page while preserving the console con
 
 test('theme Encrypt opens a decrypted save without a Library navigation refresh swallowing its click', async t => {
   const f = await app(t);
-  f.setProfiles(() => new Promise(() => {}));
+  f.setStorage(() => new Promise(() => {}));
   assert.equal(f.document.getElementById('themeCryptoNav').hidden, true, 'Legacy skins must not expose the optional page');
   assert.equal(f.document.getElementById('cryptoPage').hidden, true);
   await f.window.GarlicUiActions.run('encrypt-save');
-  assert.equal(f.calls.profiles, 0);
+  assert.equal(f.calls.inventories, 0);
   assert.equal(f.calls.picked, 1);
   assert.deepEqual(f.calls.prepared, ['/decrypted/save.zip']);
   assert.equal(f.document.getElementById('libraryPage').hidden, false);
@@ -121,13 +121,13 @@ test('theme drop commands use the normal decrypt and external encrypt paths', as
 
 test('a busy Library refresh does not queue theme save actions', async t => {
   const f = await app(t);
-  let resolveProfiles;
-  f.setProfiles(() => new Promise(resolve => { resolveProfiles = resolve; }));
+  let resolveInventory;
+  f.setStorage(() => new Promise(resolve => { resolveInventory = resolve; }));
   const loading = f.window.GarlicUiActions.run('open-library');
-  await until(() => Boolean(resolveProfiles), 'Library refresh did not start');
+  await until(() => Boolean(resolveInventory), 'Library refresh did not start');
   assert.equal(await f.window.GarlicUiActions.run('encrypt-save'), null);
   assert.equal(f.calls.picked, 0);
-  resolveProfiles({ profiles: [] });
+  resolveInventory({ libraryRoot: '/pc', root: '/pc/Saves', users: [], entries: [], warnings: [] });
   await loading;
   await wait();
   assert.equal(f.calls.picked, 0);
@@ -139,7 +139,7 @@ test('a busy Library refresh does not queue theme save actions', async t => {
 test('leaving a full layout theme restores the Library with the same decrypted workspace', async t => {
   const f = await app(t);
   await f.window.GarlicUiActions.run('encrypt-save');
-  const profileReads = f.calls.profiles;
+  const inventoryReads = f.calls.inventories;
   const navigation = f.document.getElementById('themeCryptoNav');
   navigation.hidden = false;
   navigation.click();
@@ -148,7 +148,7 @@ test('leaving a full layout theme restores the Library with the same decrypted w
   await wait();
   assert.equal(f.document.getElementById('libraryPage').hidden, false);
   assert.equal(f.document.getElementById('workspaceGameId').textContent, f.info.titleId);
-  assert.equal(f.calls.profiles, profileReads);
+  assert.equal(f.calls.inventories, inventoryReads);
   assert.deepEqual(f.calls.released, []);
   assert.deepEqual(f.errors, []);
 });

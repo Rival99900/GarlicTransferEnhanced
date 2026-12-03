@@ -8,7 +8,7 @@ const actions = [['Select save', null], ['Decrypt & edit', 'mySaveDecryptBtn'], 
   ['Decrypt and export', 'decryptExportBtn'], ['Export', 'mySaveExportBtn'], ['Replace', 'mySaveImportBtn'], ['Resign', 'mySaveResignBtn']];
 
 // Function = Actions Fixture
-function fixture(t, mode = 'classic') {
+function fixture(t, mode = 'classic', grouped = false) {
   const dom = new JSDOM('<button id="outside">Outside</button><select id="cmpUserSelect"></select><div id="cmpRemoteTree"></div><div id="cmpUploadTree"></div><div id="cmpLibraryTree"></div><div id="cmpConnection"></div><div id="classicLibraryTree"></div>');
   t.after(() => dom.window.close());
   const { document } = dom.window;
@@ -22,12 +22,14 @@ function fixture(t, mode = 'classic') {
   let busy = false, disabled = null;
   const selected = [], dispatched = [];
   const adapter = library({ layout, isBusy: () => busy, onOpen: save => selected.push(save),
+    ...(grouped ? { getGameActions: group => [['game-export', 'Export all'], ['game-resign', 'Resign all']].map(([id, label]) => ({ id, label, run: () => dispatched.push({ id, group }) })) } : {}),
     getActions: save => actions.map(([label, id]) => ({ id, label, disabled: id === disabled && disabled !== null,
       run: () => dispatched.push({ id, save }) })) });
   const render = () => adapter.render({ saves, users: [], filter: '', busy, selected: null });
   render();
   return { dom, document, root, tree, selected, dispatched, render,
-    button: () => root.querySelector('.cmp-tree-actions'),
+    button: () => root.querySelector('.cmp-file-actions'),
+    gameButton: () => root.querySelector('.cmp-game-actions'),
     file: () => root.querySelector('.cmp-file-open'),
     setSaves: value => { saves = value; }, saves: () => saves,
     setBusy: value => { busy = value; if (mode === 'cmp') tree.setLibraryBusy(value); else tree.setBusy(value); },
@@ -169,4 +171,52 @@ test('non-local trees keep their existing inline controls', t => {
     fileActions: () => [{ id: 'mySaveExportBtn', label: 'Export', run() {} }, { id: 'mySaveImportBtn', label: 'Replace', run() {} }] });
   assert.equal(root.querySelector('.cmp-tree-actions'), null);
   assert.deepEqual([...root.querySelectorAll('.cmp-file .cmp-tree-action')].map(button => button.textContent), ['Export', 'Replace']);
+});
+
+for (const mode of ['classic', 'cmp']) test(`${mode} game Actions have right-click parity and preserve per-file actions`, t => {
+  const f = fixture(t, mode, true), { document, dom } = f;
+  f.gameButton().click();
+  const labels = [...document.querySelectorAll('.cmp-context button')].map(button => button.textContent);
+  assert.deepEqual(labels, ['Export all', 'Resign all']);
+  f.gameButton().closest('summary').dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, clientX: 30, clientY: 30 }));
+  assert.deepEqual([...document.querySelectorAll('.cmp-context button')].map(button => button.textContent), labels);
+  document.querySelector('.cmp-context button').click();
+  assert.equal(f.dispatched[0].id, 'game-export'); assert.equal(f.dispatched[0].group.length, 1);
+  f.button().click();
+  assert.deepEqual([...document.querySelectorAll('.cmp-context button')].map(button => button.textContent), actions.map(([label]) => label));
+});
+
+test('game Actions close on refresh and detached group menu cannot dispatch', t => {
+  const f = fixture(t, 'classic', true), { document } = f;
+  f.gameButton().click();
+  const stale = document.querySelector('.cmp-context button');
+  const old = f.saves()[0];
+  f.setSaves([old, { entry: old.entry, file: { file: 'EXTRA', path: '/save/EXTRA', size: 1 } }]); f.render();
+  assert.equal(document.querySelector('.cmp-context'), null); stale.click(); assert.equal(f.dispatched.length, 0);
+  f.gameButton().click(); document.querySelector('.cmp-context button').click();
+  assert.equal(f.dispatched[0].group.length, 2);
+});
+
+test('large local trees reuse menu availability across selection and busy updates', t => {
+  const dom = new JSDOM('<div id="tree"></div>'); t.after(() => dom.window.close());
+  const tree = createTree(dom.window.document.getElementById('tree'));
+  const entry = { id: 'demo/PPSA12345', owner: '0102030405060708', title: 'PPSA12345', localSource: 'pc' };
+  const saves = Array.from({ length: 1000 }, (_, index) => ({ entry, file: { file: `DATA${index}`, size: index } }));
+  let fileFactories = 0, gameFactories = 0, busy = false;
+  const calls = [];
+  const adapter = library({ layout: { setLibrary: options => tree.render(options) }, onOpen: () => {}, isBusy: () => busy,
+    getActions: () => { fileFactories++; return actions.map(([label, id]) => ({ id, label, run: () => calls.push(id) })); },
+    getGameActions: () => { gameFactories++; return [{ id: 'all', label: 'Export all', run: () => calls.push('all') }]; } });
+  adapter.render({ saves, users: [], busy });
+  fileFactories = 0; gameFactories = 0;
+  tree.syncSelection(); busy = true; tree.setBusy(true); tree.setBusy(true);
+  assert.equal(fileFactories, 0); assert.equal(gameFactories, 0);
+  assert.ok([...dom.window.document.querySelectorAll('button')].every(button => button.disabled));
+  busy = false; tree.setBusy(false); tree.setBusy(false); tree.syncSelection();
+  assert.equal(fileFactories, 0); assert.equal(gameFactories, 0);
+  dom.window.document.querySelector('.cmp-file-actions').click();
+  assert.equal(fileFactories, 1, 'Opening a menu resolves its current full action list.');
+  [...dom.window.document.querySelectorAll('.cmp-context button')].find(button => button.textContent === 'Export').click();
+  assert.equal(fileFactories, 3, 'Clicking resolves the menu and provider again.');
+  assert.deepEqual(calls, ['mySaveExportBtn']);
 });

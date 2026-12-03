@@ -107,20 +107,31 @@
     "compatibility_hypothesis": "Reduced non-runtime trailing metadata may help loaders that stop reading after load segments; this is not a confirmed cause of the reported timeout."
   },
   "current_build": {
-    "binary_sha256": "16afabc222e24362ec47b95560c6b39c2bd242285cb6a662ecd57c91a5e6efac",
+    "binary_sha256": "69d553d2c24a9152bfed9e7dcdb843c85ff63748043f7f60aaf5b41e08740f4d",
     "binary_bytes": 230672,
     "sdk_version": "v0.50",
     "sdk_archive_sha256": "2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2",
     "compiler": "Debian Clang/LLVM 19.1.7 (3+b1)",
-    "source_base_commit": "58d0388",
+    "source_base_commit": "d68dba161a5f167234a83b76ee5e99914d8b266c",
     "process_name": "GarlicWorker.elf",
     "capabilities": [
       "target_title_id",
+      "ps4",
       "shutdown"
     ],
     "repeat_build_byte_identical": true,
     "historical_test2_strip": "The earlier strip-only evidence below describes its recorded candidate SHA256, not this functional update.",
     "shutdown_control_port": 9024,
-    "shutdown_protocol": "garlic-local-control-v1"
+    "shutdown_protocol": "garlic-local-control-v1",
+    "local_version": "v1.6.6-local3",
+    "save_platforms": [
+      "ps5",
+      "ps4"
+    ],
+    "baseline_toolchain_reproduction": {
+      "binary_sha256": "16afabc222e24362ec47b95560c6b39c2bd242285cb6a662ecd57c91a5e6efac",
+      "binary_bytes": 230672,
+      "byte_identical": true
+    }
   }
 }
