@@ -1,5 +1,6 @@
 """Ready saves in the shared storage folder."""
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -143,6 +144,25 @@ def storage_inventory(root):
     return {"entryIds": [group["key"] for group in groups], "warnings": warnings}
 
 
+class _DigestReader:
+    def __init__(self, source):
+        self.source = source
+        self.digest = hashlib.sha256()
+
+    def read(self, size):
+        chunk = self.source.read(size)
+        self.digest.update(chunk)
+        return chunk
+
+
+def _file_sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(0x200000), b""):
+            digest.update(chunk)
+    return digest.digest()
+
+
 # Function = Storage ZIP
 def export_storage(root, key, archive_path):
     group = storage_groups(root, [key])[0]
@@ -168,8 +188,11 @@ def export_storage(root, key, archive_path):
                         raise ValueError("A save changed while exporting. Refresh and try again.")
                     info = zipfile.ZipInfo.from_file(source, "payload/" + suffix, strict_timestamps=False)
                     with archive.open(info, "w", force_zip64=True) as destination:
-                        shutil.copyfileobj(incoming, destination, 0x200000)
-                    if identity(opened) != identity(os.fstat(incoming.fileno())) or identity(before) != identity(source.lstat()):
+                        reader = _DigestReader(incoming)
+                        shutil.copyfileobj(reader, destination, 0x200000)
+                    if (identity(opened) != identity(os.fstat(incoming.fileno()))
+                            or identity(before) != identity(source.lstat())
+                            or reader.digest.digest() != _file_sha256(source)):
                         raise ValueError("A save changed while exporting. Refresh and try again.")
                     snapshots.append((source, identity(before)))
         if any(identity(source.lstat()) != before for source, before in snapshots):
