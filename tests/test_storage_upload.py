@@ -10,6 +10,7 @@ import unittest
 import zipfile
 from contextlib import closing
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from poc.dt_console_manifest import capture_console_manifest, load_console_manifest, stable_save_id, write_console_manifest
@@ -235,6 +236,77 @@ class StorageUploadTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "export failed"):
                 export_storage(self.library, key, archive)
         self.assertEqual(archive.read_bytes(), original)
+        self.assertEqual(list(self.root.glob(".garlic-export-*.tmp")), [])
+
+    def test_export_accepts_different_path_and_descriptor_change_times(self):
+        key, folder = self.game("CUSA54321", files={"DATA": b"ps4-image", "DATA.bin": b"sealed-key"})
+        archive = self.root / "export.zip"
+        original = os.fstat
+
+        def descriptor_stat(descriptor):
+            details = original(descriptor)
+            values = {name: getattr(details, name) for name in dir(details) if name.startswith("st_")}
+            values["st_ctime_ns"] += 1_000_000_000
+            return SimpleNamespace(**values)
+
+        with patch("poc.dt_storage.os.fstat", side_effect=descriptor_stat):
+            result = export_storage(self.library, key, archive)
+        self.assertEqual(result["file_count"], 2)
+        with zipfile.ZipFile(archive) as bundled:
+            for source in folder.iterdir():
+                self.assertEqual(bundled.read("payload/" + source.name), source.read_bytes())
+
+    def test_export_rejects_an_edit_with_unchanged_size_and_modified_time(self):
+        key, folder = self.game(files={"sdimg_DATA": b"original"})
+        source = folder / "sdimg_DATA"
+        before = source.stat()
+        archive = self.root / "export.zip"
+        archive.write_bytes(b"keep existing archive")
+        original = shutil.copyfileobj
+        changed = False
+
+        def edit_after_copy(incoming, destination, length):
+            nonlocal changed
+            result = original(incoming, destination, length)
+            source.write_bytes(b"modified")
+            os.utime(source, ns=(before.st_atime_ns, before.st_mtime_ns))
+            changed = True
+            return result
+
+        with patch("poc.dt_storage.shutil.copyfileobj", side_effect=edit_after_copy):
+            with self.assertRaisesRegex(ValueError, "changed while exporting"):
+                export_storage(self.library, key, archive)
+        self.assertTrue(changed)
+        self.assertEqual(source.read_bytes(), b"modified")
+        self.assertEqual(archive.read_bytes(), b"keep existing archive")
+        self.assertEqual(list(self.root.glob(".garlic-export-*.tmp")), [])
+
+    def test_export_rejects_replacement_of_an_already_copied_file(self):
+        key, folder = self.game("CUSA54321", files={"DATA": b"original", "DATA.bin": b"sealed-key"})
+        source = folder / "DATA"
+        before = source.stat()
+        archive = self.root / "export.zip"
+        archive.write_bytes(b"keep existing archive")
+        original = shutil.copyfileobj
+        calls = 0
+
+        def replace_after_companion(incoming, destination, length):
+            nonlocal calls
+            result = original(incoming, destination, length)
+            calls += 1
+            if calls == 2:
+                replacement = folder / ".replacement"
+                replacement.write_bytes(b"modified")
+                os.utime(replacement, ns=(before.st_atime_ns, before.st_mtime_ns))
+                replacement.replace(source)
+            return result
+
+        with patch("poc.dt_storage.shutil.copyfileobj", side_effect=replace_after_companion):
+            with self.assertRaisesRegex(ValueError, "changed while exporting"):
+                export_storage(self.library, key, archive)
+        self.assertEqual(calls, 2)
+        self.assertEqual(source.read_bytes(), b"modified")
+        self.assertEqual(archive.read_bytes(), b"keep existing archive")
         self.assertEqual(list(self.root.glob(".garlic-export-*.tmp")), [])
 
 

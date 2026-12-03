@@ -26,7 +26,7 @@ class ConsoleUploadTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         self.handle = self.root / "library/Transfer-Metadata/001122334455"
         self.source_db = self.root / "source.db"
         shutil.copyfile(TEMPLATE, self.source_db)

@@ -161,13 +161,15 @@ def export_storage(root, key, archive_path):
                                                             "file_count": len(group["files"])}) + "\n")
             for source, suffix in group["files"]:
                 before = source.lstat()
-                with os.fdopen(os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)), "rb") as incoming:
-                    if identity(before) != identity(os.fstat(incoming.fileno())):
+                with os.fdopen(os.open(source, os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)), "rb") as incoming:
+                    opened = os.fstat(incoming.fileno())
+                    # Windows path and descriptor stat can use different ctime meanings.
+                    if identity(before)[:-1] != identity(opened)[:-1]:
                         raise ValueError("A save changed while exporting. Refresh and try again.")
                     info = zipfile.ZipInfo.from_file(source, "payload/" + suffix, strict_timestamps=False)
                     with archive.open(info, "w", force_zip64=True) as destination:
                         shutil.copyfileobj(incoming, destination, 0x200000)
-                    if identity(before) != identity(os.fstat(incoming.fileno())) or identity(before) != identity(source.lstat()):
+                    if identity(opened) != identity(os.fstat(incoming.fileno())) or identity(before) != identity(source.lstat()):
                         raise ValueError("A save changed while exporting. Refresh and try again.")
                     snapshots.append((source, identity(before)))
         if any(identity(source.lstat()) != before for source, before in snapshots):
