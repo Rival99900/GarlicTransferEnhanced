@@ -215,8 +215,16 @@ class StorageUploadTests(unittest.TestCase):
         except (OSError, NotImplementedError):
             self.skipTest("symbolic links are unavailable")
         self.assertEqual([suffix for _, suffix in storage_groups(self.library, [key])[0]["files"]], ["sdimg_DATA"])
-        if os.path.normcase("A") != os.path.normcase("a"):
-            (folder / "sdimg_data").write_bytes(b"conflict")
+        original = folder / "sdimg_DATA"
+        conflict = folder / "sdimg_data"
+        try:
+            with conflict.open("xb") as stream:
+                stream.write(b"conflict")
+        except FileExistsError:
+            self.assertTrue(conflict.samefile(original))
+            self.assertEqual(original.read_bytes(), b"encrypted-image")
+            self.assertEqual([suffix for _, suffix in storage_groups(self.library, [key])[0]["files"]], ["sdimg_DATA"])
+        else:
             with self.assertRaisesRegex(ValueError, "conflicting"):
                 storage_groups(self.library, [key])
 
