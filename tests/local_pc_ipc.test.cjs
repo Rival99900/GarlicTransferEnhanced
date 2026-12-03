@@ -14,7 +14,7 @@ const account = '0102030405060708';
 
 // Function = Storage Fixture
 function mainFixture(t) {
-  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-storage-ipc-')));
+  const directory = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-storage-ipc-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const library = path.join(directory, 'library'), userData = path.join(directory, 'app');
   const root = path.join(library, 'Saves'), game = path.join(root, account, 'PPSA12345');

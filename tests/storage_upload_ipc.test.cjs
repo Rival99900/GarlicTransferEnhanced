@@ -19,7 +19,7 @@ async function until(condition) {
 
 // Function = Upload Fixture
 function fixture(t) {
-  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-storage-upload-')));
+  const directory = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-storage-upload-')));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const libraryRoot = path.join(directory, 'library'), root = path.join(libraryRoot, 'Saves');
   const userData = path.join(directory, 'app'), handle = path.join(libraryRoot, 'Transfer-Metadata', 'AABBCCDDEEFF');
