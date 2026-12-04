@@ -71,8 +71,8 @@ from contextlib import closing
 from pathlib import Path
 
 from poc.dt_layout import (
-    profile_root, metadata_file, root_manifest, entry_manifest, manifest_ids,
-    read_manifest_entry, payload_directory, existing_payload,
+    profile_root, metadata_file, root_manifest, manifest_ids,
+    read_manifest_entry, existing_payload,
 )
 from poc.dt_metadata import save_identity, optional_save_identity, find_library_entry
 

@@ -221,7 +221,8 @@ async function replaceWorkspaceFile(target, source, complete = () => undefined) 
     if (original) await original.handle.close().catch(error => { failure ||= error; });
     for (const selected of owned) {
       try { await fs.rm(selected, { force: true }); }
-      catch (error) { if (!failure) throw error; }
+      // Report a cleanup error only when nothing failed before it.
+      catch (error) { if (!failure) throw error; } // eslint-disable-line no-unsafe-finally
     }
   }
 }
@@ -257,7 +258,8 @@ async function writeEditedFile(selectedPath, data, { beforePublish, mode } = {})
     if (handle) await handle.close().catch(error => { failure ||= error; });
     if (owned) {
       try { await fs.rm(temporary, { force: true }); }
-      catch (error) { if (!failure) throw error; }
+      // Report a cleanup error only when nothing failed before it.
+      catch (error) { if (!failure) throw error; } // eslint-disable-line no-unsafe-finally
     }
   }
 }
