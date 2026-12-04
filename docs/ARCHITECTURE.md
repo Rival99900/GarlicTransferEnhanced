@@ -190,9 +190,10 @@ text or a placeholder: after adding an English text, run
 CI (`.github/workflows`): `identity-check.yml` runs `npm run verify` on
 Windows, macOS and Linux plus the Android core tests on every push to `main`;
 `build.yml` builds every package on a `v*` tag (Windows installer and portable
-exe, macOS dmg, Linux AppImage and deb, Android apk), installs the Windows and
-macOS builds to smoke-test them, then publishes the release; `ios.yml` runs
-`swift test` and builds an unsigned IPA on `ios/` changes and on tags.
+exe, macOS dmg, Linux AppImage and deb, Android apk, unsigned iOS IPA),
+installs the Windows and macOS builds to smoke-test them, then publishes the
+release; `ios.yml` runs `swift test` and builds an unsigned IPA on `ios/`
+changes, and `build.yml` calls it on tags for the release IPA.
 
 ## Fork additions
 

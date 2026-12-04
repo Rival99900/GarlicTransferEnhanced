@@ -163,6 +163,13 @@ jobs:
           ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
           python build/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch 'arm64'
 
+  build-ios:
+    # Unsigned IPA (iOS port, alpha). Same build as ios.yml, named like the other downloads.
+    if: ${{ github.server_url == 'https://github.com' }}
+    uses: ./.github/workflows/ios.yml
+    with:
+      release: true
+
   build-android:
     runs-on: ubuntu-latest
     steps:
@@ -229,14 +236,15 @@ jobs:
           Write-Host "Portable OK: $($exe.Name) $([math]::Round($exe.Length / 1MB)) MB, version $($info.ProductVersion)"
 
   release:
-    # Every build and the Windows and Intel macOS checks must pass. The arm64
+    # Every build (iOS included) and the Windows and Intel macOS checks must pass. The arm64
     # macOS check runs on its own and does not hold the release.
     if: >-
       ${{ !cancelled() && github.server_url == 'https://github.com' && startsWith(github.ref, 'refs/tags/v')
       && needs.build-linux.result == 'success' && needs.build-windows.result == 'success'
       && needs.build-macos.result == 'success' && needs.build-android.result == 'success'
+      && needs.build-ios.result == 'success'
       && needs.smoke-windows.result == 'success' && needs.smoke-macos.result == 'success' }}
-    needs: [build-linux, build-windows, build-macos, build-android, smoke-windows, smoke-macos]
+    needs: [build-linux, build-windows, build-macos, build-android, build-ios, smoke-windows, smoke-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -252,9 +260,9 @@ jobs:
       - name: Check release files
         shell: bash
         run: |
-          # Both Windows downloads (setup and portable) and their update metadata.
+          # Every download: Windows setup and portable, Linux, macOS, Android, iOS, and the update metadata.
           set -euo pipefail
-          for pattern in '*-win-x64.exe' '*-win-x64-portable.exe' 'latest.yml' '*.AppImage' 'latest-linux.yml' '*.deb' '*.dmg' '*.apk'; do
+          for pattern in '*-win-x64.exe' '*-win-x64-portable.exe' 'latest.yml' '*.AppImage' 'latest-linux.yml' '*.deb' '*.dmg' '*.apk' '*-ios-unsigned.ipa'; do
             compgen -G "artifacts/$pattern" > /dev/null || { echo "::error::Missing release file: $pattern"; exit 1; }
           done
       - name: Write release notes

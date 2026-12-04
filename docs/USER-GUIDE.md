@@ -242,7 +242,7 @@ through libsu. Build with `cd android && ./gradlew :app:assembleDebug`.
 ## iOS port (alpha)
 
 
-A proposed native SwiftUI client for iPhone and iPad is available in [ios/](../ios/README.md). Standalone unsigned iOS releases are hosted at [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS/releases) pending upstream distribution approval.
+A proposed native SwiftUI client for iPhone and iPad is available in [ios/](../ios/README.md). Each GarlicTransfer Enhanced release includes it as an unsigned IPA (`GarlicTransferEnhanced-<version>-ios-unsigned.ipa`): sign and install it with your own tool, such as AltStore or Sideloadly. Its author also publishes unsigned builds at [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS/releases).
 
 ## Title data
 

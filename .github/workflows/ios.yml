@@ -1,14 +1,19 @@
 name: Build GarlicTransfer iOS
 on:
   workflow_dispatch:
+  # build.yml calls this workflow on release tags and attaches the IPA to the release.
+  workflow_call:
+    inputs:
+      release:
+        description: Name the IPA like the other release downloads
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'ios/**'
       - '.github/workflows/ios.yml'
   push:
     branches: [main]
-    # Path filters are ignored for tags, so every release tag also builds and tests iOS.
-    tags: ['v*']
     paths:
       - 'ios/**'
       - '.github/workflows/ios.yml'
@@ -16,7 +21,7 @@ defaults:
   run:
     working-directory: ios
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}
+  group: ios-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -112,12 +117,33 @@ jobs:
           echo "build_number=${number}" >> "$GITHUB_OUTPUT"
       - name: Upload development IPA
         id: upload_ipa
+        if: ${{ !inputs.release }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ steps.package.outputs.artifact }}
           path: ios/${{ steps.package.outputs.artifact }}.ipa
           if-no-files-found: error
+      - name: Name the IPA for the release
+        if: ${{ inputs.release }}
+        id: release_ipa
+        env:
+          IPA: ${{ steps.package.outputs.artifact }}.ipa
+        run: |
+          set -euo pipefail
+          # Same version as the desktop and Android downloads (package.json).
+          version="$(python3 -c 'import json; print(json.load(open("../package.json"))["version"])')"
+          name="GarlicTransferEnhanced-${version}-ios-unsigned.ipa"
+          mv "$IPA" "$name"
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+      - name: Upload release IPA
+        if: ${{ inputs.release }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ios
+          path: ios/${{ steps.release_ipa.outputs.name }}
+          if-no-files-found: error
       - name: Add IPA download to Actions summary
+        if: ${{ !inputs.release }}
         env:
           IPA_NAME: ${{ steps.package.outputs.artifact }}.ipa
           ARTIFACT_URL: ${{ steps.upload_ipa.outputs.artifact-url }}

@@ -130,9 +130,10 @@ Get the latest build from the [releases page](https://github.com/Rival99900/Garl
 | macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
 | Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` or `.deb` |
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (upload needs root) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, unsigned: install it with your own signer, such as AltStore or Sideloadly) |
 
-The iOS port is built from [`ios/`](ios/README.md); unsigned builds are
-published by its author at [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS/releases).
+The iOS port is built from [`ios/`](ios/README.md) by jxz4y; his own unsigned
+builds are at [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS/releases).
 
 The Windows setup, the portable exe and the AppImage update themselves from
 the prompt shown at startup or **Check for updates** at the bottom of

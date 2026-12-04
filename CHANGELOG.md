@@ -23,8 +23,8 @@ First release of the fork.
   upstream version the build is based on.
 - "Enhanced" badge next to the Classic brand; skins show "GarlicTransfer
   Enhanced" under their mascot.
-- Native iOS port (upstream pull request #70 by jxz4y, alpha, not built in
-  this repository's CI).
+- Native iOS port (upstream pull request #70 by jxz4y, alpha). Releases
+  include it as an unsigned IPA.
 - `poc/dt_roundtrip_diff.py` (upstream pull request #5 by Gregory Grande):
   read-only comparison of two downloads of the same save, extended to the
   current `Saves/` + `Transfer-Metadata/` layout (`--before-id`, `--after-id`).
@@ -78,7 +78,8 @@ First release of the fork.
 - `npm run check` finds every JavaScript file itself instead of using a
   hand-written list that had missed four files.
 - CI also runs on pushes to `main` and adds a lint step. Release builds check
-  the portable exe; release tags also build and test the iOS port.
+  the portable exe; release tags also build and test the iOS port and attach
+  its unsigned IPA.
 - Garlic Classic is the default skin; the first-launch import no longer copies
   the official app's skin.
 - Saves go to `Documents/GarlicTransferEnhanced` instead of sharing
