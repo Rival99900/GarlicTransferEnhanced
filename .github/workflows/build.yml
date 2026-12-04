@@ -132,37 +132,6 @@ jobs:
           ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
           python build/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch '${{ matrix.arch }}'
 
-  # Apple silicon check. The release does not wait for it: GitHub's arm64
-  # macOS runners can stay unavailable for hours.
-  smoke-macos-arm64:
-    if: ${{ github.server_url == 'https://github.com' }}
-    needs: build-macos
-    runs-on: macos-15
-    continue-on-error: true
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: macos
-          path: installer
-      - name: Verify relocated DMG application on arm64
-        shell: bash
-        run: |
-          set -euo pipefail
-          mount="$RUNNER_TEMP/garlic-dmg"
-          relocated="$RUNNER_TEMP/Relocated GarlicTransferEnhanced"
-          mkdir -p "$mount" "$relocated"
-          dmg=$(find installer -name '*.dmg' -type f -print -quit)
-          test -n "$dmg"
-          hdiutil attach "$dmg" -mountpoint "$mount" -nobrowse -readonly
-          trap 'hdiutil detach "$mount" || true' EXIT
-          ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
-          python build/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch 'arm64'
-
   build-ios:
     # Unsigned IPA (iOS port, alpha). Same build as ios.yml, named like the other downloads.
     if: ${{ github.server_url == 'https://github.com' }}
@@ -236,8 +205,9 @@ jobs:
           Write-Host "Portable OK: $($exe.Name) $([math]::Round($exe.Length / 1MB)) MB, version $($info.ProductVersion)"
 
   release:
-    # Every build (iOS included) and the Windows and Intel macOS checks must pass. The arm64
-    # macOS check runs on its own and does not hold the release.
+    # Every build (iOS included) and the Windows and Intel macOS checks must pass.
+    # There is no arm64 macOS run: GitHub's arm64 runners stayed queued for hours.
+    # The Intel check still verifies that the universal app carries both Pythons.
     if: >-
       ${{ !cancelled() && github.server_url == 'https://github.com' && startsWith(github.ref, 'refs/tags/v')
       && needs.build-linux.result == 'success' && needs.build-windows.result == 'success'
