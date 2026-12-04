@@ -134,3 +134,11 @@ contextBridge.exposeInMainWorld('saveEditor', {
     return () => ipcRenderer.removeListener('save-editor:event', listener);
   },
 });
+
+// Function Enhanced Bridge
+// Additions of GarlicTransfer Enhanced. Links are opened by id only.
+contextBridge.exposeInMainWorld('garlicEnhanced', {
+  about: () => ipcRenderer.invoke('enhanced:about'),
+  supportLinks: () => ipcRenderer.invoke('enhanced:support-links'),
+  openSupport: id => ipcRenderer.invoke('enhanced:open-support', id),
+});

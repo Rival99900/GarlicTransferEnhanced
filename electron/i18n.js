@@ -6,6 +6,14 @@
     catalogs.set(locale, { name, messages });
   }
 
+  // Add messages to a registered language (used by locale add-ons).
+  function extend(locale, messages) {
+    const catalog = catalogs.get(locale);
+    if (!catalog) return false;
+    Object.assign(catalog.messages, messages);
+    return true;
+  }
+
   function preference(value) {
     return catalogs.has(value) ? value : 'auto';
   }
@@ -69,7 +77,7 @@
     }
   }
 
-  const api = { register, preference, resolve, setLanguage, t, localizeDocument };
+  const api = { register, extend, preference, resolve, setLanguage, t, localizeDocument };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.GarlicI18n = api;
 })(globalThis);

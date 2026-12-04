@@ -95,7 +95,7 @@
       document.title = theme?.brandName || originalTitle;
       image.alt = theme?.logo ? `${name} logo` : `${name} mascot`;
       const title = brand.querySelector('span'); title.textContent = name;
-      const subtitle = document.createElement('small'); subtitle.textContent = 'GarlicTransfer'; title.appendChild(subtitle);
+      const subtitle = document.createElement('small'); subtitle.textContent = 'GarlicTransfer Enhanced'; title.appendChild(subtitle);
       if (classicBrand && originalClassic) {
         classicBrand.replaceChildren(...Array.from(originalClassic.childNodes, node => node.cloneNode(true)));
         if (theme?.brandName || theme?.logo) {

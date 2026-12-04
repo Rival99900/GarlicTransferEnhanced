@@ -3,9 +3,9 @@
  "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <action id="com.earthonion.garlictransfer.bind-privileged-ports">
-    <description>GarlicTransfer needs to bind Data Transfer ports 1004–1006</description>
-    <message>GarlicTransfer needs to bind privileged ports for save upload</message>
+  <action id="com.rival960.garlictransferenhanced.bind-privileged-ports">
+    <description>GarlicTransfer Enhanced needs to bind Data Transfer ports 1004–1006</description>
+    <message>GarlicTransfer Enhanced needs to bind privileged ports for save upload</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>

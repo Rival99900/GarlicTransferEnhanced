@@ -1,6 +1,6 @@
 @echo off
 setlocal DisableDelayedExpansion
-title GarlicTransfer - Temporary Firewall Helper
+title GarlicTransfer Enhanced - Temporary Firewall Helper
 set "GARLIC_HELPER_SELF=%~f0"
 set "GARLIC_HELPER_MODE=%~1"
 set "GARLIC_HELPER_PID=%~2"
@@ -10,12 +10,14 @@ if not "%GARLIC_HELPER_RESULT%"=="0" pause
 exit /b %GARLIC_HELPER_RESULT%
 # POWERSHELL PAYLOAD
 # Garlic Firewall Helper v1.1a - Windows PowerShell 5.1 / Windows 10 or 11.
-# Run beside GarlicTransfer.exe in the ORIGINAL application folder.
-# No EXE is modified. GarlicTransfer is NOT launched by the elevated worker.
+# Run beside GarlicTransferEnhanced.exe in the ORIGINAL application folder.
+# No EXE is modified. GarlicTransfer Enhanced is NOT launched by the elevated worker.
 # /cleanup removes this helper's rules for this exact executable path.
 # /help displays instructions. No downloads or third-party tools are needed.
 
 $ErrorActionPreference = 'Stop'
+# Executable name of this build (electron-builder productName).
+$appName = 'GarlicTransferEnhanced'
 $worker = $null
 $sessionDir = $null
 $mutex = $null
@@ -90,12 +92,12 @@ function Invoke-FirewallWorker {
             $handoffFile = Join-Path $Config.SessionDir 'app.json'
             while (-not (Test-Path -LiteralPath $handoffFile)) {
                 if (Test-Path -LiteralPath (Join-Path $Config.SessionDir 'cancel')) {
-                    throw 'The launcher cancelled before GarlicTransfer started.'
+                    throw 'The launcher cancelled before GarlicTransfer Enhanced started.'
                 }
                 $supervisor = Get-IdentityProcess $Config.SupervisorId $Config.SupervisorTicks
-                if ($null -eq $supervisor) { throw 'The launcher exited before GarlicTransfer started.' }
+                if ($null -eq $supervisor) { throw 'The launcher exited before GarlicTransfer Enhanced started.' }
                 $supervisor.Dispose()
-                if ([DateTime]::UtcNow -gt $deadline) { throw 'Timed out waiting for GarlicTransfer to start.' }
+                if ([DateTime]::UtcNow -gt $deadline) { throw 'Timed out waiting for GarlicTransfer Enhanced to start.' }
                 Start-Sleep -Milliseconds 250
             }
 
@@ -104,7 +106,7 @@ function Invoke-FirewallWorker {
             if ($null -ne $appWatch) {
                 if (-not [string]::Equals($appWatch.MainModule.FileName, $Config.ExePath,
                         [StringComparison]::OrdinalIgnoreCase)) {
-                    throw 'The launched process does not match GarlicTransfer.exe.'
+                    throw 'The launched process does not match GarlicTransferEnhanced.exe.'
                 }
                 # Watch Garlic directly. Closing the launcher after handoff is OK.
                 $appWatch.WaitForExit()
@@ -164,7 +166,7 @@ function Get-ListenerLines {
 
 try {
     Write-Host ''
-    Write-Host 'GarlicTransfer - Temporary Firewall Helper v1.1a' -ForegroundColor Cyan
+    Write-Host 'GarlicTransfer Enhanced - Temporary Firewall Helper v1.1a' -ForegroundColor Cyan
     $mode = $env:GARLIC_HELPER_MODE
     if ($mode -in @('/help', '-help', '/?', '-h')) {
         Write-Host @'
@@ -210,16 +212,16 @@ NOTES
         }
         $attachPid = 0
         if ($isAttach -and (-not [int]::TryParse($env:GARLIC_HELPER_PID, [ref]$attachPid) -or $attachPid -le 0)) {
-            throw 'The Settings launcher did not provide a valid GarlicTransfer process ID.'
+            throw 'The Settings launcher did not provide a valid GarlicTransfer Enhanced process ID.'
         }
         $folder = [IO.Path]::GetDirectoryName($env:GARLIC_HELPER_SELF)
-        $exePath = [IO.Path]::GetFullPath((Join-Path $folder 'GarlicTransfer.exe'))
+        $exePath = [IO.Path]::GetFullPath((Join-Path $folder ($appName + '.exe')))
         $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
         if (-not $isCleanup -and $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
             throw 'Double-click this BAT normally, without Run as administrator. It requests elevation separately for firewall rules.'
         }
         if (-not $isCleanup -and -not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
-            throw 'Put this BAT in the same folder as GarlicTransfer.exe, then run it again.'
+            throw 'Put this BAT in the same folder as GarlicTransferEnhanced.exe, then run it again.'
         }
         # Stable path identity is used only for the mutex and our recovery group.
         $sha = [Security.Cryptography.SHA256]::Create()
@@ -230,13 +232,13 @@ NOTES
         $mutex = [Threading.Mutex]::new($false, ('Local\GarlicTransfer.Helper.' + $hash))
         try { $ownsMutex = $mutex.WaitOne(0) }
         catch [Threading.AbandonedMutexException] { $ownsMutex = $true }
-        if (-not $ownsMutex) { throw 'A helper is already running for this GarlicTransfer folder.' }
+        if (-not $ownsMutex) { throw 'A helper is already running for this GarlicTransfer Enhanced folder.' }
 
         if (-not $isAttach) {
-            foreach ($p in @(Get-Process -Name 'GarlicTransfer' -ErrorAction SilentlyContinue)) {
+            foreach ($p in @(Get-Process -Name $appName -ErrorAction SilentlyContinue)) {
                 try { $runningPath = $p.Path } catch { $runningPath = $null }
                 if ([string]::Equals($runningPath, $exePath, [StringComparison]::OrdinalIgnoreCase)) {
-                    throw 'Close GarlicTransfer first, then run this helper again.'
+                    throw 'Close GarlicTransfer Enhanced first, then run this helper again.'
                 }
             }
         }
@@ -282,7 +284,7 @@ NOTES
                 Write-Host 'Local-network firewall access enabled. Connecting to GarlicTransfer...' -ForegroundColor Green
                 $app = Get-Process -Id $attachPid -ErrorAction Stop
                 if (-not [string]::Equals($app.MainModule.FileName, $exePath, [StringComparison]::OrdinalIgnoreCase)) {
-                    throw 'The Settings launcher process does not match GarlicTransfer.exe.'
+                    throw 'The Settings launcher process does not match GarlicTransferEnhanced.exe.'
                 }
             } else {
                 Write-Host 'Local-network firewall access enabled. Starting GarlicTransfer...' -ForegroundColor Green
@@ -293,7 +295,7 @@ NOTES
                 Write-JsonFile (Join-Path $sessionDir 'app.json') @{ ProcessId = $app.Id; StartTicks = $appTicks }
                 $appHandedOff = $true
             } catch {
-                throw 'GarlicTransfer exited before monitoring could start. Keep its original application files together.'
+                throw 'GarlicTransfer Enhanced exited before monitoring could start. Keep its original application files together.'
             }
             Write-Host 'Firewall access is active. Close Garlic normally when finished; rules will be removed automatically.'
             Write-Host 'In Garlic, start Pair this PS5 once to advertise the pairing listener.' -ForegroundColor Cyan

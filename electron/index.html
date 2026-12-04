@@ -4,15 +4,16 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' garlic-skin:; img-src 'self' data: garlic-skin:; font-src 'self' data: garlic-skin:">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GarlicTransfer</title>
+  <title>GarlicTransfer Enhanced</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="cmp_skin.css">
   <link rel="stylesheet" href="youtube_mode.css">
+  <link rel="stylesheet" href="enhanced.css">
   <script src="youtube_mode.js"></script>
 </head>
 <body data-ui-page="console">
   <aside class="sidebar">
-    <div class="brand"><span class="classic-brand">Garlic<strong>Transfer</strong></span><span class="cmp-brand cmp-only"><img alt="Spicy Garlic mascot"><span>Spicy<br>Garlic<small>GarlicTransfer</small></span></span></div>
+    <div class="brand"><span class="classic-brand">Garlic<strong>Transfer</strong></span><span class="brand-edition" title="GarlicTransfer Enhanced, a fork of earthonion/GarlicTransfer">Enhanced</span><span class="cmp-brand cmp-only"><img alt="Spicy Garlic mascot"><span>Spicy<br>Garlic<small>GarlicTransfer Enhanced</small></span></span></div>
     <nav class="nav">
       <button class="nav-item active" data-page="console" type="button">Console</button>
       <button class="nav-item" data-page="download" type="button">Download</button>
@@ -499,6 +500,13 @@
           <button id="updateOpenBtn" type="button" hidden>Open download</button>
           <p id="updateStatus" class="settings-hint" aria-live="polite"></p>
         </div>
+        <div id="supportCard" class="card support-card">
+          <h3>Support the project</h3>
+          <p class="card-hint">GarlicTransfer Enhanced is free. If it helps you, you can support its developers and the GarlicSaves hosting.</p>
+          <div id="supportLinks" class="support-links"></div>
+          <p id="supportStatus" class="card-hint" role="status" aria-live="polite"></p>
+          <p id="aboutLine" class="card-hint support-credits" data-i18n-skip></p>
+        </div>
       </section>
     </div>
 
@@ -686,6 +694,7 @@
   </dialog>
   <script src="i18n.js"></script>
   <script src="locales/zh-CN.js"></script>
+  <script src="locales/zh-CN.enhanced.js"></script>
   <script src="folder_paths.js"></script>
   <script src="cmp_skin.js"></script>
   <script src="tree_bridge.js"></script>
@@ -706,5 +715,6 @@
   <script src="editor_text_scroll.js"></script>
   <script src="editor_scroll.js"></script>
   <script src="my_saves.js"></script>
+  <script src="enhanced_ui.js"></script>
 </body>
 </html>

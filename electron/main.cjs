@@ -1,5 +1,6 @@
 const { loadSkins, getSkinMascot, getSkinTheme, resolveSkinAsset, externalSkinsFolder } = require('./skins.cjs');
 const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs');
+const { PROJECT, supportLink, aboutInfo, publicSupportLinks } = require('./project.cjs');
 const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest } = require('./download_layout.cjs');
 const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol } = require('electron');
@@ -856,13 +857,13 @@ app.whenReady().then(() => {
     catch (error) { console.warn('Could not read startup preferences:', error.message); }
     return loadInterface(language).catch(error => {
       startup.fail(`The interface could not start: ${error.message}`);
-      dialog.showErrorBox('GarlicTransfer could not load', String(error.message || error));
+      dialog.showErrorBox(`${PROJECT.displayName} could not load`, String(error.message || error));
     });
   } catch (error) {
     if (startup) startup.fail(`The interface could not start: ${error.message}`);
     else {
-      console.error('Could not start GarlicTransfer:', error);
-      dialog.showErrorBox('GarlicTransfer could not start', String(error.message || error));
+      console.error(`Could not start ${PROJECT.displayName}:`, error);
+      dialog.showErrorBox(`${PROJECT.displayName} could not start`, String(error.message || error));
       app.quit();
     }
   }
@@ -1035,6 +1036,14 @@ ipcMain.handle('updates:open', (_event, downloadUrl) => {
   }
   return shell.openExternal(downloadUrl);
 });
+// Function = Enhanced About and Support
+ipcMain.handle('enhanced:about', () => aboutInfo(app.getVersion()));
+ipcMain.handle('enhanced:support-links', () => publicSupportLinks());
+ipcMain.handle('enhanced:open-support', (_event, id) => {
+  const link = typeof id === 'string' ? supportLink(id) : null;
+  if (!link) throw new Error('Unknown support link');
+  return shell.openExternal(link.url);
+});
 // Function = Network Actions
 function requireNetworkWindow(event) {
   if (!['win32', 'linux'].includes(process.platform)) throw new Error('Network settings are only available on Windows and Linux.');
@@ -1153,7 +1162,7 @@ ipcMain.handle('app:confirm', async (event, message) => {
   confirmationPending = true;
   try {
     const result = await dialog.showMessageBox(owner, {
-      type: 'question', title: 'GarlicTransfer', message: message.trim(),
+      type: 'question', title: PROJECT.displayName, message: message.trim(),
       buttons: [i18n.t('Cancel'), i18n.t('Continue')], defaultId: 0, cancelId: 0, noLink: true,
     });
     return window === owner && !owner.isDestroyed() && !event.sender.isDestroyed?.() && result.response === 1;

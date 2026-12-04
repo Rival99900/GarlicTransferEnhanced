@@ -119,14 +119,14 @@ jobs:
         run: |
           set -euo pipefail
           mount="$RUNNER_TEMP/garlic-dmg"
-          relocated="$RUNNER_TEMP/Relocated GarlicTransfer"
+          relocated="$RUNNER_TEMP/Relocated GarlicTransferEnhanced"
           mkdir -p "$mount" "$relocated"
           dmg=$(find installer -name '*.dmg' -type f -print -quit)
           test -n "$dmg"
           hdiutil attach "$dmg" -mountpoint "$mount" -nobrowse -readonly
           trap 'hdiutil detach "$mount" || true' EXIT
-          ditto "$mount/GarlicTransfer.app" "$relocated/GarlicTransfer.app"
-          python build/verify_macos_bundle.py "$relocated/GarlicTransfer.app" --arch '${{ matrix.arch }}'
+          ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
+          python build/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch '${{ matrix.arch }}'
 
   build-android:
     runs-on: ubuntu-latest
@@ -140,18 +140,18 @@ jobs:
       - name: Test protocol and build APK
         run: cd android && ./gradlew :core:test :app:assembleDebug
       - name: Name APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "GarlicTransfer-${GITHUB_REF_NAME#v}.apk"
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "GarlicTransferEnhanced-${GITHUB_REF_NAME#v}-android.apk"
       - uses: actions/upload-artifact@v4
         if: ${{ github.server_url == 'https://github.com' }}
         with:
           name: android
-          path: GarlicTransfer-*.apk
+          path: GarlicTransferEnhanced-*.apk
       - name: Publish Forgejo release assets
         if: ${{ startsWith(github.ref, 'refs/tags/') && github.server_url != 'https://github.com' }}
         shell: bash
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash .github/scripts/publish-forgejo.sh GarlicTransfer-*.apk
+        run: bash .github/scripts/publish-forgejo.sh GarlicTransferEnhanced-*.apk
 
   smoke-windows:
     if: ${{ github.server_url == 'https://github.com' }}
@@ -177,7 +177,7 @@ jobs:
           & $python -c "import cffi; from cryptography.hazmat.primitives import cmac; print('CFFI and CMAC OK')"
           & $python -c "import poc.dt_discovery, poc.dt_pair, poc.dt_backend; print('Backend imports OK')"
           $helper = "$env:TEMP\smoke-install\Garlic-Firewall-Helper.bat"
-          if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw 'Firewall helper missing beside GarlicTransfer.exe' }
+          if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw 'Firewall helper missing beside GarlicTransferEnhanced.exe' }
           & $helper /help
           if ($LASTEXITCODE -ne 0) { throw "Firewall helper /help failed with exit code $LASTEXITCODE" }
 

@@ -1,4 +1,5 @@
 const { localSaveFile, consoleManifest, readManifestEntry } = require('./download_layout.cjs');
+const { PROJECT } = require('./project.cjs');
 const { archiveFileName } = require('./archive_name.cjs');
 const { otherDataPath } = require('./folder_paths.js');
 const fs = require('node:fs');
@@ -986,7 +987,7 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
     const target = await prepareWorkspaceReplacement(root, relative);
     const confirmation = await dialog.showMessageBox({
       type: 'question',
-      title: 'GarlicTransfer',
+      title: PROJECT.displayName,
       message: i18n.t`Do you want to replace ${path.basename(target.selected)}?`,
       buttons: [i18n.t('No'), i18n.t('Yes')],
       defaultId: 0,

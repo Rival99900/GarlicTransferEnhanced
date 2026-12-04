@@ -1,17 +1,24 @@
 {
-  "name": "garlic-transfer",
-  "version": "0.4.22",
+  "name": "garlic-transfer-enhanced",
+  "version": "0.1.0",
   "private": true,
-  "description": "Guided PS5 save download and upload using local or volunteer PPR oracles",
+  "description": "GarlicTransfer Enhanced: guided PS5 save download and upload (fork of earthonion/GarlicTransfer)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/earthonion/GarlicTransfer.git"
+    "url": "https://github.com/Rival99900/GarlicTransferEnhanced.git"
   },
   "author": {
-    "name": "earthonion",
-    "email": "earth@grr.llc"
+    "name": "Rival960",
+    "email": "88095648+Rival99900@users.noreply.github.com"
   },
-  "homepage": "https://git.etawen.dev/earthonion/GarlicTransfer",
+  "contributors": [
+    {
+      "name": "earthonion",
+      "email": "earth@grr.llc",
+      "url": "https://github.com/earthonion/GarlicTransfer"
+    }
+  ],
+  "homepage": "https://github.com/Rival99900/GarlicTransferEnhanced",
   "main": "electron/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -27,8 +34,9 @@
     "jsdom": "^24.1.3"
   },
   "build": {
-    "appId": "com.earthonion.garlictransfer",
-    "productName": "GarlicTransfer",
+    "appId": "com.rival960.garlictransferenhanced",
+    "productName": "GarlicTransferEnhanced",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "files": [
       "electron/**/*"
     ],
@@ -125,8 +133,8 @@
       "category": "Utility",
       "icon": "build/icons",
       "desktop": {
-        "Name": "GarlicTransfer",
-        "Comment": "PS5 save download and upload tool",
+        "Name": "GarlicTransfer Enhanced",
+        "Comment": "PS5 save download and upload tool (GarlicTransfer fork)",
         "Terminal": "false"
       }
     },

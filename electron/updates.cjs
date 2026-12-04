@@ -1,6 +1,14 @@
 const { fetchRemote } = require('./proxy.cjs');
-const RELEASE_API = 'https://api.github.com/repos/earthonion/GarlicTransfer/releases/latest';
+const { PROJECT } = require('./project.cjs');
 const os = require('node:os');
+
+// Releases come from this fork's repository, never from upstream.
+const RELEASE_REPOSITORY = PROJECT.updateRepository;
+const RELEASE_API = `https://api.github.com/repos/${RELEASE_REPOSITORY}/releases/latest`;
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const RELEASE_PATH = new RegExp(`^/${RELEASE_REPOSITORY.split('/').map(escapeRegExp).join('/')}/releases/(tag|download)/([^/]+)(?:/([^/]+))?$`);
+// "GarlicTransferEnhanced", "GarlicTransfer-Enhanced", "garlic.transfer.enhanced"…
+const ASSET_PREFIX = new RegExp(`^${PROJECT.productName.split(/(?=[A-Z])/).map(escapeRegExp).join('[-._ ]?')}(?:[-._ ]|$)`, 'i');
 
 // Function = Read Version
 function parseVersion(value) {
@@ -28,7 +36,7 @@ function updateLocation(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.port || url.username || url.password) return null;
-    const match = url.pathname.match(/^\/earthonion\/GarlicTransfer\/releases\/(tag|download)\/([^/]+)(?:\/([^/]+))?$/);
+    const match = url.pathname.match(RELEASE_PATH);
     if (!match || (match[1] === 'tag' ? match[3] !== undefined : !match[3])) return null;
     const tag = decodeURIComponent(match[2]), asset = match[3] && decodeURIComponent(match[3]);
     if ([tag, asset].some(part => part && /[\/\\\x00-\x1f\x7f]/.test(part))) return null;
@@ -65,7 +73,7 @@ function releaseAsset(release, platform, arch, latestVersion) {
   const token = (name, pattern) => new RegExp(`(?:^|[-_. ])(?:${pattern})(?=$|[-_. ])`, 'i').test(name);
   const candidates = [];
   for (const asset of Array.isArray(release.assets) ? release.assets : []) {
-    if (!asset || typeof asset.name !== 'string' || !/^garlic[-._ ]?transfer(?:[-._ ]|$)/i.test(asset.name)) continue;
+    if (!asset || typeof asset.name !== 'string' || !ASSET_PREFIX.test(asset.name)) continue;
     const location = updateLocation(asset.browser_download_url);
     if (!location || location.kind !== 'download' || location.tag !== release.tag_name || location.asset !== asset.name) continue;
     const name = asset.name, format = extensions.findIndex(extension => extension.test(name));
@@ -86,9 +94,9 @@ function releaseAsset(release, platform, arch, latestVersion) {
     } else if (architectures.length) {
       if (architectures.length !== 1 || architectures[0] !== arch) continue;
     } else {
-      // Upstream's unlabelled Setup/AppImage builds are x64.
-      const legacy = platform === 'win32' ? `GarlicTransfer.Setup.${latestVersion}.exe`
-        : platform === 'linux' ? `GarlicTransfer-${latestVersion}.AppImage` : '';
+      // electron-builder's default unlabelled Setup/AppImage names are x64.
+      const legacy = platform === 'win32' ? `${PROJECT.productName}.Setup.${latestVersion}.exe`
+        : platform === 'linux' ? `${PROJECT.productName}-${latestVersion}.AppImage` : '';
       if (arch !== 'x64' || name.toLowerCase() !== legacy.toLowerCase()) continue;
     }
     candidates.push({ asset, rank, format });
@@ -100,7 +108,7 @@ function releaseAsset(release, platform, arch, latestVersion) {
 // Function = Check Updates
 async function checkForUpdates(currentVersion, { proxyUrl = '', fetchImpl = (url, options) => fetchRemote(url, options, proxyUrl), platform = process.platform, arch = systemArch(platform) } = {}) {
   const response = await fetchImpl(RELEASE_API, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'GarlicTransfer-Update-Check' },
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': `${PROJECT.productName}-Update-Check` },
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}`);
@@ -127,4 +135,4 @@ async function checkForUpdates(currentVersion, { proxyUrl = '', fetchImpl = (url
   };
 }
 
-module.exports = { checkForUpdates, compareVersions, isUpdateUrl };
+module.exports = { checkForUpdates, compareVersions, isUpdateUrl, RELEASE_API, RELEASE_REPOSITORY };

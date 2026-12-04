@@ -1,15 +1,15 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
-title GarlicTransfer - Windows build
+title GarlicTransfer Enhanced - Windows build
 cd /d "%~dp0"
 
 rem ============================================================================
-rem  GarlicTransfer Windows build
+rem  GarlicTransfer Enhanced Windows build
 rem
 rem  Mirrors .github/workflows/build.yml (build-windows):
 rem      npm ci
 rem      npx electron-builder --win --publish never
-rem  Output: dist\GarlicTransfer Setup <version>.exe  (NSIS installer)
+rem  Output: dist\GarlicTransferEnhanced-<version>-win-x64.exe  (NSIS installer)
 rem
 rem  Usage:
 rem      build.bat                  full build (checks + tests + installer)
@@ -31,7 +31,7 @@ for %%A in (%*) do (
 )
 
 echo ============================================
-echo   GarlicTransfer - Windows build
+echo   GarlicTransfer Enhanced - Windows build
 echo   embed python : %EMBED%
 echo   run tests    : %RUNTESTS%
 echo ============================================

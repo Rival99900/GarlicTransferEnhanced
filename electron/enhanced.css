@@ -1,0 +1,61 @@
+/*
+ * Styles added by GarlicTransfer Enhanced.
+ * Kept apart from style.css and cmp_skin.css so upstream updates merge cleanly.
+ */
+
+/* Edition badge next to the Classic brand. */
+.brand-edition {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  color: var(--text-2);
+}
+
+/* Skins show "GarlicTransfer Enhanced" under their mascot instead. */
+body[data-layout="cmp"] .brand-edition,
+body[data-theme-layout] .brand-edition {
+  display: none;
+}
+
+/* Settings: support and credits card.
+ * Flat CSS on purpose: the jsdom-based tests cannot parse nested rules. */
+.support-card h3 {
+  margin-bottom: 6px;
+}
+
+.support-card .support-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+.support-card .support-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+.support-card .support-link strong {
+  font-size: 13px;
+}
+
+.support-card .support-link small {
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.support-card .support-credits {
+  margin-top: 8px;
+}
