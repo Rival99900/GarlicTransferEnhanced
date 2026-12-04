@@ -125,6 +125,7 @@
     wireActions();
     wireRememberedGuides();
     wireStartGuide();
+    wireReplaceAssistant();
     document.addEventListener('click', soon);
     document.addEventListener('change', soon);
     // The status bar changes with every transfer event: watching it avoids a
@@ -142,7 +143,54 @@
     root.setTimeout?.(refresh, 1500);
   }
 
-  root.GarlicGuide = { refresh, actions: ACTIONS };
+  // Function = Replace Assistant
+  // Three guided steps; each step unlocks the next one.
+  function wireReplaceAssistant() {
+    const dialog = byId('replaceAssistant');
+    const open = byId('openReplaceAssistantBtn');
+    if (!dialog || !open) return false;
+    const checks = [...dialog.querySelectorAll('[data-replace-check]')];
+    const steps = [...dialog.querySelectorAll('[data-replace-step]')];
+    const sync = () => {
+      const backup = dialog.querySelector('[data-replace-check="backup"]').checked;
+      const deleted = dialog.querySelector('[data-replace-check="delete"]').checked;
+      const unlocked = { backup: true, delete: backup, upload: backup && deleted };
+      const done = { backup, delete: deleted, upload: false };
+      for (const step of steps) {
+        const name = step.dataset.replaceStep;
+        step.dataset.state = done[name] ? 'done' : unlocked[name] ? 'current' : 'locked';
+        for (const control of step.querySelectorAll('button, input')) control.disabled = !unlocked[name];
+      }
+    };
+    const close = () => { if (dialog.open) dialog.close(); };
+    open.addEventListener('click', () => {
+      for (const check of checks) check.checked = false;
+      sync();
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    });
+    for (const check of checks) check.addEventListener('change', sync);
+    byId('replaceAssistantClose')?.addEventListener('click', close);
+    dialog.addEventListener('click', event => {
+      const action = event.target.closest?.('[data-replace-action]')?.dataset.replaceAction;
+      if (action === 'download') {
+        close();
+        show('download');
+        const browse = byId('downloadBtn');
+        if (browse && !browse.disabled) browse.click();
+      }
+      if (action === 'upload') {
+        close();
+        show('upload');
+        const prepare = byId('uploadBtn');
+        if (prepare && !prepare.disabled) prepare.click();
+      }
+    });
+    sync();
+    return true;
+  }
+
+  root.GarlicGuide = { refresh, actions: ACTIONS, wireReplaceAssistant };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })(typeof window !== 'undefined' ? window : globalThis);

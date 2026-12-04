@@ -869,6 +869,36 @@
       <button id="authorizationCancelBtn" type="button">Cancel</button>
     </div>
   </dialog>
+  <dialog id="replaceAssistant" class="modal replace-assistant" aria-labelledby="replaceAssistantHeading">
+    <button id="replaceAssistantClose" class="modal-close" type="button" aria-label="Close">×</button>
+    <h2 id="replaceAssistantHeading">Replace a save on your PS5</h2>
+    <p class="modal-hint">The PS5's Data Transfer never replaces a save that is already on the console: it skips it. These three steps replace it safely.</p>
+    <ol class="replace-steps">
+      <li data-replace-step="backup">
+        <strong>Keep a copy of the save that is on the PS5</strong>
+        <span>Download it to this PC first, so you can go back if something goes wrong.</span>
+        <div class="replace-actions">
+          <button data-replace-action="download" type="button">Download it now</button>
+          <label class="checkbox"><input data-replace-check="backup" type="checkbox"> I have a copy, or I do not need one</label>
+        </div>
+      </li>
+      <li data-replace-step="delete">
+        <strong>Delete it on the PS5</strong>
+        <span>On the PS5: Settings → Saved Data and Game/App Settings → Saved Data (PS5) → Console Storage. Choose the game, select the save and delete it.</span>
+        <div class="replace-actions">
+          <label class="checkbox"><input data-replace-check="delete" type="checkbox"> I deleted it on the PS5</label>
+        </div>
+      </li>
+      <li data-replace-step="upload">
+        <strong>Send the new save</strong>
+        <span>Choose the PS5 user and the save to send, then start Data Transfer on the PS5.</span>
+        <div class="replace-actions">
+          <button data-replace-action="upload" class="btn-primary" type="button">Prepare the upload</button>
+        </div>
+      </li>
+    </ol>
+    <p class="modal-hint">Only want to change one file inside a save? Use Library → Select → Replace file. It changes the save on this PC; upload it afterwards to put it on the PS5.</p>
+  </dialog>
   <dialog id="importModal" class="modal">
     <h2>Replace local save</h2>
     <p id="importWarning">This will replace an existing save. Make sure you have backed it up. Are you sure you want to do this?</p>
