@@ -2106,33 +2106,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         }
     }
     }
-    @ViewBuilder private var saves: some View {
-        if privacyMode {
-            savesList
-        } else {
-            savesList.searchable(text:$saveGameSearch,prompt:Text("Search saved games or files"))
-        }
-    }
-    private var savesList: some View {
+    private var saves: some View {
         List {
             Group {
-            if privacyMode {
-                Section {
-                    HStack {
-                        Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
-                        TextField("Search saved games or files",text:$saveGameSearch)
-                            .textContentType(nil).textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .accessibilityLabel("Search saved games or files")
-                        if !saveGameSearch.isEmpty {
-                            Button {
-                                saveGameSearch=""
-                            } label: {
-                                Image(systemName:"xmark.circle.fill").foregroundStyle(.secondary)
-                            }.buttonStyle(.borderless).accessibilityLabel("Clear search")
-                        }
-                    }
-                }
-            }
             Section("Save operations") {
                 Picker("Operation",selection:$model.operation) {
                     ForEach(GarlicCore.Operation.allCases,id:\.self) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
@@ -2210,6 +2186,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground)).navigationTitle("Saves")
+        .searchable(text:$saveGameSearch,placement:.navigationBarDrawer(displayMode:.always),prompt:Text("Search saved games or files"))
         .confirmationDialog(saveDeletion?.groupTitle.map{"Delete all saves in \($0)?"} ?? "Delete local save?",
             isPresented:Binding(get:{saveDeletion != nil},set:{if !$0 {saveDeletion=nil}}),titleVisibility:.visible,presenting:saveDeletion) { request in
             Button(request.groupTitle == nil ? "Delete save and linked results" : "Delete all \(request.ids.count) saves and linked results",role:.destructive){
