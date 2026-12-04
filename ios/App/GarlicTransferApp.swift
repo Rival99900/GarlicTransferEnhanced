@@ -1895,7 +1895,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         if model.searching { ProgressView() } else { Image(systemName:"wifi").foregroundStyle(accent) }
                     }
                     Button { model.discover() } label: {
-                        Label(model.searching ? "Searching…" : "Locate PS5",systemImage:"magnifyingglass").frame(maxWidth:.infinity)
+                        Label(LocalizedStringKey(model.searching ? "Searching…" : "Locate PS5"),systemImage:"magnifyingglass").frame(maxWidth:.infinity)
                     }.buttonStyle(.borderedProminent).disabled(model.searching || model.pairing)
                     DisclosureGroup("Enter IP manually",isExpanded:$showManual) {
                         PrivacyTextField("192.168.x.x",text:$model.consoleIP).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
@@ -1920,7 +1920,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     }
                     if model.selectedConsole != nil {
                         Button { model.pairConsole() } label: {
-                            Label(model.pairing ? "Pairing…" : "Pair PS5",systemImage:"link").frame(maxWidth:.infinity)
+                            Label(LocalizedStringKey(model.pairing ? "Pairing…" : "Pair PS5"),systemImage:"link").frame(maxWidth:.infinity)
                         }.buttonStyle(.bordered).disabled(model.busy || model.searching || !model.backendReady)
                     }
                     if !model.pairingStatus.isEmpty { Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.pairingStatus)).font(.caption).textSelection(.enabled) }

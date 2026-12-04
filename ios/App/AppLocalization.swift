@@ -33,7 +33,10 @@ enum AppLocalization {
         "Account {0}",
         "Firmware {0}",
         "Worker test failed: {0}",
-        "Compatible helper detected ({0})."
+        "Compatible helper detected ({0}).",
+        "{0} · Paired",
+        "{0} · Discovered, not paired",
+        "{0} consoles found. Select your PS5."
     ].compactMap { template in
         var pattern = NSRegularExpression.escapedPattern(for: template)
         for index in 0..<4 {
@@ -60,7 +63,7 @@ enum AppLocalization {
                 if let index = Int(token), index + 1 < match.numberOfRanges,
                    let capture = Range(match.range(at: index + 1), in: original) {
                     let value = String(original[capture])
-                    let operation = ["decrypt", "encrypt", "resign"].contains(value.lowercased())
+                    let operation = !key.hasPrefix("{0} · ") && ["decrypt", "encrypt", "resign"].contains(value.lowercased())
                     result += operation ? bundle.localizedString(forKey: value.capitalized, value: value, table: nil) : value
                 } else { result += String(rest[open...close]) }
                 rest = rest[rest.index(after: close)...]
