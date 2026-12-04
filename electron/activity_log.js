@@ -1,0 +1,199 @@
+// Readable activity log. Added by GarlicTransfer Enhanced.
+//
+// The backend writes technical lines ("[data] cmd=0xb5 sub=30 …", Python
+// exception names, hex dumps). This module sorts every line into a level,
+// rewrites the common ones as plain sentences and hides protocol details
+// unless "Show technical details" is on. The original line is kept on each
+// entry, so "Copy" still gives the full raw log for bug reports.
+(function (root, build) {
+  const api = build(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GarlicActivityLog = api;
+})(typeof window === 'object' ? window : globalThis, function build(root) {
+  const translate = (source, ...values) => {
+    const t = root.GarlicI18n?.t;
+    if (t) return t(source, ...values);
+    return typeof source === 'string' ? source
+      : source.reduce((text, part, index) => text + part + (index < values.length ? values[index] : ''), '');
+  };
+
+  // Prefixes of protocol and developer lines, hidden in the simple view.
+  const TECHNICAL_PREFIXES = new Set([
+    'data', 'cmd', 'ddp', 'ae', 'dt', 'compat', 'helper', 'worker', 'metadata', 'file', 'browser',
+    'cleanup', 'discovery', 'local', 'power', 'done',
+  ]);
+  const TECHNICAL_LINES = [
+    /^Encrypted channel:/, /^Protocol version:/, /^Power request /, /^Automatic channel:/,
+    /^Account registry value /, /^Reusing Data Transfer approval/, /^Data port not open yet/,
+    /^IPv6 channel unavailable/, /^Data channel refused over IPv6/, /\b(?:cmd|sub|key|body)=/,
+    /^[0-9a-f]{32,}$/i,
+  ];
+
+  // Plain-language rewrites. Each rule gives a level and an English sentence
+  // (translated through the interface catalogs).
+  const RULES = [
+    [/client rejected Data Transfer with result 0x11/i, 'error',
+      () => translate('The PS5 refused the connection: the PSN account does not match a user on this PS5. Pair the PS5 again or check the account ID.')],
+    [/client rejected Data Transfer with a hardware mismatch \(0x17\)/i, 'error',
+      () => translate('The PS5 refused the connection (hardware ID). In Settings → Advanced connection settings, try Client hardware ID 1, 2 or 3.')],
+    [/client rejected Data Transfer with result (0x[0-9a-f]+)/i, 'error',
+      match => translate`The PS5 refused the connection (code ${match[1]}). Return the PS5 to its home screen and try again.`],
+    [/The PS5 refused the saved pairing/i, 'warning',
+      () => translate('The PS5 refused the saved pairing. It has been forgotten: pair the PS5 again.')],
+    [/connection closed after \d+\/\d+ bytes/i, 'error',
+      () => translate('The PS5 closed the connection. Return the PS5 to its home screen and try again.')],
+    [/Selected console identity changed/i, 'error',
+      () => translate('This PS5 changed (new system software or another console). Find PlayStations again, then pair it.')],
+    [/HTOS returned a non-JSON response \((\d+)\)/i, 'error',
+      match => translate`GarlicSaves is not answering correctly (error ${match[1]}). Try again in a few minutes.`],
+    [/No volunteer worker finished the derivation/i, 'error',
+      () => translate('No GarlicSaves worker was free in time. Try again later.')],
+    [/GarlicSaves (job submission|job status|job result): (HTTP \d+|timeout|network error), retrying/i, 'warning',
+      match => translate`GarlicSaves is busy (${match[2]}). Trying again…`],
+    [/\[oracle\] Queue position (\d+) of (\d+)/i, 'info',
+      match => translate`Waiting for a GarlicSaves worker: position ${match[1]} of ${match[2]}.`],
+    [/\[oracle\] submitted PPR job/i, 'info',
+      () => translate('Key request sent to GarlicSaves.')],
+    [/\[worker\] PPR derivation complete/i, 'success',
+      () => translate('Keys received from GarlicSaves.')],
+    [/Sending DisconnectPS5/i, 'info',
+      () => translate('Disconnecting from the PS5; it will restart.')],
+    [/^\[progress\]/, 'progress', null],
+  ];
+
+  const SUCCESS = /\b(complete|completed|downloaded|saved|paired|imported|copied|ready|done)\b/i;
+  const WARNING = /\b(could not|warning|retrying|skipped|unavailable|not found)\b/i;
+  const ERROR = /^\s*(error|failed)\b|\b(Error|Exception):|\bfailed\b/i;
+
+  // Function = Describe Line
+  // Returns { level, text, technical } for one raw log line.
+  function describe(raw) {
+    const line = String(raw ?? '').replace(/\s+$/, '');
+    for (const [pattern, level, rewrite] of RULES) {
+      const match = pattern.exec(line);
+      if (match) return { level, text: rewrite ? rewrite(match) : line.replace(/^\[progress\]\s*/, ''), technical: false };
+    }
+    const prefix = /^\[([a-z-]+)\]\s*/i.exec(line);
+    const tag = prefix ? prefix[1].toLowerCase() : '';
+    const body = prefix ? line.slice(prefix[0].length) : line;
+    if (tag === 'error') return { level: 'error', text: cleanError(body), technical: false };
+    if (TECHNICAL_PREFIXES.has(tag) || TECHNICAL_LINES.some(pattern => pattern.test(body))) {
+      return { level: 'detail', text: line, technical: true };
+    }
+    if (ERROR.test(body)) return { level: 'error', text: cleanError(body), technical: false };
+    if (WARNING.test(body)) return { level: 'warning', text: body, technical: false };
+    if (SUCCESS.test(body)) return { level: 'success', text: body, technical: false };
+    return { level: 'info', text: body, technical: false };
+  }
+
+  // Python exception names mean nothing to most people.
+  function cleanError(text) {
+    return String(text).replace(/^(?:[A-Z][A-Za-z]*(?:Error|Exception)|SystemExit):\s*/, '');
+  }
+
+  function clock(date = new Date()) {
+    return date.toTimeString().slice(0, 8);
+  }
+
+  const ICONS = { error: '✕', warning: '!', success: '✓', info: '•', detail: '·', progress: '↓' };
+
+  // Function = Make Entry
+  function entry(document, raw, { now = new Date() } = {}) {
+    const { level, text, technical } = describe(raw);
+    const row = document.createElement('div');
+    row.className = `log-entry log-${level}`;
+    row.dataset.level = level;
+    row.dataset.raw = String(raw ?? '');
+    if (technical) row.dataset.technical = '1';
+    const time = document.createElement('span');
+    time.className = 'log-time';
+    time.textContent = clock(now);
+    const icon = document.createElement('span');
+    icon.className = 'log-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = ICONS[level] || '•';
+    const message = document.createElement('span');
+    message.className = 'log-text';
+    message.textContent = text;
+    row.append(time, icon, message);
+    // Errors also keep their original wording, in smaller text.
+    if (level === 'error' && text !== cleanError(String(raw ?? '').replace(/^\[error\]\s*/, ''))) {
+      const original = document.createElement('span');
+      original.className = 'log-original';
+      original.textContent = String(raw ?? '');
+      row.append(original);
+    }
+    return row;
+  }
+
+  // Function = Append
+  // Adds one line to a log container and keeps it scrolled to the end when
+  // the reader was already at the end.
+  function append(container, raw, options = {}) {
+    if (!container) return null;
+    const document = container.ownerDocument;
+    const follow = container.scrollHeight - container.scrollTop - container.clientHeight <= 8;
+    const lines = String(raw ?? '').split('\n').filter(line => line.trim());
+    let last = null;
+    for (const line of lines.length ? lines : ['']) {
+      last = entry(document, line, options);
+      container.append(last);
+    }
+    trim(container);
+    if (follow) container.scrollTop = container.scrollHeight;
+    if (last) onEntry(container, last);
+    return last;
+  }
+
+  // Function = Progress Entry
+  // A row that the download progress code updates in place through
+  // `node.data`. The display drops the "[progress]" tag; the raw text, kept
+  // for "Copy", does not.
+  function progressNode(container) {
+    const document = container.ownerDocument;
+    const row = entry(document, '[progress]');
+    const text = document.createTextNode('');
+    row.querySelector('.log-text').replaceChildren(text);
+    container.append(row);
+    let last = '';
+    const node = {
+      get data() { return last; },
+      set data(value) {
+        last = String(value);
+        const raw = last.replace(/\n$/, '');
+        row.dataset.raw = raw;
+        text.data = raw.replace(/^\[progress\]\s*/, '');
+      },
+    };
+    row.progressNode = node;
+    return { node, update: () => {}, row };
+  }
+
+  // Keep the log light during long sessions.
+  const MAX_ENTRIES = 2000;
+  function trim(container) {
+    while (container.childElementCount > MAX_ENTRIES) container.firstElementChild.remove();
+  }
+
+  // Function = Raw Text
+  // Everything, technical lines included, as the backend wrote it.
+  function rawText(container) {
+    if (!container) return '';
+    const rows = [...container.children];
+    if (!rows.length) return container.textContent;
+    return rows.map(row => `${row.querySelector('.log-time')?.textContent || ''} ${row.dataset.raw ?? row.textContent}`.trim()).join('\n') + '\n';
+  }
+
+  const listeners = new Set();
+  function onEntry(container, row) {
+    for (const listener of listeners) {
+      try { listener(container, row); } catch {}
+    }
+  }
+  function subscribe(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }
+
+  return { describe, append, progressNode, rawText, subscribe, cleanError };
+});

@@ -384,7 +384,7 @@
         </div>
 
         <section class="card status-panel"><p id="mySavesStatus" aria-live="polite">Select a save to get started.</p></section>
-        <details class="card log-panel" data-i18n-skip><summary>Save activity</summary><pre id="mySavesLog" aria-live="polite"></pre></details>
+        <details class="card log-panel"><summary>Save activity</summary><div id="mySavesLog" class="activity-log" role="log" aria-live="polite" data-i18n-skip></div></details>
       </section>
 
       <section id="cryptoPage" class="page" data-layout-theme-only hidden>
@@ -524,12 +524,17 @@
     </div>
 
     <div id="logDock" class="log-dock">
-      <button id="logToggle" class="log-toggle" type="button">
+      <button id="logToggle" class="log-toggle" type="button" aria-controls="log">
         <svg class="log-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg>
         Activity Log
+        <span id="logLatest" class="log-latest" data-i18n-skip></span>
       </button>
-      <button id="logCopyBtn" class="log-copy" type="button">Copy</button>
-      <pre id="log" aria-live="polite" data-i18n-skip></pre>
+      <div class="log-tools">
+        <label class="log-details-toggle"><input id="logDetails" type="checkbox"> Show technical details</label>
+        <button id="logClearBtn" class="log-copy" type="button">Clear</button>
+        <button id="logCopyBtn" class="log-copy" type="button" title="Copies the full log, technical details included">Copy</button>
+      </div>
+      <div id="log" class="activity-log" role="log" aria-live="polite" data-i18n-skip></div>
     </div>
   </div>
 
@@ -706,6 +711,7 @@
     </div>
   </dialog>
   <script src="i18n.js"></script>
+  <script src="activity_log.js"></script>
   <script src="locales/zh-CN.js"></script>
   <script src="locales/zh-CN.enhanced.js"></script>
   <script src="folder_paths.js"></script>

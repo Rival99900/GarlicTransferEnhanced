@@ -120,13 +120,51 @@
     return true;
   }
 
+  // Function = Activity Log Tools
+  // "Show technical details" (remembered), "Clear", the latest message shown
+  // on the collapsed bar, and opening the log when an error arrives.
+  function wireActivityLog(log = root.GarlicActivityLog) {
+    const dock = document.getElementById('logDock');
+    const details = document.getElementById('logDetails');
+    const clear = document.getElementById('logClearBtn');
+    const latest = document.getElementById('logLatest');
+    const main = document.getElementById('log');
+    if (!dock || !details || !log || dock.dataset.wired) return false;
+    dock.dataset.wired = '1';
+    let saved = false;
+    try { saved = root.localStorage?.getItem('gte.log.details') === '1'; } catch {}
+    details.checked = saved;
+    document.body.classList.toggle('log-show-details', saved);
+    details.addEventListener('change', () => {
+      document.body.classList.toggle('log-show-details', details.checked);
+      try { root.localStorage?.setItem('gte.log.details', details.checked ? '1' : '0'); } catch {}
+    });
+    clear?.addEventListener('click', () => {
+      main.replaceChildren();
+      if (latest) {
+        latest.textContent = '';
+        delete latest.dataset.level;
+      }
+    });
+    log.subscribe((container, row) => {
+      if (container !== main || row.dataset.technical) return;
+      if (latest) {
+        latest.textContent = row.querySelector('.log-text')?.textContent || '';
+        latest.dataset.level = row.dataset.level;
+      }
+      if (row.dataset.level === 'error') dock.classList.add('expanded');
+    });
+    return true;
+  }
+
   function start() {
+    wireActivityLog();
     renderSupport().catch(() => {});
     wireForgetPairings();
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireLegacyLibrary, readableSize };
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireLegacyLibrary, wireActivityLog, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

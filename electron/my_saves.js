@@ -151,6 +151,10 @@ function myStatus(message) {
 }
 
 function myLog(message) {
+  if (window.GarlicActivityLog) {
+    window.GarlicActivityLog.append(myControls.mySavesLog, message);
+    return;
+  }
   myControls.mySavesLog.textContent += `${message}\n`;
   myControls.mySavesLog.scrollTop = myControls.mySavesLog.scrollHeight;
 }

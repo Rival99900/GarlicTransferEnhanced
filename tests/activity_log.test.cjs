@@ -1,0 +1,82 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { JSDOM } = require('jsdom');
+const log = require('../electron/activity_log.js');
+
+test('common backend lines become plain sentences with a level', () => {
+  const cases = [
+    ['[error] RuntimeError: client rejected Data Transfer with result 0x11. Stored pairing may be for a different PSN user; pair this PS5 again.', 'error', /PSN account does not match/],
+    ['[error] EOFError: connection closed after 0/24 bytes', 'error', /closed the connection/],
+    ['[oracle] Queue position 3 of 9', 'info', /position 3 of 9/],
+    ['[oracle] GarlicSaves job status: HTTP 502, retrying in 1 s (1/4)', 'warning', /busy \(HTTP 502\)/],
+    ['[worker] PPR derivation complete', 'success', /Keys received/],
+    ['[oracle] HTOS returned a non-JSON response (500): 500 Internal Server Error', 'error', /error 500/],
+    ['[pairing] The PS5 refused the saved pairing. It has been forgotten.', 'warning', /pair the PS5 again/],
+    ['[enhanced] Imported settings from GarlicTransfer.', 'success', /Imported settings/],
+    ['[error] ValueError: auto-resign failed', 'error', /^auto-resign failed$/],
+  ];
+  for (const [line, level, text] of cases) {
+    const result = log.describe(line);
+    assert.equal(result.level, level, line);
+    assert.match(result.text, text, line);
+    assert.equal(result.technical, false, line);
+  }
+});
+
+test('protocol lines are technical details', () => {
+  for (const line of [
+    '[data] cmd=0xb5 sub=30 version=0x140 body=24',
+    '[cmd] response complete cmd=0x93',
+    'Encrypted channel: 192.168.1.20',
+    'Protocol version: 0x140; body firmware: 0x14220000',
+    '[ddp] listening on UDP 1006',
+    '3e62ba13c008000001000000000000000300000000000000',
+  ]) assert.equal(log.describe(line).technical, true, line);
+});
+
+test('entries keep the raw line for copying and hide technical rows by level', () => {
+  const dom = new JSDOM('<div id="log"></div>');
+  const container = dom.window.document.getElementById('log');
+  log.append(container, '[data] cmd=0xb5 sub=30');
+  log.append(container, '[error] EOFError: connection closed after 0/24 bytes');
+  const rows = [...container.children];
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].dataset.technical, '1');
+  assert.equal(rows[1].dataset.level, 'error');
+  assert.equal(rows[1].querySelector('.log-original').textContent, '[error] EOFError: connection closed after 0/24 bytes');
+  const raw = log.rawText(container);
+  assert.match(raw, /\d\d:\d\d:\d\d \[data\] cmd=0xb5 sub=30/);
+  assert.match(raw, /\[error\] EOFError: connection closed after 0\/24 bytes/);
+});
+
+test('multi-line messages become one entry per line and the log stays bounded', () => {
+  const dom = new JSDOM('<div id="log"></div>');
+  const container = dom.window.document.getElementById('log');
+  log.append(container, 'first\nsecond\n');
+  assert.equal(container.children.length, 2);
+  for (let index = 0; index < 2100; index++) log.append(container, `line ${index}`);
+  assert.equal(container.children.length, 2000);
+  assert.equal(container.lastElementChild.dataset.raw, 'line 2099');
+});
+
+test('progress rows update in place without the [progress] tag on screen', () => {
+  const dom = new JSDOM('<div id="log"></div>');
+  const container = dom.window.document.getElementById('log');
+  const { node, row } = log.progressNode(container);
+  node.data = '[progress] save.bin: 1 / 2 bytes (50.0%) · Estimating time…\n';
+  assert.equal(row.querySelector('.log-text').textContent, 'save.bin: 1 / 2 bytes (50.0%) · Estimating time…');
+  assert.equal(node.data, '[progress] save.bin: 1 / 2 bytes (50.0%) · Estimating time…\n');
+  assert.equal(row.dataset.raw, '[progress] save.bin: 1 / 2 bytes (50.0%) · Estimating time…');
+  assert.equal(row.dataset.level, 'progress');
+});
+
+test('listeners hear every new entry', () => {
+  const dom = new JSDOM('<div id="log"></div>');
+  const container = dom.window.document.getElementById('log');
+  const seen = [];
+  const stop = log.subscribe((_container, row) => seen.push(row.dataset.level));
+  log.append(container, '[error] failed');
+  stop();
+  log.append(container, 'ignored');
+  assert.deepEqual(seen, ['error']);
+});

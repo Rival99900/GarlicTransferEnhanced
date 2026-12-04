@@ -751,6 +751,11 @@ function status(message) {
 
 // Function = Log Line
 function appendLog(message) {
+  // Readable entries (activity_log.js, GarlicTransfer Enhanced).
+  if (window.GarlicActivityLog) {
+    window.GarlicActivityLog.append(controls.log, message);
+    return;
+  }
   controls.log.appendChild(document.createTextNode(`${message}\n`));
   controls.log.scrollTop = controls.log.scrollHeight;
 }
@@ -782,6 +787,7 @@ function renderFileProgress(progress, ending = '') {
     : `${speed}${progress.etaSeconds ? uiText`~${fileRemainingTime(progress.etaSeconds)} remaining` : uiText('Estimating time…')}`;
   const state = progress.complete ? uiText('Saved') : ending ? uiText(ending) : estimate;
   progress.node.data = `[progress] ${progress.path}: ${received} / ${total} bytes (${percent}%) · ${state}\n`;
+  progress.syncRaw?.();
   log.scrollTop = follow ? log.scrollHeight : top;
 }
 
@@ -809,8 +815,9 @@ function updateFileProgress(event) {
       || event.received < progress.received)) return;
   if (!progress) {
     if (currentFileProgress && !currentFileProgress.complete) renderFileProgress(currentFileProgress, 'Interrupted');
-    progress = { ...event, node: document.createTextNode('') };
-    controls.log.appendChild(progress.node);
+    const row = window.GarlicActivityLog?.progressNode(controls.log);
+    progress = { ...event, node: row ? row.node : document.createTextNode(''), syncRaw: row?.update };
+    if (!row) controls.log.appendChild(progress.node);
     downloadProgressRows.set(key, progress);
     currentFileProgress = progress;
   } else {
@@ -1409,7 +1416,8 @@ byId('logToggle').addEventListener('click', () => {
 });
 byId('logCopyBtn').addEventListener('click', async () => {
   const button = byId('logCopyBtn');
-  const content = window.YouTubeMode?.copyText(controls.log.textContent) ?? controls.log.textContent;
+  const fullLog = window.GarlicActivityLog ? window.GarlicActivityLog.rawText(controls.log) : controls.log.textContent;
+  const content = window.YouTubeMode?.copyText(fullLog) ?? fullLog;
   let copied = false;
   try {
     await navigator.clipboard.writeText(content);

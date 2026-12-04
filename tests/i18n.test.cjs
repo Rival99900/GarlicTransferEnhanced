@@ -99,10 +99,12 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   assert.match(byId('logToggle').textContent, /活动日志/);
   assert.equal(byId('logCopyBtn').textContent, '复制');
   dom.window.cmpFixture.emit({ type: 'error', message: 'Connection failed' });
-  assert.match(byId('log').textContent, /\[error\] Connection failed/);
+  // Readable log entries (GarlicTransfer Enhanced) keep the raw line for copying.
+  assert.match(dom.window.GarlicActivityLog.rawText(byId('log')), /\[error\] Connection failed/);
+  assert.match(byId('log').textContent, /Connection failed/);
   assert.doesNotMatch(byId('log').textContent, /错误/);
   await dom.window.eval("runMyOperation(async () => { throw new Error('worker failed'); })");
-  assert.match(byId('mySavesLog').textContent, /Error: worker failed/);
+  assert.match(dom.window.GarlicActivityLog.rawText(byId('mySavesLog')), /Error: worker failed/);
   assert.equal(dom.window.eval("saveOperationStatus('Preparing decrypt…')"), '正在准备解密…');
   assert.equal(dom.window.eval("saveOperationStatus('encrypt: queued')"), '加密：排队中');
   assert.equal(dom.window.eval("saveOperationStatus('Save 2 of 3: Folder/PPSA12345 — Uploading save files…')"),

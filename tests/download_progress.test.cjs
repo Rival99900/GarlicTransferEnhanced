@@ -49,7 +49,8 @@ async function fixture(t, layout = 'cmp') {
   document.querySelector('[data-page="download"]').click();
   const emit = event => window.cmpFixture.emit(event);
   const f = { window, document, el, copies, emit,
-    rows: () => [...el('log').childNodes].filter(node => node.nodeType === 3 && node.data.startsWith('[progress] ')),
+    // GarlicTransfer Enhanced: progress rows are log entries (activity_log.js).
+    rows: () => [...el('log').querySelectorAll('.log-progress')].map(row => row.progressNode),
     progress: (received, complete = false, file = pkg, size = total, etaSeconds = null, bytesPerSecond = null) => emit({ type: 'file-progress', entryId: 122, path: file, received, total: size, complete, etaSeconds, bytesPerSecond }),
     open: async () => { el('downloadBtn').click(); await until(() => !el('finishBtn').hidden); },
     begin: () => window.startDownload([122]),
@@ -74,10 +75,10 @@ for (const layout of ['cmp', 'classic']) {
     assert.equal(f.rows()[0], row);
     assert.equal(log.childNodes.length, originalNodes + 2);
     assert.equal(row.data, `[progress] ${pkg}: 4,294,967,296 / 11,709,579,264 bytes (36.7%) · Estimating time…\n`);
-    assert.ok(log.textContent.includes('[data] waiting for the next block\n'));
+    assert.ok(f.window.GarlicActivityLog.rawText(log).includes('[data] waiting for the next block\n'));
     f.el('logCopyBtn').click();
     await until(() => f.copies.length === 1);
-    assert.equal(f.copies[0], log.textContent);
+    assert.equal(f.copies[0], f.window.GarlicActivityLog.rawText(log));
     assert.ok(!f.copies[0].includes('60,000,000 /'));
     f.progress(total, true);
     assert.equal(f.rows()[0], row);
