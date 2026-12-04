@@ -2,15 +2,33 @@
   const catalogs = new Map([['en', { name: 'English', messages: {} }]]);
   let language = 'en';
 
+  // `messages` is an object, or a function that returns it: generated
+  // locales pass a function, so only the language in use builds its table
+  // (faster start, GarlicTransfer Enhanced).
   function register(locale, name, messages) {
-    catalogs.set(locale, { name, messages });
+    let table = typeof messages === 'function' ? null : messages;
+    const pending = [];
+    catalogs.set(locale, {
+      name,
+      get messages() {
+        if (!table) {
+          table = messages();
+          for (const extra of pending.splice(0)) Object.assign(table, extra);
+        }
+        return table;
+      },
+      extend(extra) {
+        if (table) Object.assign(table, extra);
+        else pending.push(extra);
+      },
+    });
   }
 
   // Add messages to a registered language (used by locale add-ons).
   function extend(locale, messages) {
     const catalog = catalogs.get(locale);
     if (!catalog) return false;
-    Object.assign(catalog.messages, messages);
+    catalog.extend(messages);
     return true;
   }
 

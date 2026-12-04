@@ -92,14 +92,14 @@ function upstreamCatalogKeys() {
 // Catalog texts that GarlicTransfer Enhanced replaced; they are no longer shown.
 // Support card labels live in project.cjs and reach uiText() through a variable.
 function supportKeys() {
-  const { SUPPORT_LINKS } = require(path.join(electron, 'project.cjs'));
+  const { SUPPORT_LINKS } = require(path.join(electron, 'enhanced', 'project.cjs'));
   return SUPPORT_LINKS.flatMap(link => (link.id === 'repository' ? [link.label] : [link.label, link.detail]));
 }
 
 // Backend and main-process texts that reach uiText() through a variable
-// (electron/backend_text.js).
+// (electron/enhanced/backend_text.js).
 function backendKeys() {
-  const backend = require(path.join(electron, 'backend_text.js'));
+  const backend = require(path.join(electron, 'enhanced', 'backend_text.js'));
   return [...backend.KEYS, ...backend.templates()];
 }
 
@@ -116,9 +116,10 @@ const REPLACED = new Set([
 ]);
 
 function allKeys() {
-  const files = fs.readdirSync(electron)
+  // The app's own scripts and the GarlicTransfer Enhanced additions.
+  const files = [electron, path.join(electron, 'enhanced')].flatMap(folder => fs.readdirSync(folder)
     .filter(name => /\.(c?js)$/.test(name))
-    .map(name => path.join(electron, name));
+    .map(name => path.join(folder, name)));
   const catalog = upstreamCatalogKeys().filter(key => !REPLACED.has(key));
   const keys = [...htmlKeys(), ...files.flatMap(codeKeys), ...catalog, ...supportKeys(), ...backendKeys()];
   return [...new Set(keys.filter(key => /[A-Za-z]/.test(key)))];

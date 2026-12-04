@@ -51,7 +51,7 @@
         brandingKey = '';
         if (!fallback) {
           const messages = [...warnings, `${skin.name}: mascot image could not display; using default mascot.`];
-          displayMascot(skin, current, 'skins/cmp/mascot.png', messages, true);
+          displayMascot(skin, current, 'skins/cmp/mascot.webp', messages, true);
         } else {
           candidate.onerror = null; candidate.onload = null; candidate.removeAttribute('src');
           candidate.style.visibility = 'hidden';
@@ -78,11 +78,11 @@
       bridge.getSkinMascot(skin.id).then((result) => {
         if (current !== artworkRequest) return;
         const fallback = !result.mascot;
-        displayMascot(skin, current, result.mascot || 'skins/cmp/mascot.png', result.warnings || [], fallback);
+        displayMascot(skin, current, result.mascot || 'skins/cmp/mascot.webp', result.warnings || [], fallback);
       }).catch((error) => {
         if (current !== artworkRequest) return;
         artworkKey = '';
-        displayMascot(skin, current, 'skins/cmp/mascot.png', [`${skin.name}: could not load mascot: ${error.message}`], true);
+        displayMascot(skin, current, 'skins/cmp/mascot.webp', [`${skin.name}: could not load mascot: ${error.message}`], true);
       });
     }
 

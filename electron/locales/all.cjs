@@ -1,6 +1,6 @@
 // Loads every interface language in the main process (Node).
 // The renderer loads the same files with <script> tags in index.html;
-// tests/locales.test.cjs checks that both lists match the files on disk.
+// tests/node/locales.test.cjs checks that both lists match the files on disk.
 require('./zh-CN.js');
 require('./zh-CN.enhanced.js');
 require('./cs.js');

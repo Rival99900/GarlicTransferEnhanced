@@ -3,8 +3,33 @@
 This page maps the code so you can find where something happens before you
 change it. GarlicTransfer Enhanced keeps upstream's file layout on purpose:
 updates from [earthonion/GarlicTransfer](https://github.com/earthonion/GarlicTransfer)
-merge with a plain `git merge`. Fork-only code lives in separate files
+merge with a plain `git merge`. Fork-only code lives in `electron/enhanced/`
 (see [Fork additions](#fork-additions)).
+
+## Repository layout
+
+```text
+electron/            Desktop app: main process (.cjs), renderer (.js), index.html
+  enhanced/          GarlicTransfer Enhanced additions (identity, log, dialogs,
+                     guides, updates…); upstream files only call into it
+  locales/           The 25 interface languages (generated, see its README)
+  skins/             Bundled skins (skin.json + WebP mascot)
+poc/                 Python backend (Data Transfer protocol, library, editor)
+  local_worker/      Native PPR worker for a jailbroken PS5 (C, vendored)
+data/                PS4/PS5 title names (andshrew/PlayStation-Titles)
+android/, ios/       Mobile ports
+build/               Packaging: icons, Linux scripts, macOS signing and Python,
+  windows/           build.bat, embedded-Python config, firewall helper, splash
+scripts/             Developer tools: checks, i18n, Python test runner
+tests/node/          JavaScript tests (node --test) and their fixtures
+tests/python/        Python backend tests (unittest)
+examples/            Skin examples and the skin template
+docs/                Guides, skin format, field reports, upstream history
+```
+
+`.gitignore` keeps personal data out of the repository: `config.ini`
+(settings and the GarlicSaves credential), `dt_downloads/` (saves), logs and
+local `Skins/`.
 
 ## The big picture
 
@@ -56,7 +81,7 @@ Data Transfer needs a key derivation that only a PS5 can do. Two choices:
   The Python backend sends it 32 bytes; the relay submits a `ppr_derive` job to
   GarlicSaves (`/api/v1/jobs`), polls it, and returns 40 bytes of keys.
   Transient server errors are retried (see the tests in
-  `tests/remote_oracle.test.cjs`).
+  `tests/node/remote_oracle.test.cjs`).
 - **Local oracle**: a jailbroken PS5 runs `poc/local_worker/garlic-local-worker.elf`
   (sent to its payload listener on port 9021). Port 9022 answers PPR requests
   and port 9023 runs decrypt, encrypt and resign jobs
@@ -70,13 +95,13 @@ Data Transfer needs a key derivation that only a PS5 can do. Two choices:
 | Saved account names | `<userData>/account-list.json` (`electron/account_store.cjs`) |
 | PS5 pairings | `<userData>/pairings/` (`electron/pairing_store.cjs`) |
 | Save library | `Documents/GarlicTransferEnhanced/<console-host-id>/` by default (`dt_downloads/` in a source checkout) |
-| Library copy decision | `<userData>/library-migration.json` (`electron/library_migration.cjs`) |
-| Refused pairings | `<userData>/pairings/…/pairing-prefix.refused-<time>.bin` (`electron/pairing_recovery.cjs`) |
+| Library copy decision | `<userData>/library-migration.json` (`electron/enhanced/library_migration.cjs`) |
+| Refused pairings | `<userData>/pairings/…/pairing-prefix.refused-<time>.bin` (`electron/enhanced/pairing_recovery.cjs`) |
 
 `<userData>` is named after `name` in package.json: `%APPDATA%\garlic-transfer-enhanced`
 on Windows, `~/Library/Application Support/garlic-transfer-enhanced` on macOS and
 `~/.config/garlic-transfer-enhanced` on Linux. The official app uses
-`garlic-transfer`; `electron/upstream_import.cjs` reads it once on the first launch.
+`garlic-transfer`; `electron/enhanced/upstream_import.cjs` reads it once on the first launch.
 
 Inside a console profile:
 
@@ -158,7 +183,7 @@ order in `index.html` matters. `npm run lint` checks them together.
 | `npm run verify` | All of the above. |
 
 Renderer tests load `index.html` in jsdom, which cannot parse nested CSS:
-keep stylesheets flat. `tests/locales.test.cjs` fails when a language misses a
+keep stylesheets flat. `tests/node/locales.test.cjs` fails when a language misses a
 text or a placeholder: after adding an English text, run
 `node scripts/i18n-build.cjs --missing <code>` for each language.
 
@@ -176,16 +201,16 @@ changes merge cleanly:
 
 | File | Purpose |
 | --- | --- |
-| `electron/project.cjs` | Product name, update repository, support links, upstream base version. |
-| `electron/upstream_import.cjs` | First-launch import of settings, account names and pairings from GarlicTransfer (not the skin: Garlic Classic is the default). |
-| `electron/library_migration.cjs` | Offer to copy `Documents/GarlicTransfer` into the Enhanced library, never replacing a file. |
-| `electron/pairing_recovery.cjs` | Sets aside a saved pairing the PS5 refuses so the app pairs again. |
-| `electron/enhanced_ui.js`, `electron/enhanced.css` | Settings support card, edition badge, Library copy offer, Upload replace assistant. |
-| `electron/activity_log.js` | Readable activity log: levels, plain sentences for known errors, transfer steps, technical details on demand. |
-| `electron/backend_text.js` | Translated wording of backend status lines and main-process errors; removes Electron's "Error invoking remote method" wrapper. |
-| `electron/app_dialog.js` | In-app confirmation dialog that replaces the native message box (in the app only; the jsdom tests keep the native path). |
-| `electron/auto_update.cjs` | Downloads, checks (SHA-256 / SHA-512) and installs updates for the Windows setup, the portable exe and the AppImage. |
-| `electron/guide.js` | Getting started checklist and page guides; reads the settings form and console controls, no IPC. |
+| `electron/enhanced/project.cjs` | Product name, update repository, support links, upstream base version. |
+| `electron/enhanced/upstream_import.cjs` | First-launch import of settings, account names and pairings from GarlicTransfer (not the skin: Garlic Classic is the default). |
+| `electron/enhanced/library_migration.cjs` | Offer to copy `Documents/GarlicTransfer` into the Enhanced library, never replacing a file. |
+| `electron/enhanced/pairing_recovery.cjs` | Sets aside a saved pairing the PS5 refuses so the app pairs again. |
+| `electron/enhanced/ui.js`, `electron/enhanced/style.css` | Settings support card, edition badge, Library copy offer, Upload replace assistant. |
+| `electron/enhanced/activity_log.js` | Readable activity log: levels, plain sentences for known errors, transfer steps, technical details on demand. |
+| `electron/enhanced/backend_text.js` | Translated wording of backend status lines and main-process errors; removes Electron's "Error invoking remote method" wrapper. |
+| `electron/enhanced/app_dialog.js` | In-app confirmation dialog that replaces the native message box (in the app only; the jsdom tests keep the native path). |
+| `electron/enhanced/auto_update.cjs` | Downloads, checks (SHA-256 / SHA-512) and installs updates for the Windows setup, the portable exe and the AppImage. |
+| `electron/enhanced/guide.js` | Getting started checklist and page guides; reads the settings form and console controls, no IPC. |
 | `electron/locales/*.js`, `locales/all.cjs`, `locales/source.json` | The 25 languages; see [the locale README](../electron/locales/README.md). |
 | `scripts/` | Syntax check, renderer globals check, Python test runner, `i18n-keys.cjs` and `i18n-build.cjs`. |
 | `eslint.config.mjs` | Lint rules (style rules off to keep upstream diffs small). |
@@ -202,5 +227,5 @@ npm ci && npm run verify
 ```
 
 Expected conflicts are small: `package.json` (name, version, scripts),
-`README.md`, and the few lines that use `PROJECT` from `electron/project.cjs`.
-After a merge, update `upstreamVersion` in `electron/project.cjs`.
+`README.md`, and the few lines that use `PROJECT` from `electron/enhanced/project.cjs`.
+After a merge, update `upstreamVersion` in `electron/enhanced/project.cjs`.

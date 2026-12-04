@@ -36,12 +36,12 @@ from your own jailbroken PS5.
 > Authorize the new installation once in **Settings → Oracle**.
 
 <p align="center">
-  <img src="docs/images/console-classic.png" alt="Console page with the Getting started checklist (Garlic Classic skin)" width="49%">
-  <img src="docs/images/upload-classic.png" alt="Upload page with How uploading works and the replace assistant" width="49%">
+  <img src="docs/images/console-classic.webp" alt="Console page with the Getting started checklist (Garlic Classic skin)" width="49%">
+  <img src="docs/images/upload-classic.webp" alt="Upload page with How uploading works and the replace assistant" width="49%">
 </p>
 <p align="center">
-  <img src="docs/images/help-classic.png" alt="Help page" width="49%">
-  <img src="docs/images/console-chill-onion.png" alt="Locate PS5 page with the Chill Onion skin" width="49%">
+  <img src="docs/images/help-classic.webp" alt="Help page" width="49%">
+  <img src="docs/images/console-chill-onion.webp" alt="Locate PS5 page with the Chill Onion skin" width="49%">
 </p>
 
 ## What Enhanced adds
@@ -69,6 +69,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Follows the PS5**: after each transfer and every 30 seconds while idle,
   the app checks that the chosen PS5 still answers, so pairing works again
   right after the PS5 restarts.
+- **Starts faster and installs smaller**: the window opens about a second
+  sooner, the title list loads only when needed, only the language in use is
+  built, Chromium keeps only the 25 interface languages, and the skins use
+  small WebP mascots. The portable exe shows a splash screen while it unpacks.
 - **No more stuck uploads**: once the saves are sent, a PS5 that closes Data
   Transfer ends the upload instead of blocking the app with "another transfer
   is already running". The console the app emulates during a transfer no
@@ -108,7 +112,7 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - Save editor: decrypt, edit files, encrypt, resign for another account,
   ReRegion.
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
-  community add-ins, see [SKINS.md](SKINS.md).
+  community add-ins, see [SKINS.md](docs/SKINS.md).
 - Interface in 25 languages: English, Čeština, Dansk, Deutsch, Ελληνικά,
   Español, Suomi, Français, Magyar, Bahasa Indonesia, Italiano, 日本語, 한국어,
   Norsk bokmål, Nederlands, Polski, Português (Brasil and Portugal), Română,
@@ -156,13 +160,13 @@ pairing options, uploads, the local library and troubleshooting notes.
 <details>
 <summary><b>Activity log</b></summary>
 <br>
-<img src="docs/images/activity-log.png" alt="Activity log with plain messages">
+<img src="docs/images/activity-log.webp" alt="Activity log with plain messages">
 </details>
 
 <details>
 <summary><b>Settings: support the project</b></summary>
 <br>
-<img src="docs/images/settings-support.png" alt="Support the project card in Settings">
+<img src="docs/images/settings-support.webp" alt="Support the project card in Settings">
 </details>
 
 ## Build from source
@@ -183,11 +187,27 @@ npm start
 | `npm run verify` | Everything below, as CI does. |
 | `npm run check` | Syntax check of every JavaScript file. |
 | `npm run lint` | ESLint and the renderer shared-globals check. |
-| `npm test` | Node, Python and native worker tests. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Installers (see [build.bat](build.bat) for the bundled Windows Python). |
+| `npm test` | Node, PowerShell (where installed), Python and native worker tests. |
+| `npm run dist:win` / `dist:mac` / `dist:linux` | Installers (see [build/windows/build.bat](build/windows/build.bat) for the bundled Windows Python). |
 
 On Linux, uploads bind ports 1004–1006 through `pkexec` (PolicyKit); do not run
 the whole app as root.
+
+Project layout:
+
+| Folder | Contents |
+| --- | --- |
+| `electron/` | Desktop app; `electron/enhanced/` holds everything GarlicTransfer Enhanced adds |
+| `poc/` | Python backend (Data Transfer protocol, library, save editor) |
+| `android/`, `ios/` | Mobile ports |
+| `build/` | Packaging resources (icons, Linux, macOS, `build/windows/`) |
+| `scripts/` | Checks, translation tools, test runners |
+| `tests/node/`, `tests/python/`, `tests/powershell/` | Tests |
+| `examples/` | Skin examples and template |
+| `docs/` | User guide, architecture, skin format, reports |
+
+Your settings, GarlicSaves credential, saves and logs (`config.ini`,
+`dt_downloads/`, `*.log`) are ignored by Git, so they never end up in a commit.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the Electron app, the
 Python backend and the oracles fit together, and how to merge new versions of

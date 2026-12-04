@@ -30,10 +30,13 @@ jobs:
         run: npm run lint
       - name: JavaScript tests and discovery checks
         if: ${{ !cancelled() }}
-        run: node --test tests/*.test.cjs tests/test_discovery.cjs
+        run: npm run test:node
+      - name: PowerShell tests
+        if: ${{ !cancelled() }}
+        run: npm run test:powershell
       - name: Python tests
         if: ${{ !cancelled() }}
-        run: python -m unittest discover -s tests -p 'test_*.py'
+        run: python -m unittest discover -s tests/python -p 'test_*.py'
       - name: Native local worker tests
         if: ${{ !cancelled() }}
         run: python -m unittest discover -s poc/local_worker/tests -p 'test_*.py'

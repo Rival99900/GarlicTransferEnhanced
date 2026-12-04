@@ -1886,7 +1886,13 @@ controls.consoleSelect.addEventListener('change', applyConsoleProfile);
 // Function = First Paint
 function firstPaint() {
   if (typeof window.requestAnimationFrame !== 'function') return Promise.resolve();
-  return new Promise(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
+  const frames = new Promise(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
+  // GarlicTransfer Enhanced: the window stays hidden until the skin is ready,
+  // and a hidden window gets about one frame per second, so this wait alone
+  // added a second to every start. The main process still waits for
+  // Chromium's "ready-to-show" paint before it shows the window.
+  void document.body?.offsetHeight;
+  return Promise.race([frames, new Promise(resolve => setTimeout(resolve, 30))]);
 }
 
 // Function = Start Interface

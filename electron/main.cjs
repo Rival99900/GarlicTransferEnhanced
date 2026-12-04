@@ -1,6 +1,6 @@
 const { loadSkins, getSkinMascot, getSkinTheme, resolveSkinAsset, externalSkinsFolder } = require('./skins.cjs');
 const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs');
-const { PROJECT, supportLink, aboutInfo, publicSupportLinks } = require('./project.cjs');
+const { PROJECT, supportLink, aboutInfo, publicSupportLinks } = require('./enhanced/project.cjs');
 const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest } = require('./download_layout.cjs');
 const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol } = require('electron');
@@ -15,7 +15,7 @@ const { startRemoteOracle, stopRemoteOracle } = require('./remote_oracle.cjs');
 const { loadSettings, saveSettings } = require('./config.cjs');
 const { authorizeDevice } = require('./device_auth.cjs');
 const { checkForUpdates, isUpdateUrl } = require('./updates.cjs');
-const autoUpdate = require('./auto_update.cjs');
+const autoUpdate = require('./enhanced/auto_update.cjs');
 const { normalizeProxyUrl, testProxy, fetchRemote } = require('./proxy.cjs');
 const i18n = require('./i18n.js');
 const { titleName } = require('./titles.cjs');
@@ -30,9 +30,9 @@ const { createStartup } = require('./window_startup.cjs');
 const { LocalHelper } = require('./local_helper.cjs');
 const { recordConsoleNames } = require('./console_names.cjs');
 const { resourceRoot, localWorkerElf, workDir, pythonBin, defaultDownloads, legacyDownloads } = require('./paths.cjs');
-const { importUpstreamData } = require('./upstream_import.cjs');
-const { setAsideRefusedPairing, keepSessionPairings, forgetSavedPairings } = require('./pairing_recovery.cjs');
-const { migrationStatus, copyLibrary, rememberDecision } = require('./library_migration.cjs');
+const { importUpstreamData } = require('./enhanced/upstream_import.cjs');
+const { setAsideRefusedPairing, keepSessionPairings, forgetSavedPairings } = require('./enhanced/pairing_recovery.cjs');
+const { migrationStatus, copyLibrary, rememberDecision } = require('./enhanced/library_migration.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official

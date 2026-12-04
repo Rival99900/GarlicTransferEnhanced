@@ -98,7 +98,7 @@ function readSkin(folder, id, warnings, { loadTheme = true } = {}) {
   let image;
   if (raw.version === 1 || raw.mascot !== undefined) {
     try {
-      if (typeof raw.mascot !== 'string' || !/\.png$/i.test(raw.mascot)) throw new Error('Mascot must be PNG');
+      if (typeof raw.mascot !== 'string' || !/\.(png|webp)$/i.test(raw.mascot)) throw new Error('Mascot must be PNG or WebP');
       image = fileDetails(folder, raw.mascot, 4 * 1024 * 1024);
     } catch (error) { warnings.push(`${name}: ${error.message}; using default mascot.`); }
   }
@@ -135,8 +135,11 @@ function loadSkins(bundled, external) {
 function loadMascot(image) {
   return cacheEntry(artwork, image.file, image.signature, () => {
     const bytes = fs.readFileSync(image.file);
-    if (bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') throw new Error('Invalid PNG');
-    return `data:image/png;base64,${bytes.toString('base64')}`;
+    // PNG, or WebP (RIFF....WEBP), which GarlicTransfer Enhanced ships to keep the app small.
+    const type = bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' ? 'png'
+      : bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP' ? 'webp' : '';
+    if (!type) throw new Error(/\.webp$/i.test(image.file) ? 'Invalid WebP' : 'Invalid PNG');
+    return `data:image/${type};base64,${bytes.toString('base64')}`;
   }, 8);
 }
 

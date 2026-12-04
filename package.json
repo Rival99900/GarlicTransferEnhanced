@@ -25,14 +25,15 @@
     "start": "electron .",
     "check": "node scripts/check-syntax.cjs",
     "lint": "eslint . && node scripts/check-renderer-globals.cjs",
-    "test": "npm run test:node && npm run test:python && npm run test:worker",
-    "test:node": "node --test tests/*.test.cjs tests/test_discovery.cjs",
+    "test": "npm run test:node && npm run test:powershell && npm run test:python && npm run test:worker",
+    "test:node": "node --test tests/node/*.test.cjs tests/node/test_discovery.cjs",
+    "test:powershell": "node scripts/test-powershell.cjs",
     "test:python": "node scripts/test-python.cjs",
     "test:worker": "node scripts/test-python.cjs --worker",
     "verify": "npm run check && npm run lint && npm test",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win",
-    "dist:mac": "electron-builder --mac --config electron-builder.macos.cjs",
+    "dist:mac": "electron-builder --mac --config build/electron-builder.macos.cjs",
     "dist:linux": "electron-builder --linux"
   },
   "devDependencies": {
@@ -106,7 +107,7 @@
       ],
       "extraFiles": [
         {
-          "from": "Garlic-Firewall-Helper.bat",
+          "from": "build/windows/Garlic-Firewall-Helper.bat",
           "to": "Garlic-Firewall-Helper.bat"
         }
       ],
@@ -164,7 +165,37 @@
       "afterRemove": "build/linux/postrm.sh"
     },
     "portable": {
-      "artifactName": "${productName}-${version}-win-${arch}-portable.${ext}"
-    }
+      "artifactName": "${productName}-${version}-win-${arch}-portable.${ext}",
+      "splashImage": "build/windows/portable-splash.bmp"
+    },
+    "electronLanguages": [
+      "en-US",
+      "en-GB",
+      "cs",
+      "da",
+      "de",
+      "el",
+      "es",
+      "es-419",
+      "fi",
+      "fr",
+      "hu",
+      "id",
+      "it",
+      "ja",
+      "ko",
+      "nb",
+      "nl",
+      "pl",
+      "pt-BR",
+      "pt-PT",
+      "ro",
+      "ru",
+      "sv",
+      "tr",
+      "uk",
+      "zh-CN",
+      "zh-TW"
+    ]
   }
 }

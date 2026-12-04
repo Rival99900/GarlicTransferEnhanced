@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const suites = process.argv.includes('--worker')
   ? ['poc/local_worker/tests']
-  : ['tests'];
+  : ['tests/python'];
 const candidates = process.platform === 'win32' ? ['python', 'py', 'python3'] : ['python3', 'python'];
 const python = candidates.find(name => spawnSync(name, ['--version'], { stdio: 'ignore' }).status === 0);
 if (!python) {

@@ -8,7 +8,7 @@ export default [
   {
     ignores: [
       'node_modules/**', 'dist/**', 'android/**', 'ios/**', 'poc/**',
-      'build/windows-python/**', 'build/python/**', 'examples/**', 'skin-template/**',
+      'build/windows-python/**', 'build/python/**', 'examples/**',
     ],
   },
   js.configs.recommended,
@@ -35,7 +35,7 @@ export default [
   {
     // Classic renderer scripts (some also load in Node tests). Their globals
     // are shared between files, see scripts/check-renderer-globals.cjs.
-    files: ['electron/**/*.js', 'electron/archive_name.cjs', 'tests/fixtures/**/*.js', '*.js'],
+    files: ['electron/**/*.js', 'electron/archive_name.cjs', 'tests/node/fixtures/**/*.js', '*.js'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
       'no-undef': 'off',
@@ -44,7 +44,7 @@ export default [
     },
   },
   {
-    files: ['electron/**/*.js', 'tests/fixtures/**/*.js', '*.js'],
+    files: ['electron/**/*.js', 'tests/node/fixtures/**/*.js', '*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script' },
   },
 ];

@@ -1,5 +1,5 @@
 const { fetchRemote } = require('./proxy.cjs');
-const { PROJECT } = require('./project.cjs');
+const { PROJECT } = require('./enhanced/project.cjs');
 const os = require('node:os');
 
 // Releases come from this fork's repository, never from upstream.

@@ -1,5 +1,5 @@
 const { randomUUID } = require('node:crypto');
-const { PROJECT } = require('./project.cjs');
+const { PROJECT } = require('./enhanced/project.cjs');
 const { t } = require('./i18n.js');
 
 // Function Account Close

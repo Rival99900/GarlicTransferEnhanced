@@ -38,7 +38,7 @@ kept in `zh-CN.enhanced.js` so upstream updates merge cleanly.
    `{"English text": "translation"}` pairs to `<code>.js` and keeps its other
    translations. Simplified Chinese additions go to `zh-CN.enhanced.js`.
 4. `npm test` fails while any language misses a text or a placeholder
-   (`tests/locales.test.cjs`).
+   (`tests/node/locales.test.cjs`).
 
 ## Add or rebuild a language
 

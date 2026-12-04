@@ -125,7 +125,7 @@ dt_downloads/<主机 ID>/
 
 树形列表通过用户、游戏和条目精确匹配数据。仅改变选择时会保留已有行；刷新库存时会尽量恢复滚动位置、展开状态和焦点，并忽略过期的本地刷新结果。
 
-Spicy Garlic、Chill Onion、Onion、Green Onion 和 Evil Onion 使用共享布局。外部皮肤包含 `skin.json` 和 PNG 图片：点击侧栏的“打开”，复制皮肤文件夹后，再点击“重新加载”。Windows 外部皮肤位于 `GarlicTransfer.exe` 旁的 `Skins` 文件夹。格式说明见 [SKINS.md](SKINS.md)。
+Spicy Garlic、Chill Onion、Onion、Green Onion 和 Evil Onion 使用共享布局。外部皮肤包含 `skin.json` 和 PNG 图片：点击侧栏的“打开”，复制皮肤文件夹后，再点击“重新加载”。Windows 外部皮肤位于 `GarlicTransfer.exe` 旁的 `Skins` 文件夹。格式说明见 [SKINS.md](docs/SKINS.md)。
 
 ## 下载存档
 
@@ -157,7 +157,7 @@ Spicy Garlic、Chill Onion、Onion、Green Onion 和 Evil Onion 使用共享布�
 
 浏览当前主机配置中已下载的本地文件。“导出”将文件复制到选择的目录；“导入”会在备份确认后替换本地文件，并重新生成文件大小、SHA-256、GFP5 文件头和本地清单，以供下次上传使用。
 
-[macOS／PS5 14.22 实测报告](docs/macos-ps5-14.22-report.md)记录了已验证的后端工作流及其验证范围。
+[macOS／PS5 14.22 实测报告](docs/reports/macos-ps5-14.22-report.md)记录了已验证的后端工作流及其验证范围。
 
 ## 开发检查
 
@@ -165,7 +165,7 @@ Spicy Garlic、Chill Onion、Onion、Green Onion 和 Evil Onion 使用共享布�
 npm run check
 python3 -m py_compile poc/dt_backend.py poc/dt_download.py poc/dt_metadata.py poc/dt_source.py poc/dt_discovery.py poc/dt_local_saves.py
 node --test tests/*.test.cjs
-python3 -m unittest discover -s tests -p 'test_*.py'
+python3 -m unittest discover -s tests/python -p 'test_*.py'
 ```
 
 Windows 可将上述 `python3` 替换为 `python`。

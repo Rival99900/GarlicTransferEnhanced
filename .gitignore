@@ -1,21 +1,55 @@
+# --- Dependencies and build output -------------------------------------------
 node_modules/
 .venv/
-__pycache__/
-*.py[cod]
-config.ini
-.forgejo-askpass.sh
-dt_downloads/
-dt-downloads/
-integrations/
-dt.txt
-*.log
+venv/
 dist/
 out/
+coverage/
 poc/bin/
-.DS_Store
 build/python/
 build/macos-python/
+build/wheels/
+build/python-embed.zip
 
-# Embedded Windows Python, filled by CI or build.bat
+# Embedded Windows Python, filled by CI or build/windows/build.bat
 build/windows-python/*
 !build/windows-python/.gitkeep
+
+# --- Python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+
+# --- Personal data: never commit ---------------------------------------------
+# Settings, GarlicSaves credential, downloaded saves, pairings and logs stay on
+# your computer.
+config.ini
+dt_downloads/
+dt-downloads/
+Skins/
+dt.txt
+*.log
+*.db-journal
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+# --- Local tools and scratch files ------------------------------------------
+.forgejo-askpass.sh
+integrations/
+.claude/
+*.bundle
+*.partial
+*.tmp
+*.orig
+*.rej
+
+# --- Editors and operating systems -------------------------------------------
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

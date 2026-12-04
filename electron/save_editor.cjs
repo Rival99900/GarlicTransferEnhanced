@@ -1,5 +1,5 @@
 const { localSaveFile, consoleManifest, readManifestEntry } = require('./download_layout.cjs');
-const { PROJECT } = require('./project.cjs');
+const { PROJECT } = require('./enhanced/project.cjs');
 const { archiveFileName } = require('./archive_name.cjs');
 const { otherDataPath } = require('./folder_paths.js');
 const fs = require('node:fs');

@@ -57,6 +57,8 @@ First release of the fork.
   seconds while idle: the sidebar says when it is off or restarting, and
   pairing works again as soon as it is back.
 - Release notes end with the credits of the original authors.
+- The portable exe shows a splash screen while it unpacks.
+- Skins accept WebP mascots as well as PNG.
 - Developer commands: `npm run verify`, `npm run lint`, `npm test`,
   `npm run test:node`, `npm run test:python`, `npm run test:worker`.
 - Documentation: [architecture guide](docs/ARCHITECTURE.md) and
@@ -89,6 +91,21 @@ First release of the fork.
   the skin's colours, instead of a grey Windows message box.
 - Thin scrollbars that follow the skin; dialogs scroll inside their rounded
   frame.
+- Faster start: the window no longer waits about a second for an animation
+  frame of the hidden window, the PS4/PS5 title list (70,000 names) loads on
+  first use, and only the language in use builds its translation table.
+- Smaller packages: Chromium keeps only the interface languages, and the
+  bundled mascots are 512 px WebP (about 50 KiB each instead of 1 MiB PNG).
+- Sharp application icon; the Linux and macOS icons were a plain dark square.
+- Repository layout: fork code in `electron/enhanced/`, tests split into
+  `tests/node/`, `tests/python/` and `tests/powershell/`, Windows build files
+  in `build/windows/`, skin examples in `examples/`, guides in `docs/`.
+  `.gitattributes` fixes line endings (CRLF for Windows scripts) and marks
+  binary and generated files; `.gitignore` covers personal data and local
+  tools. Unused icons removed.
+- The PowerShell tests run with a real PowerShell (Windows PowerShell on
+  Windows, pwsh elsewhere) in CI on all three systems, instead of being skipped
+  off Windows.
 - **Remember PS5 pairing** applies at once, keeps the pairing made during the
   session when turned on, and **Forget saved pairings** removes all of them.
 

@@ -2,7 +2,7 @@
   "version": 1,
   "name": "Onion",
   "mode": "light",
-  "mascot": "mascot.png",
+  "mascot": "mascot.webp",
   "colors": {
     "bg": "#fafafa",
     "bg-main": "#fafafa",

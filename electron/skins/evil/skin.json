@@ -2,7 +2,7 @@
   "version": 1,
   "name": "Evil Onion",
   "mode": "dark",
-  "mascot": "mascot.png",
+  "mascot": "mascot.webp",
   "colors": {
     "bg": "#17101e",
     "bg-main": "#17101e",
