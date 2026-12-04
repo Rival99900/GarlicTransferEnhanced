@@ -5,40 +5,90 @@ function apiBase(serverUrl) {
   return serverUrl.replace(/\/+$/, '');
 }
 
+// Statuses that mean "try again": rate limit, server or gateway trouble.
+const TRANSIENT_STATUS = new Set([429, 500, 502, 503, 504]);
+// A gateway status means the request did not reach the job server, so even
+// the job submission can be repeated without creating a second job.
+const GATEWAY_STATUS = new Set([429, 502, 503, 504]);
+const REQUEST_TIMEOUT_MS = 30000;
+const JOB_DEADLINE_MS = 600000;
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Function = Short HTML Description
+// HTML error pages (proxies, Cloudflare) are reduced to their title.
+function describeBody(text) {
+  const title = /<title[^>]*>([^<]{1,120})<\/title>/i.exec(text)?.[1]?.replace(/\s+/g, ' ').trim();
+  if (title) return title;
+  return text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
 async function responseJson(response) {
   const text = await response.text();
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error(`HTOS returned a non-JSON response (${response.status}): ${text.slice(0, 200)}`);
+    const error = new Error(`HTOS returned a non-JSON response (${response.status}): ${describeBody(text)}`);
+    error.status = response.status;
+    throw error;
   }
 }
 
-async function submitDerivation(serverUrl, workerKey, clientValue, serverValue, proxyUrl) {
+// Function = Request With Retries
+// Returns { response, data }. Network errors, timeouts and the statuses in
+// `retryOn` are retried with a growing delay; other answers are returned.
+async function requestJson(url, options, proxyUrl, { attempts = 1, retryOn = TRANSIENT_STATUS, onLog = () => {},
+  isCancelled = () => false, label = 'request', baseDelayMs = 1000, fetchTimeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    if (isCancelled()) throw new Error('The Data Transfer connection closed');
+    let response = null;
+    let data;
+    let failure = null;
+    try {
+      response = await fetchRemote(url, { ...options, signal: AbortSignal.timeout(fetchTimeoutMs) }, proxyUrl);
+      data = await responseJson(response);
+    } catch (error) {
+      failure = error;
+    }
+    const status = response?.status;
+    const retryable = failure
+      ? (status === undefined || retryOn.has(status))
+      : retryOn.has(status);
+    if (!retryable || attempt >= attempts) {
+      if (failure) throw failure;
+      return { response, data };
+    }
+    const delay = Math.min(baseDelayMs * 2 ** (attempt - 1), 15000);
+    const reason = status ? `HTTP ${status}` : (failure?.name === 'TimeoutError' ? 'timeout' : 'network error');
+    onLog(`[oracle] GarlicSaves ${label}: ${reason}, retrying in ${Math.round(delay / 1000)} s (${attempt}/${attempts - 1})`);
+    await sleep(delay);
+  }
+}
+
+async function submitDerivation(serverUrl, workerKey, clientValue, serverValue, proxyUrl, retry = {}) {
   const form = new FormData();
   form.append('operation', 'ppr_derive');
   form.append('client_value', clientValue);
   form.append('server_value', serverValue);
-  const response = await fetchRemote(`${apiBase(serverUrl)}/api/v1/jobs`, {
+  const { response, data } = await requestJson(`${apiBase(serverUrl)}/api/v1/jobs`, {
     method: 'POST',
     headers: { 'X-Worker-Key': workerKey },
     body: form,
-  }, proxyUrl);
-  const data = await responseJson(response);
+  }, proxyUrl, { attempts: 3, retryOn: GATEWAY_STATUS, label: 'job submission', ...retry });
   if (!response.ok) throw new Error(data.error || `HTOS rejected the derivation (${response.status})`);
   if (!data.job_id) throw new Error('HTOS did not return a job ID');
   return { jobId: data.job_id, jobToken: data.job_token || '' };
 }
 
-async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, proxyUrl) {
-  const deadline = Date.now() + 600000;
+async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, proxyUrl, retry = {}) {
+  const { deadlineMs = JOB_DEADLINE_MS, pollMs = 1000, isCancelled = () => false } = retry;
+  const deadline = Date.now() + deadlineMs;
+  const headers = { 'X-Worker-Key': workerKey, 'X-Job-Token': jobToken };
   let logCount = 0;
   let queuePosition = 0;
+  let done = false;
   while (Date.now() < deadline) {
-    const response = await fetchRemote(`${apiBase(serverUrl)}/api/v1/jobs/${jobId}`, {
-      headers: { 'X-Worker-Key': workerKey, 'X-Job-Token': jobToken },
-    }, proxyUrl);
-    const data = await responseJson(response);
+    const { response, data } = await requestJson(`${apiBase(serverUrl)}/api/v1/jobs/${jobId}`, { headers }, proxyUrl,
+      { attempts: 5, label: 'job status', onLog, ...retry });
     if (!response.ok) throw new Error(data.error || 'Could not read the derivation job');
     const jobLogs = data.logs || [];
     for (const entry of jobLogs.slice(logCount)) {
@@ -49,14 +99,19 @@ async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, pr
       queuePosition = data.queue_position;
       onLog(`[oracle] Queue position ${queuePosition} of ${data.queue_total}`);
     }
-    if (data.status === 'done') break;
+    if (data.status === 'done') {
+      done = true;
+      break;
+    }
     if (data.status === 'failed') throw new Error(data.error || 'The volunteer worker failed');
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (isCancelled()) throw new Error('The Data Transfer connection closed');
+    await sleep(pollMs);
   }
-  const response = await fetchRemote(`${apiBase(serverUrl)}/api/v1/jobs/${jobId}/result`, {
-    headers: { 'X-Worker-Key': workerKey, 'X-Job-Token': jobToken },
-  }, proxyUrl);
-  const data = await responseJson(response);
+  if (!done) {
+    throw new Error(`No volunteer worker finished the derivation within ${Math.round(deadlineMs / 60000)} minutes; try again later`);
+  }
+  const { response, data } = await requestJson(`${apiBase(serverUrl)}/api/v1/jobs/${jobId}/result`, { headers }, proxyUrl,
+    { attempts: 3, label: 'job result', onLog, ...retry });
   if (!response.ok) throw new Error(data.error || 'Could not download the derivation result');
   for (const name of ['key1', 'key2', 'nonce1', 'nonce2']) {
     if (typeof data[name] !== 'string') throw new Error(`Worker result is missing ${name}`);
@@ -73,12 +128,17 @@ async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, pr
   ]);
 }
 
-async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog }) {
+async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry = {} }) {
   const sockets = new Set();
   const server = net.createServer({ allowHalfOpen: true }, (socket) => {
     sockets.add(socket);
     let input = Buffer.alloc(0);
     let running = false;
+    let closed = false;
+    // Stop polling GarlicSaves once this connection is reset or the relay is
+    // stopped. A half-close is not a cancellation: the backend may shut down
+    // its sending side while it waits for the keys.
+    const jobRetry = { ...retry, onLog, isCancelled: () => closed };
     socket.on('data', (chunk) => {
       if (running) return;
       input = Buffer.concat([input, chunk]);
@@ -87,17 +147,23 @@ async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog }) {
       const clientValue = input.subarray(0, 16).toString('hex');
       const serverValue = input.subarray(16, 32).toString('hex');
       (async () => {
-        const { jobId, jobToken } = await submitDerivation(serverUrl, workerKey, clientValue, serverValue, proxyUrl);
+        const { jobId, jobToken } = await submitDerivation(serverUrl, workerKey, clientValue, serverValue, proxyUrl, jobRetry);
         onLog(`[oracle] submitted PPR job ${jobId}`);
-        const result = await derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, proxyUrl);
-        socket.end(result);
+        const result = await derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, proxyUrl, jobRetry);
+        if (!closed) socket.end(result);
       })().catch((error) => {
-        onLog(`[oracle] ${error.message}`);
+        if (!closed) onLog(`[oracle] ${error.message}`);
         socket.destroy();
       });
     });
-    socket.on('close', () => sockets.delete(socket));
-    socket.on('error', () => sockets.delete(socket));
+    socket.on('close', () => {
+      closed = true;
+      sockets.delete(socket);
+    });
+    socket.on('error', () => {
+      closed = true;
+      sockets.delete(socket);
+    });
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
