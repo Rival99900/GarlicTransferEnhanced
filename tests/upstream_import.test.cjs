@@ -27,11 +27,11 @@ const CONFIG = [
   '',
 ].join('\n');
 
-test('config import keeps settings and drops the per-installation credential', () => {
+test('config import keeps settings and drops the per-installation credential and skin', () => {
   const text = configWithoutCredentials(CONFIG);
-  assert.match(text, /uiLayout=cmp/);
+  assert.match(text, /serverUrl=https:\/\/garlicsaves.com/);
   assert.match(text, /output=\/home\/me\/Documents\/GarlicTransfer/);
-  for (const field of ['workerKey', 'workerKeyRevision', 'installationId', 'authorizedUser']) {
+  for (const field of ['workerKey', 'workerKeyRevision', 'installationId', 'authorizedUser', 'uiLayout']) {
     assert.doesNotMatch(text, new RegExp(`^${field}=`, 'm'), field);
   }
 });
@@ -51,7 +51,8 @@ test('first launch imports settings, account names and pairings once', t => {
   const result = importUpstreamData({ userData: enhanced, upstreamUserData: upstream, now: () => new Date(0) });
   assert.deepEqual(result, { config: true, accounts: true, pairings: 1 });
   const config = fs.readFileSync(path.join(enhanced, 'config.ini'), 'utf8');
-  assert.match(config, /uiLayout=cmp/);
+  assert.match(config, /useRemoteOracle=true/);
+  assert.doesNotMatch(config, /uiLayout/);
   assert.doesNotMatch(config, /secret-worker-key/);
   assert.deepEqual(fs.readFileSync(path.join(enhanced, 'pairings', 'A1B2C3D4E5F6-14220000', 'pairing-prefix.bin')), Buffer.alloc(32, 1));
   assert.equal(fs.existsSync(path.join(enhanced, 'pairings', 'B1B2C3D4E5F6-14220000')), false);
@@ -95,10 +96,25 @@ test('the first official folder with a config.ini is used', t => {
   const { root, enhanced } = folders(t);
   const current = path.join(root, 'garlic-transfer');
   fs.mkdirSync(current);
-  fs.writeFileSync(path.join(current, 'config.ini'), 'uiLayout=evil\n');
+  fs.writeFileSync(path.join(current, 'config.ini'), 'oracleHost=192.0.2.5\n');
   const missing = path.join(root, 'missing');
   const result = importUpstreamData({ userData: enhanced, upstreamUserData: [missing, current, path.join(root, 'GarlicTransfer')] });
   assert.deepEqual(result, { config: true, accounts: false, pairings: 0 });
-  assert.equal(fs.readFileSync(path.join(enhanced, 'config.ini'), 'utf8'), 'uiLayout=evil\n');
+  assert.equal(fs.readFileSync(path.join(enhanced, 'config.ini'), 'utf8'), 'oracleHost=192.0.2.5\n');
   assert.equal(JSON.parse(fs.readFileSync(path.join(enhanced, 'upstream-import.json'), 'utf8')).from, current);
+});
+
+test('storage paths inside the official library move to the Enhanced library', () => {
+  const official = path.resolve('/home/me/Documents/GarlicTransfer');
+  const enhanced = path.resolve('/home/me/Documents/GarlicTransferEnhanced');
+  const text = configWithoutCredentials([
+    `output=${official}`,
+    `assets=${path.join(official, 'A1B2C3D4E5F6')}`,
+    `metadata=${path.resolve('/elsewhere/metadata.db')}`,
+    `oracleHost=192.0.2.5`,
+  ].join('\n'), [official, enhanced]);
+  assert.match(text, new RegExp(`^output=${enhanced.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}$`, 'm'));
+  assert.ok(text.includes(`assets=${path.join(enhanced, 'A1B2C3D4E5F6')}`), text);
+  assert.ok(text.includes(`metadata=${path.resolve('/elsewhere/metadata.db')}`), 'Other folders are kept');
+  assert.ok(text.includes('oracleHost=192.0.2.5'));
 });

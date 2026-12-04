@@ -142,4 +142,8 @@ contextBridge.exposeInMainWorld('garlicEnhanced', {
   supportLinks: () => ipcRenderer.invoke('enhanced:support-links'),
   openSupport: id => ipcRenderer.invoke('enhanced:open-support', id),
   forgetPairings: () => ipcRenderer.invoke('enhanced:forget-pairings'),
+  libraryMigration: () => ipcRenderer.invoke('enhanced:library-migration'),
+  copyLegacyLibrary: () => ipcRenderer.invoke('enhanced:library-migration-copy'),
+  useLegacyLibrary: () => ipcRenderer.invoke('enhanced:library-migration-use-legacy'),
+  dismissLegacyLibrary: () => ipcRenderer.invoke('enhanced:library-migration-dismiss'),
 });

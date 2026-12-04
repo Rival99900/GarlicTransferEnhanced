@@ -16,9 +16,15 @@ const localWorkerElf = path.join(pythonDir, 'local_worker', 'garlic-local-worker
 // resourcesPath on Windows contains app.asar — mkdir there throws FileExistsError.
 const workDir = packaged ? app.getPath('userData') : path.resolve(__dirname, '..');
 
+// GarlicTransfer Enhanced keeps its saves in Documents/GarlicTransferEnhanced.
+// The official app's library (Documents/GarlicTransfer) can be copied over
+// from the Library page (library_migration.cjs).
+const { PROJECT } = require('./project.cjs');
 const defaultDownloads = packaged
-  ? path.join(app.getPath('documents'), 'GarlicTransfer')
+  ? path.join(app.getPath('documents'), PROJECT.productName)
   : path.join(path.resolve(__dirname, '..'), 'dt_downloads');
+// GTE_LEGACY_LIBRARY lets development builds and tests show the offer.
+const legacyDownloads = packaged ? path.join(app.getPath('documents'), 'GarlicTransfer') : (process.env.GTE_LEGACY_LIBRARY || '');
 
 let selectedMacPython = null;
 
@@ -57,4 +63,4 @@ function pythonBin() {
   return process.platform === 'darwin' ? selectedMacPython : 'python3';
 }
 
-module.exports = { resourceRoot, pythonDir, dataDir, localWorkerElf, workDir, defaultDownloads, pythonBin, packaged };
+module.exports = { resourceRoot, pythonDir, dataDir, localWorkerElf, workDir, defaultDownloads, legacyDownloads, pythonBin, packaged };

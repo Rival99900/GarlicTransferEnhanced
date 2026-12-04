@@ -28,9 +28,10 @@ const { registerAccountClose } = require('./account_close.cjs');
 const { createStartup } = require('./window_startup.cjs');
 const { LocalHelper } = require('./local_helper.cjs');
 const { recordConsoleNames } = require('./console_names.cjs');
-const { resourceRoot, localWorkerElf, workDir, pythonBin } = require('./paths.cjs');
+const { resourceRoot, localWorkerElf, workDir, pythonBin, defaultDownloads, legacyDownloads } = require('./paths.cjs');
 const { importUpstreamData } = require('./upstream_import.cjs');
 const { setAsideRefusedPairing, keepSessionPairings, forgetSavedPairings } = require('./pairing_recovery.cjs');
+const { migrationStatus, copyLibrary, rememberDecision } = require('./library_migration.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -41,6 +42,7 @@ if (app.isPackaged) {
     upstreamImport = importUpstreamData({
       userData: app.getPath('userData'),
       upstreamUserData: PROJECT.upstreamUserDataNames.map(name => path.join(app.getPath('appData'), name)),
+      moveStorage: legacyDownloads ? [legacyDownloads, defaultDownloads] : null,
     });
   } catch (error) {
     upstreamImport = { error: error.message };
@@ -1110,6 +1112,35 @@ ipcMain.handle('updates:open', (_event, downloadUrl) => {
 // Function = Enhanced About and Support
 ipcMain.handle('enhanced:about', () => aboutInfo(app.getVersion()));
 ipcMain.handle('enhanced:support-links', () => publicSupportLinks());
+// Function = Official Library Offer
+function libraryMigrationContext() {
+  return { legacyRoot: legacyDownloads, currentRoot: configuredStorageRoot(), userData: app.getPath('userData') };
+}
+function requireIdleStorage() {
+  if (active || hasActiveSaveJob() || storageOperations) throw new Error('Finish the current transfer or save operation first.');
+}
+ipcMain.handle('enhanced:library-migration', () => migrationStatus(libraryMigrationContext()));
+ipcMain.handle('enhanced:library-migration-copy', async () => {
+  requireIdleStorage();
+  storageOperations++;
+  try {
+    return await copyLibrary({ ...libraryMigrationContext(),
+      onProgress: ({ copied }) => send('log', { message: `[library] Copied ${copied} files from GarlicTransfer…` }) });
+  } finally {
+    storageOperations--;
+  }
+});
+ipcMain.handle('enhanced:library-migration-use-legacy', () => {
+  requireIdleStorage();
+  if (!legacyDownloads) throw new Error('No GarlicTransfer library to use.');
+  saveSettings({ ...loadSettings(), output: legacyDownloads, assets: legacyDownloads });
+  rememberDecision(app.getPath('userData'), 'use-legacy');
+  return { output: legacyDownloads };
+});
+ipcMain.handle('enhanced:library-migration-dismiss', () => {
+  rememberDecision(app.getPath('userData'), 'dismissed');
+  return true;
+});
 ipcMain.handle('enhanced:forget-pairings', () => {
   if (active) throw new Error('Finish the current transfer first.');
   const forgotten = forgetSavedPairings(app.getPath('userData'));

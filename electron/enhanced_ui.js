@@ -66,12 +66,67 @@
     return true;
   }
 
+  // Function = Readable Size
+  function readableSize(bytes) {
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let value = Number(bytes) || 0;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit++;
+    }
+    return `${value.toFixed(unit ? 1 : 0)} ${units[unit]}`;
+  }
+
+  // Function = Official Library Offer
+  // Shown on the Library page when Documents/GarlicTransfer has saves.
+  async function wireLegacyLibrary(api = root.garlicEnhanced, confirm = message => root.saveTransfer?.confirm(message)) {
+    const card = document.getElementById('legacyLibraryOffer');
+    if (!api?.libraryMigration || !card) return false;
+    const text = document.getElementById('legacyLibraryText');
+    const status = document.getElementById('legacyLibraryStatus');
+    const buttons = ['legacyLibraryCopyBtn', 'legacyLibraryUseBtn', 'legacyLibraryDismissBtn'].map(id => document.getElementById(id));
+    const [copy, use, dismiss] = buttons;
+    const offer = await api.libraryMigration();
+    card.hidden = !offer.available;
+    if (!offer.available) return false;
+    text.textContent = uiText`GarlicTransfer Enhanced keeps its saves in ${offer.currentRoot}. Your GarlicTransfer library in ${offer.legacyRoot} has ${offer.files} files (${readableSize(offer.bytes)}). Copy them here to see them in this Library. The originals stay where they are.`;
+    const run = async (action) => {
+      buttons.forEach(button => { button.disabled = true; });
+      try {
+        await action();
+      } catch (error) {
+        status.textContent = uiText`Could not finish: ${error.message}`;
+      } finally {
+        buttons.forEach(button => { button.disabled = false; });
+      }
+    };
+    copy.addEventListener('click', () => run(async () => {
+      status.textContent = uiText('Copying your saves… This can take a moment.');
+      const result = await api.copyLegacyLibrary();
+      status.textContent = uiText`Done: ${result.copied} files copied, ${result.skipped} already here.`;
+      card.hidden = true;
+      document.getElementById('refreshMySavesBtn')?.click();
+    }));
+    use.addEventListener('click', () => run(async () => {
+      if (!await confirm(uiText`Use ${offer.legacyRoot} as the save storage folder? GarlicTransfer and GarlicTransfer Enhanced will then share the same saves.`)) return;
+      await api.useLegacyLibrary();
+      root.location.reload();
+    }));
+    dismiss.addEventListener('click', () => run(async () => {
+      await api.dismissLegacyLibrary();
+      card.hidden = true;
+    }));
+    return true;
+  }
+
   function start() {
     renderSupport().catch(() => {});
     wireForgetPairings();
+    wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings };
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireLegacyLibrary, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });
