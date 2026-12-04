@@ -52,7 +52,9 @@ ${mockNetwork}
 ${script}
 } -ConsoleAddress '${host}' ${action}`;
   const result = childProcess.spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
-    { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+    // A cold Windows PowerShell can take more than 15 s to start on a CI runner.
+    { encoding: 'utf8', windowsHide: true, timeout: 60000 });
+  if (result.error) throw result.error;
   return result;
 }
 
