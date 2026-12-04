@@ -5,6 +5,11 @@
 })(typeof window === 'object' ? window : globalThis, function build() {
   const hiddenTitle = 'Hidden in Privacy mode';
   const hiddenLog = 'Activity log hidden in Privacy mode.';
+  // Status lines and notices: blurred only while they show a path, an address
+  // or an ID (GarlicTransfer Enhanced, enhanced/private_text.js).
+  const sensitiveAreas = '#status, #mySavesStatus, #editorStatus, #layoutStatus, #skinWarningList, #settingsStatus, '
+    + '#updateStatus, #pairingState, #workspaceBatchWarning, #importWarning, #sidebarConsoleName, #sidebarConsoleDetail, '
+    + '[role="status"]:not(#youtubeModeStatus)';
   const pathLabels = '.cmp-file-open, .cmp-file-placeholder > .cmp-tree-label, .workspace-tree-label, #editorFileName, #workspaceFiles td:not(.workspace-tree-name):first-child';
   const selectKinds = new Map([
     ['consoleSelect', 'Console'], ['cmpUserSelect', 'User'], ['localUserSelect', 'User'],
@@ -41,6 +46,13 @@
     function markPath(element) {
       if (!element?.matches?.(pathLabels)) return;
       element.toggleAttribute('data-youtube-path', /(?:^|[\s:(])(?:[a-z]:[\\/]|\\\\|\/(?!\/))/i.test(element.textContent || ''));
+    }
+
+    // Function = Private Notice
+    function markSensitive(element) {
+      if (!element?.matches?.(sensitiveAreas)) return;
+      const privateText = view.GarlicPrivateText;
+      element.toggleAttribute('data-youtube-sensitive', Boolean(privateText?.contains(element.textContent || '')));
     }
 
     // Function = Restore Option
@@ -98,6 +110,7 @@
         const option = root.parentElement?.closest('option');
         if (option) maskOption(option);
         markPath(root.parentElement?.closest(pathLabels));
+        markSensitive(root.parentElement?.closest(sensitiveAreas));
         return;
       }
       if (root.nodeType === 1) {
@@ -105,10 +118,12 @@
         else if (root.tagName === 'SELECT' && selectKinds.has(root.id)) for (const option of root.options) maskOption(option);
         maskTitle(root);
         markPath(root);
+        markSensitive(root.closest?.(sensitiveAreas));
       }
       for (const option of root.querySelectorAll?.('select option') || []) maskOption(option);
       for (const element of root.querySelectorAll?.('[title]') || []) maskTitle(element);
       for (const element of root.querySelectorAll?.(pathLabels) || []) markPath(element);
+      for (const element of root.querySelectorAll?.(sensitiveAreas) || []) markSensitive(element);
     }
 
     // Function = Privacy Watcher
@@ -126,6 +141,7 @@
       watch();
       document.documentElement.classList.toggle('youtube-mode', enabled);
       if (checkbox) checkbox.checked = enabled;
+      if (status && !pending) status.textContent = text(enabled ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.');
       if (!enabled) {
         for (const option of options) restoreOption(option);
         for (const element of titles) restoreTitle(element);
@@ -190,6 +206,7 @@
           else {
             if (record.target.nodeType === 1 && record.target.tagName === 'OPTION') maskOption(record.target);
             markPath(record.target);
+            if (record.target.nodeType === 1) markSensitive(record.target.closest?.(sensitiveAreas));
             for (const node of record.addedNodes) sync(node);
             for (const node of record.removedNodes) {
               if (node.nodeType !== 1 || node.isConnected) continue;
@@ -220,7 +237,11 @@
         if (title && clone.getAttribute('title') === text(hiddenTitle)) clone.setAttribute('title', title.raw);
         return clone;
       },
-      copyText: value => enabled ? text(hiddenLog) : String(value || ''),
+      // Copy keeps the log readable and replaces only the personal details.
+      copyText: value => {
+        if (!enabled) return String(value || '');
+        return view.GarlicPrivateText ? view.GarlicPrivateText.redact(value, text('[hidden]')) : text(hiddenLog);
+      },
       destroy() {
         if (disposed) return;
         setEnabled(false); disposed = true;

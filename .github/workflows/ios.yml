@@ -102,6 +102,16 @@ jobs:
           test -f Payload/GarlicTransferIOS.app/GarlicTransferIOS
           /usr/bin/lipo Payload/GarlicTransferIOS.app/GarlicTransferIOS -verify_arch arm64
           set -euo pipefail
+          # Ad-hoc signature. On-device signers (SideStore, AltStore without a
+          # computer) re-sign the app with ldid, which rejects a binary that has
+          # no signature at all and reports the IPA as damaged. Computer signers
+          # (Sideloadly, AltServer, iloader) accept both. Nested code first.
+          app=Payload/GarlicTransferIOS.app
+          find "$app" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0 |
+            while IFS= read -r -d '' item; do /usr/bin/codesign --force --sign - --timestamp=none "$item"; done
+          /usr/bin/codesign --force --sign - --timestamp=none "$app"
+          /usr/bin/codesign --verify --deep --strict "$app"
+          /usr/bin/codesign -dv "$app" 2>&1 | grep 'Signature=adhoc' >/dev/null
           plist=Payload/GarlicTransferIOS.app/Info.plist
           version="$(/usr/libexec/PlistBuddy -c 'Print :GarlicBuildVersion' "$plist")"
           number="$(/usr/libexec/PlistBuddy -c 'Print :GarlicBuildNumber' "$plist")"

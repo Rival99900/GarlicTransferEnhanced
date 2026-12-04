@@ -191,5 +191,17 @@
     "Pairing stopped: {0}": "配对已停止：{0}",
     "Pairing stopped (status {0}). Return the PS5 to its home screen and try again.": "配对已停止（状态 {0}）。请返回 PS5 主屏幕后重试。",
     "Install update now: GarlicTransfer Enhanced downloads it, checks it and restarts by itself. Or choose Download Later to continue this session.": "立即安装更新：GarlicTransfer Enhanced 会下载、校验更新并自动重启。也可以选择“稍后下载”继续本次会话。",
+    "Blurs names, IDs, network addresses and file paths; the log stays readable. System file windows open in the saves folder.": "模糊显示名称、ID、网络地址和文件路径；日志仍可阅读。系统文件窗口会在存档文件夹中打开。",
+    "The PS5 ({0}) still answers. Once it is back on its home screen, you can start again.": "PS5（{0}）仍在响应。回到主屏幕后即可重新开始。",
+    "Save already on the PS5": "存档已在 PS5 上",
+    "Send anyway": "仍然发送",
+    "Keys come from GarlicSaves volunteer workers.": "密钥由 GarlicSaves 志愿者提供。",
+    "Settings imported from GarlicTransfer. Authorize this installation in Settings to use GarlicSaves workers.": "已从 GarlicTransfer 导入设置。要使用 GarlicSaves 志愿者，请在设置中授权此安装。",
+    "Copying the GarlicTransfer saves: {0} files…": "正在复制 GarlicTransfer 存档：{0} 个文件…",
+    "The PS5 has not answered for a minute. If it asks you to confirm the copy, confirm on the PS5. If it shows an error, or this save is already on the PS5, click Cancel.": "PS5 已有一分钟没有响应。如果它要求确认复制，请在 PS5 上确认。如果显示错误，或此存档已在 PS5 上，请点击取消。",
+    "The PS5 stopped answering before any save data was sent.": "在发送任何存档数据之前，PS5 已停止响应。",
+    "If this save is already on the PS5, the PS5 skips it. Delete it on the PS5 first, with “Replace a save” on the Upload page, then send it again.": "如果此存档已在 PS5 上，PS5 会跳过它。请先在上传页面用“替换 PS5 上的存档”在 PS5 上删除它，然后再发送。",
+    "[hidden]": "［已隐藏］",
+    "The last save list read from this PS5 includes {0}. Data Transfer never replaces a save the PS5 already has: it skips it and copies nothing. Delete it on the PS5 first with “Replace a save”. If you already deleted it, send anyway.": "从这台 PS5 最近读取的存档列表中包含 {0}。Data Transfer 不会替换 PS5 上已有的存档：会直接跳过，什么也不复制。请先用“替换 PS5 上的存档”在 PS5 上删除它。如果已经删除，请仍然发送。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

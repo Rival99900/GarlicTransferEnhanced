@@ -144,7 +144,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
 
   assert.equal(byId('privacySidebar').querySelector('h3').textContent, '隐私');
   assert.match(byId('privacySidebar').querySelector('label').textContent, /隐私模式/);
-  assert.equal(byId('privacyModeHint').textContent, '仅隐藏应用内的信息。系统文件对话框仍会显示这些内容。');
+  assert.equal(byId('privacyModeHint').textContent, '模糊显示名称、ID、网络地址和文件路径；日志仍可阅读。系统文件窗口会在存档文件夹中打开。');
   assert.equal(byId('youtubeModeStatus').textContent, '隐私模式已关闭。');
   dom.window.saveTransfer.setYouTubeMode = async value => value;
   byId('youtubeMode').click();

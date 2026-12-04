@@ -226,6 +226,9 @@
 
     // Function Account List
     function render() {
+      // Privacy mode blurs these names in the log (GarlicTransfer Enhanced).
+      const view = document.defaultView || globalThis;
+      if (view.GarlicPrivateText?.addNames(state.accounts.map(account => account.name))) view.YouTubeMode?.sync?.(document);
       renderCurrentAccount();
       if (target) {
         target.replaceChildren();

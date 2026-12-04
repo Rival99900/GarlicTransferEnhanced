@@ -1,14 +1,20 @@
+/* GarlicTransfer Enhanced: Privacy mode hides what identifies the player
+   (names, account and console IDs, addresses, paths, keys) and leaves the
+   activity log and the status lines readable. Inside them, the personal
+   details are wrapped in [data-youtube-private] (enhanced/private_text.js),
+   and a notice that shows one is marked [data-youtube-sensitive]. */
 html.youtube-mode :is(
   [data-youtube-private]:not(select),
   [data-youtube-path],
-  #cmpTarget, #cmpOracleHost, #sidebarConsoleName, #sidebarConsoleDetail,
-  #manualHost, #oracleHost, #transferConsoleHost, #proxyUrl, #serverUrl, #workerKey,
+  [data-youtube-sensitive],
+  #cmpTarget, #cmpOracleHost,
+  #manualHost, #oracleHost, #transferConsoleHost, #proxyUrl, #workerKey,
   #saveStorageRoot, #saveStoragePath, #uploadDisplayName, #interface,
   #workspaceAccountId, #workspaceBatchAccountId, #accountNameId, #accountNameInput,
   #savedAccountRows code, #savedAccountRows input,
   #encryptAccountId, #resignAccountId,
   #deviceAuthStatus, #deviceAuthUrl, #deviceAuthCode, #authorizationUrl, #authorizationCode,
-  #regionKeystoneName, #mySavesSearch, #saveSearch, #editorSearch,
+  #regionKeystoneName,
   #fileEditor,
   summary[data-tree-focus^="u:"] > .cmp-tree-label,
   #consoleLocatorRows .console-locator-row > td:nth-child(1),
@@ -18,11 +24,7 @@ html.youtube-mode :is(
   #appEntries td:nth-child(3),
   #profileEntries td:nth-child(2), #profileEntries td:nth-child(3),
   #mediaEntries td:nth-child(2), #mediaEntries td:nth-child(3),
-  #otherEntries td:nth-child(2), #otherEntries td:nth-child(3),
-  #log, #mySavesLog, #status, #mySavesStatus, #editorStatus,
-  #layoutStatus, #skinWarningList, #settingsStatus, #updateStatus, #pairingState,
-  #workspaceBatchWarning, #importWarning,
-  [role="status"]:not(#youtubeModeStatus):not(#localDownloadSessionStatus)
+  #otherEntries td:nth-child(2), #otherEntries td:nth-child(3)
 ) {
   filter: blur(7px) !important;
   user-select: none !important;

@@ -12,7 +12,9 @@ test('common backend lines become plain sentences with a level', () => {
     ['[worker] PPR derivation complete', 'success', /Keys received/],
     ['[oracle] HTOS returned a non-JSON response (500): 500 Internal Server Error', 'error', /error 500/],
     ['[pairing] The PS5 refused the saved pairing. It has been forgotten.', 'warning', /pair the PS5 again/],
-    ['[enhanced] Imported settings from GarlicTransfer.', 'success', /Imported settings/],
+    ['[enhanced] Imported settings from GarlicTransfer.', 'success', /Settings imported from GarlicTransfer/],
+    ['[oracle] using volunteer workers through https://garlicsaves.com', 'info', /^Keys come from GarlicSaves volunteer workers\.$/],
+    ['[library] Copied 120 files from GarlicTransfer…', 'progress', /120 files/],
     ['[error] ValueError: auto-resign failed', 'error', /^auto-resign failed$/],
   ];
   for (const [line, level, text] of cases) {
@@ -31,6 +33,9 @@ test('protocol lines are technical details', () => {
     'Protocol version: 0x140; body firmware: 0x14220000',
     '[ddp] listening on UDP 1006',
     '3e62ba13c008000001000000000000000300000000000000',
+    '[oracle] deriving keys via 127.0.0.1:50263',
+    '[oracle] using 192.168.1.20:9022',
+    '[pairing] cached console approval for future metadata downloads',
   ]) assert.equal(log.describe(line).technical, true, line);
 });
 
@@ -79,4 +84,27 @@ test('listeners hear every new entry', () => {
   stop();
   log.append(container, 'ignored');
   assert.deepEqual(seen, ['error']);
+});
+
+test('blank backend lines add no empty row', () => {
+  const dom = new JSDOM('<div id="log"></div>');
+  const container = dom.window.document.getElementById('log');
+  for (const blank of ['', '\r', '  \n', '\r\n']) assert.equal(log.append(container, blank), null, JSON.stringify(blank));
+  assert.equal(container.childElementCount, 0);
+});
+
+test('paths, addresses and IDs in a line go into their own private spans', () => {
+  const dom = new JSDOM('<div id="log"></div>');
+  dom.window.GarlicPrivateText = require('../../electron/enhanced/private_text.js');
+  globalThis.GarlicPrivateText = dom.window.GarlicPrivateText;
+  try {
+    const container = dom.window.document.getElementById('log');
+    const row = log.append(container, 'Downloaded 2 selected entries to C:\\Users\\Player\\Saves');
+    const text = row.querySelector('.log-text');
+    assert.match(text.textContent, /Downloaded 2 selected entries to C:\\Users/);
+    const hidden = [...text.querySelectorAll('[data-youtube-private]')].map(span => span.textContent);
+    assert.deepEqual(hidden, ['C:\\Users\\Player\\Saves']);
+  } finally {
+    delete globalThis.GarlicPrivateText;
+  }
 });

@@ -181,7 +181,7 @@ function options() {
     sourcePort: Number(controls.sourcePort.value || 1004),
     dataPort: Number(controls.dataPort.value || 1005),
     discoveryPort: Number(controls.discoveryPort.value || 1006),
-    uploadDisplayName: controls.uploadDisplayName.value.trim() || 'GarlicTransfer',
+    uploadDisplayName: privateName(controls.uploadDisplayName.value.trim()) || 'GarlicTransfer',
     preferIpv6: 'auto',
     rememberPairing: controls.rememberPairing.checked,
     jbFirmwareLimit: controls.jbFirmwareLimit ? controls.jbFirmwareLimit.value.trim() : consoleInfo.DEFAULT_JB_FIRMWARE,
@@ -501,7 +501,20 @@ function selectTransferConsole(console) {
 }
 
 // Function = Console Discovery
+function privateName(name) {
+  rememberPrivateNames([name]);
+  return name;
+}
+
+// Function = Private Names
+// Names Privacy mode blurs inside the log and the status lines
+// (enhanced/private_text.js, GarlicTransfer Enhanced).
+function rememberPrivateNames(list) {
+  if (window.GarlicPrivateText?.addNames(list)) window.YouTubeMode?.sync?.(document);
+}
+
 function showLocatedConsoles(consoles) {
+  rememberPrivateNames(consoles.map(console => console.name));
   const previousOption = controls.consoleSelect.selectedOptions[0];
   const selected = window.YouTubeMode?.cloneOption(previousOption) || previousOption?.cloneNode(true);
   const previous = selectedConsoleInfo();
@@ -621,7 +634,7 @@ function updateSidebarConsole() {
 // nothing runs, look for the PS5 again without touching the status line. The
 // console list, the pairing state and the sidebar then follow the PS5 when it
 // restarts, turns off or comes back, and pairing works again right away.
-let selectedConsoleMissing = false, presenceRunning = false;
+let selectedConsoleMissing = false, presenceRunning = false, presenceReportPending = false;
 const PRESENCE_INTERVAL_MS = 30000;
 function consoleSignature(consoles) {
   return consoles.map(console => `${console.host}|${console.hostId}|${console.firmware}`).sort().join(',');
@@ -646,7 +659,13 @@ async function refreshConsolePresence() {
       window.GarlicActivityLog?.appendStep(controls.log, missing
         ? { raw: `PS5 ${host} not found.`, text: uiText`The PS5 (${host}) is not answering: it is turned off, restarting or offline.`, level: 'warning' }
         : { raw: `PS5 ${host} found again.`, text: uiText`The PS5 (${host}) is back. You can pair it or start a transfer.`, level: 'success' });
+    } else if (presenceReportPending) {
+      // After a failed transfer, always say where the PS5 stands.
+      window.GarlicActivityLog?.appendStep(controls.log, missing
+        ? { raw: `PS5 ${host} not found.`, text: uiText`The PS5 (${host}) is not answering: it is turned off, restarting or offline.`, level: 'warning' }
+        : { raw: `PS5 ${host} still answers.`, text: uiText`The PS5 (${host}) still answers. Once it is back on its home screen, you can start again.`, level: 'info' });
     }
+    presenceReportPending = false;
   } catch {
     // Discovery errors stay silent here; "Find PlayStations" reports them.
   } finally {
@@ -654,9 +673,10 @@ async function refreshConsolePresence() {
   }
 }
 // After a transfer the PS5 often restarts: look again a few times.
-function refreshConsolePresenceSoon() {
+function refreshConsolePresenceSoon({ report = false } = {}) {
   if (!/\bElectron\//.test(navigator.userAgent)) return;
-  for (const delay of [5000, 20000, 45000]) setTimeout(() => void refreshConsolePresence(), delay);
+  if (report) presenceReportPending = true;
+  for (const delay of [5000, 15000, 30000, 45000, 75000, 120000]) setTimeout(() => void refreshConsolePresence(), delay);
 }
 // Only in the app: a repeating timer would keep the jsdom tests running.
 if (/\bElectron\//.test(navigator.userAgent)) setInterval(() => void refreshConsolePresence(), PRESENCE_INTERVAL_MS);
@@ -1193,6 +1213,51 @@ async function startDownload(entryIds) {
   }
 }
 
+// Function = Saves On The PS5
+// GarlicTransfer Enhanced: the last save list read from each PS5 (browse,
+// download or upload preparation) tells which saves it has. Data Transfer
+// skips a save the PS5 already has without a word, so an upload is checked
+// against that list before anything is sent.
+const consoleSaveLists = new Map();
+let runningUpload = null;
+function consoleSaveKey(current = options()) {
+  return String(current.hostId || current.clientHost || '').toUpperCase();
+}
+function rememberConsoleSaves(entries = [], current = options()) {
+  const key = consoleSaveKey(current);
+  if (!key) return;
+  const saves = entries.filter(entry => entry.kind === 'save');
+  consoleSaveLists.set(key, {
+    keys: new Set(saves.map(entry => `${String(entry.owner).toLowerCase()}|${String(entry.title).toUpperCase()}`)),
+    libraryIds: new Set(saves.map(entry => entry.libraryEntryId).filter(id => id !== undefined).map(String)),
+  });
+}
+function savesAlreadyOnConsole(current, userId, saves) {
+  const list = consoleSaveLists.get(consoleSaveKey(current));
+  if (!list) return [];
+  const owner = String(userId || '').toLowerCase();
+  return saves.filter(save => list.libraryIds.has(String(save.id))
+    || list.keys.has(`${owner}|${String(save.title || '').toUpperCase()}`));
+}
+// After a finished upload the PS5 has these saves too.
+function rememberUploadedSaves(current, userId, saves) {
+  const key = consoleSaveKey(current);
+  const list = consoleSaveLists.get(key) || { keys: new Set(), libraryIds: new Set() };
+  for (const save of saves) {
+    list.keys.add(`${String(userId).toLowerCase()}|${String(save.title || '').toUpperCase()}`);
+    if (save.id !== undefined && save.id !== 'external') list.libraryIds.add(String(save.id));
+  }
+  consoleSaveLists.set(key, list);
+}
+async function confirmUploadOverExisting(saves) {
+  const names = saves.map(save => save.name && save.name !== save.title ? `${save.name} (${save.title})` : save.title).join(', ');
+  const message = uiText`The last save list read from this PS5 includes ${names}. Data Transfer never replaces a save the PS5 already has: it skips it and copies nothing. Delete it on the PS5 first with “Replace a save”. If you already deleted it, send anyway.`;
+  if (window.GarlicDialog?.supported()) {
+    return window.GarlicDialog.confirm(message, { title: uiText('Save already on the PS5'), confirmLabel: uiText('Send anyway') });
+  }
+  return confirmAction(message);
+}
+
 // Function = Upload Entry
 function uploadEntryId(option) {
   return availableUploadEntries.find(entry => String(entry.id) === option.value)?.id ?? Number(option.value);
@@ -1228,8 +1293,19 @@ async function startUploadSource() {
     status(uiText('Select saves belonging to the chosen account. Resign other saves before uploading them.'));
     return;
   }
+  const uploadSaves = externalSelected ? [{ id: 'external', title: titleId }]
+    : entryIds.map(id => availableUploadEntries.find(entry => entry.id === id)).filter(Boolean);
+  const target = pendingUploadOptions || options();
+  const existing = savesAlreadyOnConsole(target, selectedUser.value, uploadSaves);
+  if (existing.length) {
+    if (!await confirmUploadOverExisting(existing)) {
+      status(uiText(UPLOAD_SKIPPED_HINT));
+      return;
+    }
+    if (transferStartLocked() || activeTransfer) return;
+  }
   const current = {
-    ...(pendingUploadOptions || options()),
+    ...target,
     userId: selectedUser.value,
     userName: selectedUser.dataset.name || 'user',
     entryIds,
@@ -1240,6 +1316,7 @@ async function startUploadSource() {
   };
   activeTransfer = 'upload';
   showUploadModal();
+  runningUpload = { current: target, userId: selectedUser.value, saves: uploadSaves };
   busy(true);
   controls.confirmUploadBtn.hidden = true;
   controls.userSelectLabel.hidden = true;
@@ -1256,6 +1333,7 @@ async function startUploadSource() {
 }
 
 function showUploadConfirmation({ entries = availableEntries, users = availableUsers } = {}) {
+  rememberPrivateNames(users.map(user => user.name));
   availableUploadEntries = entries;
   externalUploadImage = null;
   controls.externalTitleId.value = '';
@@ -2033,6 +2111,12 @@ function transferStatus(event) {
 // Writes each transfer step as a plain sentence in the activity log, so the
 // simple view tells what happened and what to do next (GarlicTransfer Enhanced).
 const UPLOAD_SENT = 'Save data sent. Waiting for the console to disconnect.';
+// Upload errors that come before any save data reached the PS5.
+const UPLOAD_NOTHING_SENT = new Set([
+  'The console closed the connection before any save data was sent. Please retry Data Transfer.',
+  'The PS5 stopped answering before any save data was sent.',
+]);
+const UPLOAD_SKIPPED_HINT = 'If this save is already on the PS5, the PS5 skips it. Delete it on the PS5 first, with “Replace a save” on the Upload page, then send it again.';
 const DOWNLOAD_CLOSED = 'Disconnect sent. The console is rebooting.';
 function logTransferStep(event) {
   const log = window.GarlicActivityLog;
@@ -2050,7 +2134,8 @@ function logTransferStep(event) {
     case 'status':
       if (!message) break;
       if (message === UPLOAD_SENT) log.setContext({ closing: 'upload' });
-      step(message, transferStatus(event), message === 'Transfer stopped.' ? 'warning' : message === UPLOAD_SENT ? 'success' : 'step');
+      step(message, transferStatus(event), message === 'Transfer stopped.' || event.level === 'warning' ? 'warning'
+        : message === UPLOAD_SENT ? 'success' : 'step');
       break;
     case 'entries': {
       const saves = (event.entries || []).filter(entry => entry.kind === 'save').length;
@@ -2085,7 +2170,7 @@ function logTransferStep(event) {
 window.saveTransfer.onEvent((event) => {
   logTransferStep(event);
   if (event.type === 'done' || event.type === 'error' || (event.type === 'status' && event.message === 'Transfer stopped.')) {
-    refreshConsolePresenceSoon();
+    refreshConsolePresenceSoon({ report: event.type === 'error' });
   }
   if (event.type === 'log') appendLog(event.message);
   if (event.type === 'file-progress') updateFileProgress(event);
@@ -2127,6 +2212,8 @@ window.saveTransfer.onEvent((event) => {
     browserOutput = pendingBrowserOutput || options().output;
     availableEntries = event.entries || [];
     availableUsers = event.users || [];
+    rememberPrivateNames(availableUsers.map(user => user.name));
+    rememberConsoleSaves(availableEntries, activeTransfer === 'upload-metadata' && pendingUploadOptions ? pendingUploadOptions : options());
     if (options().consoleManifest) downloadedEntryIds.clear();
     for (const entry of availableEntries) {
       if (entry.downloaded) downloadedEntryIds.add(entry.id);
@@ -2192,7 +2279,11 @@ window.saveTransfer.onEvent((event) => {
     browseSessionVersion++;
     if (mode === 'finish') dataTransferArmedHost = null;
     activeTransfer = null;
-    if (mode === 'upload') resetUploadUI();
+    if (mode === 'upload') {
+      if (runningUpload) rememberUploadedSaves(runningUpload.current, runningUpload.userId, runningUpload.saves);
+      resetUploadUI();
+    }
+    runningUpload = null;
     if (mode === 'download') {
       dataTransferArmedHost = event.consoleDisconnected ? null : host;
       controls.metadata.value = transferMetadata();
@@ -2206,6 +2297,8 @@ window.saveTransfer.onEvent((event) => {
     controls.powerBtn.hidden = true;
   }
   if (event.type === 'error') {
+    const failedUpload = activeTransfer === 'upload';
+    runningUpload = null;
     endFileProgress('Failed');
     downloadedAccountOffers.clear();
     activeTransfer = null;
@@ -2219,6 +2312,10 @@ window.saveTransfer.onEvent((event) => {
     const reason = window.GarlicActivityLog?.describe(`[error] ${event.message}`).text || event.message;
     status(uiText`Stopped: ${reason}\nCheck the log and the current step, then retry.`);
     appendLog(`[error] ${event.message}`);
+    // GarlicTransfer Enhanced: the usual reason the PS5 sends nothing back.
+    if (failedUpload && UPLOAD_NOTHING_SENT.has(event.message)) {
+      window.GarlicActivityLog?.appendStep(controls.log, { raw: UPLOAD_SKIPPED_HINT, text: uiText(UPLOAD_SKIPPED_HINT), level: 'warning' });
+    }
     busy(false);
     controls.powerBtn.hidden = true;
   }

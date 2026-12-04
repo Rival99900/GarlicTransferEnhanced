@@ -64,7 +64,8 @@ def send_command_record(sock, key, nonce, sequence, plaintext):
 def interactive_console():
     while True:
         try:
-            line = input("[dt] ").strip()
+            # No prompt when the app drives the backend: it would end up in the log.
+            line = input("[dt] " if sys.stdin.isatty() else "").strip()
         except EOFError:
             if os.environ.get("DT_EXIT_ON_EOF") == "1":
                 os._exit(0)

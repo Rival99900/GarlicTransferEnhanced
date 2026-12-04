@@ -30,6 +30,13 @@
     'Discover and select a PS5 IPv4 address first',
     'Discover the console firmware before pairing',
     'The console closed the connection before any save data was sent. Please retry Data Transfer.',
+    // electron/main.cjs upload watchdog (enhanced/upload_watch.cjs)
+    'The PS5 has not answered for a minute. If it asks you to confirm the copy, confirm on the PS5. If it shows an error, or this save is already on the PS5, click Cancel.',
+    'The PS5 stopped answering before any save data was sent.',
+    // electron/renderer.js, after an upload the PS5 did not take
+    'If this save is already on the PS5, the PS5 skips it. Delete it on the PS5 first, with “Replace a save” on the Upload page, then send it again.',
+    // electron/youtube_mode.js, personal details in a copied log
+    '[hidden]',
     'Choose the saves library folder.',
     'Browse the receiving PS5 to save its console profile before uploading.',
     'Browse the receiving PS5 to save its console profile.',

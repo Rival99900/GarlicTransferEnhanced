@@ -80,3 +80,17 @@
 "Accounts" = "账户";
 "Features" = "功能";
 "Misc" = "其他";
+
+/* GarlicTransfer Enhanced: support page */
+"Support the project" = "支持本项目";
+"Rival960 on Ko-fi" = "Rival960 的 Ko-fi";
+"GarlicTransfer Enhanced" = "GarlicTransfer Enhanced";
+"earthonion on Ko-fi" = "earthonion 的 Ko-fi";
+"GarlicTransfer and GarlicSaves" = "GarlicTransfer 与 GarlicSaves";
+"GarlicSaves priority queue" = "GarlicSaves 优先队列";
+"Faster key requests for your transfers" = "传输时更快获取密钥";
+"jxz4y on GitHub" = "jxz4y 的 GitHub";
+"iOS port" = "iOS 移植";
+"Donations are optional and handled outside the app. They do not unlock anything in GarlicTransfer." = "捐助完全自愿，在应用外完成，不会解锁 GarlicTransfer 中的任何功能。";
+"GarlicTransfer Enhanced on GitHub" = "GitHub 上的 GarlicTransfer Enhanced";
+"Releases, source and bug reports" = "版本发布、源代码与问题反馈";

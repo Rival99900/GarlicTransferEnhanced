@@ -33,6 +33,8 @@ const { resourceRoot, localWorkerElf, workDir, pythonBin, defaultDownloads, lega
 const { importUpstreamData } = require('./enhanced/upstream_import.cjs');
 const { setAsideRefusedPairing, keepSessionPairings, forgetSavedPairings } = require('./enhanced/pairing_recovery.cjs');
 const { migrationStatus, copyLibrary, rememberDecision } = require('./enhanced/library_migration.cjs');
+const { createUploadWatch } = require('./enhanced/upload_watch.cjs');
+const { installPrivateDialogs } = require('./enhanced/private_dialogs.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -234,6 +236,7 @@ function stopActive() {
   if (session) session.canceled = true;
   if (session && session.powerTimer) clearTimeout(session.powerTimer);
   if (session && session.finishTimer) clearTimeout(session.finishTimer);
+  if (session && session.watch) session.watch.stop();
   if (session && session.metadataProcess && !session.metadataClosed) session.metadataProcess.kill();
   if (session && session.process && session.process.exitCode === null) {
     if (session.kind === 'upload' && session.process.stdin.writable) session.process.stdin.end();
@@ -361,7 +364,7 @@ function startDownload(options) {
         const index = buffer.indexOf('\n');
         const line = buffer.slice(0, index);
         buffer = buffer.slice(index + 1);
-        if (!line) continue;
+        if (!line.trim()) continue;
         try {
           const event = JSON.parse(line);
           if (event.type === 'done') session.completed = true;
@@ -383,7 +386,10 @@ function startDownload(options) {
         }
       }
     });
-    child.stderr.on('data', (data) => { if (active === session) send('log', { message: String(data).trim() }); });
+    child.stderr.on('data', (data) => {
+      const text = String(data).trim();
+      if (active === session && text) send('log', { message: text });
+    });
     child.on('error', (error) => finish(error, session));
     child.on('close', (code) => {
       releaseDownloadSession(session);
@@ -750,6 +756,9 @@ function createMetadata(options, session) {
 // How long an upload waits for the PS5 to reconnect once the saves are sent.
 const UPLOAD_CLOSE_WAIT_MS = 45 * 1000;
 const UPLOAD_REBOOT_WAIT_MS = 4 * 60 * 1000;
+// Upload watchdog texts (enhanced/upload_watch.cjs).
+const UPLOAD_STALLED = 'The PS5 has not answered for a minute. If it asks you to confirm the copy, confirm on the PS5. If it shows an error, or this save is already on the PS5, click Cancel.';
+const UPLOAD_STOPPED = 'The PS5 stopped answering before any save data was sent.';
 
 function startUpload(options) {
   requireTransferAvailable();
@@ -813,20 +822,35 @@ function startUpload(options) {
     }
     const child = spawn(command, args, { cwd: workDir, env: environment });
     session.process = child;
+    // GarlicTransfer Enhanced: warn, then stop, when the PS5 goes silent
+    // before any save data is sent (see enhanced/upload_watch.cjs).
+    session.watch = createUploadWatch({
+      busy: () => Boolean(oracleRelay && oracleRelay.sockets.size),
+      onWarn: () => { if (active === session) send('status', { step: 3, message: UPLOAD_STALLED, level: 'warning' }); },
+      onStop: () => finish(new Error(UPLOAD_STOPPED), session),
+    });
     let buffer = '';
     child.stdout.on('data', (chunk) => {
       buffer += chunk;
       while (active === session && buffer.includes('\n')) {
         const index = buffer.indexOf('\n');
-        const line = buffer.slice(0, index);
+        // Windows line ends and the "[dt] " prompt of dt_source's console
+        // would otherwise give empty or wrongly tagged log lines.
+        const line = buffer.slice(0, index).replace(/\r$/, '').replace(/^(?:\[dt\] )+(?=\[)/, '');
         buffer = buffer.slice(index + 1);
-        if (!line) continue;
+        if (!line.trim()) continue;
         send('log', { message: line });
+        if (line.includes('[tcp] connection from') && !session.transferFinished && !session.rebootRequested) {
+          session.watch.start();
+        } else {
+          session.watch.touch();
+        }
         if (line.includes("type 'power'")) {
           send('status', { step: 3, message: 'Sending the source power signal automatically in 1 second.' });
         }
         if (line.toLowerCase().includes('cmd=0xb3')) {
           session.transferFinished = true;
+          session.watch.stop();
           send('status', { step: 3, message: 'Save data sent. Waiting for the console to disconnect.' });
         }
         if (line.toLowerCase().includes('response complete cmd=0xb0')) {
@@ -876,10 +900,14 @@ function startUpload(options) {
         }
       }
     });
-    child.stderr.on('data', (data) => { if (active === session) send('log', { message: String(data).trim() }); });
+    child.stderr.on('data', (data) => {
+      const text = String(data).trim();
+      if (active === session && text) send('log', { message: text });
+    });
     child.on('error', (error) => finish(error, session));
     child.on('close', (code) => {
       session.processClosed = true;
+      session.watch.stop();
       releaseUploadSession(session);
       if (active !== session) return;
       if (active === session && session.transferFinished && !session.completed && code === 0) {
@@ -1369,6 +1397,9 @@ ipcMain.handle('accounts:remove', (_event, id) => accountStore.remove(id));
 ipcMain.handle('accounts:select', (_event, id) => accountStore.select(id));
 ipcMain.handle('accounts:display-mode', (_event, mode) => accountStore.setDisplayMode(mode));
 ipcMain.handle('accounts:use-current', (_event, value) => accountStore.setUseCurrent(value));
+
+// Privacy mode: system file windows open in the saves folder.
+installPrivateDialogs(dialog, { enabled: () => loadSettings()?.youtubeMode === true, folder: () => defaultDownloads });
 
 registerSaveEditor({
   titleName,

@@ -212,6 +212,9 @@ changes merge cleanly:
 | `electron/enhanced/app_dialog.js` | In-app confirmation dialog that replaces the native message box (in the app only; the jsdom tests keep the native path). |
 | `electron/enhanced/auto_update.cjs` | Downloads, checks (SHA-256 / SHA-512) and installs updates for the Windows setup, the portable exe and the AppImage. |
 | `electron/enhanced/guide.js` | Getting started checklist and page guides; reads the settings form and console controls, no IPC. |
+| `electron/enhanced/upload_watch.cjs` | Upload watchdog: warns after a minute and stops after six when the PS5 goes silent before any save data is sent. |
+| `electron/enhanced/private_text.js` | Privacy mode: finds paths, addresses, IDs, e-mails and known names inside free text; wraps them in blurred spans, redacts "Copy". |
+| `electron/enhanced/private_dialogs.cjs` | Privacy mode: system open and save windows start in the saves folder. |
 | `electron/locales/*.js`, `locales/all.cjs`, `locales/source.json` | The 25 languages; see [the locale README](../electron/locales/README.md). |
 | `scripts/` | Syntax check, renderer globals check, Python test runner, `i18n-keys.cjs` and `i18n-build.cjs`. |
 | `eslint.config.mjs` | Lint rules (style rules off to keep upstream diffs small). |

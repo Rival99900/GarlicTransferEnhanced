@@ -27,6 +27,8 @@
     /^Account registry value /, /^Reusing Data Transfer approval/, /^Data port not open yet/,
     /^IPv6 channel unavailable/, /^Data channel refused over IPv6/, /\b(?:cmd|sub|key|body)=/,
     /^[0-9a-f]{32,}$/i,
+    // Addresses and caches of the key derivation, only useful in bug reports.
+    /^deriving keys via /, /^using [0-9A-Fa-f.:[\]]+:\d+$/, /^cached console approval/,
   ];
 
   // Plain-language rewrites. Each rule gives a level and an English sentence
@@ -52,6 +54,12 @@
       match => translate`GarlicSaves is busy (${match[2]}). Trying again…`],
     [/\[oracle\] Queue position (\d+) of (\d+)/i, 'info',
       match => translate`Waiting for a GarlicSaves worker: position ${match[1]} of ${match[2]}.`],
+    [/^\[oracle\] using volunteer workers through /, 'info',
+      () => translate('Keys come from GarlicSaves volunteer workers.')],
+    [/^\[enhanced\] Imported .+ from GarlicTransfer\./, 'success',
+      () => translate('Settings imported from GarlicTransfer. Authorize this installation in Settings to use GarlicSaves workers.')],
+    [/^\[library\] Copied (\d+) files from GarlicTransfer/, 'progress',
+      match => translate`Copying the GarlicTransfer saves: ${match[1]} files…`],
     [/\[oracle\] submitted PPR job/i, 'info',
       () => translate('Key request sent to GarlicSaves.')],
     [/\[worker\] PPR derivation complete/i, 'success',
@@ -123,6 +131,13 @@
     return date.toTimeString().slice(0, 8);
   }
 
+  // Paths, addresses and IDs go in their own spans, which Privacy mode blurs
+  // (private_text.js); the rest of the line stays readable.
+  function setText(element, text) {
+    if (root.GarlicPrivateText) root.GarlicPrivateText.fill(element, text);
+    else element.textContent = text;
+  }
+
   const ICONS = { error: '✕', warning: '!', success: '✓', info: '•', detail: '·', progress: '↓', step: '›' };
 
   // Function = Make Entry
@@ -142,13 +157,13 @@
     icon.textContent = ICONS[level] || '•';
     const message = document.createElement('span');
     message.className = 'log-text';
-    message.textContent = text;
+    setText(message, text);
     row.append(time, icon, message);
     // Errors also keep their original wording, in smaller text.
     if (level === 'error' && !description && text !== cleanError(String(raw ?? '').replace(/^\[error\]\s*/, ''))) {
       const original = document.createElement('span');
       original.className = 'log-original';
-      original.textContent = String(raw ?? '');
+      setText(original, String(raw ?? ''));
       row.append(original);
     }
     return row;
@@ -161,9 +176,11 @@
     if (!container) return null;
     const document = container.ownerDocument;
     const follow = container.scrollHeight - container.scrollTop - container.clientHeight <= 8;
+    // Blank lines (a lone line end from the backend) are not shown.
     const lines = String(raw ?? '').split('\n').filter(line => line.trim());
+    if (!lines.length) return null;
     let last = null;
-    for (const line of lines.length ? lines : ['']) {
+    for (const line of lines) {
       last = entry(document, line, options);
       container.append(last);
     }

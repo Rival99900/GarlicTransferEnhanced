@@ -159,7 +159,9 @@
     log.subscribe((container, row) => {
       if (container !== main || row.dataset.technical) return;
       if (latest) {
-        latest.textContent = row.querySelector('.log-text')?.textContent || '';
+        // A copy of the row's text, private spans included (Privacy mode).
+        const text = row.querySelector('.log-text');
+        latest.replaceChildren(...(text ? [...text.childNodes].map(node => node.cloneNode(true)) : []));
         latest.dataset.level = row.dataset.level;
       }
       if (row.dataset.level === 'error') dock.classList.add('expanded');

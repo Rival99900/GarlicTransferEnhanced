@@ -193,7 +193,10 @@ body[data-theme-layout] .brand-edition {
   color: var(--text);
 }
 
+/* The backend's own English wording of an error is for bug reports: it shows
+   with "Show technical details" and is always in "Copy". */
 .log-original {
+  display: none;
   grid-column: 3;
   font: 11px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
   color: var(--text-3);
@@ -230,6 +233,10 @@ body[data-theme-layout] .brand-edition {
 
 body.log-show-details .log-entry[data-technical] {
   display: grid;
+}
+
+body.log-show-details .log-original {
+  display: block;
 }
 
 /* Beginner guides (guide.js). */
@@ -647,6 +654,16 @@ body.log-show-details .log-entry[data-technical] {
 
 .log-progress {
   border-left-color: var(--primary);
+}
+
+/* The sidebar console detail ("Not found: turned off or restarting") wraps
+   on two lines instead of ending in "…". */
+#sidebarConsoleDetail {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
 }
 
 /* The chosen PS5 did not answer the last automatic check. */

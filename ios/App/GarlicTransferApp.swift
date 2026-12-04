@@ -1661,7 +1661,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @ObservedObject var model: Model
     @StateObject private var updates=UpdateMonitor()
     @State private var tab: MobileTab = .home
-    private enum SettingsPage:Hashable {case updates,garlicSaves,localWorker,accounts,appearance,network,language,background,files,experimental,about}
+    private enum SettingsPage:Hashable {case updates,garlicSaves,localWorker,accounts,appearance,network,language,background,files,experimental,about,support}
     @State private var settingsPath:[SettingsPage]=[]
     @State private var showManual = false
     @State private var accountEditor: AccountDraft?
@@ -2385,6 +2385,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 NavigationLink(value:SettingsPage.about) {
                     settingsRow("About GarlicTransfer",symbol:"info.circle")
                 }
+                NavigationLink(value:SettingsPage.support) {
+                    settingsRow("Support the project",symbol:"heart")
+                }
                 NavigationLink(value:SettingsPage.updates) {
                     settingsRow("Check for Updates",symbol:"arrow.triangle.2.circlepath",detail:updates.updateAvailable ? "Available" : nil,detailColor:accent)
                 }
@@ -2455,6 +2458,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         case .files: filesSettings
         case .experimental: ExperimentalView(model:model).modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground))
         case .about: aboutSettings
+        case .support: supportSettings
         }
     }
     @State private var oracleMessage=""
@@ -2687,6 +2691,41 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Button("OK",role:.cancel){}
         } message:{Text((privacyMode ? "Hidden in Privacy mode" : model.filesStatus))}
 
+    }
+    // GarlicTransfer Enhanced: the people behind the app. Each row is a link
+    // that wraps on narrow iPhones instead of running off the screen.
+    private var supportSettings:some View {
+        List {
+            Group {
+            Section {
+                supportLink("Rival960 on Ko-fi",detail:"GarlicTransfer Enhanced",symbol:"heart.fill",url:"https://ko-fi.com/rival960")
+            } header: {settingsHeader("GarlicTransfer Enhanced")}
+            Section {
+                supportLink("earthonion on Ko-fi",detail:"GarlicTransfer and GarlicSaves",symbol:"cup.and.saucer.fill",url:"https://ko-fi.com/earthonion")
+                supportLink("GarlicSaves priority queue",detail:"Faster key requests for your transfers",symbol:"bolt.fill",url:"https://garlicsaves.com/donate/priority")
+                supportLink("jxz4y on GitHub",detail:"iOS port",symbol:"iphone",url:"https://github.com/jxz4y/GarlicTransfer-iOS")
+            } header: {settingsHeader("Original authors")} footer: {
+                Text("Donations are optional and handled outside the app. They do not unlock anything in GarlicTransfer.")
+            }
+            Section {
+                supportLink("GarlicTransfer Enhanced on GitHub",detail:"Releases, source and bug reports",symbol:"chevron.left.forwardslash.chevron.right",url:"https://github.com/Rival99900/GarlicTransferEnhanced")
+            }
+            }.listRowBackground(usesCustomSurfaces ? surface : nil)
+        }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground)).navigationTitle("Support the project")
+    }
+    private func supportLink(_ title:String,detail:String,symbol:String,url:String)->some View {
+        Link(destination:URL(string:url)!) {
+            HStack(alignment:.center,spacing:12) {
+                Image(systemName:symbol).font(.system(size:20,weight:.semibold))
+                    .foregroundStyle(accent).frame(width:28).accessibilityHidden(true)
+                VStack(alignment:.leading,spacing:2) {
+                    Text(LocalizedStringKey(title)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                    Text(LocalizedStringKey(detail)).font(.caption).foregroundStyle(.secondary)
+                }.fixedSize(horizontal:false,vertical:true)
+                Spacer(minLength:8)
+                Image(systemName:"arrow.up.right").font(.caption.weight(.semibold)).foregroundStyle(accent).accessibilityHidden(true)
+            }.accessibilityElement(children:.combine)
+        }
     }
     private var aboutSettings:some View {
         List {

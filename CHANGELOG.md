@@ -6,6 +6,49 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
 
+## 0.4.31 (based on GarlicTransfer 0.4.22)
+
+### Additions
+
+- Upload checks the last save list read from the receiving PS5 (browse,
+  download or upload preparation). A save that PS5 already has, for the chosen
+  user, opens a confirmation before anything is sent: Data Transfer skips it
+  and copies nothing. "Replace a save" deletes it first; "Send anyway" goes on.
+- Upload watchdog (`electron/enhanced/upload_watch.cjs`): once the PS5 has
+  connected, a minute without any backend line (outside GarlicSaves key
+  requests) shows a warning, and six minutes stop the upload with an error.
+  Before, an upload the PS5 did not take waited without a word.
+- After an upload that sent nothing, the log explains the usual reason (the
+  save is already on the PS5) and how to replace it.
+- After a failed transfer, the log tells whether the PS5 still answers, and
+  the app checks it six times over two minutes.
+- iOS: Settings → Support the project, with Ko-fi for Rival960 and earthonion,
+  the GarlicSaves priority queue, the iOS port and the repository.
+
+### Modifications
+
+- Privacy mode blurs only personal details (`electron/enhanced/private_text.js`):
+  file paths, IPv4/IPv6 addresses, account and console IDs, e-mail addresses
+  and the account and console names the app has seen. The activity log, the
+  status lines and the notices stay readable; a notice is blurred only while
+  it shows one of those details. "Copy" in Privacy mode replaces them with
+  `[hidden]` instead of copying nothing. System file windows open in the saves
+  folder (`electron/enhanced/private_dialogs.cjs`).
+- The backend's English wording under a translated error shows only with
+  "Show technical details"; "Copy" always includes it.
+- The sidebar console detail wraps on two lines.
+- iOS IPA: ad-hoc signed in CI, which on-device signers (SideStore, AltStore
+  without a computer) need; they rejected the unsigned binary as damaged.
+
+### Fixes
+
+- Empty rows in the activity log: Windows line ends, blank backend lines and
+  the `[dt] ` prompt of `dt_source` (no longer printed when the app drives it).
+- Log lines left in English: "using volunteer workers" is translated,
+  "deriving keys via", "using host:port" and "cached console approval" are
+  technical details, and the first-launch import and library copy lines are
+  translated.
+
 ## 0.4.30 (based on GarlicTransfer 0.4.22)
 
 First release of the fork.

@@ -13,6 +13,7 @@ async function fixture(t, { enabled = false, save = async value => value } = {})
   const dom = new JSDOM('<!doctype html><html><body><input id="youtubeMode" type="checkbox"><p id="youtubeModeStatus" role="status"></p></body></html>', {
     url: `file:///demo/index.html?youtubeMode=${enabled ? 1 : 0}`,
   });
+  dom.window.GarlicPrivateText = require('../../electron/enhanced/private_text.js');
   const privacy = create(dom.window.document, { bridge: { setYouTubeMode: save } });
   t.after(() => { privacy.destroy(); dom.window.close(); });
   await pause();
@@ -95,12 +96,12 @@ test('one successful privacy activation scans the document once', async t => {
   t.mock.method(f.document, 'querySelectorAll', selector => { selectors.push(selector); return query(selector); });
   f.document.addEventListener('youtube-mode-changed', event => changes.push(event.detail.enabled));
   const saved = f.privacy.setPreference(true);
-  assert.equal(selectors.length, 3);
+  assert.equal(selectors.length, 4);
   assert.deepEqual(changes, [true]);
   finish();
   assert.equal(await saved, true);
   await pause();
-  assert.equal(selectors.length, 3);
+  assert.equal(selectors.length, 4);
   assert.deepEqual(changes, [true]);
 });
 
@@ -268,12 +269,12 @@ test('incremental progress and row updates do not rebuild the page or replace lo
   assert.equal(scans, 0);
   assert.equal(log.firstChild, line);
   assert.match(log.textContent, /99 bytes/);
-  assert.equal(f.privacy.copyText(log.textContent), 'Activity log hidden in Privacy mode.');
+  assert.equal(f.privacy.copyText(log.textContent), 'Demo account [hidden]: 99 bytes');
   f.privacy.setEnabled(false);
   assert.equal(f.privacy.copyText(log.textContent), log.textContent);
 });
 
-test('personal fields, dialogs, paths and raw activity stay blurred across layout changes', async t => {
+test('personal fields, dialogs and paths stay blurred across layout changes; the log stays readable', async t => {
   const f = await fixture(t, { enabled: true });
   const style = f.document.createElement('style'); style.textContent = fs.readFileSync(path.join(root, 'electron/youtube_mode.css'), 'utf8');
   f.document.head.appendChild(style);
@@ -290,10 +291,13 @@ test('personal fields, dialogs, paths and raw activity stay blurred across layou
     <p id="localDownloadSessionStatus" role="status">Finish the download session to use local save actions.</p>
     <textarea id="fileEditor">Demo private file contents</textarea>
     <dialog><p id="resignResultSummary" data-youtube-private>Account 0102030405060708</p></dialog>`);
-  const targets = ['#oracleHost', '#resignAccountId', '#workspaceAccountId', '#saveStoragePath', '#log', '#mySavesLog',
-    '#importWarning', '#pairingState', '#workspaceBatchWarning', '.cmp-file-placeholder > .cmp-tree-label',
+  // GarlicTransfer Enhanced: the log and the notices stay readable; a notice
+  // is blurred only while it shows an address, an ID or a path.
+  const targets = ['#oracleHost', '#resignAccountId', '#workspaceAccountId', '#saveStoragePath',
+    '#pairingState', '#workspaceBatchWarning', '.cmp-file-placeholder > .cmp-tree-label',
     '#fileEditor', '#resignResultSummary'];
-  const visible = ['.cmp-file-open', '.workspace-tree-label', '#editorFileName', '#workspaceFiles td:first-child', '#localDownloadSessionStatus'];
+  const visible = ['.cmp-file-open', '.workspace-tree-label', '#editorFileName', '#workspaceFiles td:first-child', '#localDownloadSessionStatus',
+    '#log', '#mySavesLog', '#importWarning'];
   for (const layout of ['classic', 'cmp', 'ebt']) {
     f.document.body.dataset.layout = layout === 'classic' ? 'classic' : 'cmp';
     f.document.body.dataset.themeLayout = layout === 'ebt' ? 'ebt' : '';
@@ -368,7 +372,7 @@ test('Privacy mode has one settings control and saves immediately', async t => {
   assert.equal(f.document.querySelector('.sidebar > .nav').contains(sidebar), false);
   assert.match(sidebar.textContent, /Privacy mode/);
   assert.doesNotMatch(sidebar.textContent, /YouTube mode/);
-  assert.match(f.document.getElementById('privacyModeHint').textContent, /System file dialogs stay visible/);
+  assert.match(f.document.getElementById('privacyModeHint').textContent, /Blurs names, IDs, network addresses and file paths/);
   const saved = [];
   f.window.saveTransfer.setYouTubeMode = async value => { saved.push(value); return value; };
   checkbox.checked = false;
@@ -386,7 +390,7 @@ for (const fallback of [false, true]) test(`privacy log copy uses neutral text t
   log.textContent = 'Demo account 0102030405060708 at C:\\Demo\\private-save';
   f.document.getElementById('logCopyBtn').click();
   for (let count = 0; count < 200 && !f.copies.length; count++) await pause();
-  assert.deepEqual(f.copies, ['Activity log hidden in Privacy mode.']);
+  assert.deepEqual(f.copies, ['Demo account [hidden] at [hidden]']);
   assert.match(log.textContent, /0102030405060708/);
 });
 
@@ -397,5 +401,5 @@ test('turning privacy on while clipboard access fails also protects fallback cop
   f.document.getElementById('logCopyBtn').click();
   f.window.YouTubeMode.setEnabled(true);
   for (let count = 0; count < 200 && !f.copies.length; count++) await pause();
-  assert.deepEqual(f.copies, ['Activity log hidden in Privacy mode.']);
+  assert.deepEqual(f.copies, ['Demo private account [hidden]']);
 });
