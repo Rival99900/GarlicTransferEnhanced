@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from poc import dt_backend
-from poc.dt_console_manifest import load_console_manifest, manifest_inventory
+from poc.dt_console_manifest import load_console_manifest, manifest_inventory, stable_save_id
 from poc.dt_layout import metadata_file
 
 
@@ -106,6 +106,103 @@ class ConsoleDownloadSessionTests(unittest.TestCase):
         self.assertFalse(list(self.library.rglob("*.db")))
         self.assertEqual(len(list(self.library.rglob("manifest.json"))), 1)
         self.assertTrue(all(not path.exists() for path in self.session_paths))
+
+    def test_browse_fetches_new_games_without_adding_local_only_games_to_console_catalogue(self):
+        self.run_download()
+        local_only = self.library / "Saves/0102030405060708/PPSA54321/sdimg_LOCAL"
+        local_only.parent.mkdir(parents=True)
+        local_only.write_bytes(b"synthetic-local-only-save")
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("UPDATE dir_entry_info_tbl SET id=700")
+            db.execute("INSERT INTO dir_entry_info_tbl VALUES (701, ?, 1, 3, 0, '', '', 24, 24, 24, 0)",
+                       ("/user/home/11223344/savedata_prospero/PPSA67890/",))
+        self.events.clear()
+
+        self.run_download(metadata_only=True)
+
+        entries = next(event["entries"] for event in self.events if event["type"] == "entries")
+        self.assertEqual({entry["id"]: entry["title"] for entry in entries},
+                         {700: "PPSA12345", 701: "PPSA67890"})
+        self.assertTrue(next(entry for entry in entries if entry["id"] == 700)["downloaded"])
+        fresh = next(entry for entry in entries if entry["id"] == 701)
+        self.assertEqual(fresh["size"], 24)
+        self.assertFalse(fresh["downloaded"])
+        self.assertNotIn("libraryEntryId", fresh)
+        self.assertEqual(len(self.session_paths), 2)
+        self.assertNotEqual(*self.session_paths)
+        self.assertTrue(all(not path.exists() for path in self.session_paths))
+        self.assertFalse(list(self.library.rglob("*.db")))
+        self.assertEqual(local_only.read_bytes(), b"synthetic-local-only-save")
+
+    def test_redownload_adds_new_files_and_replaces_matching_names_without_removing_other_saves(self):
+        self.run_download()
+        folder = self.library / "Saves/0102030405060708/PPSA12345"
+        original = folder / "sdimg_DATA"
+        original.write_bytes(b"older-local-save")
+
+        self.run_download(source_path="/user/home/11223344/savedata_prospero/PPSA12345/sdimg_SECOND")
+
+        self.assertEqual(original.read_bytes(), b"older-local-save")
+        self.assertEqual((folder / "sdimg_SECOND").read_bytes(), b"raw-save")
+        self.assertEqual({path.name for path in folder.iterdir()}, {"sdimg_DATA", "sdimg_SECOND"})
+
+        self.run_download()
+
+        self.assertEqual(original.read_bytes(), b"raw-save")
+        self.assertEqual((folder / "sdimg_SECOND").read_bytes(), b"raw-save")
+        self.assertEqual({path.name for path in folder.iterdir()}, {"sdimg_DATA", "sdimg_SECOND"})
+        self.assertTrue(all(not path.exists() for path in self.session_paths))
+        self.assertFalse(list(self.library.rglob("*.db")))
+
+    def test_local_copy_marker_does_not_claim_console_size_matches_local_files(self):
+        self.run_download()
+        local = self.library / "Saves/0102030405060708/PPSA12345/sdimg_DATA"
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("UPDATE dir_entry_info_tbl SET actual_size=32, transfer_size=32, required_size=32")
+        self.events.clear()
+
+        self.run_download(metadata_only=True)
+
+        entry = next(event["entries"][0] for event in self.events if event["type"] == "entries")
+        self.assertEqual(entry["size"], 32)
+        self.assertNotEqual(entry["size"], local.stat().st_size)
+        self.assertTrue(entry["downloaded"])
+        self.assertEqual(entry["libraryEntryId"],
+                         stable_save_id("0102030405060708", "PPSA12345", "savedata_prospero"))
+        self.assertEqual(local.read_bytes(), b"raw-save")
+        self.assertFalse(any(event["type"] == "downloaded" for event in self.events))
+
+    def test_local_copy_markers_match_account_game_and_platform(self):
+        self.run_download()
+        ps4 = self.library / "Saves/1112131415161718/CUSA12345"
+        ps4.mkdir(parents=True)
+        (ps4 / "sdimg_DATA").write_bytes(b"synthetic-ps4-image")
+        (ps4 / "DATA.bin").write_bytes(b"synthetic-ps4-key")
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("INSERT INTO user_info_tbl SELECT ?, ?, trophy_sync, ?, login_id, online_id, avatar, "
+                       "npenv, online_user, target_owner, target_user_id, ?, savedata_auto_upload, savedata_auto_sync "
+                       "FROM user_info_tbl WHERE user_id=?",
+                       (0x55667788, "Second Player", int("1112131415161718", 16), "1112131415161718", 0x11223344))
+            db.executemany("INSERT INTO dir_entry_info_tbl VALUES (?, ?, 1, 3, 0, '', '', 16, 16, 16, 0)", [
+                (42, "/user/home/55667788/savedata_prospero/PPSA12345/"),
+                (43, "/user/home/11223344/savedata/CUSA12345/"),
+                (44, "/user/home/55667788/savedata/CUSA12345/"),
+            ])
+        self.events.clear()
+
+        self.run_download(metadata_only=True)
+
+        entries = next(event["entries"] for event in self.events if event["type"] == "entries")
+        self.assertEqual({entry["id"]: entry["downloaded"] for entry in entries},
+                         {41: True, 42: False, 43: False, 44: True})
+        expected = {
+            41: stable_save_id("0102030405060708", "PPSA12345", "savedata_prospero"),
+            44: stable_save_id("1112131415161718", "CUSA12345", "savedata"),
+        }
+        self.assertEqual({entry["id"]: entry["libraryEntryId"] for entry in entries if "libraryEntryId" in entry},
+                         expected)
+        self.assertEqual({entry["id"]: entry["owner"] for entry in entries},
+                         {41: "11223344", 42: "55667788", 43: "11223344", 44: "55667788"})
 
     def test_completed_download_emits_live_payload_progress_before_session_completion(self):
         with patch("poc.dt_download.time.monotonic", return_value=0):

@@ -113,19 +113,118 @@ for (const reason of ['cancel', 'error', 'stopped']) {
   });
 }
 
-test('late cached filenames cannot repopulate a finished or reopened browser', async t => {
-  const f = await fixture(t), pending = [];
-  f.window.saveTransfer.localSaves = () => new Promise(resolve => pending.push(resolve));
-  await f.open(); await until(() => pending.length);
-  f.el('finishBtn').click(); await until(() => f.el('finishBtn').hidden);
-  const old = f.window.cmpFixture.local.map(entry => ({ ...entry, files: [{ file: 'STALE_DATA', size: 1 }] }));
-  pending.splice(0).forEach(resolve => resolve({ entries: old, warnings: [] }));
-  await pause(); cleared(f);
+for (const layout of ['cmp', 'classic']) {
+  test(`${layout} shows live console games and sizes without reading cached local filenames`, async t => {
+    let localScans = 0;
+    const f = await fixture(t, layout, window => {
+      window.cmpFixture.entries[0].size = 30 * 0x100000;
+      window.cmpFixture.entries[1].downloaded = false;
+      window.cmpFixture.entries[2].downloaded = false;
+      window.saveTransfer.localSaves = async () => {
+        localScans++;
+        return { entries: window.cmpFixture.local.map(entry => ({ ...entry,
+          files: [{ file: 'STALE_LOCAL_ONLY', size: 0x100000 }] })), warnings: [] };
+      };
+    });
+    await f.open(); await pause();
+    const browser = layout === 'cmp' ? f.el('cmpRemoteTree') : f.el('entries');
+    assert.equal(localScans, 0, 'Console browsing must not load local filenames');
+    assert.ok(browser.textContent.includes('Adventure Game'));
+    assert.ok(browser.textContent.includes('Racing Game'), 'A console-only game must remain visible');
+    assert.ok(browser.textContent.includes(layout === 'cmp' ? '30.0 MiB' : '30.0'));
+    assert.ok(!browser.textContent.includes('STALE_LOCAL_ONLY'));
+    assert.equal(browser.querySelectorAll('.cmp-file-open').length, 0);
+    assert.equal(browser.querySelectorAll('.console-local-copy').length, 1);
+    assert.match(browser.querySelector('.console-local-copy').title, /Local copy exists/i);
+    f.el('finishBtn').click(); await until(() => f.el('finishBtn').hidden); cleared(f);
+    await f.open(); await pause();
+    assert.equal(localScans, 0);
+    assert.equal(browser.querySelectorAll('.console-local-copy').length, 1);
+    assert.ok(!browser.textContent.includes('STALE_LOCAL_ONLY'));
+    assert.deepEqual(f.errors, []);
+  });
+
+  test(`${layout} asks before downloading a game with a local copy and cancellation keeps the session ready`, async t => {
+    const f = await fixture(t, layout);
+    await f.open();
+    const confirmations = [];
+    let allow = false;
+    f.window.saveTransfer.confirm = async message => { confirmations.push(message); return allow; };
+    const button = layout === 'cmp' ? f.el('cmpRemoteTree').querySelector('.cmp-tree-action')
+      : f.el('entries').querySelector('.row-download');
+    assert.ok(button);
+    button.click(); await until(() => confirmations.length === 1); await pause();
+    assert.equal(f.window.cmpFixture.calls.downloads.filter(Array.isArray).length, 0);
+    assert.equal(f.el('finishBtn').hidden, false);
+    assert.equal(button.disabled, false);
+    assert.match(confirmations[0], /local|again|replace/i);
+    allow = true;
+    button.click();
+    await until(() => f.window.cmpFixture.calls.downloads.some(Array.isArray));
+    assert.equal(confirmations.length, 2);
+    assert.deepEqual(Array.from(f.window.cmpFixture.calls.downloads.find(Array.isArray)), [122]);
+    assert.deepEqual(f.errors, []);
+  });
+
+  test(`${layout} confirms a mixed batch once and sends the complete selection only after approval`, async t => {
+    const f = await fixture(t, layout, window => {
+      window.cmpFixture.entries[1].downloaded = false;
+      window.cmpFixture.entries[2].downloaded = false;
+    });
+    await f.open();
+    const confirmations = [];
+    let answer;
+    f.window.saveTransfer.confirm = message => { confirmations.push(message); return new Promise(resolve => { answer = resolve; }); };
+    f.el('selectAllEntries').checked = true;
+    f.el('selectAllEntries').dispatchEvent(new f.window.Event('change'));
+    f.el('downloadSelectedBtn').click();
+    await until(() => confirmations.length === 1);
+    f.el('downloadSelectedBtn').click(); await pause();
+    assert.equal(confirmations.length, 1, 'Repeated clicks must share the pending decision');
+    assert.equal(f.window.cmpFixture.calls.downloads.filter(Array.isArray).length, 0);
+    answer(false); await pause();
+    assert.equal(f.window.cmpFixture.calls.downloads.filter(Array.isArray).length, 0);
+    assert.equal(f.el('downloadSelectedBtn').disabled, false);
+    f.el('downloadSelectedBtn').click(); await until(() => confirmations.length === 2);
+    answer(true);
+    await until(() => f.window.cmpFixture.calls.downloads.some(Array.isArray));
+    assert.deepEqual(Array.from(f.window.cmpFixture.calls.downloads.find(Array.isArray)), [122, 123, 124]);
+    assert.equal(confirmations.length, 2);
+    assert.deepEqual(f.errors, []);
+  });
+
+  test(`${layout} downloads a console-only game without an overwrite confirmation`, async t => {
+    const f = await fixture(t, layout, window => {
+      for (const entry of window.cmpFixture.entries) entry.downloaded = false;
+    });
+    await f.open();
+    f.window.saveTransfer.confirm = () => assert.fail('A console-only game does not need overwrite approval');
+    const button = layout === 'cmp' ? f.el('cmpRemoteTree').querySelector('.cmp-tree-action')
+      : f.el('entries').querySelector('.row-download');
+    button.click(); await until(() => f.window.cmpFixture.calls.downloads.some(Array.isArray));
+    assert.deepEqual(Array.from(f.window.cmpFixture.calls.downloads.find(Array.isArray)), [122]);
+    f.emit({ type: 'downloaded', entryIds: [122], destination: '/profiles/Saves' });
+    f.emit({ type: 'ready', users: f.window.cmpFixture.users, message: 'Ready for more' });
+    const browser = layout === 'cmp' ? f.el('cmpRemoteTree') : f.el('entries');
+    assert.equal(browser.querySelectorAll('.console-local-copy').length, 1);
+    assert.equal(browser.querySelectorAll('.cmp-file-open').length, 0);
+    assert.deepEqual(f.errors, []);
+  });
+}
+
+test('an overwrite confirmation from an ended session cannot start a download or strand the next session', async t => {
+  const f = await fixture(t);
   await f.open();
-  assert.ok(!f.el('cmpRemoteTree').textContent.includes('STALE_DATA'));
-  pending.splice(0).forEach(resolve => resolve({ entries: [], warnings: [] }));
-  await pause();
-  assert.ok(!f.el('cmpRemoteTree').textContent.includes('STALE_DATA'));
+  let answer;
+  f.window.saveTransfer.confirm = () => new Promise(resolve => { answer = resolve; });
+  f.el('cmpRemoteTree').querySelector('.cmp-tree-action').click();
+  await until(() => typeof answer === 'function');
+  f.emit({ type: 'error', message: 'Console disconnected' });
+  answer(true); await pause();
+  assert.equal(f.window.cmpFixture.calls.downloads.filter(Array.isArray).length, 0);
+  await f.open();
+  assert.equal(f.el('finishBtn').hidden, false);
+  assert.deepEqual(f.errors, []);
 });
 
 test('metadata-only preparation clears the temporary catalogue but keeps receiving-user upload choices', async t => {

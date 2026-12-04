@@ -80,16 +80,65 @@ function controller(t) {
   return { document: dom.window.document, layout: createController(dom.window.document, { remoteSelection: () => [], toggleRemote() {}, download() {} }) };
 }
 
-test('downloaded files match normalized user, title and entry without cross-entry fallback', (t) => {
+test('remote catalogue ignores cached and supplied file children while upload keeps normalized cache matching', (t) => {
   const { document, layout } = controller(t);
   assert.equal(saveKey({ id: '001', owner: 'AAaaBBBB', title: 'ppsa12345' }), saveKey({ id: 1, owner: 'aaaabbbb', title: 'PPSA12345' }));
-  layout.setRemote([{ id: 1, owner: 'aaaabbbb', title: 'PPSA12345' }, { id: 2, owner: 'aaaabbbb', title: 'PPSA12345' }], []);
+  const entries = [{ id: 1, owner: 'aaaabbbb', title: 'PPSA12345', size: 0x100000 },
+    { id: 2, owner: 'aaaabbbb', title: 'PPSA12345', size: 0x200000, files: [{ file: 'old-catalogue-file', size: 0x4000000, modifiedAt: 1234 }] }];
+  layout.setRemote(entries, []);
   layout.setFiles([{ id: '001', owner: 'AAAABBBB', title: 'ppsa12345', files: [{ file: 'only-first', size: 5 }] }, { id: 2, owner: 'ccccdddd', title: 'PPSA12345', files: [{ file: 'wrong-user', size: 5 }] }]);
   const remote = document.getElementById('cmpRemoteTree');
-  assert.equal(remote.querySelectorAll('.cmp-file').length, 1);
-  assert.ok(remote.textContent.includes('only-first'));
-  assert.ok(remote.textContent.includes('Save entry 2 · Download to view files'));
+  assert.equal(remote.querySelectorAll('.cmp-file,.cmp-file-open,time,.console-local-copy').length, 0);
+  assert.equal(remote.querySelector('[data-tree-branch="g:aaaabbbb:PPSA12345"] > summary .cmp-tree-meta').textContent, '3.0 MiB');
+  assert.ok(!remote.textContent.includes('only-first'));
+  assert.ok(!remote.textContent.includes('old-catalogue-file'));
+  assert.ok(remote.textContent.includes('Save entry 2 · Download this game to get its current save files.'));
   assert.ok(!remote.textContent.includes('wrong-user'));
+  assert.ok(!remote.textContent.includes('Download again'));
+  layout.setUpload({ entries: entries.map(({ files, ...entry }) => entry) });
+  const upload = document.getElementById('cmpUploadTree');
+  assert.equal(upload.querySelectorAll('.cmp-file').length, 1);
+  assert.ok(upload.textContent.includes('only-first'));
+  assert.ok(!upload.textContent.includes('wrong-user'));
+});
+
+test('remote local-copy indicators follow backend flags per account and entry without claiming equal contents', t => {
+  const { document, layout } = controller(t);
+  const entries = [
+    { id: 1, owner: 'aaaabbbb', title: 'PPSA12345', downloaded: true },
+    { id: 2, owner: 'aaaabbbb', title: 'PPSA12345', downloaded: false },
+    { id: 3, owner: 'ccccdddd', title: 'PPSA12345', downloaded: false },
+  ];
+  layout.setRemote(entries, []);
+  const remote = document.getElementById('cmpRemoteTree');
+  const game = remote.querySelector('[data-tree-branch="g:aaaabbbb:PPSA12345"]');
+  assert.equal(game.querySelectorAll('.console-local-copy').length, 2);
+  assert.equal(game.querySelectorAll('.cmp-file-placeholder .console-local-copy').length, 1);
+  assert.equal(remote.querySelector('[data-tree-branch="g:ccccdddd:PPSA12345"] .console-local-copy'), null);
+  const indicator = game.querySelector('summary .console-local-copy');
+  indicator.focus();
+  assert.equal(document.activeElement, indicator);
+  assert.match(indicator.title, /Contents may differ from the PS5/);
+  assert.match(indicator.title, /other local files are kept/);
+  assert.equal(indicator.getAttribute('aria-label'), indicator.title);
+  const click = new document.defaultView.MouseEvent('click', { bubbles: true, cancelable: true });
+  assert.equal(indicator.dispatchEvent(click), false);
+  assert.equal(game.open, true);
+  layout.setRemote(entries.map(entry => ({ ...entry, downloaded: false })), []);
+  assert.equal(remote.querySelector('.console-local-copy'), null);
+});
+
+test('remote refresh preserves indicator focus and uses the fresh metadata size', t => {
+  const { document, layout } = controller(t);
+  const entry = { id: 1, owner: 'aaaabbbb', title: 'PPSA12345', downloaded: true, size: 0x100000 };
+  layout.setRemote([entry], []);
+  const remote = document.getElementById('cmpRemoteTree');
+  const indicator = remote.querySelector('.console-local-copy'); indicator.focus();
+  layout.setRemote([{ ...entry, size: 0x300000 }], []);
+  assert.equal(document.activeElement.dataset.treeFocus, indicator.dataset.treeFocus);
+  assert.equal(remote.querySelector('[data-tree-branch="g:aaaabbbb:PPSA12345"] > summary .cmp-tree-meta').textContent, '3.0 MiB');
+  assert.equal(remote.querySelectorAll('.console-local-copy').length, 1);
+  assert.equal(remote.querySelector('time,.cmp-file-open'), null);
 });
 
 test('local busy state remains active when the global operation ends', (t) => {

@@ -1,3 +1,23 @@
+GarlicTransfer - PS5 to PC Save List Fix (v0.4.21)
+Source: earthonion/GarlicTransfer main dad7aa1d01efaa408ffa85910e44985a1c5a0b11
+
+CONSOLE SAVE BROWSER
+Browse Console Saves uses the connected PS5's current game folders and sizes.
+Old local filenames no longer appear as if they were the console's live files.
+The transfer catalogue lists game folders; save filenames arrive during download.
+Download the game again to receive its current files, including newly added saves.
+A small info marker identifies an existing local copy for the same account/game.
+Its contents may differ from the PS5. Re-downloading asks before replacing files.
+Matching filenames are replaced, new names are added and other local files remain.
+Local files and PC-to-PS5 trees retain their normal file lists and actions.
+
+TESTING
+Close GarlicTransfer before replacing resources/app.asar from the Resources ZIP.
+That ZIP contains only app.asar; other installed resources stay in place.
+This patch retains upstream networking and has no experimental IPv4 or capture changes.
+Function notes use short labels, such as Function = Local Copy Info.
+
+PREVIOUS CMP CHANGE NOTES
 GarlicTransfer - CMP Rebased Source (v0.4.20)
 Source: SkillerCMP/GarlicTransfer main 44126f8eb4167804335894c8558e6e6302daed0f (v0.4.20)
 Original CMP base: 5e9b61a6fff60efcc52ca72a82d821ad6abbb402
