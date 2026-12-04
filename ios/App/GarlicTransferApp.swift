@@ -1783,7 +1783,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             importRequest=nil
             model.reportImportEvent("File selection cancelled.")
         })
-        .alert(retryQueueID == nil ? "Remove from queue?" : "Retry unconfirmed submission?",isPresented:Binding(get:{!queueRemovalIDs.isEmpty || retryQueueID != nil},set:{if !$0 {queueRemovalIDs=[];retryQueueID=nil}})) {
+        .alert(LocalizedStringKey(retryQueueID == nil ? "Remove from queue?" : "Retry unconfirmed submission?"),isPresented:Binding(get:{!queueRemovalIDs.isEmpty || retryQueueID != nil},set:{if !$0 {queueRemovalIDs=[];retryQueueID=nil}})) {
             if let id=retryQueueID {
                 Button("Retry anyway",role:.destructive) {model.retryUnconfirmed(id);retryQueueID=nil}
             } else {
@@ -1791,14 +1791,14 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Button("Cancel",role:.cancel){queueRemovalIDs=[];retryQueueID=nil}
         } message:{
-            Text(retryQueueID == nil ? model.queueRemovalDescription(queueRemovalIDs) : "Check the GarlicSaves dashboard first. If the earlier upload was accepted, retrying may create a duplicate job and use another request. The original file will be retained.")
+            Text(model.localized(retryQueueID == nil ? model.queueRemovalDescription(queueRemovalIDs) : "Check the GarlicSaves dashboard first. If the earlier upload was accepted, retrying may create a duplicate job and use another request. The original file will be retained."))
         }
         .alert("Cannot import yet",isPresented:Binding(get:{importAlert != nil},set:{if !$0 {importAlert=nil}})) {
             Button("OK",role:.cancel){
                 importAlert=nil
                 if model.operation != .decrypt && model.psnAccounts.selected==nil {accountFocused=true}
             }
-        } message: {Text((privacyMode ? "Import could not be completed. Turn off Privacy Mode to view details." : importAlert ?? ""))}
+        } message: {Text(model.localized(privacyMode ? "Import could not be completed. Turn off Privacy Mode to view details." : importAlert ?? ""))}
     }
     private func openImport(_ mode:ImportMode) {
         guard !importing,filePickRequest==nil,localPickRequest==nil else{return}
@@ -2011,7 +2011,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             GameCoverThumbnail(titleID:id,accent:accent,enabled:downloadGameCovers)
             VStack(alignment:.leading,spacing:3) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text((id=="imported" ? "" : id+" · ")+"\(count) "+(count==1 ? "save" : "saves"))
+                (Text(verbatim:id=="imported" ? "" : id+" · ")+(count==1 ? Text("\(count) save") : Text("\(count) saves")))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.padding(.vertical,3)
@@ -2059,7 +2059,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         Text(file.name).font(.subheadline)
         Text("\(Double(file.size)/1048576,format:.number.precision(.fractionLength(1))) MiB").font(.caption).foregroundStyle(.secondary)
         if let date=try? model.downloadedURL(file).resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate {
-            Text("Local file date: "+date.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
+            Text(model.localized("Local file date")+": "+date.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
         }
         Button("Queue for decryption") {model.queueDownloaded(file)}.buttonStyle(.borderless).disabled(model.busy || file.size==0 || file.size>UInt64(WorkerClient.maxInput))
         ShareLink(item:model.downloadedURL(file)) {Label("Export original",systemImage:"square.and.arrow.up")}.buttonStyle(.borderless)
@@ -2137,7 +2137,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     } else {
                         PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($model.account)).textInputAutocapitalization(.never).autocorrectionDisabled().focused($accountFocused).disabled(model.busy)
                         if let reverse = AccountID.reversed(model.account.trimmingCharacters(in:.whitespacesAndNewlines)) {
-                            Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Byte-reversed: \(reverse)")).font(.caption).textSelection(.enabled)
+                            Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized("Byte-reversed")+": "+reverse)).font(.caption).textSelection(.enabled)
                         }
                     }
                     Button("Manage saved accounts") { openSettings(.accounts) }
@@ -2288,7 +2288,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     .disabled(model.busy)
             }
         } else {
-            Text((privacyMode ? "Account details hidden" : item.ownerError ?? "Account ID has not been inspected.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.localized(privacyMode ? "Account details hidden" : item.ownerError ?? "Account ID has not been inspected.")).font(.caption).foregroundStyle(.secondary)
             Button("Read Account ID") { model.inspectOwner(item.id) }.disabled(model.busy)
         }
     }
@@ -2738,7 +2738,7 @@ private struct AccountDraft: Identifiable {
                     PrivacyTextField("Name or PSN username",text:$name)
                     PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($accountID)).textInputAutocapitalization(.never).autocorrectionDisabled()
                     if let reverse = AccountID.reversed(accountID.trimmingCharacters(in:.whitespacesAndNewlines)) {
-                        Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Byte-reversed: \(reverse)")).font(.caption).textSelection(.enabled)
+                        Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized("Byte-reversed")+": "+reverse)).font(.caption).textSelection(.enabled)
                     }
                 }
                 if let error { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).foregroundStyle(.orange) }
@@ -2804,7 +2804,7 @@ private struct HandoffDraft: Identifiable {
         NavigationStack {
             Form {
                 Section("Choose results") {
-                    Button(selected.count==candidates.count ? "Deselect all" : "Select all") {
+                    Button(LocalizedStringKey(selected.count==candidates.count ? "Deselect all" : "Select all")) {
                         selected = selected.count==candidates.count ? [] : Set(candidates.map(\.id))
                     }
                     ForEach(candidates) { item in
@@ -2826,10 +2826,10 @@ private struct HandoffDraft: Identifiable {
                     else { Text((privacyMode ? model.localized("Hidden in Privacy mode") : target)).font(.system(.caption,design:.monospaced)).textSelection(.enabled) }
                 }
                 Section {
-                    Text(draft.operation == .encrypt ? "Each selected save is rebuilt from its current Files workspace. Keep it in its original location. Existing private backups stay unchanged." : "Each selected result becomes a separate job. Existing files stay unchanged.").font(.caption)
+                    Text(LocalizedStringKey(draft.operation == .encrypt ? "Each selected save is rebuilt from its current Files workspace. Keep it in its original location. Existing private backups stay unchanged." : "Each selected result becomes a separate job. Existing files stay unchanged.")).font(.caption)
                 }
             }
-            .navigationTitle(draft.operation == .encrypt ? "Encrypt results" : "Resign results")
+            .navigationTitle(LocalizedStringKey(draft.operation == .encrypt ? "Encrypt results" : "Resign results"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } }
