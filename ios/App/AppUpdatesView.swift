@@ -317,9 +317,6 @@ private enum UpdateTokenStore {
                     if let file=monitor.localIPA(for:latest) {
                         ShareLink(item:file){Label("Share IPA",systemImage:"square.and.arrow.up")}
                     }
-                    if latest.isActionsArtifact {
-                        Text("Actions builds are ZIP archives. Download and extract the IPA here before opening it in a signer.").font(.caption).foregroundStyle(.secondary)
-                    }
                     Link(destination:latest.page){Label(latest.isActionsArtifact ? "View build on GitHub" : "View release on GitHub",systemImage:"safari")}
                 }
                 Button {
