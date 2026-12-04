@@ -1,6 +1,11 @@
-# GarlicTransfer
+# GarlicTransfer Enhanced
 
 [English](README.md) | [简体中文](README.zh-CN.md)
+
+> [!NOTE]
+> GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) 的分支版本，可与官方版同时安装。首次启动时会导入 GarlicTransfer 的设置、已保存账号和 PS5 配对，并使用相同的 `Documents/GarlicTransfer` 存档库；请在 设置 → Oracle 中重新授权此安装。下文为上游使用说明。新增内容见 [英文 README](README.md) 和 [CHANGELOG.md](CHANGELOG.md)。
+>
+> 支持项目：[Rival960 的 Ko-fi](https://ko-fi.com/rival960) · [earthonion 的 Ko-fi](https://ko-fi.com/earthonion) · [GarlicSaves 优先队列](https://garlicsaves.com/donate/priority)
 
 向运行较新固件的 PS5 上传存档，或将存档下载到电脑，无需对目标主机越狱。
 
@@ -35,8 +40,8 @@ GarlicTransfer 是基于 Electron 的 PS5 存档传输工具，通过 Sony 的�
 ## 安装与启动
 
 ```bash
-git clone https://git.etawen.dev/earthonion/GarlicTransfer.git
-cd GarlicTransfer
+git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
+cd GarlicTransferEnhanced
 npm install
 python3 -m venv .venv
 . .venv/bin/activate

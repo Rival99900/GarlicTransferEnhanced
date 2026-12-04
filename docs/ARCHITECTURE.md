@@ -1,0 +1,187 @@
+# How GarlicTransfer Enhanced is built
+
+This page maps the code so you can find where something happens before you
+change it. GarlicTransfer Enhanced keeps upstream's file layout on purpose:
+updates from [earthonion/GarlicTransfer](https://github.com/earthonion/GarlicTransfer)
+merge with a plain `git merge`. Fork-only code lives in separate files
+(see [Fork additions](#fork-additions)).
+
+## The big picture
+
+```text
+┌──────────────────────── Desktop app (Electron) ────────────────────────┐
+│ Renderer (electron/index.html + classic scripts)                       │
+│   pages, skins, library, save editor                                   │
+│        │  window.saveTransfer / saveEditor / saveAccounts /            │
+│        │  garlicEnhanced  (preload.cjs, contextIsolation + sandbox)    │
+│        ▼                                                               │
+│ Main process (electron/main.cjs and *.cjs helpers)                     │
+│   IPC handlers, settings, pairing store, oracle relay, updates         │
+│        │  spawns Python modules, one JSON event per stdout line        │
+│        ▼                                                               │
+│ Python backend (poc/dt_*.py)                                           │
+│   Data Transfer protocol, metadata, library, FTP, editor jobs          │
+└────────┬──────────────────────────────────────────────┬───────────────┘
+         │ LAN: DDP UDP 1006, TCP 1004/1005             │ HTTPS or LAN
+         ▼                                              ▼
+     PS5 (retail)                         PPR oracle: GarlicSaves volunteer
+                                          workers, or a jailbroken PS5 running
+                                          poc/local_worker (ports 9021-9023)
+```
+
+The folder is still called `poc/` (proof of concept) because upstream uses
+that name; it is the production backend.
+
+## Main flows
+
+| Flow | Starts in | Python module | Notes |
+| --- | --- | --- | --- |
+| Find consoles | `transfer:discover` | `poc.dt_discovery` | DDP `SRCH` broadcast on UDP 1006. |
+| Pair a PS5 | `transfer:pair` | `poc.dt_pair` | Saves a 32-byte prefix in `<userData>/pairings/<HOSTID>-<FIRMWARE>/`. |
+| PS5 → PC download | `transfer:download` | `poc.dt_backend download` | Uses `dt_download.py` (`DtChannel`, `download_metadata`, `download_entry`). |
+| PC → PS5 upload | `transfer:upload` | `poc.dt_source` | The PC advertises itself as a source console. Ports below 1024 need `pkexec` on Linux. |
+| Local library | `local:*`, `storage:*` | `poc.dt_local_saves`, `poc.dt_storage`, `poc.dt_console_manifest` | Inventory, import and export of downloaded saves. |
+| Decrypt / encrypt / resign | `save-editor:*` (`save_editor.cjs`) | `poc.dt_save_editor`, `poc.dt_resign` | Jobs run on GarlicSaves workers or the local worker. |
+| Decrypted ZIP export | `dialog:export-zip` | `poc.dt_export_zip` | |
+
+Every Python module reads its options as one JSON line on standard input and
+answers with JSON lines such as `{"type": "status", "message": "…"}`. Secrets
+(account IDs, keys) never go on the command line.
+
+### The PPR oracle
+
+Data Transfer needs a key derivation that only a PS5 can do. Two choices:
+
+- **Volunteer workers**: `electron/remote_oracle.cjs` opens a local TCP relay.
+  The Python backend sends it 32 bytes; the relay submits a `ppr_derive` job to
+  GarlicSaves (`/api/v1/jobs`), polls it, and returns 40 bytes of keys.
+  Transient server errors are retried (see the tests in
+  `tests/remote_oracle.test.cjs`).
+- **Local oracle**: a jailbroken PS5 runs `poc/local_worker/garlic-local-worker.elf`
+  (sent to its payload listener on port 9021). Port 9022 answers PPR requests
+  and port 9023 runs decrypt, encrypt and resign jobs
+  (`electron/local_helper.cjs`, `electron/local_worker.cjs`).
+
+## Where files are stored
+
+| What | Where |
+| --- | --- |
+| Settings | `<userData>/config.ini` (`electron/config.cjs`) |
+| Saved account names | `<userData>/account-list.json` (`electron/account_store.cjs`) |
+| PS5 pairings | `<userData>/pairings/` (`electron/pairing_store.cjs`) |
+| Save library | `Documents/GarlicTransfer/<console-host-id>/` by default, shared with the official app |
+
+`<userData>` is `%APPDATA%\GarlicTransferEnhanced` on Windows,
+`~/Library/Application Support/GarlicTransferEnhanced` on macOS and
+`~/.config/GarlicTransferEnhanced` on Linux.
+
+Inside a console profile:
+
+```text
+<console-host-id>/
+  Saves/<user-id>/<PPSA-or-CUSA-title-id>/<encrypted save files>
+  Transfer-Metadata/metadata.db, manifest.json, <entry-id>/manifest.json, …
+  Other Needed Data/<entry-id>/…, Backups/<entry-id>/…
+```
+
+Folder rules are implemented twice and must stay in step:
+`poc/dt_layout.py` (Python) and `electron/download_layout.cjs` +
+`electron/folder_paths.js` (JavaScript). Both read the older layout
+(one numbered folder per entry) as well.
+
+## Desktop code by folder
+
+### `electron/` main process (`.cjs`)
+
+| File | Role |
+| --- | --- |
+| `main.cjs` | Window, every `ipcMain.handle`, Python process management. |
+| `preload.cjs` | The only bridge to the renderer (`contextBridge`). |
+| `config.cjs` | `config.ini` read and write. |
+| `paths.cjs` | Resource, Python and download paths; finds a usable Python. |
+| `remote_oracle.cjs`, `device_auth.cjs`, `proxy.cjs` | GarlicSaves relay, installation authorization, optional proxy. |
+| `pairing_store.cjs`, `console_names.cjs`, `discovery.cjs` | Console identity and pairing. |
+| `save_editor.cjs`, `workspace_io.cjs`, `workspace_saves.cjs`, `save_temps.cjs` | Save editor jobs and safe file replacement. |
+| `local_pc.cjs`, `local_folder.cjs`, `external_save.cjs` | Saves that come from the PC instead of a download. |
+| `local_helper.cjs`, `local_worker.cjs`, `local_protocol.cjs` | Jailbroken-PS5 helper. |
+| `skins.cjs`, `skin_protocol.cjs`, `skin_theme.cjs` | Skins and the `garlic-skin:` protocol. |
+| `updates.cjs` | Update check against this fork's GitHub releases. |
+| `windows_network.cjs`, `windows_firewall.cjs` (+ `.ps1`) | Windows network profile and temporary firewall rules. |
+
+### `electron/` renderer (`.js`, loaded by `index.html` in order)
+
+The renderer scripts are classic scripts that share globals, so their load
+order in `index.html` matters. `npm run lint` checks them together.
+
+| File | Role |
+| --- | --- |
+| `i18n.js`, `locales/*.js` | Translations (English is the source text). |
+| `renderer.js` | Console, download, upload and settings pages. |
+| `my_saves.js` | Library page and save editor. |
+| `cmp_skin.js`, `skin_appearance.js`, `theme_layout.js` | Skins, tree layout and layout themes. |
+| `workspace_tree.js`, `paged_editor.js`, `editor_*.js` | Editor tree and text/byte editors. |
+| `console_info.js`, `console_locator.js` | Console table and locating a PS5. |
+
+### `poc/` Python backend
+
+| File | Role |
+| --- | --- |
+| `dt_backend.py` | Entry point for download sessions (networking, metadata, registry). |
+| `dt_download.py` | Download channel and file transfer. |
+| `dt_source.py` | Upload: the PC acting as a source console. |
+| `dt_discovery.py`, `dt_pair.py`, `dt_ppr_client.py`, `dt_ppr_power.py`, `dt_psk_client.py` | Discovery, pairing, oracle client, power signal, session crypto. |
+| `dt_metadata.py`, `dt_layout.py`, `dt_console_manifest.py`, `dt_console_upload.py`, `dt_storage.py`, `dt_local_saves.py` | Metadata databases, manifests and the save library. |
+| `dt_resign.py`, `dt_save_editor.py`, `dt_export_zip.py` | Resign, editor workspaces and ZIP export. |
+| `dt_ftp_server.py` | Command-line read-only FTP server (127.0.0.1:2121 by default) over Data Transfer files. |
+| `dt_roundtrip_diff.py` | Read-only comparison of two downloads of a save (diagnostics). |
+| `local_worker/` | Native PS4/PS5 worker (C), shipped prebuilt with `SHA256SUMS`. |
+
+### Other platforms
+
+- `android/`: Kotlin port. `:core` is a pure-Kotlin protocol library tested
+  on the JVM against an emulated console; `:app` is the Jetpack Compose app.
+- `ios/`: Swift/SwiftUI port (upstream pull request #70). It cannot be built
+  or tested on Linux; see `ios/README.md`.
+
+## Tests and checks
+
+| Command | What it runs |
+| --- | --- |
+| `npm run check` | `node --check` on every JavaScript file. |
+| `npm run lint` | ESLint, then a shared-globals check of the renderer scripts. |
+| `npm run test:node` | `tests/*.test.cjs` (jsdom for renderer tests). |
+| `npm run test:python` | `tests/test_*.py`. |
+| `npm run test:worker` | Native worker tests in `poc/local_worker/tests`. |
+| `npm run verify` | All of the above. |
+
+Renderer tests load `index.html` in jsdom, which cannot parse nested CSS:
+keep stylesheets flat.
+
+## Fork additions
+
+Everything specific to GarlicTransfer Enhanced, kept apart so upstream
+changes merge cleanly:
+
+| File | Purpose |
+| --- | --- |
+| `electron/project.cjs` | Product name, update repository, support links, upstream base version. |
+| `electron/upstream_import.cjs` | First-launch import of settings, account names and pairings from GarlicTransfer. |
+| `electron/enhanced_ui.js`, `electron/enhanced.css` | Settings support card and edition badge. |
+| `electron/locales/zh-CN.enhanced.js` | Chinese text for those additions. |
+| `scripts/` | Syntax check, renderer globals check, Python test runner. |
+| `eslint.config.mjs` | Lint rules (style rules off to keep upstream diffs small). |
+
+Upstream files changed by the fork are listed in [CHANGELOG.md](../CHANGELOG.md).
+
+## Updating from upstream
+
+```bash
+git remote add upstream https://github.com/earthonion/GarlicTransfer.git  # once
+git fetch upstream
+git merge upstream/main
+npm ci && npm run verify
+```
+
+Expected conflicts are small: `package.json` (name, version, scripts),
+`README.md`, and the few lines that use `PROJECT` from `electron/project.cjs`.
+After a merge, update `upstreamVersion` in `electron/project.cjs`.
