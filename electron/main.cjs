@@ -1102,7 +1102,11 @@ ipcMain.handle('local:import', (_event, { assets, entryId, filename, source, loc
   return runLocalSaveOperation('import', [assets, String(entryId), filename, source]);
 });
 ipcMain.handle('app:version', () => app.getVersion());
-ipcMain.handle('updates:check', () => checkForUpdates(app.getVersion(), { proxyUrl: loadSettings().proxyUrl }));
+ipcMain.handle('updates:check', () => checkForUpdates(app.getVersion(), {
+  proxyUrl: loadSettings().proxyUrl,
+  // electron-builder sets this variable only inside the portable Windows exe.
+  portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+}));
 ipcMain.handle('updates:open', (_event, downloadUrl) => {
   if (!isUpdateUrl(downloadUrl)) {
     throw new Error('Invalid update download URL');

@@ -7,6 +7,8 @@ on:
       - '.github/workflows/ios.yml'
   push:
     branches: [main]
+    # Path filters are ignored for tags, so every release tag also builds and tests iOS.
+    tags: ['v*']
     paths:
       - 'ios/**'
       - '.github/workflows/ios.yml'

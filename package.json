@@ -96,6 +96,12 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "extraFiles": [
@@ -156,6 +162,9 @@
       ],
       "afterInstall": "build/linux/postinst.sh",
       "afterRemove": "build/linux/postrm.sh"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-win-${arch}-portable.${ext}"
     }
   }
 }

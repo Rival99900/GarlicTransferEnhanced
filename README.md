@@ -26,23 +26,41 @@ from your own jailbroken PS5.
 > [!IMPORTANT]
 > This is research software. **Back up your saves before uploading.** An upload
 > can overwrite or remove save data on the console, and the workflow asks you to
-> delete the original saves first.
+> delete the original saves first. The **Help** page in the app explains why.
 
 > [!NOTE]
 > GarlicTransfer Enhanced installs beside the official GarlicTransfer. On its
 > first launch it copies your GarlicTransfer settings, saved account names and
-> PS5 pairings, and it uses the same `Documents/GarlicTransfer` save library.
+> PS5 pairings. Saves go to `Documents/GarlicTransferEnhanced`; the Library page
+> offers to copy the saves of `Documents/GarlicTransfer` (originals are kept).
 > Authorize the new installation once in **Settings → Oracle**.
 
 <p align="center">
+  <img src="docs/images/console-classic.png" alt="Console page with the Getting started checklist (Garlic Classic skin)" width="49%">
+  <img src="docs/images/upload-classic.png" alt="Upload page with How uploading works and the replace assistant" width="49%">
+</p>
+<p align="center">
+  <img src="docs/images/help-classic.png" alt="Help page" width="49%">
   <img src="docs/images/console-chill-onion.png" alt="Locate PS5 page with the Chill Onion skin" width="49%">
-  <img src="docs/images/console-classic.png" alt="Console page with the Garlic Classic skin" width="49%">
 </p>
 
 ## What Enhanced adds
 
 Compared with GarlicTransfer 0.4.22:
 
+- **Made for beginners**
+  - Garlic Classic is the default skin.
+  - A "Getting started" checklist on the Console page, "How it works" steps on
+    Download and Upload, and a **Help** page (safety, GarlicSaves, OFW and JB,
+    the power button, common messages).
+  - An assistant on the Upload page for replacing a save that is already on
+    the PS5 (keep a copy, delete it on the PS5, upload).
+  - A readable activity log: time, level and a plain sentence for common
+    errors; protocol lines only with "Show technical details".
+  - The interface in 25 languages.
+- **"Remember PS5 pairing" fixed**: a pairing the PS5 refuses is set aside
+  and the app pairs again, instead of failing with "download backend exited
+  with status 1" on every launch.
 - **Fixes from pending pull requests**
   - Upload no longer fails with "save manifest for entry … contains no files"
     when the PS5 renumbered its saves after your download
@@ -76,7 +94,10 @@ Compared with GarlicTransfer 0.4.22:
   ReRegion.
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](SKINS.md).
-- English and Simplified Chinese interface.
+- Interface in 25 languages: English, Čeština, Dansk, Deutsch, Ελληνικά,
+  Español, Suomi, Français, Magyar, Bahasa Indonesia, Italiano, 日本語, 한국어,
+  Norsk bokmål, Nederlands, Polski, Português (Brasil and Portugal), Română,
+  Русский, Svenska, Türkçe, Українська, 简体中文 and 繁體中文.
 - Offline PS4/PS5 game names from
   [PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles).
 
@@ -86,9 +107,9 @@ Get the latest build from the [releases page](https://github.com/Rival99900/Garl
 
 | System | File |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (installer) or `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (no install, run it from any folder) |
 | macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
-| Linux | `.AppImage` or `.deb` |
+| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` or `.deb` |
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (upload needs root) |
 
 The iOS port is built from [`ios/`](ios/README.md); unsigned builds are
@@ -99,14 +120,25 @@ account (free) or a jailbroken PS5 for the local oracle.
 
 ## Quick start
 
+The **Getting started** checklist on the Console page walks you through these
+steps and turns each one green when it is done:
+
 1. In **Settings → Oracle**, click **Authorize this installation** and approve
    it with your [GarlicSaves](https://garlicsaves.com/register) account.
-2. On **Locate PS5**, click **Find PlayStations**, choose your console and pair
+2. On **Console**, click **Find PlayStations**, choose your console and pair
    it.
-3. Use **PS5 to PC** to download saves and **PC to PS5** to send them back.
+3. Use **Download** to copy saves to the PC and **Upload** to send them back.
+   To replace a save that is already on the PS5, use **Replace a save that is
+   already on my PS5** on the Upload page.
 
 The [user guide](docs/USER-GUIDE.md) covers every step, the account ID and
 pairing options, uploads, the local library and troubleshooting notes.
+
+<details>
+<summary><b>Activity log</b></summary>
+<br>
+<img src="docs/images/activity-log.png" alt="Activity log with plain messages">
+</details>
 
 <details>
 <summary><b>Settings: support the project</b></summary>

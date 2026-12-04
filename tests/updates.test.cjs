@@ -107,6 +107,21 @@ async function systemUpdate(platform, arch, assets, extra = {}) {
     fetchImpl: async () => ({ ...response, json: async () => ({ ...data, assets, ...extra }) }) });
 }
 
+test('Windows updates pick the portable exe only when the app runs as the portable exe', async () => {
+  const assets = [asset('GarlicTransferEnhanced-0.4.15-win-x64.exe'), asset('GarlicTransferEnhanced-0.4.15-win-x64-portable.exe'),
+    asset('GarlicTransferEnhanced-0.4.15-win-x64.exe.blockmap')];
+  const response = release('v0.4.15'), data = await response.json();
+  const check = portable => checkForUpdates('0.4.14', { platform: 'win32', arch: 'x64', portable,
+    fetchImpl: async () => ({ ...response, json: async () => ({ ...data, assets }) }) });
+  assert.equal((await check(false)).assetName, 'GarlicTransferEnhanced-0.4.15-win-x64.exe');
+  assert.equal((await check(true)).assetName, 'GarlicTransferEnhanced-0.4.15-win-x64-portable.exe');
+  // A release without a portable build still offers the installer to portable users.
+  const installerOnly = [asset('GarlicTransferEnhanced-0.4.15-win-x64.exe')];
+  const result = await checkForUpdates('0.4.14', { platform: 'win32', arch: 'x64', portable: true,
+    fetchImpl: async () => ({ ...response, json: async () => ({ ...data, assets: installerOnly }) }) });
+  assert.equal(result.assetName, 'GarlicTransferEnhanced-0.4.15-win-x64.exe');
+});
+
 test('official release assets select the matching Windows, Linux and universal macOS download', async () => {
   const assets = [asset('garlic-transfer-enhanced_0.4.15_amd64.deb'), asset('GarlicTransferEnhanced-0.4.15-universal.dmg'),
     asset('GarlicTransferEnhanced-0.4.15.AppImage'), asset('GarlicTransferEnhanced.Setup.0.4.15.exe'), asset('GarlicTransferEnhanced.Setup.0.4.15.exe.blockmap')];

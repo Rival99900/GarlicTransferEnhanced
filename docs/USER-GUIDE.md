@@ -1,9 +1,16 @@
 # GarlicTransfer Enhanced user guide
 
 This guide comes from the upstream GarlicTransfer README and applies to
-GarlicTransfer Enhanced as well. Page names depend on the skin: Classic shows
-**Console**, **Download**, **Upload** and **Library**; the other skins show
-**Locate PS5**, **PS5 to PC**, **PC to PS5** and **Local files**.
+GarlicTransfer Enhanced as well. Page names depend on the skin: Garlic Classic,
+the default, shows **Console**, **Download**, **Upload**, **Library** and
+**Help**; the other skins show **Locate PS5**, **PS5 to PC**, **PC to PS5** and
+**Local files**.
+
+New to the app? Follow the **Getting started** checklist on the Console page:
+each step turns green when the app sees it done and has a button that opens
+the right setting. The **Help** page answers the common questions (what you
+need, safety, GarlicSaves, OFW and JB, the power button, why saves must be
+deleted first, where saves are stored, common messages).
 
 > [!IMPORTANT]
 > This is research software. Back up your saves before using Upload. Upload can
@@ -56,8 +63,11 @@ Do not run the whole Electron application as root. Upload will display a PolicyK
 
 Open **Settings** in the app and choose **Save settings** to create `config.ini`. This file may contain your worker key and is deliberately excluded from git. `config.example.ini` documents the available settings.
 
-**Settings → Language** offers Automatic (system language), English, and
-简体中文 (Simplified Chinese). Saving a different interface language reloads
+**Settings → Language** offers Automatic (system language) and 25 languages:
+English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi, Français, Magyar,
+Bahasa Indonesia, Italiano, 日本語, 한국어, Norsk bokmål, Nederlands, Polski,
+Português (Brasil), Português (Portugal), Română, Русский, Svenska, Türkçe,
+Українська, 简体中文 and 繁體中文. Saving a different interface language reloads
 the Settings view. If a transfer or editing session is open, finish it and
 save settings again to apply the language. Automatic uses the operating
 system's preferred languages and falls back to English. See
@@ -77,7 +87,11 @@ Oracle choices:
 
 Advanced users can still paste an HTOS worker/API key generated from the server's Contribute page into **Server key**. This is an HTOS worker key, not a Forgejo token or a PSN credential. You do not need to run a worker console yourself to submit jobs to the volunteer oracle.
 
-The profile root defaults to `dt_downloads`. Downloads are separated as:
+Installed builds keep saves in `Documents/GarlicTransferEnhanced` (a source
+checkout uses `dt_downloads`). If `Documents/GarlicTransfer` from the official
+app has saves, the Library page offers to copy them: files that already exist
+are never replaced and the originals stay where they are. You can also keep
+using the old folder, or hide the offer. Downloads are separated as:
 
 ```text
 dt_downloads/<console-host-id>/
@@ -137,7 +151,20 @@ See [SKINS.md](../SKINS.md) for the format and fallback behavior.
 
 The account ID is used to construct the local Data Transfer approval request. It is not a password or PSN login. The app passes it to the Python backend over standard input, rather than placing it in the process command line. Enter it as a decimal string: JavaScript numbers cannot preserve every 64-bit account ID. If `PS4/SAVEDATA` contains several account folders, select the account folder for the same PSN user as the PS5 profile being browsed.
 
-If the PS5 rejects a stored pairing with result `0x11`, it may belong to a different PSN user. Pair this PS5 again on Windows or enter the correct decimal account ID.
+**Remember PS5 pairing** (Console page) keeps the pairing so you do not pair
+again next time. The switch applies at once (after the running transfer, if
+any). If the PS5 refuses a saved pairing, for example result `0x11` because it
+belongs to another PSN user, the app sets it aside
+(`pairing-prefix.refused-<time>.bin`) and starts pairing again. **Forget saved
+pairings** removes all of them.
+
+### Activity log
+
+The log at the bottom shows each event with its time, a level and, for common
+errors, a plain sentence (refused or closed connection, GarlicSaves queue or
+busy server, refused pairing, changed console). Errors keep their original
+wording in small text. Turn on **Show technical details** to see the protocol
+lines. **Copy** copies every raw line with its time, for a bug report.
 
 Downloaded save folders contain the encrypted containers. Separate manifests under Transfer-Metadata record paths, sizes, SHA-256 hashes, and GFP5 headers.
 
@@ -147,7 +174,12 @@ Downloaded save folders contain the encrypted containers. Separate manifests und
 1. Download metadata and the save containers first. Upload selections come from the selected console's existing metadata profile.
 2. Click **Upload selected saves**.
 3. Select one user and one or more downloaded saves.
-4. Delete **all selected original saves** on the client console.
+4. Delete **all selected original saves** on the client console. The PS5 never
+   replaces a save that is already there, so a save you want to replace must
+   be deleted first. **Replace a save that is already on my PS5** on the Upload
+   page guides you: keep a copy of the save on the PS5, delete it
+   (**Settings → Saved Data and Game/App Settings → Saved Data (PS5) →
+   Console Storage**), then upload.
 5. Confirm in GarlicTransfer and authenticate the backend if prompted.
 6. On the console, open **Settings → System → System Software → Data Transfer**, press **Continue**, select **GarlicTransfer**, then **Start transfer**.
 

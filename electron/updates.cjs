@@ -63,7 +63,7 @@ function systemArch(platform) {
 }
 
 // Function = Release Download
-function releaseAsset(release, platform, arch, latestVersion) {
+function releaseAsset(release, platform, arch, latestVersion, portable = false) {
   const extensions = {
     win32: [/\.exe$/i, /\.msi$/i, /\.zip$/i],
     darwin: [/\.dmg$/i, /\.pkg$/i, /\.zip$/i],
@@ -99,14 +99,16 @@ function releaseAsset(release, platform, arch, latestVersion) {
         : platform === 'linux' ? `${PROJECT.productName}-${latestVersion}.AppImage` : '';
       if (arch !== 'x64' || name.toLowerCase() !== legacy.toLowerCase()) continue;
     }
-    candidates.push({ asset, rank, format });
+    // The portable exe replaces itself in place; the installer updates installed copies.
+    const flavour = platform === 'win32' && token(name, 'portable') !== Boolean(portable) ? 1 : 0;
+    candidates.push({ asset, rank, flavour, format });
   }
-  candidates.sort((a, b) => a.rank - b.rank || a.format - b.format || a.asset.name.localeCompare(b.asset.name));
+  candidates.sort((a, b) => a.rank - b.rank || a.flavour - b.flavour || a.format - b.format || a.asset.name.localeCompare(b.asset.name));
   return candidates[0]?.asset || null;
 }
 
 // Function = Check Updates
-async function checkForUpdates(currentVersion, { proxyUrl = '', fetchImpl = (url, options) => fetchRemote(url, options, proxyUrl), platform = process.platform, arch = systemArch(platform) } = {}) {
+async function checkForUpdates(currentVersion, { proxyUrl = '', fetchImpl = (url, options) => fetchRemote(url, options, proxyUrl), platform = process.platform, arch = systemArch(platform), portable = false } = {}) {
   const response = await fetchImpl(RELEASE_API, {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': `${PROJECT.productName}-Update-Check` },
     signal: AbortSignal.timeout(10000),
@@ -120,7 +122,7 @@ async function checkForUpdates(currentVersion, { proxyUrl = '', fetchImpl = (url
     throw new Error('GitHub returned an invalid release');
   }
   const latestVersion = release.tag_name.replace(/^v/, '');
-  const architecture = normalizeArch(arch), asset = releaseAsset(release, platform, architecture, latestVersion);
+  const architecture = normalizeArch(arch), asset = releaseAsset(release, platform, architecture, latestVersion, portable);
   const systemLabel = `${{ win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[platform] || platform} ${{ arm64: 'ARM64', ia32: 'x86' }[architecture] || architecture}`;
   return {
     currentVersion: String(currentVersion).replace(/^v/, ''),

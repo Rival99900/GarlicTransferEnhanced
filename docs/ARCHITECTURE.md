@@ -69,7 +69,9 @@ Data Transfer needs a key derivation that only a PS5 can do. Two choices:
 | Settings | `<userData>/config.ini` (`electron/config.cjs`) |
 | Saved account names | `<userData>/account-list.json` (`electron/account_store.cjs`) |
 | PS5 pairings | `<userData>/pairings/` (`electron/pairing_store.cjs`) |
-| Save library | `Documents/GarlicTransfer/<console-host-id>/` by default, shared with the official app |
+| Save library | `Documents/GarlicTransferEnhanced/<console-host-id>/` by default (`dt_downloads/` in a source checkout) |
+| Library copy decision | `<userData>/library-migration.json` (`electron/library_migration.cjs`) |
+| Refused pairings | `<userData>/pairings/…/pairing-prefix.refused-<time>.bin` (`electron/pairing_recovery.cjs`) |
 
 `<userData>` is named after `name` in package.json: `%APPDATA%\garlic-transfer-enhanced`
 on Windows, `~/Library/Application Support/garlic-transfer-enhanced` on macOS and
@@ -106,7 +108,7 @@ Folder rules are implemented twice and must stay in step:
 | `local_pc.cjs`, `local_folder.cjs`, `external_save.cjs` | Saves that come from the PC instead of a download. |
 | `local_helper.cjs`, `local_worker.cjs`, `local_protocol.cjs` | Jailbroken-PS5 helper. |
 | `skins.cjs`, `skin_protocol.cjs`, `skin_theme.cjs` | Skins and the `garlic-skin:` protocol. |
-| `updates.cjs` | Update check against this fork's GitHub releases. |
+| `updates.cjs` | Update check against this fork's GitHub releases; the portable Windows exe is offered the portable asset, installed copies the installer. |
 | `windows_network.cjs`, `windows_firewall.cjs` (+ `.ps1`) | Windows network profile and temporary firewall rules. |
 
 ### `electron/` renderer (`.js`, loaded by `index.html` in order)
@@ -156,7 +158,16 @@ order in `index.html` matters. `npm run lint` checks them together.
 | `npm run verify` | All of the above. |
 
 Renderer tests load `index.html` in jsdom, which cannot parse nested CSS:
-keep stylesheets flat.
+keep stylesheets flat. `tests/locales.test.cjs` fails when a language misses a
+text or a placeholder: after adding an English text, run
+`node scripts/i18n-build.cjs --missing <code>` for each language.
+
+CI (`.github/workflows`): `identity-check.yml` runs `npm run verify` on
+Windows, macOS and Linux plus the Android core tests on every push to `main`;
+`build.yml` builds every package on a `v*` tag (Windows installer and portable
+exe, macOS dmg, Linux AppImage and deb, Android apk), installs the Windows and
+macOS builds to smoke-test them, then publishes the release; `ios.yml` runs
+`swift test` and builds an unsigned IPA on `ios/` changes and on tags.
 
 ## Fork additions
 
@@ -166,10 +177,14 @@ changes merge cleanly:
 | File | Purpose |
 | --- | --- |
 | `electron/project.cjs` | Product name, update repository, support links, upstream base version. |
-| `electron/upstream_import.cjs` | First-launch import of settings, account names and pairings from GarlicTransfer. |
-| `electron/enhanced_ui.js`, `electron/enhanced.css` | Settings support card and edition badge. |
-| `electron/locales/zh-CN.enhanced.js` | Chinese text for those additions. |
-| `scripts/` | Syntax check, renderer globals check, Python test runner. |
+| `electron/upstream_import.cjs` | First-launch import of settings, account names and pairings from GarlicTransfer (not the skin: Garlic Classic is the default). |
+| `electron/library_migration.cjs` | Offer to copy `Documents/GarlicTransfer` into the Enhanced library, never replacing a file. |
+| `electron/pairing_recovery.cjs` | Sets aside a saved pairing the PS5 refuses so the app pairs again. |
+| `electron/enhanced_ui.js`, `electron/enhanced.css` | Settings support card, edition badge, Library copy offer, Upload replace assistant. |
+| `electron/activity_log.js` | Readable activity log: levels, plain sentences for known errors, technical details on demand. |
+| `electron/guide.js` | Getting started checklist and page guides; reads the settings form and console controls, no IPC. |
+| `electron/locales/*.js`, `locales/all.cjs`, `locales/source.json` | The 25 languages; see [the locale README](../electron/locales/README.md). |
+| `scripts/` | Syntax check, renderer globals check, Python test runner, `i18n-keys.cjs` and `i18n-build.cjs`. |
 | `eslint.config.mjs` | Lint rules (style rules off to keep upstream diffs small). |
 
 Upstream files changed by the fork are listed in [CHANGELOG.md](../CHANGELOG.md).

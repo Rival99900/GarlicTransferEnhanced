@@ -27,6 +27,22 @@ First release of the fork.
   read-only comparison of two downloads of the same save, extended to the
   current `Saves/` + `Transfer-Metadata/` layout (`--before-id`, `--after-id`).
 - macOS 14.23 GTA VI field report (upstream pull request #31 by Aaron Pinto).
+- Interface in 25 languages (Czech, Danish, German, Greek, Spanish, Finnish,
+  French, Hungarian, Indonesian, Italian, Japanese, Korean, Norwegian Bokmål,
+  Dutch, Polish, Portuguese for Brazil and Portugal, Romanian, Russian,
+  Swedish, Turkish, Ukrainian, Simplified and Traditional Chinese, English).
+  System languages map to the closest catalog (zh-HK to 繁體中文, no/nn to
+  Norsk bokmål).
+- "Getting started" checklist on the Console page: each step turns green when
+  done and has a button to the right control.
+- "How it works" steps on Download and Upload, explanations on Library and
+  Settings, and a **Help** page.
+- Upload: **Replace a save that is already on my PS5** assistant (keep a copy,
+  delete it on the PS5, upload), because the PS5 never overwrites a save.
+- Library: offer to copy the saves of `Documents/GarlicTransfer` into the new
+  library folder; existing files are never replaced and originals are kept.
+- Windows portable exe (`…-win-x64-portable.exe`) beside the installer; the
+  portable build is offered the portable update.
 - Developer commands: `npm run verify`, `npm run lint`, `npm test`,
   `npm run test:node`, `npm run test:python`, `npm run test:worker`.
 - Documentation: [architecture guide](docs/ARCHITECTURE.md) and
@@ -45,7 +61,17 @@ First release of the fork.
   (upstream pull request #66 by XingChenWa).
 - `npm run check` finds every JavaScript file itself instead of using a
   hand-written list that had missed four files.
-- CI also runs on pushes to `main` and adds a lint step.
+- CI also runs on pushes to `main` and adds a lint step. Release builds check
+  the portable exe; release tags also build and test the iOS port.
+- Garlic Classic is the default skin; the first-launch import no longer copies
+  the official app's skin.
+- Saves go to `Documents/GarlicTransferEnhanced` instead of sharing
+  `Documents/GarlicTransfer`.
+- Activity log: each entry has a time, a level and a plain sentence for common
+  errors; protocol lines only appear with "Show technical details"; an error
+  opens the log. The status bar uses the same plain sentences.
+- **Remember PS5 pairing** applies at once, keeps the pairing made during the
+  session when turned on, and **Forget saved pairings** removes all of them.
 
 ### Fixes
 
@@ -64,6 +90,9 @@ First release of the fork.
   electron-builder's, so Electron could not start where unprivileged user
   namespaces are blocked (Ubuntu 24.04). The package also declares its
   license.
+- A saved pairing the PS5 refuses (another PSN user, an old pairing) is set
+  aside and the app pairs again, instead of failing with "download backend
+  exited with status 1" on every launch; the backend's own message is shown.
 - Three duplicate keys removed from the Simplified Chinese translation.
 - The user guide links to the local worker notes instead of a missing
   `LOCAL-WORKER.md`.
@@ -76,6 +105,8 @@ To make upstream merges predictable, these upstream files carry fork edits:
 `electron/main.cjs`, `electron/preload.cjs`, `electron/index.html`,
 `electron/config.cjs`, `electron/i18n.js`, `electron/updates.cjs`,
 `electron/remote_oracle.cjs`, `electron/account_close.cjs`,
+`electron/renderer.js`, `electron/my_saves.js`, `electron/cmp_skin.js`,
+`electron/paths.cjs`, `electron/upstream_import.cjs`,
 `electron/save_editor.cjs`, `electron/skin_appearance.js`,
 `electron/workspace_io.cjs` (lint comment), `electron/locales/zh-CN.js`,
 `poc/dt_resign.py` (unused imports), `tests/updates.test.cjs` and
