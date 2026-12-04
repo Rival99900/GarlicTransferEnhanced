@@ -54,3 +54,8 @@ test('settings support card renders buttons that open links by id', async () => 
     delete global.window;
   }
 });
+
+test('the default save library folder is named after the product', () => {
+  const source = require('node:fs').readFileSync(require.resolve('../electron/paths.cjs'), 'utf8');
+  assert.match(source, new RegExp(`const LIBRARY_FOLDER = '${PROJECT.productName}';`));
+});

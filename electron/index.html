@@ -23,6 +23,7 @@
       <button id="cmpCryptoNav" class="cmp-nav-btn cmp-only" type="button">Encrypt / Decrypt</button>
       <div class="nav-divider"></div>
       <button class="nav-item" data-page="settings" type="button">Settings</button>
+      <button class="nav-item" data-page="help" type="button">Help</button>
     </nav>
     <div id="cmpUserPanel" class="cmp-only cmp-user-panel">
       <label for="cmpUserSelect">USER · source saves</label>
@@ -77,6 +78,52 @@
           <h2>Locate PS5</h2>
           <p class="page-desc">Find PlayStations and choose your JB helper and source or receiving PS5.</p>
         </div>
+
+        <section id="startGuide" class="card guide-card start-guide" aria-labelledby="startGuideHeading">
+          <div class="guide-head">
+            <h3 id="startGuideHeading">Getting started</h3>
+            <button id="startGuideHide" class="link-button" type="button">Hide this guide</button>
+          </div>
+          <p class="card-hint">Do these steps once. Each step turns green when it is done.</p>
+          <ol class="start-steps">
+            <li data-step="authorize">
+              <span class="step-state" aria-hidden="true"></span>
+              <div class="step-copy">
+                <strong>Connect GarlicSaves</strong>
+                <span>A free GarlicSaves account lets volunteer consoles create the keys a transfer needs. No jailbreak is needed.</span>
+              </div>
+              <button data-guide-action="authorize" type="button">Open Settings</button>
+            </li>
+            <li data-step="find">
+              <span class="step-state" aria-hidden="true"></span>
+              <div class="step-copy">
+                <strong>Find your PS5</strong>
+                <span>Turn on your PS5, stay on its home screen and connect it to the same network as this PC.</span>
+              </div>
+              <button data-guide-action="find" type="button">Find PlayStations</button>
+            </li>
+            <li data-step="pair">
+              <span class="step-state" aria-hidden="true"></span>
+              <div class="step-copy">
+                <strong>Pair your PS5</strong>
+                <span>Pairing lets this PC talk to your PS5. Click Pair this PS5 and follow the steps on the TV.</span>
+              </div>
+              <button data-guide-action="pair" type="button">Go to pairing</button>
+            </li>
+            <li data-step="transfer">
+              <span class="step-state" aria-hidden="true"></span>
+              <div class="step-copy">
+                <strong>Copy your saves</strong>
+                <span>Download saves to this PC, edit them in the Library, then upload them back.</span>
+              </div>
+              <span class="step-actions">
+                <button data-guide-action="download" type="button">Download</button>
+                <button data-guide-action="upload" type="button">Upload</button>
+              </span>
+            </li>
+          </ol>
+          <p class="card-hint">Words you will see: <strong>OFW</strong> is your normal PS5. <strong>JB</strong> is a jailbroken PS5 that can replace GarlicSaves; it is optional. <button class="link-button" data-guide-action="help" type="button">Open the help</button></p>
+        </section>
 
         <div id="consoleDiscoveryCard" class="card">
           <div class="console-locator-heading">
@@ -150,6 +197,22 @@
           <p class="page-desc">Browse your console's saves and download them to your PC.</p>
         </div>
 
+        <div id="downloadNoConsole" class="card guide-warning" hidden>
+          <p><strong>No PS5 selected yet.</strong> Find your PS5 on the Console page first.</p>
+          <button data-guide-action="console" type="button">Go to Console</button>
+        </div>
+
+        <details id="downloadGuide" class="card guide-card" data-guide-remember open>
+          <summary>How downloading works</summary>
+          <ol class="guide-steps">
+            <li>Keep your PS5 on its home screen. You do not need to open any menu on it.</li>
+            <li>Click <strong>Browse Console Saves</strong>. If the app asks, press the PS5 power button briefly until it beeps, then let go. Do not hold it down.</li>
+            <li>Tick the saves you want and click <strong>Download selected</strong>. You can download more before you finish.</li>
+            <li>Click <strong>Finish and reboot console</strong> when you are done. Your saves appear in the <strong>Library</strong>.</li>
+          </ol>
+          <p class="card-hint">Saves are kept on this PC in the save storage folder shown in Settings.</p>
+        </details>
+
         <div class="card action-card">
           <button id="downloadBtn" class="btn-primary btn-large" type="button">
             Browse Console Saves
@@ -206,6 +269,24 @@
           <p class="page-desc">Upload previously downloaded saves back to your console.</p>
         </div>
 
+        <div id="uploadNoConsole" class="card guide-warning" hidden>
+          <p><strong>No PS5 selected yet.</strong> Find your PS5 on the Console page first.</p>
+          <button data-guide-action="console" type="button">Go to Console</button>
+        </div>
+
+        <details id="uploadGuide" class="card guide-card" data-guide-remember open>
+          <summary>How uploading works</summary>
+          <ol class="guide-steps">
+            <li>Click <strong>Prepare Upload</strong>, then choose the PS5 user and the saves to send.</li>
+            <li>The PS5 never replaces a save that is already on it. To replace one, delete it on the PS5 first: <strong>Settings → Saved Data and Game/App Settings → Saved Data (PS5) → Console Storage</strong>.</li>
+            <li>On the PS5, open <strong>Settings → System → System Software → Data Transfer</strong>, press <strong>Continue</strong>, choose <strong>GarlicTransfer</strong>, then <strong>Start transfer</strong>.</li>
+            <li>Wait until the PS5 says the transfer is complete. Do not turn off the PS5 or this PC during the transfer.</li>
+          </ol>
+          <div class="settings-actions">
+            <button id="openReplaceAssistantBtn" type="button">Replace a save that is already on my PS5…</button>
+          </div>
+        </details>
+
         <div class="card action-card">
           <button id="uploadBtn" class="btn-primary btn-large" type="button">
             Prepare Upload
@@ -256,6 +337,16 @@
           <p id="localDownloadSessionStatus" role="status"></p>
           <button id="localFinishDownloadBtn" class="secondary" type="button">Finish download session</button>
         </section>
+
+        <details id="libraryGuide" class="card guide-card" data-guide-remember>
+          <summary>What can I do here?</summary>
+          <ul class="guide-steps">
+            <li><strong>Browse</strong>: every save downloaded to this PC, by user and game.</li>
+            <li><strong>Select</strong>: open a save to see its files, export a file or replace it with your own.</li>
+            <li><strong>Edit</strong>: decrypt a save to change its files, then encrypt it again. Resign it to use it on another PSN account.</li>
+          </ul>
+          <p class="card-hint">The app keeps a backup before it changes a save. Edited saves go back to the PS5 from the Upload page.</p>
+        </details>
 
         <div class="wizard-steps">
           <button class="wizard-step active" data-step="0" type="button"><span class="step-num">1</span> Browse</button>
@@ -404,6 +495,8 @@
           <p class="page-desc">Configure paths, oracle, and network settings.</p>
         </div>
 
+        <p class="guide-note">Most people only need two things here: the <strong>Language</strong>, and <strong>Oracle → Authorize this installation</strong>. Leave the other settings as they are unless the help tells you otherwise.</p>
+
         <div class="card">
           <label>Language
             <select id="uiLanguage"><option value="auto">Automatic (system language)</option></select>
@@ -520,6 +613,80 @@
           <p id="supportStatus" class="card-hint" role="status" aria-live="polite"></p>
           <p id="aboutLine" class="card-hint support-credits" data-i18n-skip></p>
         </div>
+      </section>
+
+      <!-- ═══ Help (GarlicTransfer Enhanced) ═══ -->
+      <section id="helpPage" class="page help-page" hidden>
+        <div class="page-header">
+          <h2>Help</h2>
+          <p class="page-desc">Plain answers to the questions people ask most. Click a question to open it.</p>
+        </div>
+
+        <details class="card faq" open>
+          <summary>What do I need?</summary>
+          <ul>
+            <li>A PS5 and this PC on the same network (Wi-Fi or cable).</li>
+            <li>A free GarlicSaves account, or a jailbroken PS5 that replaces it.</li>
+            <li>Nothing to install on the PS5. It stays on its normal system software.</li>
+          </ul>
+        </details>
+
+        <details class="card faq">
+          <summary>Is it safe for my PS5?</summary>
+          <p>The app uses the PS5's own Data Transfer feature, the one Sony made to move data between consoles. It does not jailbreak or modify the PS5.</p>
+          <p>Keep a copy of your saves before uploading: an upload replaces save data on the PS5. Never turn off the PS5 or this PC during a transfer.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>What is GarlicSaves and why must I authorize the app?</summary>
+          <p>A transfer needs keys that only a PS5 can create. GarlicSaves is a free service where volunteer consoles create them for you. Authorizing links this installation to your GarlicSaves account.</p>
+          <p>For a transfer, only a small key request is sent. To decrypt, encrypt or resign a save, the save itself is processed by a volunteer console.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>What do OFW and JB mean?</summary>
+          <p><strong>OFW</strong> (official firmware) is a normal PS5: the console you copy saves from or to. <strong>JB</strong> (jailbroken) is a modified PS5 that can create the keys itself instead of GarlicSaves. A JB console is optional.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>The app asks me to press the PS5 power button</summary>
+          <p>Press the power button briefly, until the PS5 beeps once, then let go. Do not hold it down: holding it turns the PS5 off. The PS5 must be on its home screen.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>Why must I delete a save on the PS5 before uploading?</summary>
+          <p>The PS5's Data Transfer never replaces data that is already on the console: it skips it. To replace a save, delete it on the PS5 first. The <strong>Replace a save</strong> assistant on the Upload page downloads a backup of it before you delete anything.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>Where are my saves on this PC?</summary>
+          <p>In <strong>Documents\GarlicTransferEnhanced</strong> by default. You can choose another folder in <strong>Settings → Save storage</strong>. Saves from the official GarlicTransfer can be copied from the Library page.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>Common messages and what to do</summary>
+          <dl class="faq-errors">
+            <dt>The PS5 refused the connection</dt>
+            <dd>The PSN account does not match a user on this PS5, or the saved pairing is old. Pair the PS5 again on the Console page.</dd>
+            <dt>The PS5 closed the connection</dt>
+            <dd>Return the PS5 to its home screen, check that both devices are on the same network, then try again.</dd>
+            <dt>Waiting for metadata download does not finish</dt>
+            <dd>Press the PS5 power button briefly when the app asks. On Windows, use <strong>Check network</strong> on the Console page to allow the app through the firewall.</dd>
+            <dt>GarlicSaves is busy</dt>
+            <dd>All volunteer consoles are working. The app tries again by itself; if it keeps failing, try later.</dd>
+            <dt>CE-112069-9 on the PS5 after an upload</dt>
+            <dd>Some native PS5 saves are refused after a round trip. Keep your backup and report the game on the project page.</dd>
+          </dl>
+        </details>
+
+        <details class="card faq">
+          <summary>How do I report a problem?</summary>
+          <p>Open the <strong>Activity Log</strong> at the bottom, turn on <strong>Show technical details</strong>, click <strong>Copy</strong> and paste the log in your report. Remove account IDs if you share it publicly.</p>
+          <div class="settings-actions">
+            <button data-guide-action="report" type="button">Open the project page</button>
+            <button data-guide-action="show-start" type="button">Show the getting started guide again</button>
+          </div>
+        </details>
       </section>
     </div>
 
@@ -735,5 +902,6 @@
   <script src="editor_scroll.js"></script>
   <script src="my_saves.js"></script>
   <script src="enhanced_ui.js"></script>
+  <script src="guide.js"></script>
 </body>
 </html>

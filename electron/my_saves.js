@@ -589,7 +589,10 @@ async function releaseSaveTemporary(id) {
 
 // Function = Empty Source
 function emptyLocalMessage() {
-  return storageInventory.root ? 'No saves found in this view. Put mixed saves in Saves\\LocalFolder, then refresh.' : 'Choose Save storage to get started.';
+  // GarlicTransfer Enhanced: say what to do next in plain words.
+  return storageInventory.root
+    ? 'No saves here yet. Download saves from your PS5 on the Download page, or drop an encrypted save ZIP on this window. Saves copied into Saves\\LocalFolder appear after Refresh.'
+    : 'Choose Save storage to get started.';
 }
 
 // Function = Source Users

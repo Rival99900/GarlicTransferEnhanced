@@ -16,12 +16,13 @@ const localWorkerElf = path.join(pythonDir, 'local_worker', 'garlic-local-worker
 // resourcesPath on Windows contains app.asar — mkdir there throws FileExistsError.
 const workDir = packaged ? app.getPath('userData') : path.resolve(__dirname, '..');
 
-// GarlicTransfer Enhanced keeps its saves in Documents/GarlicTransferEnhanced.
-// The official app's library (Documents/GarlicTransfer) can be copied over
-// from the Library page (library_migration.cjs).
-const { PROJECT } = require('./project.cjs');
+// GarlicTransfer Enhanced keeps its saves in Documents/GarlicTransferEnhanced
+// (PROJECT.productName in project.cjs; tests/enhanced_ui.test.cjs checks that
+// both stay equal). The official app's library (Documents/GarlicTransfer)
+// can be copied over from the Library page (library_migration.cjs).
+const LIBRARY_FOLDER = 'GarlicTransferEnhanced';
 const defaultDownloads = packaged
-  ? path.join(app.getPath('documents'), PROJECT.productName)
+  ? path.join(app.getPath('documents'), LIBRARY_FOLDER)
   : path.join(path.resolve(__dirname, '..'), 'dt_downloads');
 // GTE_LEGACY_LIBRARY lets development builds and tests show the offer.
 const legacyDownloads = packaged ? path.join(app.getPath('documents'), 'GarlicTransfer') : (process.env.GTE_LEGACY_LIBRARY || '');

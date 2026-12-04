@@ -1,0 +1,148 @@
+// Beginner guides. Added by GarlicTransfer Enhanced.
+//
+// - "Getting started" checklist on the Console page: each step turns green
+//   when the app sees it done (GarlicSaves authorized, PS5 found, PS5 paired).
+// - "No PS5 selected yet" notes on the Download and Upload pages.
+// - Guide cards remember whether they were folded.
+// - Buttons with data-guide-action move to the right page or control.
+(function (root) {
+  const document = root.document;
+  if (!document) return;
+  const byId = id => document.getElementById(id);
+  const storage = {
+    get(key) { try { return root.localStorage?.getItem(key); } catch { return null; } },
+    set(key, value) { try { root.localStorage?.setItem(key, value); } catch {} },
+    remove(key) { try { root.localStorage?.removeItem(key); } catch {} },
+  };
+
+  function show(page) {
+    if (typeof root.showPage === 'function') root.showPage(page);
+  }
+
+  // Function = Focus Control
+  function reveal(element) {
+    if (!element) return;
+    element.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    if (!element.disabled) element.focus?.({ preventScroll: true });
+  }
+
+  const ACTIONS = {
+    authorize: () => { show('settings'); reveal(byId('authorizeDeviceBtn')); },
+    find: () => { show('console'); const button = byId('discoverBtn'); if (button && !button.disabled) button.click(); },
+    pair: () => { show('console'); reveal(byId('pairBtn') || byId('pairingCard')); },
+    download: () => show('download'),
+    upload: () => show('upload'),
+    console: () => show('console'),
+    help: () => show('help'),
+    report: () => root.garlicEnhanced?.openSupport('repository'),
+    'show-start': () => {
+      storage.remove('gte.guide.start.hidden');
+      const guide = byId('startGuide');
+      if (guide) guide.hidden = false;
+      show('console');
+    },
+  };
+
+  // Function = Guide Buttons
+  function wireActions() {
+    document.addEventListener('click', event => {
+      const button = event.target.closest?.('[data-guide-action]');
+      if (!button) return;
+      const action = ACTIONS[button.dataset.guideAction];
+      if (action) action();
+    });
+  }
+
+  // Function = Remember Folded Guides
+  function wireRememberedGuides() {
+    for (const details of document.querySelectorAll('details[data-guide-remember][id]')) {
+      const key = `gte.guide.${details.id}`;
+      const saved = storage.get(key);
+      if (saved === 'open') details.open = true;
+      if (saved === 'closed') details.open = false;
+      details.addEventListener('toggle', () => storage.set(key, details.open ? 'open' : 'closed'));
+    }
+  }
+
+  // Function = Start Guide Visibility
+  function wireStartGuide() {
+    const guide = byId('startGuide');
+    if (!guide) return;
+    guide.hidden = storage.get('gte.guide.start.hidden') === '1';
+    byId('startGuideHide')?.addEventListener('click', () => {
+      storage.set('gte.guide.start.hidden', '1');
+      guide.hidden = true;
+    });
+  }
+
+  // Function = Read Progress
+  // Reads the form fields the renderer already fills from the settings, so
+  // the guide never asks the main process for anything itself.
+  function progress() {
+    const remote = byId('useRemoteOracle');
+    const key = byId('workerKey');
+    const oracle = byId('oracleHost');
+    const authorize = remote ? (remote.checked ? Boolean(key?.value.trim()) : Boolean(oracle?.value.trim())) : false;
+    const consoleChosen = Boolean(byId('consoleSelect')?.value);
+    const paired = Boolean(byId('pairingState')?.classList.contains('paired'));
+    return { authorize, find: consoleChosen, pair: paired };
+  }
+
+  // Function = Refresh Guides
+  function refresh() {
+    const state = progress();
+    let next = null;
+    for (const step of document.querySelectorAll('#startGuide [data-step]')) {
+      const name = step.dataset.step;
+      const done = name === 'transfer' ? false : Boolean(state[name]);
+      step.dataset.state = done ? 'done' : 'todo';
+      if (!done && !next) next = step;
+    }
+    for (const step of document.querySelectorAll('#startGuide [data-step]')) {
+      step.classList.toggle('next-step', step === next);
+    }
+    for (const id of ['downloadNoConsole', 'uploadNoConsole']) {
+      const note = byId(id);
+      if (note) note.hidden = state.find;
+    }
+    return state;
+  }
+
+  // Refresh after clicks, transfer events and changes to the console and
+  // pairing controls. No polling timer: nothing keeps running in the
+  // background (and jsdom-based tests can end).
+  let pending = false;
+  function soon() {
+    if (pending) return;
+    pending = true;
+    Promise.resolve().then(() => {
+      pending = false;
+      refresh();
+    });
+  }
+
+  function start() {
+    wireActions();
+    wireRememberedGuides();
+    wireStartGuide();
+    document.addEventListener('click', soon);
+    document.addEventListener('change', soon);
+    // The status bar changes with every transfer event: watching it avoids a
+    // second event subscription.
+    if (typeof root.MutationObserver === 'function') {
+      const observer = new root.MutationObserver(soon);
+      for (const id of ['consoleSelect', 'pairingState', 'sidebarConsoleName', 'status', 'settingsStatus', 'deviceAuthStatus']) {
+        const element = byId(id);
+        if (element) observer.observe(element, { attributes: true, childList: true, characterData: true, subtree: true });
+      }
+    }
+    document.addEventListener('input', soon);
+    refresh();
+    // Once more after the renderer has filled the settings form.
+    root.setTimeout?.(refresh, 1500);
+  }
+
+  root.GarlicGuide = { refresh, actions: ACTIONS };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})(typeof window !== 'undefined' ? window : globalThis);

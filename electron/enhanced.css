@@ -225,3 +225,187 @@ body[data-theme-layout] .brand-edition {
 body.log-show-details .log-entry[data-technical] {
   display: grid;
 }
+
+/* Beginner guides (guide.js). */
+.guide-card summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.guide-card[open] summary {
+  margin-bottom: 10px;
+}
+
+.guide-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guide-head .link-button {
+  margin-top: 0;
+}
+
+.guide-steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.guide-steps li + li {
+  margin-top: 6px;
+}
+
+.guide-steps strong,
+.guide-note strong,
+.help-page strong {
+  color: var(--text);
+}
+
+.guide-note {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.guide-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-left: 3px solid var(--gold);
+}
+
+.guide-warning p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.start-steps {
+  counter-reset: start-step;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-steps li {
+  counter-increment: start-step;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.start-steps li + li {
+  margin-top: 8px;
+}
+
+.start-steps li.next-step {
+  border-color: var(--primary-border);
+  background: rgba(45, 125, 210, 0.08);
+}
+
+.step-state {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.step-state::before {
+  content: counter(start-step);
+}
+
+.start-steps li[data-state="done"] .step-state {
+  border-color: var(--success);
+  background: var(--success);
+  color: #0b0f14;
+}
+
+.start-steps li[data-state="done"] .step-state::before {
+  content: "✓";
+}
+
+.start-steps li[data-state="done"] .step-copy strong {
+  color: var(--success);
+}
+
+.step-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.step-copy span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.step-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.start-steps button,
+.guide-warning button {
+  width: auto;
+  white-space: nowrap;
+}
+
+/* Help page. */
+.faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.faq[open] summary {
+  margin-bottom: 8px;
+}
+
+.faq p,
+.faq li,
+.faq dd {
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.faq-errors dt {
+  margin-top: 10px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.faq-errors dd {
+  margin: 2px 0 0;
+}
+
+/* Upstream gives the Privacy card the compact sidebar spacing even in
+   Settings, so it does not line up with the other cards. */
+#settingsPage .card.privacy-sidebar {
+  margin: 0 0 16px;
+  padding: 18px;
+}
+
+#settingsPage .privacy-sidebar .hint {
+  font-size: 12px;
+}
