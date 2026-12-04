@@ -42,6 +42,29 @@ final class SkinImportTests:XCTestCase {
         let restored=try JSONDecoder().decode(SkinDefinition.self,from:JSONEncoder().encode(skin))
         XCTAssertTrue(restored.usesNativeEBTLayout)
     }
+    func testDesktopEmbeddedBrandPNG()throws {
+        let json=Data(#"{"version":2,"name":"EBT","brand":{"name":"EBT","logo":"logo.svg"}}"#.utf8)
+        let png=Data([137,80,78,71,13,10,26,10])
+        let svg=Data("<svg xmlns=\"http://www.w3.org/2000/svg\"><title>EBT</title><image href=\"data:image/png;base64,\(png.base64EncodedString())\" width=\"512\" height=\"512\"/></svg>".utf8)
+        let archive=try SaveOwner.storedZIP([.init(name:"ebt/skin.json",bytes:json),.init(name:"ebt/logo.svg",bytes:svg)],limit:65536)
+        let result=try XCTUnwrap(SaveOwner.importSkinPackages(archive).first)
+        XCTAssertEqual(result.definition.brandLogo,"logo.svg")
+        XCTAssertEqual(result.mascotPNG,png)
+    }
+    func testDesktopBrandPNGAndUnsafePaths()throws {
+        let png=Data([137,80,78,71,13,10,26,10])
+        let json=Data(#"{"version":2,"name":"Skin","brand":{"logo":"assets/logo.png"}}"#.utf8)
+        let archive=try SaveOwner.storedZIP([.init(name:"skin.json",bytes:json),.init(name:"assets/logo.png",bytes:png)],limit:65536)
+        XCTAssertEqual(try SaveOwner.importSkinPackages(archive).first?.mascotPNG,png)
+        for path in ["../logo.png","/logo.png","https://example.com/logo.png","assets/../logo.svg"] {
+            let manifest=try JSONSerialization.data(withJSONObject:["version":2,"name":"Skin","brand":["logo":path]])
+            XCTAssertThrowsError(try SkinDefinition(json:manifest))
+        }
+        let external=Data(#"{"version":2,"name":"Skin","brand":{"logo":"logo.svg"}}"#.utf8)
+        let svg=Data(#"<svg><image href="https://example.com/logo.png"/></svg>"#.utf8)
+        let zip=try SaveOwner.storedZIP([.init(name:"skin.json",bytes:external),.init(name:"logo.svg",bytes:svg)],limit:65536)
+        XCTAssertNil(try SaveOwner.importSkinPackages(zip).first?.mascotPNG)
+    }
     func testOtherSkinsDoNotActivateEBTLayout()throws {
         let json=Data(##"{"version":2,"name":"EBT","mode":"dark","colors":{"bg-main":"#000000","bg-card":"#111111","skin-accent":"#39ff14"}}"##.utf8)
         XCTAssertFalse(try SkinDefinition(json:json).usesNativeEBTLayout)

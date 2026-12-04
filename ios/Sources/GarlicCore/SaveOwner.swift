@@ -402,8 +402,8 @@ extension SaveOwner {
 extension SaveOwner {
     // Paths and file types are checked by the same bounded ZIP parser used
     // by the encryption handoff. Callers must use a new staging directory.
-    /// Read only skin manifests and declared PNGs; never extract executable
-    /// desktop layouts, fonts, scripts, or arbitrary paths.
+    /// Read only manifests and declared raster artwork. For desktop SVG
+    /// wrappers, extract embedded PNG bytes without rendering or executing SVG.
     public static func importSkinPackages(_ data:Data)throws->[SkinPackage] {
         guard data.count<=32*1024*1024 else{throw WorkerError.invalid("Skin ZIP exceeds 32 MiB.")}
         let b=Array(data)
@@ -420,16 +420,30 @@ extension SaveOwner {
             let json=try entryBytes(b,manifest,offset:offset,limit:65536)
             let definition=try SkinDefinition(json:json)
             var image:Data?
-            if let filename=definition.mascot {
-                let prefix=String(manifest.name.dropLast("skin.json".count))
-                if let entry=files.first(where:{$0.name==prefix+filename}),entry.size<=4*1024*1024 {
-                    let bytes=try entryBytes(b,entry,offset:offset,limit:4*1024*1024)
-                    if bytes.starts(with:[137,80,78,71,13,10,26,10]) {image=bytes}
-                }
+            let prefix=String(manifest.name.dropLast("skin.json".count))
+            for filename in [definition.brandLogo,definition.mascot].compactMap({$0}) {
+                let ext=(filename as NSString).pathExtension.lowercased()
+                guard ["png","svg"].contains(ext),
+                      let entry=files.first(where:{$0.name==prefix+filename}),entry.size<=4*1024*1024 else{continue}
+                let bytes=try entryBytes(b,entry,offset:offset,limit:4*1024*1024)
+                if ext=="png",bytes.starts(with:[137,80,78,71,13,10,26,10]) {image=bytes;break}
+                if ext=="svg",let png=embeddedSkinPNG(bytes) {image=png;break}
             }
             result.append(SkinPackage(definition:definition,mascotPNG:image))
         }
         return result
+    }
+    // Only decode a data:image/png URI from an SVG image element. No XML
+    // entity expansion, remote fetching, HTML, SVG rendering or script execution.
+    private static func embeddedSkinPNG(_ data:Data)->Data? {
+        guard data.count<=4*1024*1024,let svg=String(data:data,encoding:.utf8),
+              let regex=try? NSRegularExpression(pattern:#"<image\b[^>]*?\s(?:xlink:)?href\s*=\s*["']data:image/png;base64,([A-Za-z0-9+/=\r\n]+)["']"#,options:.caseInsensitive),
+              let match=regex.firstMatch(in:svg,range:NSRange(svg.startIndex..<svg.endIndex,in:svg)),
+              let capture=Range(match.range(at:1),in:svg) else{return nil}
+        let encoded=svg[capture].replacingOccurrences(of:"\n",with:"").replacingOccurrences(of:"\r",with:"")
+        guard let png=Data(base64Encoded:encoded),png.count<=4*1024*1024,
+              png.starts(with:[137,80,78,71,13,10,26,10]) else{return nil}
+        return png
     }
     public static func visitArchiveFiles(_ data:Data,write:(String,Data)throws->Void)throws {
         let b=Array(data)

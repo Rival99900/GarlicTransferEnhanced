@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Native interpretation of the EBT v2 desktop skin. No HTML or JavaScript
 // runs on iOS; all existing SwiftUI actions and accessibility remain intact.
@@ -64,11 +65,18 @@ struct EBTListStyle:ViewModifier {
     }
 }
 struct EBTBrand:View {
+    var logo:Data? = nil
     @Environment(\.colorScheme) private var scheme
     private var colors:EBTColors {EBTColors(scheme:scheme)}
     var body:some View {
         HStack(spacing:14) {
-            Image(systemName:"gamecontroller.fill").resizable().scaledToFit().frame(width:76,height:76).foregroundStyle(colors.accent)
+            Group {
+                if let logo,let image=UIImage(data:logo) {
+                    Image(uiImage:image).resizable().scaledToFit()
+                } else {
+                    Image(systemName:"gamecontroller.fill").resizable().scaledToFit().foregroundStyle(colors.accent)
+                }
+            }.frame(width:76,height:76)
                 .accessibilityHidden(true)
                 .shadow(color:colors.gold.opacity(0.20),radius:9)
             VStack(alignment:.leading,spacing:2) {

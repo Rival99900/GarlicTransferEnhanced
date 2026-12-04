@@ -587,6 +587,18 @@ struct Item: Codable, Identifiable {
                         if next.skins.contains(where:{$0.definition==skin.definition && $0.mascot==skin.mascot}) {
                             skipped+=1;continue
                         }
+                        // Upgrade a previously imported copy that lacked desktop brand artwork.
+                        if skin.mascot != nil,skin.definition.brandLogo != nil,
+                           let index=next.skins.firstIndex(where:{ old in
+                               let x=old.definition,y=skin.definition
+                               return old.mascot==nil && x.brandLogo==nil && x.name==y.name &&
+                                   x.version==y.version && x.mode==y.mode && x.background==y.background &&
+                                   x.card==y.card && x.accent==y.accent && x.mascot==y.mascot &&
+                                   x.desktopLayout==y.desktopLayout && x.adjusted==y.adjusted
+                           }) {
+                            next.skins[index]=LocalSkin(id:next.skins[index].id,definition:skin.definition,mascot:skin.mascot)
+                            added+=1;continue
+                        }
                         guard next.skins.count<LocalSkins.capacity else{throw WorkerError.invalid("Up to 24 imported skins are supported. Remove an unused skin first.")}
                         next.skins.append(skin);added+=1
                     }
@@ -1856,7 +1868,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         ScrollView {
             VStack(alignment:.leading,spacing:18) {
                 if usesEBT {
-                    EBTBrand()
+                    EBTBrand(logo:model.activeSkin?.mascot)
                     EBTSectionTitle(kicker:"01 / NETWORK",title:"PS5 Console Connection",symbol:"antenna.radiowaves.left.and.right")
                 } else {
                     HStack(spacing:12) {
