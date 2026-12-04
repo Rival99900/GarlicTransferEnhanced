@@ -30,6 +30,7 @@ const { LocalHelper } = require('./local_helper.cjs');
 const { recordConsoleNames } = require('./console_names.cjs');
 const { resourceRoot, localWorkerElf, workDir, pythonBin } = require('./paths.cjs');
 const { importUpstreamData } = require('./upstream_import.cjs');
+const { setAsideRefusedPairing, keepSessionPairings, forgetSavedPairings } = require('./pairing_recovery.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -260,14 +261,34 @@ function releaseDownloadSession(session) {
     });
 }
 
-// Keep the storage choice stable during transfers; changes apply on restart.
-const rememberPairing = loadSettings()?.rememberPairing !== false;
+// Keep the storage choice stable during a transfer: a change made while one
+// runs applies when it ends (applyRememberPairing in finish()).
+let rememberPairing = loadSettings()?.rememberPairing !== false;
+let pendingRememberPairing = null;
 let pairingSessionDirectory;
 
 function pairingSessionRoot() {
   if (rememberPairing) return app.getPath('userData');
   pairingSessionDirectory ??= fs.mkdtempSync(path.join(app.getPath('temp'), 'garlic-pairing-'));
   return pairingSessionDirectory;
+}
+
+// Function = Apply Remember Pairing
+// Turning the option on keeps the pairings made during this session.
+function applyRememberPairing(enabled) {
+  if (active) {
+    pendingRememberPairing = enabled;
+    return;
+  }
+  pendingRememberPairing = null;
+  if (enabled && !rememberPairing && pairingSessionDirectory) {
+    try {
+      keepSessionPairings(pairingSessionDirectory, app.getPath('userData'));
+    } catch (error) {
+      send('log', { message: `[pairing] Could not keep this session's pairing: ${error.message}` });
+    }
+  }
+  rememberPairing = enabled;
 }
 
 // Function = Transfer Guard
@@ -305,7 +326,10 @@ function startDownload(options) {
     startPairing(options);
     return;
   }
-  const session = { kind: 'download', completed: false, awaitingSelection: false, process: null };
+  const pairingOptions = { ...options };
+  delete pairingOptions.approvalPrefixPath;
+  const session = { kind: 'download', completed: false, awaitingSelection: false, process: null,
+    backendError: '', refusedPairing: null };
   active = session;
   (async () => {
     await ensureOracle(options, session);
@@ -330,6 +354,17 @@ function startDownload(options) {
           const event = JSON.parse(line);
           if (event.type === 'done') session.completed = true;
           if (event.type === 'ready') session.awaitingSelection = true;
+          // Report the backend's own error once the process ends, instead of
+          // a bare "exited with status 1".
+          if (event.type === 'error') {
+            session.backendError = String(event.message || '');
+            continue;
+          }
+          if (event.type === 'pairingRejected') {
+            session.refusedPairing = setAsideRefusedPairing(options.approvalPrefixPath);
+            send('log', { message: '[pairing] The PS5 refused the saved pairing. It has been forgotten.' });
+            continue;
+          }
           send(event.type, event);
         } catch {
           send('log', { message: line });
@@ -341,7 +376,16 @@ function startDownload(options) {
     child.on('close', (code) => {
       releaseDownloadSession(session);
       if (active === session && !session.completed && code !== 0) {
-        finish(new Error(`download backend exited with status ${code}`), session);
+        const detail = session.backendError || `The download stopped unexpectedly (code ${code}).`;
+        finish(new Error(detail), session);
+        // A refused saved pairing: pair again right away.
+        if (session.refusedPairing && !active) {
+          try {
+            startPairing(pairingOptions);
+          } catch (error) {
+            send('log', { message: `[pairing] Pair this PS5 again: ${error.message}` });
+          }
+        }
       } else {
         finish(undefined, session);
       }
@@ -814,6 +858,7 @@ function finish(error, session = active) {
   if (active !== session) return;
   const current = active;
   stopActive();
+  if (pendingRememberPairing !== null) applyRememberPairing(pendingRememberPairing);
   if (error) send('error', { message: error.message });
   else if (current && !current.completed) send('status', { message: 'Transfer stopped.' });
 }
@@ -1065,6 +1110,12 @@ ipcMain.handle('updates:open', (_event, downloadUrl) => {
 // Function = Enhanced About and Support
 ipcMain.handle('enhanced:about', () => aboutInfo(app.getVersion()));
 ipcMain.handle('enhanced:support-links', () => publicSupportLinks());
+ipcMain.handle('enhanced:forget-pairings', () => {
+  if (active) throw new Error('Finish the current transfer first.');
+  const forgotten = forgetSavedPairings(app.getPath('userData'));
+  if (pairingSessionDirectory) forgetSavedPairings(pairingSessionDirectory);
+  return { forgotten };
+});
 ipcMain.handle('enhanced:open-support', (_event, id) => {
   const link = typeof id === 'string' ? supportLink(id) : null;
   if (!link) throw new Error('Unknown support link');
@@ -1167,6 +1218,7 @@ ipcMain.handle('settings:set', (_event, settings) => {
   if (typeof previous?.useRemoteOracle === 'boolean') updated.useRemoteOracle = previous.useRemoteOracle;
   if (typeof previous?.youtubeMode === 'boolean') updated.youtubeMode = previous.youtubeMode;
   saveSettings(updated);
+  if (typeof settings?.rememberPairing === 'boolean') applyRememberPairing(settings.rememberPairing);
   return resolvedInterfaceLanguage(settings.uiLanguage) !== interfaceLanguage;
 });
 ipcMain.handle('settings:reload-language', async (event) => {

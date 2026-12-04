@@ -109,23 +109,70 @@ test('disabled remembering uses a fresh session and cleans only temporary pairin
   second.quit();
 });
 
-test('saved preference changes apply on restart and preserve earlier persistent pairings', t => {
+test('the remember switch applies at once and preserves earlier persistent pairings', t => {
   const f = fixture(t);
   const saved = putPairing(f.root);
   const first = f.launch();
+  assert.equal(first.call('transfer:pair-status', identity), true);
   first.call('settings:set', { rememberPairing: false, uiLanguage: 'en' });
-  assert.equal(first.call('transfer:pair-status', identity), true, 'Keep the running session on its original storage');
+  assert.equal(first.call('transfer:pair-status', identity), false, 'Turning it off stops using saved pairings');
   first.quit();
+  assert.equal(fs.existsSync(saved), true, 'Turning it off does not delete them');
 
   const second = f.launch();
-  second.call('settings:set', { rememberPairing: true, uiLanguage: 'en' });
   assert.equal(second.call('transfer:pair-status', identity), false);
+  second.call('settings:set', { rememberPairing: true, uiLanguage: 'en' });
+  assert.equal(second.call('transfer:pair-status', identity), true);
   second.quit();
-  assert.equal(fs.existsSync(saved), true);
 
   const third = f.launch();
   assert.equal(third.call('transfer:pair-status', identity), true);
   third.quit();
+});
+
+test('a switch change during a transfer waits for the transfer to end', async t => {
+  const f = fixture(t);
+  putPairing(f.root);
+  const session = f.launch();
+  session.context.startDownload({ ...session.options });
+  await tick();
+  session.call('settings:set', { rememberPairing: false, uiLanguage: 'en' });
+  assert.equal(session.call('transfer:pair-status', identity), true, 'The running transfer keeps its storage');
+  session.children[0].emit('close', 0);
+  assert.equal(session.call('transfer:pair-status', identity), false);
+  session.quit();
+});
+
+test('a refused saved pairing is set aside and pairing starts again', async t => {
+  const f = fixture(t);
+  const saved = putPairing(f.root);
+  const session = f.launch();
+  session.context.startDownload({ ...session.options });
+  await tick();
+  const backend = session.children[0];
+  assert.equal(backend.args.includes('poc.dt_backend'), true);
+  backend.stdout.emit('data', JSON.stringify({ type: 'pairingRejected', result: 17 }) + '\n');
+  backend.stdout.emit('data', JSON.stringify({ type: 'error', message: 'RuntimeError: client rejected Data Transfer with result 0x11.' }) + '\n');
+  backend.emit('close', 1);
+  await tick();
+  assert.equal(fs.existsSync(saved), false, 'The refused pairing is no longer used');
+  assert.equal(fs.readdirSync(path.dirname(saved)).some(name => name.startsWith('pairing-prefix.refused-')), true);
+  assert.equal(session.children.length, 2);
+  assert.equal(session.children[1].args.some(arg => arg.includes('poc.dt_pair')), true, 'Pairing starts again');
+  session.quit();
+});
+
+test('forget saved pairings removes them and refuses during a transfer', async t => {
+  const f = fixture(t);
+  const saved = putPairing(f.root);
+  const session = f.launch();
+  assert.equal(session.call('enhanced:forget-pairings').forgotten, 1);
+  assert.equal(fs.existsSync(saved), false);
+  putPairing(f.root);
+  session.context.startDownload({ ...session.options });
+  await tick();
+  assert.throws(() => session.call('enhanced:forget-pairings'), /Finish the current transfer/);
+  session.quit();
 });
 
 test('a saved pairing cannot skip pairing for a different console or firmware', async t => {

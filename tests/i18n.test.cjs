@@ -91,7 +91,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   assert.equal(select.options[0].textContent, '自动（跟随系统）');
   assert.equal(byId('rememberPairing').checked, false);
   assert.match(byId('rememberPairingLabel').textContent, /记住 PS5 配对/);
-  assert.match(byId('rememberPairingHint').textContent, /下次启动自动复用/);
+  assert.match(byId('rememberPairingHint').textContent, /下次无需再次配对/);
   assert.equal(byId('rememberPairing').closest('.page').id, 'consolePage');
   assert.equal(byId('settingsPage').querySelector('#rememberPairing'), null);
   assert.equal(byId('proxyTestBtn').textContent, '测试代理');
@@ -177,7 +177,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(dom.window.cmpFixture.settings.rememberPairing, true);
   assert.equal(byId('rememberPairing').disabled, false);
-  assert.equal(byId('rememberPairingStatus').textContent, '已保存 · 重启后生效');
+  assert.equal(byId('rememberPairingStatus').textContent, '已保存');
 
   document.querySelector('[data-page="settings"]').click();
   select.value = 'en';

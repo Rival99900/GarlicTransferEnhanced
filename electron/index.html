@@ -128,10 +128,12 @@
           <div class="pairing-preference">
             <div class="pairing-preference-copy">
               <label id="rememberPairingLabel" for="rememberPairing">Remember PS5 pairing</label>
-              <p id="rememberPairingHint">Skip repeated pairing the next time you open GarlicTransfer. Enabling this option may cause "download backend exited with status 1" on the next launch.</p>
+              <p id="rememberPairingHint">Keep the pairing so you do not have to pair this PS5 again next time. If the PS5 refuses a saved pairing, the app forgets it and asks you to pair again.</p>
+              <button id="forgetPairingsBtn" class="link-button" type="button">Forget saved pairings</button>
+              <p id="forgetPairingsStatus" class="card-hint" role="status" aria-live="polite"></p>
             </div>
             <div class="pairing-preference-control">
-              <p id="rememberPairingStatus" role="status" aria-live="polite">Auto-save · Applies after restart</p>
+              <p id="rememberPairingStatus" role="status" aria-live="polite">Saves automatically</p>
               <label class="pairing-switch">
                 <input id="rememberPairing" type="checkbox" role="switch" checked aria-labelledby="rememberPairingLabel" aria-describedby="rememberPairingHint rememberPairingStatus">
                 <span class="pairing-switch-track" aria-hidden="true"></span>

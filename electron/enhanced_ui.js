@@ -44,11 +44,38 @@
     return true;
   }
 
-  root.GarlicEnhancedUi = { renderSupport };
+  // Function = Forget Saved Pairings
+  function wireForgetPairings(api = root.garlicEnhanced, confirm = message => root.saveTransfer?.confirm(message)) {
+    const button = document.getElementById('forgetPairingsBtn');
+    const status = document.getElementById('forgetPairingsStatus');
+    if (!api || !button || button.dataset.wired) return false;
+    button.dataset.wired = '1';
+    button.addEventListener('click', async () => {
+      if (!await confirm(uiText('Forget every saved PS5 pairing? You will pair your PS5 again before the next transfer.'))) return;
+      button.disabled = true;
+      try {
+        const { forgotten } = await api.forgetPairings();
+        if (status) status.textContent = uiText`Saved pairings forgotten: ${forgotten}.`;
+        await root.refreshPairingStatus?.();
+      } catch (error) {
+        if (status) status.textContent = uiText`Could not forget the pairings: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return true;
+  }
+
+  function start() {
+    renderSupport().catch(() => {});
+    wireForgetPairings();
+  }
+
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { renderSupport().catch(() => {}); }, { once: true });
+    document.addEventListener('DOMContentLoaded', start, { once: true });
   } else if (document) {
-    renderSupport().catch(() => {});
+    start();
   }
 })(typeof window !== 'undefined' ? window : globalThis);

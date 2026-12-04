@@ -1597,7 +1597,7 @@ controls.rememberPairing.addEventListener('change', async () => {
     const settings = await window.saveTransfer.getSettings();
     await window.saveTransfer.saveSettings({ ...settings, rememberPairing: enabled });
     controls.rememberPairingStatus.dataset.state = 'saved';
-    controls.rememberPairingStatus.textContent = uiText('Saved · Applies after restart');
+    controls.rememberPairingStatus.textContent = uiText('Saved');
   } catch (error) {
     controls.rememberPairing.checked = !enabled;
     controls.rememberPairingStatus.dataset.state = 'error';

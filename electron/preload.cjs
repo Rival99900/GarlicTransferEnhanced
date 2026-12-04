@@ -141,4 +141,5 @@ contextBridge.exposeInMainWorld('garlicEnhanced', {
   about: () => ipcRenderer.invoke('enhanced:about'),
   supportLinks: () => ipcRenderer.invoke('enhanced:support-links'),
   openSupport: id => ipcRenderer.invoke('enhanced:open-support', id),
+  forgetPairings: () => ipcRenderer.invoke('enhanced:forget-pairings'),
 });

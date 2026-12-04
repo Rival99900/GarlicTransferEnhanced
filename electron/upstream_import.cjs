@@ -105,4 +105,4 @@ function importUpstreamData({ userData, upstreamUserData, now = () => new Date()
   return result;
 }
 
-module.exports = { importUpstreamData, configWithoutCredentials, CREDENTIAL_FIELDS };
+module.exports = { importUpstreamData, configWithoutCredentials, copyPairings, CREDENTIAL_FIELDS };
