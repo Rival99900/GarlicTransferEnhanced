@@ -159,6 +159,7 @@ public enum ActionsUpdateCheck {
             struct Repository:Decodable {let full_name:String}
             let id:Int64
             let head_sha:String
+            let run_number:Int?
             let head_branch:String?
             let conclusion:String?
             let head_repository:Repository?
@@ -175,7 +176,7 @@ public enum ActionsUpdateCheck {
         }
         let artifacts:[Artifact]
     }
-    public static func versionFromProject(_ data:Data)->AppBuildVersion? {
+    public static func versionFromProject(_ data:Data,runNumber:Int?=nil)->AppBuildVersion? {
         guard data.count<=65536,let source=String(data:data,encoding:.utf8) else{return nil}
         func value(_ key:String)->String? {
             let matches=source.split(separator:"\n").map{$0.trimmingCharacters(in:.whitespacesAndNewlines)}.filter{$0.hasPrefix(key+":")}
@@ -183,6 +184,14 @@ public enum ActionsUpdateCheck {
             return matches[0].dropFirst(key.count+1).trimmingCharacters(in:.whitespacesAndNewlines)
         }
         guard let version=value("MARKETING_VERSION"),let number=value("CURRENT_PROJECT_VERSION"),let build=Int(number),build>=108 else{return nil}
+        // Older commits use the literal project build. New CI commits derive
+        // the embedded number from the immutable workflow run number.
+        if let rawOffset=value("GARLIC_CI_BUILD_OFFSET") {
+            guard let offset=Int(rawOffset),offset>=0,let runNumber,runNumber>0 else{return nil}
+            let (number,overflow)=offset.addingReportingOverflow(runNumber)
+            guard !overflow,number>=build else{return nil}
+            return AppBuildVersion(version:version,build:number)
+        }
         return AppBuildVersion(version:version,build:build)
     }
     public static func artifactBuild(_ data:Data,version:AppBuildVersion,run:Int64)throws->AvailableAppBuild? {
@@ -230,7 +239,7 @@ public enum ActionsUpdateCheck {
             // The repository is public. Read the exact successful commit's version without sending the token.
             let url=URL(string:"https://raw.githubusercontent.com/\(repo)/\(run.head_sha)/project.yml")!
             let (project,pr)=try await s.data(from:url)
-            guard (pr as? HTTPURLResponse)?.statusCode==200,let version=versionFromProject(project) else{continue}
+            guard (pr as? HTTPURLResponse)?.statusCode==200,let version=versionFromProject(project,runNumber:run.run_number) else{continue}
             if let build=try artifactBuild(artifacts,version:version,run:run.id) {return build}
         }
         return nil
