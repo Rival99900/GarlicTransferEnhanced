@@ -1888,7 +1888,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             Text(model.selectedConsole?.info.name ?? model.localized("Find your PS5")).font(.headline)
                             Text(model.localized(privacyMode ? (model.selectedConsole == nil ? "Not connected" : "Console selected") : model.console)).font(.caption).foregroundStyle(model.selectedConsole == nil ? Color.secondary : Color.green)
                             if let selected = model.selectedConsole {
-                                Text(privacyMode ? "Firmware \(JBFirmware(selected.info.firmware)?.description ?? "Unknown")" : "\(selected.ip) • Firmware \(JBFirmware(selected.info.firmware)?.description ?? "Unknown")").font(.caption2).foregroundStyle(.secondary)
+                                Text((privacyMode ? "" : selected.ip+" • ")+model.localized("Firmware \(JBFirmware(selected.info.firmware)?.description ?? model.localized("Unknown"))")).font(.caption2).foregroundStyle(.secondary)
                             }
                         }
                         Spacer()
@@ -2317,8 +2317,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Image(systemName:symbol).font(.system(size:24,weight:.semibold))
                 .foregroundStyle(accent).frame(width:34).accessibilityHidden(true)
             VStack(alignment:.leading,spacing:2) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text(LocalizedStringKey(title)).font(.subheadline.weight(.semibold))
+                Text(LocalizedStringKey(detail)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
             Spacer(minLength:0)
         }.accessibilityElement(children:.combine)
@@ -2399,7 +2399,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     settingsRow("About GarlicTransfer",symbol:"info.circle")
                 }
                 NavigationLink(value:SettingsPage.updates) {
-                    settingsRow("Check for Updates",symbol:"arrow.triangle.2.circlepath",detail:updates.updateAvailable ? "Available" : nil,detailColor:accent)
+                    settingsRow("Check for Updates",symbol:"arrow.triangle.2.circlepath",detail:updates.updateAvailable ? model.localized("Available") : nil,detailColor:accent)
                 }
                 Button {showFeedbackOptions=true} label: {
                     settingsRow("Submit Feedback",symbol:"bubble.left.and.exclamationmark.bubble.right",external:true)
@@ -2414,7 +2414,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Section {
                 NavigationLink(value:SettingsPage.garlicSaves) {
-                    settingsRow("Oracle / GarlicSaves",symbol:"checkmark.shield",detail:model.useLocalWorker ? "Local" : (model.credentials == nil ? "Not authorized" : "Remote"),detailColor:model.backendReady ? .green : .orange)
+                    settingsRow("Oracle / GarlicSaves",symbol:"checkmark.shield",detail:model.localized(model.useLocalWorker ? "Local" : (model.credentials == nil ? "Not authorized" : "Remote")),detailColor:model.backendReady ? .green : .orange)
                 }
                 NavigationLink(value:SettingsPage.accounts) {
                     settingsRow("PSN Accounts",symbol:"person.crop.circle")
@@ -2447,7 +2447,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         .listSectionSpacing(10)
         .environment(\.defaultMinListRowHeight,44)
         .modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground))
-        .navigationTitle("Settings")
+        .navigationTitle(model.localized("Settings"))
         .alert("Submit Feedback",isPresented:$showFeedbackOptions) {
             Button("Bug Report") {openFeedback(bug:true)}
             Button("Other") {openFeedback(bug:false)}
@@ -2553,7 +2553,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Section {
                 Picker("Appearance",selection:Binding(get:{model.appearanceMode},set:{model.setAppearanceMode($0)})) {
-                    ForEach(AppearanceMode.allCases,id:\.self){mode in Text(mode.rawValue).tag(mode)}
+                    ForEach(AppearanceMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
                 }.pickerStyle(.segmented).accessibilityLabel("Color appearance")
             }
             Section {
@@ -2591,7 +2591,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             Circle().fill(skin.accent).frame(width:24,height:24)
                             VStack(alignment:.leading,spacing:3) {
                                 Text(skin.definition.name).foregroundStyle(.primary)
-                                Text(skin.definition.usesNativeEBTLayout ? "Light & Dark · Native layout" : skin.definition.mode.capitalized+(skin.definition.desktopLayout ? " · Native colors" : "")).font(.caption).foregroundStyle(.secondary)
+                                Text(skin.definition.usesNativeEBTLayout ? model.localized("Light & Dark · Native layout") : model.localized(skin.definition.mode.capitalized)+(skin.definition.desktopLayout ? " · "+model.localized("Native colors") : "")).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if model.activeSkin?.id==skin.id {Image(systemName:"checkmark").foregroundStyle(accent)}
@@ -2628,7 +2628,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     .frame(width:32,height:32)
                     .overlay {Circle().strokeBorder(Color.primary.opacity(0.16),lineWidth:2)}
                     .accessibilityHidden(true)
-                Text(theme.rawValue).font(.caption).foregroundStyle(.secondary)
+                Text(LocalizedStringKey(theme.rawValue)).font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal:false,vertical:true)
             }.padding(.horizontal,8).padding(.vertical,12)
@@ -2683,7 +2683,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     requestedFilesUpdate=true
                     model.publishExistingFiles()
                 } label: {
-                    Label(model.publishingFiles ? "Updating…" : "Update Files",systemImage:"arrow.clockwise")
+                    Label(LocalizedStringKey(model.publishingFiles ? "Updating…" : "Update Files"),systemImage:"arrow.clockwise")
                 }.disabled(model.publishingFiles)
             }
             Section("Save management") {

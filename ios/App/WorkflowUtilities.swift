@@ -108,13 +108,13 @@ struct ReportLine: Codable, Identifiable {
         List {
             Section("Processing speed") {
                 Picker("Mode",selection:Binding(get:{model.processingMode},set:{model.setProcessingMode($0)})) {
-                    ForEach(QueueProcessingMode.allCases,id:\.self){mode in Text(mode.rawValue).tag(mode)}
+                    ForEach(QueueProcessingMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
                 }.pickerStyle(.segmented).disabled(model.busy)
                 if model.manualProcessingMode != nil {
                     Button("Use account default"){model.resetProcessingMode()}.disabled(model.busy)
                 }
-                Text("Account default: "+model.accountDefaultProcessingMode.rawValue+(model.hasVerifiedPriority ? " · Priority account" : "")).font(.caption).foregroundStyle(.secondary)
-                Text(model.useLocalWorker ? "Local JB processing always runs one job at a time." : (model.processingMode == .fast ? "Rolling queue, up to two jobs with automatic server-error fallback." : "One job at a time.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.localized("Account default")+": "+model.localized(model.accountDefaultProcessingMode.rawValue)+(model.hasVerifiedPriority ? " · "+model.localized("Priority account") : "")).font(.caption).foregroundStyle(.secondary)
+                Text(model.localized(model.useLocalWorker ? "Local JB processing always runs one job at a time." : (model.processingMode == .fast ? "Rolling queue, up to two jobs with automatic server-error fallback." : "One job at a time."))).font(.caption).foregroundStyle(.secondary)
             }
             Section("Cache") {
                 Button(role:.destructive){confirmCache=true} label:{Label("Clear Cache",systemImage:"trash")}
@@ -123,7 +123,7 @@ struct ReportLine: Codable, Identifiable {
                 Button(role:.destructive){confirmMetadataReset=true} label:{Label("Reset PS5 Metadata",systemImage:"arrow.clockwise")}
                     .disabled(!model.canResetPS5Metadata)
                 Text("For upload troubleshooting only. Removes the saved catalogue for the current or last selected PS5. Browse its save list once to restore it.").font(.caption).foregroundStyle(.secondary)
-                if !model.cacheStatus.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : model.cacheStatus)).font(.caption).foregroundStyle(.secondary)}
+                if !model.cacheStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.cacheStatus)).font(.caption).foregroundStyle(.secondary)}
             }
             Section("Diagnostics") {
                 NavigationLink("Upload History"){ReportLogView(model:model,uploadsOnly:true)}
