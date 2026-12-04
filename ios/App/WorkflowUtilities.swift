@@ -48,6 +48,11 @@ struct ReportLine: Codable, Identifiable {
     let category:String
     let message:String
     var text:String {"\(date.ISO8601Format()) [\(category)] \(message)"}
+    func localizedText(language:String)->String {
+        let category=AppLocalization.message(self.category,language:language)
+        let message=AppLocalization.message(self.message,language:language)
+        return "\(date.ISO8601Format()) [\(category)] \(message)"
+    }
     static func redact(_ input:String)->String {
         var value=String(input.prefix(1000))
         for pattern in [
@@ -69,20 +74,20 @@ struct ReportLine: Codable, Identifiable {
         ScrollViewReader {proxy in
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:8) {
-                    if entries.isEmpty {Text(uploadsOnly ? "No cached upload logs." : "No log entries yet.")}
+                    if entries.isEmpty {Text(model.localized(uploadsOnly ? "No cached upload logs." : "No log entries yet."))}
                     if privacyMode {Text("Activity log hidden in Privacy Mode.")}
                     else {ForEach(entries) {line in
-                        Text(line.text).font(.system(.caption,design:.monospaced)).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
+                        Text(line.localizedText(language:model.uiLanguage)).font(.system(.caption,design:.monospaced)).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
                     }}
                     Color.clear.frame(height:1).id("end")
                 }.padding()
             }.onAppear{proxy.scrollTo("end",anchor:.bottom)}
             .onChange(of:entries.last?.id){_,_ in proxy.scrollTo("end",anchor:.bottom)}
         }
-        .navigationTitle(uploadsOnly ? "Upload History" : "Activity log")
+        .navigationTitle(model.localized(uploadsOnly ? "Upload History" : "Activity log"))
         .toolbar {
             ToolbarItemGroup(placement:.topBarTrailing) {
-                ShareLink(item:privacyMode ? "Activity log hidden in Privacy Mode." : (uploadsOnly ? model.uploadHistoryReport : model.reportText)) {Image(systemName:"square.and.arrow.up")}
+                ShareLink(item:privacyMode ? model.localized("Activity log hidden in Privacy Mode.") : (uploadsOnly ? model.uploadHistoryReport : model.reportText)) {Image(systemName:"square.and.arrow.up")}
                 Button("Clear"){confirmClear=true}.disabled(uploadsOnly && !model.canClearCache)
             }
         }

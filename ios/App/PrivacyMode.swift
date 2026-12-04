@@ -36,7 +36,7 @@ private struct PrivacySearchModifier:ViewModifier {
     func body(content:Content)->some View {
         if privacyMode {
             content.safeAreaInset(edge:.top,spacing:0) {
-                SecureField(prompt,text:$text)
+                TextField(prompt,text:$text)
                     .textContentType(nil).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .padding(10).background(.regularMaterial)
             }

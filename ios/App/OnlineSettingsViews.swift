@@ -87,10 +87,13 @@ import GarlicCore
             Section("Language") {
                 Picker("Language",selection:Binding(get:{model.uiLanguage},set:{model.setUILanguage($0)})) {
                     Text("Automatic (system language)").tag("auto")
-                    Text("English").tag("en")
+                    Text(verbatim:"English").tag("en")
+                    Text(verbatim:"Español").tag("es")
+                    Text(verbatim:"Français").tag("fr")
+                    Text(verbatim:"Português (Brasil)").tag("pt-BR")
                     Text("简体中文").tag("zh-Hans")
-                }.disabled(model.busy)
-                Text("Initial Chinese translation covers main navigation and common controls. Detailed logs and some screens remain in English.").font(.caption).foregroundStyle(.secondary)
+                }
+                Text("Common app messages are translated. Original server and system diagnostics may remain in their original language.").font(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Language")
     }

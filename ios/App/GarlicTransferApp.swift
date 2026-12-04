@@ -135,9 +135,10 @@ struct Item: Codable, Identifiable {
     var workerDashboard:URL {workerOrigin.appendingPathComponent("dashboard")}
     var canChangeWorkerOrigin:Bool {!busy && queueAvailable && !items.contains(where:{$0.phase != "done"})}
     func setUILanguage(_ value:String) {
-        guard !busy,["auto","en","zh-Hans"].contains(value) else{return}
+        guard AppLocalization.languages.contains(value) else{return}
         uiLanguage=value;UserDefaults.standard.set(value,forKey:"uiLanguage")
     }
+    func localized(_ message:String)->String { AppLocalization.message(message,language:uiLanguage) }
     var uiLocale:Locale {
         uiLanguage=="auto" ? .autoupdatingCurrent : Locale(identifier:uiLanguage)
     }
@@ -306,11 +307,11 @@ struct Item: Codable, Identifiable {
         uploadStatus="Ready to start a prepared transfer."
     }
     var uploadHistoryReport:String {
-        "GarlicTransfer iOS \(AppBuild.display) | iOS \(UIDevice.current.systemVersion)\n"+uploadHistory.map{$0.text}.joined(separator:"\n")
+        "GarlicTransfer iOS \(AppBuild.display) | iOS \(UIDevice.current.systemVersion)\n"+uploadHistory.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     var uploadReport:String {
         let version=AppBuild.display
-        return "GarlicTransfers IOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+uploadLogs.map{$0.text}.joined(separator:"\n")
+        return "GarlicTransfers IOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+uploadLogs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     func noteUploadConsoleError(_ value:String) {
         let code=String(value.trimmingCharacters(in:.whitespacesAndNewlines).prefix(100))
@@ -689,7 +690,7 @@ struct Item: Codable, Identifiable {
     }
     var reportText:String {
         let version=AppBuild.display
-        return "GarlicTransfer iOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+logs.map{$0.text}.joined(separator:"\n")
+        return "GarlicTransfer iOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+logs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     func currentBatch(_ op:GarlicCore.Operation)->[Item] {
         let matching=items.filter{$0.operation==op}
@@ -1940,7 +1941,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         Spacer()
                         Button("View all") { tab = .activity }.font(.caption)
                     }
-                    Text(privacyMode ? (model.busy ? "Work in progress" : "See Activity for progress") : model.status).font(.subheadline)
+                    Text(model.localized(privacyMode ? (model.busy ? "Work in progress" : "See Activity for progress") : model.status)).font(.subheadline)
                     if progress.total>0 {
                         ProgressView(value:Double(progress.done),total:Double(progress.total)).tint(.green)
                         Text("\(progress.done) of \(progress.total) in current batch").font(.caption).foregroundStyle(.secondary)
@@ -2119,7 +2120,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 Section {
                     HStack {
                         Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
-                        SecureField("Search saved games or files",text:$saveGameSearch)
+                        TextField("Search saved games or files",text:$saveGameSearch)
                             .textContentType(nil).textInputAutocapitalization(.never).autocorrectionDisabled()
                             .accessibilityLabel("Search saved games or files")
                         if !saveGameSearch.isEmpty {
@@ -2134,7 +2135,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Section("Save operations") {
                 Picker("Operation",selection:$model.operation) {
-                    ForEach(GarlicCore.Operation.allCases,id:\.self) { Text($0.rawValue.capitalized).tag($0) }
+                    ForEach(GarlicCore.Operation.allCases,id:\.self) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
                 }.pickerStyle(.segmented).disabled(model.busy)
                 if model.operation != .decrypt {
                     Picker("Target account",selection:Binding<UUID?>(get:{ model.psnAccounts.selectedID },set:{ model.selectAccount($0) })) {
@@ -2170,7 +2171,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 if model.operation != .decrypt {
                     Button {openLocalZIPs()} label:{Label("Import local ZIPs",systemImage:"archivebox")}.disabled(model.busy)
                 }
-                Text(privacyMode ? (model.busy ? "Processing queue" : "Queue status hidden") : model.queueDisplayStatus).font(.caption).textSelection(.enabled)
+                Text(model.localized(privacyMode ? (model.busy ? "Processing queue" : "Queue status hidden") : model.queueDisplayStatus)).font(.caption).textSelection(.enabled)
                 let pendingCount=model.currentBatch(model.operation).filter{$0.phase != "done"}.count
                 if pendingCount>0 {
                     Label("\(pendingCount) save(s) queued",systemImage:"tray.full").font(.caption).foregroundStyle(accent)
@@ -2184,7 +2185,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     ForEach(model.pendingQueue(model.operation)) {item in
                         VStack(alignment:.leading,spacing:5) {
                             Text(item.filename).lineLimit(2)
-                            Text(privacyMode ? item.phase.capitalized : model.queueMessage(item)).font(.caption).foregroundStyle(.secondary)
+                            Text(model.localized(privacyMode ? item.phase.capitalized : model.queueMessage(item))).font(.caption).foregroundStyle(.secondary)
                             queueRemoveButton(item)
                         }
                     }
@@ -2250,9 +2251,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         List {
             Group {
             Section("Processing queue") {
-                Text(privacyMode ? (model.busy ? "Processing queue" : "Queue status hidden") : model.queueDisplayStatus).font(.callout).textSelection(.enabled)
+                Text(model.localized(privacyMode ? (model.busy ? "Processing queue" : "Queue status hidden") : model.queueDisplayStatus)).font(.callout).textSelection(.enabled)
                 Picker("Process",selection:$model.operation) {
-                    ForEach(GarlicCore.Operation.allCases,id:\.self) {Text($0.rawValue.capitalized).tag($0)}
+                    ForEach(GarlicCore.Operation.allCases,id:\.self) {Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0)}
                 }.pickerStyle(.segmented).disabled(model.busy)
                 if progress.total>0 {
                     ProgressView(value:Double(progress.done),total:Double(progress.total)).tint(.green)
@@ -2268,7 +2269,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 ForEach(model.currentBatch(model.operation)) { item in
                     VStack(alignment:.leading,spacing:6) {
                         Label(item.filename,systemImage:item.phase == "done" ? "checkmark.circle.fill" : "clock").lineLimit(2)
-                        Text("\(item.operation.rawValue.capitalized) · \(privacyMode ? item.phase.capitalized : model.queueMessage(item))").font(.caption).foregroundStyle(.secondary)
+                        Text("\(model.localized(item.operation.rawValue.capitalized)) · \(model.localized(privacyMode ? item.phase.capitalized : model.queueMessage(item)))").font(.caption).foregroundStyle(.secondary)
                         queueRemoveButton(item)
                         if let url = model.resultURL(item) { ShareLink(item:url) { Label("Export ZIP",systemImage:"square.and.arrow.up") } }
                         if item.operation == .decrypt && item.phase == "done" { ownerDetails(item) }
@@ -2494,7 +2495,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Link("Open approval page",destination:code.verification_uri)
                 }
                 if model.credentials == nil || model.authorization != nil {
-                    Text(privacyMode ? (model.busy ? "Work in progress" : "See Activity for progress") : model.status).font(.caption).foregroundStyle(.secondary)
+                    Text(model.localized(privacyMode ? (model.busy ? "Work in progress" : "See Activity for progress") : model.status)).font(.caption).foregroundStyle(.secondary)
                     if model.busy { Button("Pause",role:.cancel) { model.cancel() } }
                 }
                 Link("GarlicSaves dashboard",destination:model.workerDashboard)
@@ -2971,7 +2972,7 @@ private struct HandoffDraft: Identifiable {
     }
     private var connectionSection: some View {
         Section("PS5 download preview") {
-            Text(privacyMode ? (model.downloading ? "Download session active" : "Download session status hidden") : model.downloadStatus).textSelection(.enabled)
+            Text(model.localized(privacyMode ? (model.downloading ? "Download session active" : "Download session status hidden") : model.downloadStatus)).textSelection(.enabled)
             if model.downloading && model.downloadPhase != "select" && model.downloadPhase != "finish" {
                 ProgressView()
             }
@@ -3053,7 +3054,7 @@ private struct HandoffDraft: Identifiable {
                     Text(privacyMode ? "User \((owners.firstIndex(of:owner) ?? 0)+1)" : ownerName(owner) + " · " + owner).tag(owner)
                 }
             }
-            PrivacyTextField("Search game, PPSA or user",text:$search)
+            TextField("Search game, PPSA or user",text:$search)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
             if visible.isEmpty {
                 Text("No matching or remaining PS5 save entries.").foregroundStyle(.secondary)
