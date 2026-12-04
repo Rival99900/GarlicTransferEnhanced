@@ -1,6 +1,14 @@
 name: Build GarlicTransfer iOS
 on:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      artifact:
+        description: Name of the unsigned IPA artifact
+        value: ${{ jobs.build.outputs.artifact }}
+      build_number:
+        description: Internal iOS build number
+        value: ${{ jobs.build.outputs.build_number }}
   pull_request:
     paths:
       - 'ios/**'
@@ -22,6 +30,9 @@ jobs:
   build:
     runs-on: macos-15-intel
     timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.package.outputs.artifact }}
+      build_number: ${{ steps.package.outputs.build_number }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

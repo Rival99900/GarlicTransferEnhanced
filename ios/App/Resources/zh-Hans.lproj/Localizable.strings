@@ -415,3 +415,4 @@
 "0 days" = "0 天";
 "%lld day" = "%lld 天";
 "%lld days" = "%lld 天";
+"Select GarlicTransfer-iOS and grant Actions read access for downloads, or read and write access for publishing. Public release downloads do not require a token." = "选择 GarlicTransfer-iOS，下载需要 Actions 读取权限，发布需要读取和写入权限。下载公开版本无需令牌。";

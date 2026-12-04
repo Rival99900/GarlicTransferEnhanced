@@ -17,4 +17,10 @@ final class LiveContainerImportLinkTests:XCTestCase {
             XCTAssertThrowsError(try LiveContainerImportLink.make(value))
         }
     }
+    func testActionsRawLink()throws {
+        let raw="https://productionresultssa0.blob.core.windows.net/path/ipa?sig=a%2Bb%3D&se=2026-12-04"
+        let link=try LiveContainerImportLink.make(raw,allowActions:true)
+        XCTAssertEqual(URLComponents(url:link,resolvingAgainstBaseURL:false)?.queryItems?.first?.value,raw)
+        XCTAssertThrowsError(try LiveContainerImportLink.make(raw))
+    }
 }
