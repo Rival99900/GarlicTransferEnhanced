@@ -181,7 +181,9 @@ jobs:
           $installer = $installers[0].FullName
           Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$env:TEMP\smoke-install") -Wait
           $python = "$env:TEMP\smoke-install\resources\python\python.exe"
-          $deadline = [DateTime]::UtcNow.AddSeconds(30)
+          # The silent installer can still be unpacking when Start-Process
+          # returns (antivirus scan on the runner): wait up to two minutes.
+          $deadline = [DateTime]::UtcNow.AddSeconds(120)
           while (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
               if ([DateTime]::UtcNow -gt $deadline) { throw "Bundled Python not found at $python" }
               Start-Sleep -Milliseconds 250
