@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { makeSfo } = require('./fixtures/sfo.cjs');
+const { archiveFileName } = require('../electron/archive_name.cjs');
 
 const {
   MAX_EDITOR_BYTES,
@@ -378,4 +379,12 @@ test('hex editor includes UTF-8 text and parses it back losslessly', () => {
   assert.match(formatted, /\|A\.B~\.\|/);
   context.myControls.fileEditor.value = formatted;
   assert.deepEqual([...context.editorBytes()], [...original]);
+});
+
+
+test('archive names match the website title, title ID, and operation suffix', () => {
+  assert.equal(archiveFileName('Grand Theft Auto VI', 'PPSA01547', 'decrypt'), 'Grand_Theft_Auto_VI_PPSA01547_dec.zip');
+  assert.equal(archiveFileName('Grand Theft Auto VI', 'PPSA01547', 'encrypt'), 'Grand_Theft_Auto_VI_PPSA01547_enc.zip');
+  assert.equal(archiveFileName('A/B: Game?', 'PPSA12345', 'resign'), 'AB_Game_PPSA12345_enc.zip');
+  assert.equal(archiveFileName('', '', 'encrypt'), 'save_save_enc.zip');
 });

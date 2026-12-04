@@ -280,7 +280,7 @@ test('local PPSA encryption exports a new ZIP without replacing the original sav
   assert.equal(encrypted.targetTitleId, 'PPSA54321');
   assert.equal(encrypted.accountId, CURRENT);
   assert.equal(encrypted.useRemoteOracle, false);
-  assert.deepEqual(calls.outputs, ['PPSA54321-encrypted.zip']);
+  assert.deepEqual(calls.outputs, ['save_PPSA54321_enc.zip']);
   assert.equal(calls.encrypt.length, 0);
   assert.equal(window.cmpFixture.calls.imports.length, 0);
   assert.match(document.getElementById('mySavesStatus').textContent, /Add it under PPSA54321/);
@@ -324,7 +324,7 @@ for (const useCurrent of [true, false]) {
     assert.equal(encrypted.accountId, useCurrent ? '' : TARGET);
     assert.equal(encrypted.targetTitleId, 'PPSA12345', 'A target equal to only the first save must still be submitted');
     assert.equal(encrypted.workspace, info.root);
-    assert.deepEqual(calls.outputs, ['PPSA12345-5-saves-encrypted.zip']);
+    assert.deepEqual(calls.outputs, ['save_PPSA12345_enc.zip']);
     assert.equal(calls.encrypt.length, 0, 'A batch must not use the original-save replacement path');
     assert.equal(window.cmpFixture.calls.imports.length, 0);
     assert.match(document.getElementById('mySavesStatus').textContent, /5 encrypted saves exported/);
@@ -352,7 +352,7 @@ test('an unchanged PPSA across all batch saves exports a bundle without a title-
   assert.equal(Object.hasOwn(encrypted, 'targetTitleId'), false);
   assert.equal(encrypted.useCurrentAccount, true);
   assert.equal(calls.encrypt.length, 0);
-  assert.deepEqual(calls.outputs, ['5-saves-encrypted.zip']);
+  assert.deepEqual(calls.outputs, ['save_PPSA12345_enc.zip']);
   assert.deepEqual(f.errors, []);
 });
 

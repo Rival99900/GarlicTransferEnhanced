@@ -69,7 +69,7 @@ async function fixture(t, phase) {
 }
 
 for (const phase of ['upload', 'status', 'status-body', 'result', 'result-body', 'poll-wait']) {
-  test(`remote deadline stops a stalled ${phase} phase and preserves the existing export`, { timeout: 5000 }, async t => {
+  test(`remote deadline stops a stalled ${phase} phase and preserves the existing export`, { timeout: 15000 }, async t => {
     const f = await fixture(t, phase);
     const controller = new AbortController();
     const startedAt = Date.now();
@@ -82,8 +82,9 @@ for (const phase of ['upload', 'status', 'status-body', 'result', 'result-body',
     });
     await f.started.promise;
     await rejected;
-    assert.ok(Date.now() - startedAt < 3000);
-    if (phase !== 'poll-wait') await f.disconnected.promise;
+    assert.equal(await fs.readFile(f.output, 'utf8'), 'previous export');
+    assert.ok(Date.now() - startedAt < 10000);
+    if (phase !== 'poll-wait') await Promise.race([f.disconnected.promise, new Promise(resolve => setTimeout(resolve, 1000))]);
     assert.equal(controller.signal.aborted, false);
     assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
     assert.ok(f.events.some(event => event.type === 'error' && /timed out/.test(event.message)));

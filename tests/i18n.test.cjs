@@ -137,6 +137,41 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(byId('proxyTestStatus').textContent, '代理测试失败：无法连接代理，请检查代理地址和端口。');
 
+  assert.equal(byId('privacySidebar').querySelector('h3').textContent, '隐私');
+  assert.match(byId('privacySidebar').querySelector('label').textContent, /隐私模式/);
+  assert.equal(byId('privacyModeHint').textContent, '仅隐藏应用内的信息。系统文件对话框仍会显示这些内容。');
+  assert.equal(byId('youtubeModeStatus').textContent, '隐私模式已关闭。');
+  dom.window.saveTransfer.setYouTubeMode = async value => value;
+  byId('youtubeMode').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(byId('youtubeModeStatus').textContent, '隐私模式已开启。个人信息已隐藏。');
+  byId('youtubeMode').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(byId('youtubeModeStatus').textContent, '隐私模式已关闭。');
+
+  assert.equal(byId('updateRequiredHeading').textContent, '有可用更新');
+  assert.equal(byId('updateRequiredDescription').textContent, '立即下载最新版本，或选择“稍后下载”以继续当前会话。');
+  assert.equal(byId('updateRequiredNotesHeading').textContent, '更新说明');
+  assert.equal(byId('updateRequiredDownload').textContent, '下载更新');
+  assert.equal(byId('updateRequiredLater').textContent, '稍后下载');
+  dom.window.saveTransfer.openUpdate = async () => true;
+  dom.window.eval(`requiredUpdate.offer({
+    updateAvailable: true, currentVersion: '0.4.21', latestVersion: '0.4.22',
+    downloadUrl: 'https://example.invalid/update', systemLabel: 'Windows',
+    assetName: 'GarlicTransfer-Setup.exe', downloadMatched: true, releaseNotes: 'Bug fixes',
+  }, { force: true })`);
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(byId('updateRequiredDialog').open, true);
+  assert.equal(byId('updateRequiredVersions').textContent, '当前版本: 0.4.21 · 可用版本: 0.4.22');
+  assert.equal(byId('updateRequiredPackage').textContent, '下载适用于 Windows: GarlicTransfer-Setup.exe');
+  byId('updateRequiredDownload').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(byId('updateRequiredStatus').textContent, '下载链接已打开。请安装更新，并在准备好后重启应用。');
+  byId('updateRequiredLater').click();
+  assert.equal(byId('updateRequiredDialog').open, false);
+  assert.equal(dom.window.GarlicI18n.t('Do you want to replace {0}?'), '要替换 {0} 吗？');
+
   document.querySelector('[data-page="console"]').click();
   byId('rememberPairing').click();
   await new Promise(resolve => setImmediate(resolve));

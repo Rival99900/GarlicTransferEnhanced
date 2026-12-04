@@ -41,10 +41,10 @@ function isolatedIo(overrides = {}) {
 }
 
 // Function Replacement Handlers
-function handlers(f, showOpenDialog, showSaveDialog) {
+function handlers(f, showOpenDialog, showSaveDialog, showMessageBox = async () => ({ response: 1 })) {
   const routes = new Map();
   registerSaveEditor({ ipcMain: { handle: (name, handler) => routes.set(name, handler) },
-    app: { getPath: () => f.root }, dialog: { showOpenDialog, showSaveDialog }, shell: {} });
+    app: { getPath: () => f.root }, dialog: { showOpenDialog, showSaveDialog, showMessageBox }, shell: {} });
   return routes;
 }
 
@@ -358,4 +358,23 @@ test('preload exposes replacement with the exact selected workspace path', async
   const options = { root: '/decrypted/workspace', path: 'sdimg_sce_sdmemory/memory.dat' };
   assert.equal(await exposed.saveEditor.replace(options), 'updated');
   assert.deepEqual(calls, [['save-editor:replace', options]]);
+});
+
+
+test('dropped replacement requires Yes and changes bytes only after confirmation', async t => {
+  const f = await fixture(t);
+  let options;
+  const routes = handlers(f, undefined, undefined, async value => { options = value; return { response: 1 }; });
+  const info = await routes.get('save-editor:replace-with-file')({}, { root: f.workspace, path: f.relative, filePath: f.source });
+  assert.match(options.message, /Do you want to replace memory\.dat\?/);
+  assert.deepEqual(options.buttons, ['No', 'Yes']);
+  assert.deepEqual(await fs.readFile(f.selected), f.replacement);
+  assert.equal(info.files.find(file => file.path === f.relative).size, f.replacement.length);
+});
+
+test('choosing No for a dropped replacement leaves both files unchanged', async t => {
+  const f = await fixture(t);
+  const routes = handlers(f, undefined, undefined, async () => ({ response: 0 }));
+  assert.equal(await routes.get('save-editor:replace-with-file')({}, { root: f.workspace, path: f.relative, filePath: f.source }), null);
+  await unchanged(f);
 });

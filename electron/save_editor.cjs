@@ -1,4 +1,5 @@
 const { localSaveFile, consoleManifest, readManifestEntry } = require('./download_layout.cjs');
+const { archiveFileName } = require('./archive_name.cjs');
 const { otherDataPath } = require('./folder_paths.js');
 const fs = require('node:fs');
 const fsPromises = require('node:fs/promises');
@@ -507,18 +508,23 @@ async function createRemoteJob(options) {
 
 async function downloadRemoteResult({ serverUrl, workerKey, proxyUrl, jobId, jobToken = '', output, signal }) {
   checkCanceled(signal);
-  const response = await apiResponse(`${apiOrigin(serverUrl)}/api/v1/jobs/${jobId}/result`, {
-    headers: apiHeaders(workerKey, jobToken), signal,
-  }, proxyUrl);
-  if (!response.body) throw new Error('GarlicSaves returned an empty result');
-  await fsPromises.mkdir(path.dirname(output), { recursive: true });
-  const temporary = `${output}.download-${randomUUID()}`;
+  let response;
   try {
-    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(temporary, { flags: 'wx' }), { signal });
-    checkCanceled(signal);
-    await fsPromises.rename(temporary, output);
+    response = await apiResponse(`${apiOrigin(serverUrl)}/api/v1/jobs/${jobId}/result`, {
+      headers: apiHeaders(workerKey, jobToken), signal,
+    }, proxyUrl);
+    if (!response.body) throw new Error('GarlicSaves returned an empty result');
+    await fsPromises.mkdir(path.dirname(output), { recursive: true });
+    const temporary = `${output}.download-${randomUUID()}`;
+    try {
+      await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(temporary, { flags: 'wx' }), { signal });
+      checkCanceled(signal);
+      await fsPromises.rename(temporary, output);
+    } finally {
+      await fsPromises.rm(temporary, { force: true });
+    }
   } finally {
-    await fsPromises.rm(temporary, { force: true });
+    if (response?.body) await response.body.cancel().catch(() => {});
   }
 }
 
@@ -976,6 +982,21 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
     if (!Array.isArray(result.filePaths) || result.filePaths.length !== 1) throw new Error('choose one replacement file');
     return replaceWorkspaceFile(target, result.filePaths[0], ignored => workspaceInfo(target.root, ignored, titleName));
   }));
+  ipcMain.handle('save-editor:replace-with-file', (event, { root, path: relative, filePath }) => useWorkspace(event, root, async () => {
+    const target = await prepareWorkspaceReplacement(root, relative);
+    const confirmation = await dialog.showMessageBox({
+      type: 'question',
+      title: 'GarlicTransfer',
+      message: i18n.t`Do you want to replace ${path.basename(target.selected)}?`,
+      buttons: [i18n.t('No'), i18n.t('Yes')],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (confirmation.response !== 1) return null;
+    if (typeof filePath !== 'string' || !filePath.trim()) throw new Error('choose one replacement file');
+    return replaceWorkspaceFile(target, filePath, ignored => workspaceInfo(target.root, ignored, titleName));
+  }));
   ipcMain.handle('save-editor:delete', (event, { root, path: relative }) => useWorkspace(event, root, async () => {
     const selected = resolveInside(root, relative);
     requireWritableFile(selected);
@@ -1005,7 +1026,8 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
     }
     return useWorkspace(event, archivePath, async () => {
       const external = [...externalWorkspaces.values()].some(record => record.workspace === archivePath && record.sender === event.sender);
-      const defaultPath = path.basename(archivePath) + (external ? '-decrypted.zip' : '');
+      const info = external ? await workspaceInfo(archivePath, undefined, titleName) : null;
+      const defaultPath = external ? archiveFileName(info.gameName, info.titleId, 'decrypt') : path.basename(archivePath);
       const result = await dialog.showSaveDialog({ defaultPath });
       if (result.canceled) return null;
       await checkExportDestination(result.filePath);
@@ -1395,7 +1417,7 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
       if (event.sender.isDestroyed?.()) throw cancellationError();
       keepOwnedResult(decryptedResults, event, { id: result.temporaryId, directory: path.dirname(result.workspace) }, {
         originals: selected.originals, archive: result.archivePath, workspace: result.workspace,
-        defaultName: `${selected.scope?.titleId || 'saves'}-decrypted.zip`,
+        defaultName: archiveFileName(titleName(selected.scope?.titleId), selected.scope?.titleId, 'decrypt'),
       });
       retained = true;
       return { ...result, saveCount: selected.saveCount };
@@ -1409,7 +1431,7 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
     const selected = await inspectSaveSelection(options, paths, signal);
     const names = selected.originals.map(file => path.basename(file.path).toLowerCase());
     if (new Set(names).size !== names.length) throw new Error('These saves have duplicate original filenames. Export them separately.');
-    const chosen = await waitForSave(dialog.showSaveDialog({ defaultPath: `${selected.scope?.titleId || 'saves'}-original.zip`,
+    const chosen = await waitForSave(dialog.showSaveDialog({ defaultPath: archiveFileName(titleName(selected.scope?.titleId), selected.scope?.titleId, 'encrypt'),
       filters: [{ name: i18n.t('ZIP files'), extensions: ['zip'] }] }), signal);
     if (chosen.canceled || !chosen.filePath) return { canceled: true };
     const temp = await temporaryStore.create('original-export-');
@@ -1466,7 +1488,7 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
       await checkSelectionSnapshot(originals);
       checkCanceled(signal);
       if (event.sender.isDestroyed?.()) throw cancellationError();
-      const defaultName = files.length === 1 ? `${files[0].titleId}-${files[0].filename}-resigned.zip` : 'resigned-saves.zip';
+      const defaultName = archiveFileName(titleName(files[0].titleId), files[0].titleId, 'encrypt');
       keepOwnedResult(preparedResigns, event, temp, { accountId, files, platform, originals, defaultName,
         archive: archives.length === 1 ? archives[0] : null });
       retained = true;

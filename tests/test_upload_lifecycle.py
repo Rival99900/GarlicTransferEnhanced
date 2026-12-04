@@ -312,11 +312,12 @@ class UploadLifecycleTests(unittest.TestCase):
 
     def test_premature_disconnect_finishes_with_an_error(self):
         source = Path(__file__).resolve().parent.parent.joinpath("electron", "main.cjs").read_text()
-        condition = "!session.transferFinished && !session.rebootRequested && line.includes('[cmd] session ended:')"
+        condition = "!session.transferFinished && !session.rebootRequested\n            && (line.includes('[cmd] session ended:') || line.includes('[data] session ended:'))"
         self.assertIn(condition, source)
         block = source[source.index(condition):]
         self.assertIn("finish(new Error('The console closed the connection before any save data was sent.", block)
         self.assertIn("return;", block)
+        self.assertIn("line.includes('[data] session ended:')", block)
 
 
 if __name__ == "__main__":

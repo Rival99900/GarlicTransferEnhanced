@@ -22,11 +22,6 @@
       <button id="cmpCryptoNav" class="cmp-nav-btn cmp-only" type="button">Encrypt / Decrypt</button>
       <div class="nav-divider"></div>
       <button class="nav-item" data-page="settings" type="button">Settings</button>
-      <div id="privacySidebar" class="privacy-sidebar">
-        <label class="checkbox"><input id="youtubeMode" type="checkbox" aria-describedby="privacyModeHint youtubeModeStatus"> Privacy mode</label>
-        <p id="youtubeModeStatus" class="hint" role="status" aria-live="polite"></p>
-        <p id="privacyModeHint" class="hint">App only. System file dialogs stay visible.</p>
-      </div>
     </nav>
     <div id="cmpUserPanel" class="cmp-only cmp-user-panel">
       <label for="cmpUserSelect">USER · source saves</label>
@@ -402,6 +397,13 @@
           <p class="card-hint">Saving a different language reloads this window when it is safe to do so.</p>
         </div>
 
+        <div id="privacySidebar" class="card privacy-sidebar">
+          <h3>Privacy</h3>
+          <label class="checkbox"><input id="youtubeMode" type="checkbox" aria-describedby="privacyModeHint youtubeModeStatus"> Privacy mode</label>
+          <p id="youtubeModeStatus" class="hint" role="status" aria-live="polite"></p>
+          <p id="privacyModeHint" class="hint">App only. System file dialogs stay visible.</p>
+        </div>
+
         <div class="card">
           <h3>Network proxy</h3>
           <label>Proxy address
@@ -696,6 +698,7 @@
   <script src="update_prompt.js"></script>
   <script src="renderer.js"></script>
   <script src="accounts_ui.js"></script>
+  <script src="archive_name.cjs"></script>
   <script src="workspace_tree.js"></script>
   <script src="editor_bytes.js"></script>
   <script src="paged_text.js"></script>

@@ -765,7 +765,8 @@ function startUpload(options) {
           stopActive();
           return;
         }
-        if (!session.transferFinished && !session.rebootRequested && line.includes('[cmd] session ended:')) {
+        if (!session.transferFinished && !session.rebootRequested
+            && (line.includes('[cmd] session ended:') || line.includes('[data] session ended:'))) {
           finish(new Error('The console closed the connection before any save data was sent. Please retry Data Transfer.'), session);
           return;
         }

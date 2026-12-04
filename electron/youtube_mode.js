@@ -15,6 +15,7 @@
   // Function = Recording Privacy
   function create(document, { bridge = () => document.defaultView?.saveTransfer, initialEnabled } = {}) {
     const view = document.defaultView || globalThis;
+    const text = value => view.GarlicI18n?.t(value) || value;
     const query = new URLSearchParams(view.location?.search || '');
     let enabled = initialEnabled === undefined ? query.get('youtubeMode') === '1' : initialEnabled === true;
     let pending = false, disposed = false;
@@ -33,7 +34,7 @@
       let values = aliases.get(kind);
       if (!values) { values = new Map(); aliases.set(kind, values); }
       if (!values.has(option.value)) values.set(option.value, values.size + 1);
-      return `${kind} ${values.get(option.value)}`;
+      return `${text(kind)} ${values.get(option.value)}`;
     }
 
     // Function = Private Path
@@ -73,7 +74,7 @@
     // Function = Restore Tooltip
     function restoreTitle(element) {
       const previous = titleValues.get(element);
-      if (previous && element.getAttribute('title') === hiddenTitle) element.setAttribute('title', previous.raw);
+      if (previous && element.getAttribute('title') === text(hiddenTitle)) element.setAttribute('title', previous.raw);
       titleValues.delete(element); titles.delete(element);
     }
 
@@ -85,9 +86,9 @@
         restoreTitle(element);
         return;
       }
-      if (value !== hiddenTitle) titleValues.set(element, { raw: value });
+      if (value !== text(hiddenTitle)) titleValues.set(element, { raw: value });
       titles.add(element);
-      if (value !== hiddenTitle) element.setAttribute('title', hiddenTitle);
+      if (value !== text(hiddenTitle)) element.setAttribute('title', text(hiddenTitle));
     }
 
     // Function = Privacy Updates
@@ -142,7 +143,7 @@
       if (checkbox) checkbox.checked = enabled;
       pending = true;
       if (checkbox) checkbox.disabled = true;
-      if (status) status.textContent = 'Saving Privacy mode…';
+      if (status) status.textContent = text('Saving Privacy mode…');
       try {
         const api = typeof bridge === 'function' ? bridge() : bridge;
         if (typeof api?.setYouTubeMode !== 'function') throw new Error('Privacy mode cannot be saved. Restart GarlicTransfer.');
@@ -150,11 +151,11 @@
         if (disposed) return false;
         if (saved !== requested && saved?.youtubeMode !== requested) throw new Error('Privacy mode was not saved. Try again.');
         if (enabled !== requested) setEnabled(requested);
-        if (status) status.textContent = requested ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.';
+        if (status) status.textContent = text(requested ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.');
         return true;
       } catch (error) {
         if (checkbox) checkbox.checked = enabled;
-        if (status) status.textContent = 'Could not save Privacy mode. Try again.';
+        if (status) status.textContent = text('Could not save Privacy mode. Try again.');
         return false;
       } finally {
         pending = false;
@@ -171,7 +172,7 @@
         checkbox.checked = enabled;
         checkbox.addEventListener('change', changed);
       }
-      if (status) status.textContent = enabled ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.';
+      if (status) status.textContent = text(enabled ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.');
       sync(document);
     }
     function changed() { void setPreference(checkbox.checked); }
@@ -216,10 +217,10 @@
           else clone.setAttribute('label', record.raw);
         }
         const title = titleValues.get(option);
-        if (title && clone.getAttribute('title') === hiddenTitle) clone.setAttribute('title', title.raw);
+        if (title && clone.getAttribute('title') === text(hiddenTitle)) clone.setAttribute('title', title.raw);
         return clone;
       },
-      copyText: value => enabled ? hiddenLog : String(value || ''),
+      copyText: value => enabled ? text(hiddenLog) : String(value || ''),
       destroy() {
         if (disposed) return;
         setEnabled(false); disposed = true;

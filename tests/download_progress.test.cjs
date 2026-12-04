@@ -217,7 +217,7 @@ test('invalid estimates leave valid byte progress readable without a countdown',
 test('a stalled estimate waits for fresh data and restarts on the next file update', async t => {
   const f = await fixture(t);
   await f.begin();
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable(['setTimeout']);
   try {
     f.progress(1000, false, pkg, total, 60, 1048576);
     const row = f.rows()[0];

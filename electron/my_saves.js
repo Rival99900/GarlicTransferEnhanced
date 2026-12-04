@@ -1,3 +1,5 @@
+const { archiveFileName } = window.ArchiveName;
+
 const myControls = {};
 for (const id of [
   'mySavesTab', 'mySavesSearch', 'mySavesSearchCount', 'localUserSelect',
@@ -1308,7 +1310,7 @@ myControls.fileEditorDialog.addEventListener('keydown', event => {
 });
 
 // Function = Replace File
-async function replaceWorkspaceFile(file) {
+async function replaceWorkspaceFile(file, droppedPath = '') {
   const root = decryptedWorkspace;
   const current = workspaceDetails?.files.find(candidate => candidate.path === file.path);
   if (!root || !current || current.readOnly || typeof window.saveEditor.replace !== 'function') return;
@@ -1316,7 +1318,9 @@ async function replaceWorkspaceFile(file) {
   const replacingEditor = selectedWorkspaceFile?.path === path;
   if (replacingEditor && editorDirty
     && !await confirmSaveAction('Discard unsaved changes to this file and replace it?')) return;
-  const result = await window.saveEditor.replace({ root, path });
+  const result = droppedPath
+    ? await window.saveEditor.replaceWithFile({ root, path, filePath: droppedPath })
+    : await window.saveEditor.replace({ root, path });
   if (!result || root !== decryptedWorkspace) return;
   workspaceDetails = result;
   workspaceModified = true;
@@ -1338,6 +1342,40 @@ async function replaceWorkspaceFile(file) {
   renderWorkspace();
   myStatus(uiText`${path} replaced in the decrypted workspace.${editorNotice}`);
   myLog(`Replaced ${path} in the decrypted workspace.`);
+}
+
+// Function = Drop File Replacement
+{
+  const panel = myControls.workspacePanel;
+  const clear = () => panel.classList.remove('drag-active');
+  panel.addEventListener('dragover', event => {
+    if (!event.dataTransfer?.files?.length) return;
+    event.preventDefault(); event.stopPropagation();
+    panel.classList.add('drag-active');
+    event.dataTransfer.dropEffect = 'copy';
+  });
+  panel.addEventListener('dragleave', event => {
+    event.preventDefault(); event.stopPropagation(); clear();
+  });
+  panel.addEventListener('drop', event => {
+    event.preventDefault(); event.stopPropagation(); clear();
+    if (saveControlsBlocked()) { myStatus(uiText('Finish the current transfer or save operation first.')); return; }
+    const files = Array.from(event.dataTransfer.files || []);
+    if (files.length !== 1) { myStatus(uiText('Drop one replacement file at a time.')); return; }
+    const file = files[0];
+    if (typeof file.path !== 'string' || !file.path.trim()) {
+      myStatus(uiText('This item has no local file path. Drop it from your file manager.'));
+      return;
+    }
+    const row = event.target.closest?.('tr[data-file-path]');
+    const path = row?.dataset.filePath || selectedWorkspaceFile?.path;
+    const current = workspaceDetails?.files.find(candidate => candidate.path === path);
+    if (!current) { myStatus(uiText('Select a file in the decrypted workspace before dropping a replacement.')); return; }
+    if (current.readOnly) { myStatus(uiText`${current.path} is protected and cannot be replaced.`); return; }
+    void runMyOperation(() => replaceWorkspaceFile(current, file.path));
+  });
+  document.addEventListener('dragend', clear);
+  window.addEventListener('blur', clear);
 }
 
 // Function = Export File
@@ -2031,9 +2069,8 @@ async function encryptWorkspace() {
       if (backup) myLog(`Backup: ${backup}`);
     } finally { await releaseSaveTemporary(result.temporaryId); }
   } else {
-    const output = await window.saveEditor.chooseOutput(batch
-      ? `${targetTitleId ? `${targetTitleId}-` : ''}${saves.length}-saves-encrypted.zip`
-      : `${targetTitleId || workspaceDetails.titleId || 'save'}-encrypted.zip`);
+    const output = await window.saveEditor.chooseOutput(
+      archiveFileName(workspaceDetails.gameName, targetTitleId || workspaceDetails.titleId, 'encrypt'));
     if (!output) return null;
     result = await window.saveEditor.run({
       operation: 'encrypt', workspace: decryptedWorkspace, accountId, output, platform: workspacePlatform(),

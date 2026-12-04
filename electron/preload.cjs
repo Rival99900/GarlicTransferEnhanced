@@ -121,6 +121,7 @@ contextBridge.exposeInMainWorld('saveEditor', {
   writePages: (options) => ipcRenderer.invoke('save-editor:write-pages', options),
   add: (root) => ipcRenderer.invoke('save-editor:add', { root }),
   replace: (options) => ipcRenderer.invoke('save-editor:replace', options),
+  replaceWithFile: (options) => ipcRenderer.invoke('save-editor:replace-with-file', options),
   delete: (options) => ipcRenderer.invoke('save-editor:delete', options),
   downloadFile: (options) => ipcRenderer.invoke('save-editor:download-file', options),
   downloadArchive: (archivePath) => ipcRenderer.invoke('save-editor:download-archive', { archivePath }),

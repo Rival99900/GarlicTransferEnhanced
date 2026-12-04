@@ -358,14 +358,14 @@ async function browser(t, fallback = false) {
   return { window: dom.window, document: dom.window.document, copies };
 }
 
-test('Privacy mode has one sidebar control directly below Settings and saves immediately', async t => {
+test('Privacy mode has one settings control and saves immediately', async t => {
   const f = await browser(t), checkbox = f.document.getElementById('youtubeMode');
   const sidebar = f.document.getElementById('privacySidebar');
   assert.equal(f.document.querySelectorAll('#youtubeMode').length, 1);
   assert.equal(f.document.querySelectorAll('#youtubeModeStatus').length, 1);
-  assert.equal(sidebar.closest('.nav'), f.document.querySelector('.sidebar > .nav'));
-  assert.equal(sidebar.previousElementSibling.dataset.page, 'settings');
-  assert.equal(f.document.querySelector('[data-panel="settings"]')?.contains(checkbox) || false, false);
+  assert.equal(sidebar.closest('#settingsPage'), f.document.getElementById('settingsPage'));
+  assert.equal(sidebar.classList.contains('card'), true);
+  assert.equal(f.document.querySelector('.sidebar > .nav').contains(sidebar), false);
   assert.match(sidebar.textContent, /Privacy mode/);
   assert.doesNotMatch(sidebar.textContent, /YouTube mode/);
   assert.match(f.document.getElementById('privacyModeHint').textContent, /System file dialogs stay visible/);
