@@ -99,3 +99,50 @@ class RoundtripDiffTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def write_organized_profile(profile, entry_id, image, timestamp):
+    """Write one entry in the current Saves/ + Transfer-Metadata/ layout."""
+    Path(profile).mkdir(parents=True)
+    legacy = Path(profile) / "legacy-staging"
+    write_entry(legacy, image, timestamp)
+    manifest = json.loads((legacy / "manifest.json").read_text(encoding="utf-8"))
+    item = manifest["files"][0]
+    item["path"] = "/user/home/1234abcd/savedata_prospero/PPSA01234/sdimg_SAVEDATA00"
+    saves = Path(profile) / "Saves" / "1234abcd" / "PPSA01234"
+    saves.mkdir(parents=True)
+    (saves / item["file"]).write_bytes((legacy / item["file"]).read_bytes())
+    metadata = Path(profile) / "Transfer-Metadata" / str(entry_id)
+    metadata.mkdir(parents=True)
+    entry = {"entry_id": entry_id, "files": [item], "final_header": manifest["77"]["final_header"]}
+    (metadata / "manifest.json").write_text(json.dumps({str(entry_id): entry}), encoding="utf-8")
+    for child in legacy.iterdir():
+        child.unlink()
+    legacy.rmdir()
+
+
+class OrganizedLayoutTests(unittest.TestCase):
+    def test_compares_entries_of_two_download_profiles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original = bytearray(0x22000)
+            struct.pack_into("<QQ", original, 0, 2, 0x1332A0B)
+            later = original.copy()
+            later[0x380] = 1
+            write_organized_profile(root / "before", 148, original, 1700000000)
+            # The console renumbered the entry between the two downloads.
+            write_organized_profile(root / "after", 162, later, 1700000001)
+            result = compare_entries(root / "before", root / "after", before_id=148, after_id=162)
+            self.assertEqual(result["entry_id_before"], 148)
+            self.assertEqual(result["entry_id_after"], 162)
+            image = result["files"]["sdimg_SAVEDATA00"]
+            self.assertEqual(image["changed_ranges"], [[0x380, 0x381]])
+            self.assertEqual(image["manifest_integrity"], {"before": True, "after": True})
+            self.assertIn("gfp5_final_header", result)
+
+    def test_profile_folder_without_entry_id_is_explained(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_organized_profile(root / "before", 148, bytes(64), 1)
+            with self.assertRaisesRegex(ValueError, "--before-id"):
+                compare_entries(root / "before", root / "before")

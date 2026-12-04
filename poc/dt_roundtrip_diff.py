@@ -2,6 +2,10 @@
 
 This identifies changed container regions; it does not decrypt PFS or decide
 whether a retail PS5 will accept either image.
+
+Each side is either a legacy entry folder that holds manifest.json and the
+save files, or a download profile folder (the one with Saves/ and
+Transfer-Metadata/) together with --before-id / --after-id.
 """
 
 import argparse
@@ -11,6 +15,8 @@ import struct
 import zipfile
 from itertools import zip_longest
 from pathlib import Path
+
+from poc.dt_layout import existing_payload, read_manifest_entry
 
 
 PFS_MAGIC = 0x1332A0B
@@ -123,17 +129,21 @@ def classify_ranges(ranges, pfs, file_size):
     return classified
 
 
-def _manifest(entry):
-    manifest_path = Path(entry) / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+def _checked_files(items):
     files = {}
-    for item in manifest["files"]:
+    for item in items:
         name = item["file"]
         if (not name or name in (".", "..") or "/" in name or "\\" in name
                 or name in files):
             raise ValueError(f"invalid or duplicate manifest filename: {name!r}")
         files[name] = item
-    return manifest, files
+    return files
+
+
+def _manifest(entry):
+    manifest_path = Path(entry) / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    return manifest, _checked_files(manifest["files"])
 
 
 def _entry_file(entry, name):
@@ -141,6 +151,32 @@ def _entry_file(entry, name):
     if not path.is_file() or path.resolve().parent != entry.resolve():
         raise ValueError(f"save file is missing or outside entry folder: {name!r}")
     return path
+
+
+def open_entry(location, entry_id=None):
+    """Return (manifest, files, path_of) for one side of the comparison.
+
+    ``location`` is a legacy entry folder, or a download profile folder when
+    ``entry_id`` is given (organized Saves/ and Transfer-Metadata/ layout).
+    """
+    location = Path(location)
+    if entry_id is None:
+        if not (location / "manifest.json").is_file():
+            raise ValueError(f"{location} has no manifest.json; for the organized layout pass the "
+                             "download profile folder with --before-id/--after-id")
+        manifest, files = _manifest(location)
+        return manifest, files, lambda name: _entry_file(location, name)
+    entry_id, entry = read_manifest_entry(location, entry_id)
+    files = _checked_files(entry["files"])
+    # Same shape as a legacy manifest, so the final header lookup is shared.
+    manifest = {"entry_id": entry_id, "files": entry["files"], str(entry_id): entry}
+
+    def path_of(name):
+        path = existing_payload(location, entry_id, files[name])
+        if path is None:
+            raise ValueError(f"save file is missing for entry {entry_id}: {name!r}")
+        return path
+    return manifest, files, path_of
 
 
 def _header_diff(before, after):
@@ -174,12 +210,12 @@ def _zip_entries(path):
     return entries
 
 
-def compare_entries(before_entry, after_entry, before_plaintext=None, after_plaintext=None):
+def compare_entries(before_entry, after_entry, before_plaintext=None, after_plaintext=None,
+                    before_id=None, after_id=None):
     if (before_plaintext is None) != (after_plaintext is None):
         raise ValueError("provide both plaintext ZIPs or neither")
-    before_entry, after_entry = Path(before_entry), Path(after_entry)
-    before_manifest, before_files = _manifest(before_entry)
-    after_manifest, after_files = _manifest(after_entry)
+    before_manifest, before_files, before_path_of = open_entry(before_entry, before_id)
+    after_manifest, after_files, after_path_of = open_entry(after_entry, after_id)
     names = sorted(before_files.keys() | after_files.keys())
     report = {"entry_id_before": before_manifest.get("entry_id"),
               "entry_id_after": after_manifest.get("entry_id"), "files": {},
@@ -189,7 +225,7 @@ def compare_entries(before_entry, after_entry, before_plaintext=None, after_plai
         if name not in before_files or name not in after_files:
             continue
         old, new = before_files[name], after_files[name]
-        before_path, after_path = _entry_file(before_entry, name), _entry_file(after_entry, name)
+        before_path, after_path = before_path_of(name), after_path_of(name)
         diff = diff_files(before_path, after_path)
         old_pfs, old_head = pfs_header(before_path)
         new_pfs, new_head = pfs_header(after_path)
@@ -231,13 +267,18 @@ def compare_entries(before_entry, after_entry, before_plaintext=None, after_plai
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("before_entry", type=Path, help="original downloaded entry folder")
-    parser.add_argument("after_entry", type=Path, help="later downloaded entry folder")
+    parser.add_argument("before_entry", type=Path,
+                        help="original entry folder, or download profile folder with --before-id")
+    parser.add_argument("after_entry", type=Path,
+                        help="later entry folder, or download profile folder with --after-id")
+    parser.add_argument("--before-id", type=int, help="entry ID in the original download profile")
+    parser.add_argument("--after-id", type=int, help="entry ID in the later download profile")
     parser.add_argument("--before-plaintext", type=Path, help="optional original plaintext ZIP")
     parser.add_argument("--after-plaintext", type=Path, help="optional later plaintext ZIP")
     args = parser.parse_args()
     report = compare_entries(args.before_entry, args.after_entry,
-                             args.before_plaintext, args.after_plaintext)
+                             args.before_plaintext, args.after_plaintext,
+                             args.before_id, args.after_id)
     print(json.dumps(report, indent=2))
 
 
