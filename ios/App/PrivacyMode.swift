@@ -29,25 +29,10 @@ struct PrivacyTextField:View {
     }
 }
 
-private struct PrivacySearchModifier:ViewModifier {
-    @AppStorage("privacyMode") private var privacyMode=false
-    @Binding var text:String
-    let prompt:LocalizedStringKey
-    func body(content:Content)->some View {
-        if privacyMode {
-            content.safeAreaInset(edge:.top,spacing:0) {
-                TextField(prompt,text:$text)
-                    .textContentType(nil).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .padding(10).background(.regularMaterial)
-            }
-        } else {
-            content.searchable(text:$text,prompt:Text(prompt))
-        }
-    }
-}
-
 extension View {
+    // Search queries are intentionally visible in both modes. Keep the native
+    // navigation search layout instead of inserting a field into the top safe area.
     func privacySearchable(text:Binding<String>,prompt:LocalizedStringKey)->some View {
-        modifier(PrivacySearchModifier(text:text,prompt:prompt))
+        searchable(text:text,prompt:Text(prompt))
     }
 }
