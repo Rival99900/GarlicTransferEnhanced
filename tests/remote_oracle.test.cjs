@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
-const { startRemoteOracle, stopRemoteOracle } = require('../electron/remote_oracle.cjs');
+const { startRemoteOracle, stopRemoteOracle, neverSent } = require('../electron/remote_oracle.cjs');
 
 test('remote oracle submits and reads a job with its read token', async t => {
   const requests = [];
@@ -184,4 +184,26 @@ test('remote oracle stops polling once the relay is stopped', async t => {
   const seen = requests.length;
   await new Promise(resolve => setTimeout(resolve, 100));
   assert.ok(requests.length <= seen + 1, `still polling: ${seen} -> ${requests.length}`);
+});
+
+test('a job submission is repeated only when the request never left the PC', async () => {
+  const refused = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+  assert.equal(neverSent(refused), true);
+  assert.equal(neverSent(new Error('net::ERR_NAME_NOT_RESOLVED')), true);
+  assert.equal(neverSent(Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' })), false);
+  assert.equal(neverSent(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } })), false);
+
+  // A real refused connection: the relay retries the submission, then reports it.
+  const closed = net.createServer();
+  await new Promise(resolve => closed.listen(0, '127.0.0.1', resolve));
+  const port = closed.address().port;
+  await new Promise(resolve => closed.close(resolve));
+  const logs = [];
+  const relay = await startRemoteOracle({ serverUrl: `http://127.0.0.1:${port}`, workerKey: 'key', onLog: line => logs.push(line), retry: FAST });
+  try {
+    assert.equal((await derive(relay.port)).length, 0);
+  } finally {
+    stopRemoteOracle(relay);
+  }
+  assert.equal(logs.filter(line => /job submission: network error, retrying/.test(line)).length, 2, logs.join('\n'));
 });

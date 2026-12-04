@@ -38,7 +38,8 @@ First release of the fork.
   only, so the app never offers an upstream build.
 - GarlicSaves oracle relay: status polls and result downloads retry network
   errors, timeouts and HTTP 429/5xx with a growing delay; a job submission is
-  repeated only when a gateway (429/502/503/504) never forwarded it; every
+  repeated only when it never reached the job server (connection refused,
+  name not resolved, or a 429/502/503/504 gateway answer); every
   request stops after 30 seconds; HTML error pages are reduced to their title.
 - macOS builds bundle a portable Python and the CI checks the relocated app
   (upstream pull request #66 by XingChenWa).

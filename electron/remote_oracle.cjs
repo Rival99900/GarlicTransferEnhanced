@@ -14,6 +14,16 @@ const REQUEST_TIMEOUT_MS = 30000;
 const JOB_DEADLINE_MS = 600000;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+// Function = Request Never Sent
+// True for connection failures that happen before any byte reaches the
+// server (Node fetch codes and Chromium net errors), so a POST is safe to repeat.
+function neverSent(error) {
+  const code = error?.cause?.code || error?.code || '';
+  if (['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH'].includes(code)) return true;
+  return /ERR_(?:CONNECTION_REFUSED|NAME_NOT_RESOLVED|NAME_RESOLUTION_FAILED|ADDRESS_UNREACHABLE|INTERNET_DISCONNECTED)/
+    .test(String(error?.message || ''));
+}
+
 // Function = Short HTML Description
 // HTML error pages (proxies, Cloudflare) are reduced to their title.
 function describeBody(text) {
@@ -34,10 +44,12 @@ async function responseJson(response) {
 }
 
 // Function = Request With Retries
-// Returns { response, data }. Network errors, timeouts and the statuses in
-// `retryOn` are retried with a growing delay; other answers are returned.
+// Returns { response, data }. The statuses in `retryOn` and the network
+// errors accepted by `retryNetworkError` are retried with a growing delay;
+// other answers are returned.
 async function requestJson(url, options, proxyUrl, { attempts = 1, retryOn = TRANSIENT_STATUS, onLog = () => {},
-  isCancelled = () => false, label = 'request', baseDelayMs = 1000, fetchTimeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  retryNetworkError = () => true, isCancelled = () => false, label = 'request', baseDelayMs = 1000,
+  fetchTimeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   for (let attempt = 1; ; attempt++) {
     if (isCancelled()) throw new Error('The Data Transfer connection closed');
     let response = null;
@@ -51,7 +63,7 @@ async function requestJson(url, options, proxyUrl, { attempts = 1, retryOn = TRA
     }
     const status = response?.status;
     const retryable = failure
-      ? (status === undefined || retryOn.has(status))
+      ? (status === undefined ? retryNetworkError(failure) : retryOn.has(status))
       : retryOn.has(status);
     if (!retryable || attempt >= attempts) {
       if (failure) throw failure;
@@ -73,7 +85,7 @@ async function submitDerivation(serverUrl, workerKey, clientValue, serverValue, 
     method: 'POST',
     headers: { 'X-Worker-Key': workerKey },
     body: form,
-  }, proxyUrl, { attempts: 3, retryOn: GATEWAY_STATUS, label: 'job submission', ...retry });
+  }, proxyUrl, { attempts: 3, retryOn: GATEWAY_STATUS, retryNetworkError: neverSent, label: 'job submission', ...retry });
   if (!response.ok) throw new Error(data.error || `HTOS rejected the derivation (${response.status})`);
   if (!data.job_id) throw new Error('HTOS did not return a job ID');
   return { jobId: data.job_id, jobToken: data.job_token || '' };
@@ -178,4 +190,4 @@ function stopRemoteOracle(relay) {
   relay.server.close();
 }
 
-module.exports = { startRemoteOracle, stopRemoteOracle };
+module.exports = { startRemoteOracle, stopRemoteOracle, neverSent };
