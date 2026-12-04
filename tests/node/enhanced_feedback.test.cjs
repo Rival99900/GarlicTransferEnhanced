@@ -251,7 +251,8 @@ test('installing starts the right updater and replaces portable copies after the
   fs.writeFileSync(downloaded, 'new');
   autoUpdate.installUpdate(downloaded, 'appimage', { spawnImpl, env: { APPIMAGE: appImage } });
   assert.equal(fs.readFileSync(appImage, 'utf8'), 'new');
-  assert.equal(fs.statSync(appImage).mode & 0o111, 0o111);
+  // Windows has no execute bits; the AppImage only runs on Linux anyway.
+  if (process.platform !== 'win32') assert.equal(fs.statSync(appImage).mode & 0o111, 0o111);
   assert.equal(calls[2].command, '/bin/sh');
   assert.equal(calls[2].args.at(-1), appImage);
   fs.writeFileSync(downloaded, 'new');

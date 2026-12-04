@@ -117,8 +117,10 @@ const REPLACED = new Set([
 
 function allKeys() {
   // The app's own scripts and the GarlicTransfer Enhanced additions.
+  // Sorted: readdirSync order differs between file systems (NTFS, ext4, APFS).
   const files = [electron, path.join(electron, 'enhanced')].flatMap(folder => fs.readdirSync(folder)
     .filter(name => /\.(c?js)$/.test(name))
+    .sort()
     .map(name => path.join(folder, name)));
   const catalog = upstreamCatalogKeys().filter(key => !REPLACED.has(key));
   const keys = [...htmlKeys(), ...files.flatMap(codeKeys), ...catalog, ...supportKeys(), ...backendKeys()];
