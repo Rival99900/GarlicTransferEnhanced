@@ -68,7 +68,7 @@ private enum LocalWorkerProbe {
             }
             Section("JB PS5") {
                 if !savedIP.isEmpty {
-                    LabeledContent("Selected console",value:(privacyMode ? "Hidden in Privacy mode" : savedIP))
+                    LabeledContent("Selected console",value:(privacyMode ? model.localized("Hidden in Privacy mode") : savedIP))
                     LabeledContent("Firmware",value:JBFirmware(savedFirmware)?.description ?? "Unknown")
                     Button("Clear selection",role:.destructive){clearSelection();message=""}.disabled(blocked)
                 }
@@ -93,13 +93,13 @@ private enum LocalWorkerProbe {
             Section("Local worker") {
                 Button("Test worker connection"){test()}.disabled(blocked || savedIP.isEmpty || !JBFirmware.eligible(savedFirmware,limit:limit))
                 if running {ProgressView()}
-                if !message.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : message)).font(.caption).foregroundStyle(.secondary)}
+                if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).font(.caption).foregroundStyle(.secondary)}
                 Toggle("Automatically deploy helper",isOn:$autoDeploy).disabled(blocked)
                 Stepper("Payload port: \(loaderPort)",value:$loaderPort,in:1...65535).disabled(blocked)
                 Toggle("Stop app-started helper after work",isOn:$autoStop).disabled(model.busy || running)
                 Button("Start local helper"){model.startLocalHelper()}.disabled(model.busy || running || model.localConfig==nil)
                 Button("Stop local helper",role:.destructive){model.stopLocalHelper()}.disabled(model.busy || running || model.localConfig==nil)
-                Text((privacyMode ? "Hidden in Privacy mode" : model.status)).font(.caption).foregroundStyle(.secondary)
+                Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.status)).font(.caption).foregroundStyle(.secondary)
                 Text("The PS5 must already be jailbroken with a compatible ELF listener. Local save processing is experimental. Only helpers started by the app are stopped automatically.").font(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Local JB Worker - Experimental").onAppear{draft=limit;manualIP=savedIP}

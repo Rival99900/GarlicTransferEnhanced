@@ -103,8 +103,8 @@ struct EBTSectionTitle:View {
                 .overlay {RoundedRectangle(cornerRadius:11).strokeBorder(colors.border,lineWidth:1)}
                 .accessibilityHidden(true)
             VStack(alignment:.leading,spacing:2) {
-                Text(kicker).font(.custom("Rajdhani-SemiBold",size:10,relativeTo:.caption2)).tracking(1.5).foregroundStyle(colors.gold)
-                Text(title).font(.custom("Rajdhani-Bold",size:22,relativeTo:.headline)).foregroundStyle(colors.text)
+                Text(LocalizedStringKey(kicker)).font(.custom("Rajdhani-SemiBold",size:10,relativeTo:.caption2)).tracking(1.5).foregroundStyle(colors.gold)
+                Text(LocalizedStringKey(title)).font(.custom("Rajdhani-Bold",size:22,relativeTo:.headline)).foregroundStyle(colors.text)
             }
         }.accessibilityElement(children:.combine)
     }
@@ -131,7 +131,7 @@ struct EBTRadar:View {
             }.frame(width:128,height:128)
                 .shadow(color:colors.gold.opacity(0.20),radius:16)
                 .accessibilityHidden(true)
-            Text(searching ? "SCANNING LOCAL NETWORK" : connected ? "CONSOLE DISCOVERED" : "LOCAL NETWORK")
+            Text(LocalizedStringKey(searching ? "SCANNING LOCAL NETWORK" : connected ? "CONSOLE DISCOVERED" : "LOCAL NETWORK"))
                 .font(.custom("Rajdhani-SemiBold",size:12,relativeTo:.caption)).tracking(1.4).foregroundStyle(colors.muted)
         }.frame(maxWidth:.infinity).padding(.vertical,8)
     }
@@ -171,8 +171,8 @@ struct EBTGuide:View {
             Text(number).font(.custom("Rajdhani-Bold",size:16,relativeTo:.body)).foregroundStyle(colors.gold)
                 .frame(width:24,height:24).overlay{Circle().strokeBorder(colors.gold.opacity(0.7),lineWidth:1)}
             VStack(alignment:.leading,spacing:2) {
-                Text(title).font(.custom("Rajdhani-SemiBold",size:17,relativeTo:.body)).foregroundStyle(colors.text)
-                Text(detail).font(.custom("Rajdhani-Regular",size:15,relativeTo:.subheadline)).foregroundStyle(colors.muted)
+                Text(LocalizedStringKey(title)).font(.custom("Rajdhani-SemiBold",size:17,relativeTo:.body)).foregroundStyle(colors.text)
+                Text(LocalizedStringKey(detail)).font(.custom("Rajdhani-Regular",size:15,relativeTo:.subheadline)).foregroundStyle(colors.muted)
             }
         }
     }

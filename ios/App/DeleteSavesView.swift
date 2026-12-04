@@ -27,7 +27,7 @@ import GarlicCore
         List {
             Section {
                 Text("Delete private local saves and their linked results. Files app copies and PS5 saves are kept.").font(.caption).foregroundStyle(.secondary)
-                if !deletionStatus.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : deletionStatus)).font(.caption).textSelection(.enabled)}
+                if !deletionStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : deletionStatus)).font(.caption).textSelection(.enabled)}
                 if !model.canManageSaves {Text("Wait for active work to finish or check queue availability before deleting.").font(.caption).foregroundStyle(.secondary)}
                 if selecting {
                     Text("\(validSelection.count) selected").font(.subheadline.weight(.semibold))

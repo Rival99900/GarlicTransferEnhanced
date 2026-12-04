@@ -29,7 +29,11 @@ enum AppLocalization {
         "{0} batch completed, {1} results. Results copied to Files where supported.",
         "TCP {0} connected. Waiting for console handshake…",
         "[Command] ERROR: {0}",
-        "[Data] ERROR: {0}"
+        "[Data] ERROR: {0}",
+        "Account {0}",
+        "Firmware {0}",
+        "Worker test failed: {0}",
+        "Compatible helper detected ({0})."
     ].compactMap { template in
         var pattern = NSRegularExpression.escapedPattern(for: template)
         for index in 0..<4 {

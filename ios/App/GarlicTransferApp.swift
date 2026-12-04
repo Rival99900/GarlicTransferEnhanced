@@ -1885,8 +1885,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     HStack(alignment:.top,spacing:12) {
                         Image(systemName:"gamecontroller.fill").font(.system(size:30)).foregroundStyle(accent)
                         VStack(alignment:.leading,spacing:5) {
-                            Text(model.selectedConsole?.info.name ?? "Find your PS5").font(.headline)
-                            Text(privacyMode ? (model.selectedConsole == nil ? "Not connected" : "Console selected") : model.console).font(.caption).foregroundStyle(model.selectedConsole == nil ? Color.secondary : Color.green)
+                            Text(model.selectedConsole?.info.name ?? model.localized("Find your PS5")).font(.headline)
+                            Text(model.localized(privacyMode ? (model.selectedConsole == nil ? "Not connected" : "Console selected") : model.console)).font(.caption).foregroundStyle(model.selectedConsole == nil ? Color.secondary : Color.green)
                             if let selected = model.selectedConsole {
                                 Text(privacyMode ? "Firmware \(JBFirmware(selected.info.firmware)?.description ?? "Unknown")" : "\(selected.ip) • Firmware \(JBFirmware(selected.info.firmware)?.description ?? "Unknown")").font(.caption2).foregroundStyle(.secondary)
                             }
@@ -1908,7 +1908,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             } label: {
                                 HStack {
                                     Text(result.info.name); Spacer()
-                                    Text((privacyMode ? "Hidden in Privacy mode" : result.ip)).font(.caption)
+                                    Text((privacyMode ? model.localized("Hidden in Privacy mode") : result.ip)).font(.caption)
                                     if model.selectedConsole?.id == result.id { Image(systemName:"checkmark.circle.fill") }
                                 }
                             }.disabled(model.pairing)
@@ -1923,13 +1923,13 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             Label(model.pairing ? "Pairing…" : "Pair PS5",systemImage:"link").frame(maxWidth:.infinity)
                         }.buttonStyle(.bordered).disabled(model.busy || model.searching || !model.backendReady)
                     }
-                    if !model.pairingStatus.isEmpty { Text((privacyMode ? "Hidden in Privacy mode" : model.pairingStatus)).font(.caption).textSelection(.enabled) }
+                    if !model.pairingStatus.isEmpty { Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.pairingStatus)).font(.caption).textSelection(.enabled) }
                     if model.pairing { Button("Cancel pairing",role:.cancel) {model.cancel()} }
                     Divider()
                     HStack {
                         Image(systemName:model.backendReady ? "checkmark.shield.fill" : "exclamationmark.circle")
                             .foregroundStyle(model.backendReady ? Color.green : Color.orange)
-                        Text(model.useLocalWorker ? (model.backendReady ? "Local JB Worker selected" : "Select a JB PS5") : (model.credentials == nil ? "GarlicSaves not authorized" : "GarlicSaves authorized")).font(.subheadline)
+                        Text(model.localized(model.useLocalWorker ? (model.backendReady ? "Local JB Worker selected" : "Select a JB PS5") : (model.credentials == nil ? "GarlicSaves not authorized" : "GarlicSaves authorized"))).font(.subheadline)
                         Spacer()
                         if !model.backendReady { Button("Configure") { openSettings(.garlicSaves) } }
                     }
@@ -1972,8 +1972,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         Button(action:action) {
             VStack(spacing:8) {
                 Image(systemName:symbol).font(.system(size:26)).foregroundStyle(enabled ? accent : Color.gray)
-                Text(title).font(.subheadline.bold()).foregroundStyle(.primary)
-                Text(detail).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(LocalizedStringKey(title)).font(.subheadline.bold()).foregroundStyle(.primary)
+                Text(LocalizedStringKey(detail)).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.padding(.vertical,18).padding(.horizontal,8).frame(maxWidth:.infinity,minHeight:114)
                 .modifier(EBTCardStyle(enabled:usesEBT,fallback:surface,quickAction:true))
         }.buttonStyle(.plain).disabled(!enabled)
@@ -2133,15 +2133,15 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         }
                     }.disabled(model.busy)
                     if let saved = model.psnAccounts.selected {
-                        Text((privacyMode ? "Hidden in Privacy mode" : saved.accountID)).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
+                        Text((privacyMode ? model.localized("Hidden in Privacy mode") : saved.accountID)).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
                     } else {
                         PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($model.account)).textInputAutocapitalization(.never).autocorrectionDisabled().focused($accountFocused).disabled(model.busy)
                         if let reverse = AccountID.reversed(model.account.trimmingCharacters(in:.whitespacesAndNewlines)) {
-                            Text((privacyMode ? "Hidden in Privacy mode" : "Byte-reversed: \(reverse)")).font(.caption).textSelection(.enabled)
+                            Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Byte-reversed: \(reverse)")).font(.caption).textSelection(.enabled)
                         }
                     }
                     Button("Manage saved accounts") { openSettings(.accounts) }
-                    if let error = model.accountsError { Text((privacyMode ? "Hidden in Privacy mode" : error)).font(.caption).foregroundStyle(.orange) }
+                    if let error = model.accountsError { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).font(.caption).foregroundStyle(.orange) }
                     Text("Changing the selection does not change the queued jobs.").font(.caption).foregroundStyle(.secondary)
                 }
                 if model.operation == .decrypt {
@@ -2152,7 +2152,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     .disabled(model.busy || model.publishingFiles)
                     Text("Exports all decrypted slots to Files → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB.").font(.caption).foregroundStyle(.secondary)
                     if model.exportingWorkspace {ProgressView("Creating ZIP…")}
-                    if !model.workspaceStatus.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : model.workspaceStatus)).font(.caption).textSelection(.enabled)}
+                    if !model.workspaceStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.workspaceStatus)).font(.caption).textSelection(.enabled)}
                     if let url=model.workspaceExport {ShareLink(item:url){Label("Share Workspace ZIP",systemImage:"square.and.arrow.up")}}
                 }
                 Button {openImport(.files)} label: { Label("Import files",systemImage:"folder.badge.plus") }.disabled(model.busy)
@@ -2278,7 +2278,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @ViewBuilder private func ownerDetails(_ item: Item) -> some View {
         if let id = item.ownerID {
             Text("Account ID").font(.caption).foregroundStyle(.secondary)
-            Text((privacyMode ? "Hidden in Privacy mode" : id)).font(.system(.subheadline,design:.monospaced)).textSelection(.enabled)
+            Text((privacyMode ? model.localized("Hidden in Privacy mode") : id)).font(.system(.subheadline,design:.monospaced)).textSelection(.enabled)
             if let existing = model.psnAccounts.accounts.first(where: { $0.accountID == id }) {
                 Label("Saved as \(model.privacyAccountName(existing,enabled:privacyMode))",systemImage:"checkmark.circle.fill").font(.caption).foregroundStyle(.green)
             } else {
@@ -2297,7 +2297,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         tab = .settings
     }
     private func settingsHeader(_ title:String)->some View {
-        Text(title).font(.headline.weight(.semibold)).foregroundStyle(Color(uiColor:.label)).textCase(nil)
+        Text(LocalizedStringKey(title)).font(.headline.weight(.semibold)).foregroundStyle(Color(uiColor:.label)).textCase(nil)
             .accessibilityAddTraits(.isHeader)
     }
     private func settingsRow(_ title:String,symbol:String,detail:String?=nil,detailColor:Color = .secondary,external:Bool=false)->some View {
@@ -2480,7 +2480,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Button("Authorize this installation") { model.authorize() }.disabled(model.busy)
                 }
                 if let code = model.authorization {
-                    Text((privacyMode ? "Hidden in Privacy mode" : "Code: \(code.user_code)")).textSelection(.enabled)
+                    Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Code: \(code.user_code)")).textSelection(.enabled)
                     Link("Open approval page",destination:code.verification_uri)
                 }
                 if model.credentials == nil || model.authorization != nil {
@@ -2498,7 +2498,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     settingsRow("Configure JB worker",symbol:"gamecontroller",detail:privacyMode ? (model.localConfig == nil ? nil : "Hidden") : model.localConfig?.ip)
                 }
                 Text("Uses your selected jailbroken PS5 for pairing and save processing, one job at a time.").font(.caption).foregroundStyle(.secondary)
-                if !oracleMessage.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : oracleMessage)).font(.caption).foregroundStyle(.secondary)}
+                if !oracleMessage.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : oracleMessage)).font(.caption).foregroundStyle(.secondary)}
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground)).navigationTitle("Oracle")
@@ -2516,7 +2516,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         HStack {
                             VStack(alignment:.leading,spacing:4) {
                                 Text(model.privacyAccountName(saved,enabled:privacyMode)).foregroundStyle(.primary)
-                                Text((privacyMode ? "Hidden in Privacy mode" : saved.accountID)).font(.system(.caption,design:.monospaced)).foregroundStyle(.secondary)
+                                Text((privacyMode ? model.localized("Hidden in Privacy mode") : saved.accountID)).font(.system(.caption,design:.monospaced)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName:"pencil").foregroundStyle(accent)
@@ -2530,7 +2530,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 Button { accountEditor = AccountDraft() } label: { Label("Add account",systemImage:"person.crop.circle.badge.plus") }.disabled(model.busy)
                 NavigationLink("Find PSN Account ID") { FindingAccountIDView() }
                 Text("Save a display name and the exact 16-character hexadecimal PSN Account ID. These are stored on your device.").font(.caption).foregroundStyle(.secondary)
-                if let error = model.accountsError { Text((privacyMode ? "Hidden in Privacy mode" : error)).font(.caption).foregroundStyle(.orange) }
+                if let error = model.accountsError { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).font(.caption).foregroundStyle(.orange) }
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground)).navigationTitle("PSN Accounts")
@@ -2601,7 +2601,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     }
                     .accessibilityAddTraits(model.activeSkin?.id==skin.id ? .isSelected : [])
                 }
-                if !model.skinStatus.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : model.skinStatus)).font(.caption).foregroundStyle(.secondary)}
+                if !model.skinStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.skinStatus)).font(.caption).foregroundStyle(.secondary)}
             } header:{settingsHeader("Skins")}
         }.listStyle(.insetGrouped)
         .listSectionSpacing(18)
@@ -2698,7 +2698,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         }
         .alert("Update Files",isPresented:$filesUpdateAlert) {
             Button("OK",role:.cancel){}
-        } message:{Text((privacyMode ? "Hidden in Privacy mode" : model.filesStatus))}
+        } message:{Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.filesStatus))}
 
     }
     private var aboutSettings:some View {
@@ -2738,10 +2738,10 @@ private struct AccountDraft: Identifiable {
                     PrivacyTextField("Name or PSN username",text:$name)
                     PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($accountID)).textInputAutocapitalization(.never).autocorrectionDisabled()
                     if let reverse = AccountID.reversed(accountID.trimmingCharacters(in:.whitespacesAndNewlines)) {
-                        Text((privacyMode ? "Hidden in Privacy mode" : "Byte-reversed: \(reverse)")).font(.caption).textSelection(.enabled)
+                        Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Byte-reversed: \(reverse)")).font(.caption).textSelection(.enabled)
                     }
                 }
-                if let error { Text((privacyMode ? "Hidden in Privacy mode" : error)).foregroundStyle(.orange) }
+                if let error { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).foregroundStyle(.orange) }
                 NavigationLink("Find Account ID") { FindingAccountIDView() }
                 Text("The name is a local label. The exact hexadecimal ID is used for save operations, it is not automatically reversed.").font(.caption).foregroundStyle(.secondary)
             }
@@ -2811,8 +2811,8 @@ private struct HandoffDraft: Identifiable {
                         Toggle(isOn:Binding(get:{selected.contains(item.id)},set:{value in if value { selected.insert(item.id) } else { selected.remove(item.id) }})) {
                             VStack(alignment:.leading) {
                                 Text(item.filename)
-                                if let owner=item.ownerID { Text((privacyMode ? "Hidden in Privacy mode" : owner)).font(.caption).foregroundStyle(.secondary) }
-                                else if !item.account.isEmpty { Text((privacyMode ? "Hidden in Privacy mode" : item.account)).font(.caption).foregroundStyle(.secondary) }
+                                if let owner=item.ownerID { Text((privacyMode ? model.localized("Hidden in Privacy mode") : owner)).font(.caption).foregroundStyle(.secondary) }
+                                else if !item.account.isEmpty { Text((privacyMode ? model.localized("Hidden in Privacy mode") : item.account)).font(.caption).foregroundStyle(.secondary) }
                             }
                         }
                     }
@@ -2823,7 +2823,7 @@ private struct HandoffDraft: Identifiable {
                         ForEach(model.psnAccounts.accounts) { account in Text(model.privacyAccountName(account,enabled:privacyMode)).tag(Optional(account.id)) }
                     }
                     if accountID==nil { PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($manual)).textInputAutocapitalization(.never).autocorrectionDisabled() }
-                    else { Text((privacyMode ? "Hidden in Privacy mode" : target)).font(.system(.caption,design:.monospaced)).textSelection(.enabled) }
+                    else { Text((privacyMode ? model.localized("Hidden in Privacy mode") : target)).font(.system(.caption,design:.monospaced)).textSelection(.enabled) }
                 }
                 Section {
                     Text(draft.operation == .encrypt ? "Each selected save is rebuilt from its current Files workspace. Keep it in its original location. Existing private backups stay unchanged." : "Each selected result becomes a separate job. Existing files stay unchanged.").font(.caption)

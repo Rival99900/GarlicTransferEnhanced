@@ -5,7 +5,7 @@ import GarlicCore
 @MainActor extension Model {
     func privacyAccountName(_ account:SavedPSNAccount,enabled:Bool)->String {
         guard enabled else{return account.name}
-        return "Account \((psnAccounts.accounts.firstIndex(where:{$0.id==account.id}) ?? 0)+1)"
+        return localized("Account \((psnAccounts.accounts.firstIndex(where:{$0.id==account.id}) ?? 0)+1)")
     }
 }
 

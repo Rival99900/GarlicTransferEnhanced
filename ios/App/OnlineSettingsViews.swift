@@ -36,7 +36,7 @@ import GarlicCore
         }
         Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || server==model.workerOrigin.absoluteString)
         Button("Restore default server"){server=OnlineNetworkSettings.defaultOrigin.absoluteString;confirming=true}.disabled(!model.canChangeWorkerOrigin)
-        if !message.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : message)).font(.caption).foregroundStyle(.secondary)}
+        if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).font(.caption).foregroundStyle(.secondary)}
         if !model.canChangeWorkerOrigin {Text("Finish queued jobs before switching servers or keys.").font(.caption).foregroundStyle(.secondary)}
     }
 }
@@ -62,7 +62,7 @@ import GarlicCore
                     do {try model.setOnlineProxy("");draft="";tested=nil;message="Proxy cleared."}
                     catch {message=error.localizedDescription}
                 }.disabled(testing || model.busy)
-                if !message.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : message)).font(.caption).foregroundStyle(.secondary)}
+                if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).font(.caption).foregroundStyle(.secondary)}
                 Text("Only unauthenticated proxies are supported. External Safari and signing apps use their own network settings.").font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -85,16 +85,28 @@ import GarlicCore
     var body:some View {
         List {
             Section("Language") {
-                Picker("Language",selection:Binding(get:{model.uiLanguage},set:{model.setUILanguage($0)})) {
-                    Text("Automatic (system language)").tag("auto")
-                    Text(verbatim:"English").tag("en")
-                    Text(verbatim:"Español").tag("es")
-                    Text(verbatim:"Français").tag("fr")
-                    Text(verbatim:"Português (Brasil)").tag("pt-BR")
-                    Text("简体中文").tag("zh-Hans")
-                }
+                languageButton("auto",name:model.localized("Automatic (system language)"))
+                languageButton("en",name:"English")
+                languageButton("es",name:"Español")
+                languageButton("fr",name:"Français")
+                languageButton("pt-BR",name:"Português (Brasil)")
+                languageButton("zh-Hans",name:"简体中文")
                 Text("Common app messages are translated. Original server and system diagnostics may remain in their original language.").font(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Language")
+    }
+    private func languageButton(_ code:String,name:String)->some View {
+        Button {
+            model.setUILanguage(code)
+        } label:{
+            HStack {
+                Text(verbatim:name).foregroundStyle(.primary)
+                Spacer()
+                if model.uiLanguage==code {
+                    Image(systemName:"checkmark").foregroundStyle(Color.accentColor)
+                }
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityAddTraits(model.uiLanguage==code ? .isSelected : [])
     }
 }
