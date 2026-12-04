@@ -4,7 +4,7 @@
   else root.UpdatePrompt = api;
 })(typeof window === 'object' ? window : globalThis, function build() {
   // Function = Update Prompt
-  function create(document, { canPresent = () => true, beforePresent, onDownload, storage, text = value => value } = {}) {
+  function create(document, { canPresent = () => true, beforePresent, onDownload, onInstall, storage, text = value => value } = {}) {
     const view = document.defaultView;
     const dialog = document.getElementById('updateRequiredDialog');
     const versions = document.getElementById('updateRequiredVersions');
@@ -13,6 +13,9 @@
     const message = document.getElementById('updateRequiredStatus');
     const download = document.getElementById('updateRequiredDownload');
     const later = document.getElementById('updateRequiredLater');
+    const downloadLabel = download.textContent;
+    const description = document.getElementById('updateRequiredDescription');
+    const descriptionText = description?.textContent || '';
     const quietKey = 'garlic-transfer.update-later';
     let pending = null, timer = null, downloading = false, disposed = false, preparing = false, quiet = false;
     try {
@@ -29,6 +32,13 @@
           : `${pending.systemLabel ? pending.systemLabel + '. ' : ''}${text('Choose the package for your system on the official releases page.')}`;
       }
       if (notes) notes.textContent = pending.releaseNotes || text('No release notes were provided for this version.');
+      // GarlicTransfer Enhanced: this copy can install the update by itself.
+      download.textContent = installing() ? text('Install update') : downloadLabel;
+      if (description) description.textContent = installing() ? text('Install update now: GarlicTransfer Enhanced downloads it, checks it and restarts by itself. Or choose Download Later to continue this session.') : descriptionText;
+    }
+    // Function = Installs Itself
+    function installing() {
+      return Boolean(pending?.autoInstall && typeof onInstall === 'function');
     }
     // Function = Update Ready
     function ready() {
@@ -69,6 +79,19 @@
       if (!pending || downloading || disposed) return;
       const offered = pending;
       downloading = true; download.disabled = true;
+      if (installing()) {
+        later.disabled = true;
+        message.textContent = text('Downloading the update…');
+        try {
+          await onInstall(offered);
+          if (!disposed && pending === offered) message.textContent = text('Installing the update. GarlicTransfer Enhanced restarts by itself.');
+        } catch (error) {
+          if (!disposed && pending === offered) message.textContent = text('Could not install the update: {0}').replace('{0}', error.message);
+          downloading = false;
+          if (!disposed) { download.disabled = false; later.disabled = false; }
+        }
+        return;
+      }
       message.textContent = text('Opening the official download link…');
       try {
         await onDownload(offered.downloadUrl);
@@ -122,12 +145,23 @@
           systemLabel: String(result.systemLabel || ''), assetName: String(result.assetName || ''),
           releaseNotes: typeof result.releaseNotes === 'string' ? result.releaseNotes.trim() : '',
           downloadMatched: result.downloadMatched === true && Boolean(result.assetName),
+          autoInstall: result.autoInstall === true,
         };
         message.textContent = '';
         if (dialog.open) display(); else present();
         return true;
       },
       present, dispose,
+      // Function = Install Progress
+      progress(detail = {}) {
+        if (disposed || !pending) return;
+        if (detail.phase === 'install') {
+          message.textContent = text('Installing the update. GarlicTransfer Enhanced restarts by itself.');
+        } else if (detail.phase === 'download') {
+          const percent = detail.total > 0 ? Math.min(100, Math.floor(detail.received / detail.total * 100)) : null;
+          message.textContent = percent === null ? text('Downloading the update…') : `${text('Downloading the update…')} ${percent}%`;
+        }
+      },
     };
   }
   return { create };

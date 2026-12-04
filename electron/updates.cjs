@@ -107,6 +107,24 @@ function releaseAsset(release, platform, arch, latestVersion, portable = false) 
   return candidates[0]?.asset || null;
 }
 
+// Function = Checksum File
+// electron-builder publishes latest.yml (Windows installer) and
+// latest-linux.yml (AppImage) with the SHA-512 of each package.
+function checksumAsset(release, platform) {
+  const name = { win32: 'latest.yml', linux: 'latest-linux.yml' }[platform];
+  if (!name) return null;
+  const asset = (Array.isArray(release.assets) ? release.assets : []).find(item => item?.name === name);
+  const location = asset && updateLocation(asset.browser_download_url);
+  return location && location.kind === 'download' && location.tag === release.tag_name && location.asset === name ? asset : null;
+}
+
+// Function = Asset Digest
+// GitHub reports "sha256:<hex>" for every release asset.
+function assetDigest(asset) {
+  const match = /^sha256:([0-9a-f]{64})$/i.exec(String(asset?.digest || ''));
+  return match ? `sha256:${match[1].toLowerCase()}` : '';
+}
+
 // Function = Check Updates
 async function checkForUpdates(currentVersion, { proxyUrl = '', fetchImpl = (url, options) => fetchRemote(url, options, proxyUrl), platform = process.platform, arch = systemArch(platform), portable = false } = {}) {
   const response = await fetchImpl(RELEASE_API, {
@@ -132,9 +150,12 @@ async function checkForUpdates(currentVersion, { proxyUrl = '', fetchImpl = (url
     releaseUrl: release.html_url,
     releaseNotes: typeof release.body === 'string' ? release.body : '',
     assetName: asset?.name || '',
+    assetSize: Number.isSafeInteger(asset?.size) && asset.size > 0 ? asset.size : 0,
+    assetDigest: assetDigest(asset),
+    checksumUrl: asset ? checksumAsset(release, platform)?.browser_download_url || '' : '',
     systemLabel,
     downloadMatched: Boolean(asset),
   };
 }
 
-module.exports = { checkForUpdates, compareVersions, isUpdateUrl, RELEASE_API, RELEASE_REPOSITORY };
+module.exports = { checkForUpdates, compareVersions, isUpdateUrl, updateLocation, RELEASE_API, RELEASE_REPOSITORY };

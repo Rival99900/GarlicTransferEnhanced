@@ -91,12 +91,14 @@ body[data-theme-layout] .brand-edition {
 /* Activity log (activity_log.js). */
 .log-toggle {
   min-width: 0;
-  padding-right: 360px;
+  /* Room for the tools on the right; enhanced_ui.js measures them. */
+  padding-right: calc(var(--log-tools-width, 344px) + 16px);
 }
 
 .log-latest {
   flex: 1;
   min-width: 0;
+  text-align: left;
   margin-left: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -117,6 +119,10 @@ body[data-theme-layout] .brand-edition {
 
 .log-latest[data-level="success"] {
   color: var(--success);
+}
+
+.log-latest[data-level="step"] {
+  color: #8fc3f5;
 }
 
 .log-tools {
@@ -521,4 +527,130 @@ body.log-show-details .log-entry[data-technical] {
 
 .profile-selectors select {
   min-width: 160px;
+}
+
+/* In-app confirmation dialog (app_dialog.js). */
+.modal.app-dialog {
+  width: min(480px, calc(100vw - 40px));
+  border-color: var(--border);
+}
+
+.app-dialog h2 {
+  padding-right: 8px;
+}
+
+.app-dialog .app-dialog-message {
+  margin: 0 0 6px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.app-dialog .modal-actions {
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.app-dialog .modal-actions button {
+  min-width: 96px;
+}
+
+/* Every modal fits the window and scrolls inside its rounded frame. */
+.modal {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Thin scrollbars that follow the skin, everywhere in the app. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: var(--text-3);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-2);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Keep the scrollbar of a modal away from its rounded corners. */
+.modal::-webkit-scrollbar-track {
+  margin: 12px 0;
+}
+
+/* Pages never scroll sideways; wide tables scroll inside their own frame. */
+.page-scroll {
+  overflow-x: hidden;
+}
+
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* A menu that would leave the window opens toward the left (enhanced_ui.js). */
+.dropdown-content.align-end {
+  left: auto;
+  right: 0;
+}
+
+.dropdown-content.open-up {
+  top: auto;
+  bottom: calc(100% + 5px);
+}
+
+/* Activity log colours: one colour per kind of line, also as a left bar. */
+.log-entry {
+  border-left: 2px solid transparent;
+  padding-left: 6px;
+}
+
+.log-error {
+  border-left-color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.06);
+}
+
+.log-warning {
+  border-left-color: var(--gold);
+}
+
+.log-success {
+  border-left-color: var(--success);
+}
+
+.log-success .log-text {
+  color: var(--success);
+}
+
+.log-step {
+  border-left-color: var(--primary-hover);
+}
+
+.log-step .log-icon,
+.log-step .log-text {
+  color: #8fc3f5;
+}
+
+.log-progress {
+  border-left-color: var(--primary);
+}
+
+/* The chosen PS5 did not answer the last automatic check. */
+.console-badge.missing .status-dot {
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(207, 150, 62, 0.4);
 }

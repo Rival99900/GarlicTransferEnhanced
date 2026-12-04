@@ -1,0 +1,89 @@
+// Translatable wording for texts that reach the interface through a variable:
+// backend status lines, main-process errors and IPC errors. Added by
+// GarlicTransfer Enhanced.
+//
+// scripts/i18n-keys.cjs adds KEYS and the PATTERNS templates to the catalog,
+// so every language translates them like any other interface text.
+(function (root, build) {
+  const api = build(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GarlicBackendText = api;
+})(typeof window === 'object' ? window : globalThis, function build(root) {
+  const translate = source => (root.GarlicI18n?.t ? root.GarlicI18n.t(source) : source);
+
+  // Backend and main-process texts shown as they are.
+  const KEYS = Object.freeze([
+    // poc/dt_pair.py
+    'Pairing listener ready. Select GarlicTransfer Pairing on the PS5.',
+    'PS5 connected; reading its Data Transfer request.',
+    // electron/main.cjs, upload that the PS5 ends without reconnecting
+    'Saves sent. The PS5 closed Data Transfer, so the transfer is finished.',
+    'Saves sent. The PS5 did not reconnect after restarting. Check the save on the PS5.',
+    // electron/main.cjs guards
+    'Another transfer is still running. Wait for it to finish, or click Cancel.',
+    'Finish the current save operation first.',
+    'Finish the current save storage operation first.',
+    'Wait for the network settings change to finish.',
+    'Finish the current transfer first.',
+    'Finish the active transfer or save operation before changing network settings.',
+    'Discover a console with a valid host ID before pairing',
+    'Discover and select a PS5 IPv4 address first',
+    'Discover the console firmware before pairing',
+    'The console closed the connection before any save data was sent. Please retry Data Transfer.',
+    'Choose the saves library folder.',
+    'Browse the receiving PS5 to save its console profile before uploading.',
+    'Browse the receiving PS5 to save its console profile.',
+    'Upload canceled.',
+    'Pairing helper failed',
+    'Closed the previous upload session: its saves were already sent.',
+    // electron/update_prompt.js (its text() is uiText)
+    'Install update now: GarlicTransfer Enhanced downloads it, checks it and restarts by itself. Or choose Download Later to continue this session.',
+    // electron/auto_update.cjs and its IPC handler
+    'The update is already being installed.',
+    'This copy cannot install updates by itself. Download the update from the release page.',
+    'The downloaded update is damaged (wrong checksum). Try again.',
+    'This update has no checksum, so it cannot be installed automatically.',
+  ]);
+
+  // Texts with values: [pattern of the English text, catalog template].
+  // Template placeholders {0}, {1}… take the pattern groups in order.
+  const PATTERNS = Object.freeze([
+    [/^Downloading entry (\d+) \((\d+)\/(\d+)\)\.$/, 'Downloading entry {0} ({1}/{2}).'],
+    [/^Downloaded (\d+) selected entries to (.+)$/, 'Downloaded {0} selected entries to {1}'],
+    [/^Metadata ready in .+; found (\d+) previously downloaded saves\. Console is rebooting\.$/,
+      'Save list ready ({0} already in the library). The PS5 restarts to close Data Transfer.'],
+    [/^Metadata ready in .+; found (\d+) previously downloaded saves\. Existing Data Transfer approval remains active\.$/,
+      'Save list ready ({0} already in the library).'],
+    [/^Pairing stopped \([A-Za-z]+\): (.+)$/s, 'Pairing stopped: {0}'],
+    [/^Pairing exited with status (-?\d+)$/, 'Pairing stopped (status {0}). Return the PS5 to its home screen and try again.'],
+    [/^another transfer is already running$/i, 'Another transfer is still running. Wait for it to finish, or click Cancel.'],
+  ]);
+
+  // "Error invoking remote method 'transfer:upload': Error: …" is Electron's
+  // wrapper around an error thrown in the main process.
+  const IPC_PREFIX = /Error invoking remote method '[^']*':\s*(?:[A-Za-z]*Error:\s*)?/;
+  const IPC_INLINE = /Error invoking remote method '[^']*':\s*(?:[A-Za-z]*Error:\s*)?([^\n]*)/g;
+
+  function fill(template, values) {
+    return template.replace(/\{(\d+)\}/g, (match, index) => (index < values.length ? String(values[index]) : match));
+  }
+
+  // Function = Backend Text
+  // Returns the translated wording of one backend or main-process text.
+  function text(message) {
+    const value = String(message ?? '').replace(IPC_PREFIX, '').trim();
+    for (const [pattern, template] of PATTERNS) {
+      const match = pattern.exec(value);
+      if (match) return fill(translate(template), match.slice(1));
+    }
+    return translate(value);
+  }
+
+  // Function = Clean Text
+  // Rewrites the IPC errors inside an already composed sentence.
+  function clean(message) {
+    return String(message ?? '').replace(IPC_INLINE, (_match, inner) => text(inner));
+  }
+
+  return { KEYS, PATTERNS, templates: () => PATTERNS.map(([, template]) => template), text, clean };
+});

@@ -40,18 +40,23 @@
     };
     const [links, info] = await Promise.all([api.supportLinks(), api.about()]);
     list.replaceChildren(...links.map(link => supportButton(link, open)));
-    about.textContent = uiText`${info.displayName} ${info.version}, based on GarlicTransfer ${info.upstreamVersion} by earthonion (${info.upstreamRepository}).`;
+    about.textContent = uiText`${info.displayName} ${info.version}, based on GarlicTransfer ${info.upstreamVersion} by earthonion (${info.upstreamRepository}). Enhanced versions follow GarlicTransfer's numbering and stay above its latest release.`;
     return true;
   }
 
   // Function = Forget Saved Pairings
-  function wireForgetPairings(api = root.garlicEnhanced, confirm = message => root.saveTransfer?.confirm(message)) {
+  // In-app confirmation (app_dialog.js); the native message box is the fallback.
+  function appConfirm(message, options) {
+    return root.GarlicDialog?.supported() ? root.GarlicDialog.confirm(message, options) : root.saveTransfer?.confirm(message);
+  }
+
+  function wireForgetPairings(api = root.garlicEnhanced, confirm = appConfirm) {
     const button = document.getElementById('forgetPairingsBtn');
     const status = document.getElementById('forgetPairingsStatus');
     if (!api || !button || button.dataset.wired) return false;
     button.dataset.wired = '1';
     button.addEventListener('click', async () => {
-      if (!await confirm(uiText('Forget every saved PS5 pairing? You will pair your PS5 again before the next transfer.'))) return;
+      if (!await confirm(uiText('Forget every saved PS5 pairing? You will pair your PS5 again before the next transfer.'), { danger: true, confirmLabel: uiText('Forget pairings') })) return;
       button.disabled = true;
       try {
         const { forgotten } = await api.forgetPairings();
@@ -80,7 +85,7 @@
 
   // Function = Official Library Offer
   // Shown on the Library page when Documents/GarlicTransfer has saves.
-  async function wireLegacyLibrary(api = root.garlicEnhanced, confirm = message => root.saveTransfer?.confirm(message)) {
+  async function wireLegacyLibrary(api = root.garlicEnhanced, confirm = appConfirm) {
     const card = document.getElementById('legacyLibraryOffer');
     if (!api?.libraryMigration || !card) return false;
     const text = document.getElementById('legacyLibraryText');
@@ -131,6 +136,11 @@
     const main = document.getElementById('log');
     if (!dock || !details || !log || dock.dataset.wired) return false;
     dock.dataset.wired = '1';
+    // The latest-line summary stops before the tools, whatever their language.
+    const tools = dock.querySelector('.log-tools');
+    const fitTools = () => { if (tools?.offsetWidth) dock.style.setProperty('--log-tools-width', `${tools.offsetWidth}px`); };
+    fitTools();
+    if (tools && typeof root.ResizeObserver === 'function') new root.ResizeObserver(fitTools).observe(tools);
     let saved = false;
     try { saved = root.localStorage?.getItem('gte.log.details') === '1'; } catch {}
     details.checked = saved;
@@ -157,14 +167,45 @@
     return true;
   }
 
+  // Function = Menu Placement
+  // A "More ▾" menu near the right edge used to open past the window and
+  // make the page scroll sideways. Open it toward the left (or upward) when
+  // it does not fit.
+  function placeMenu(menu) {
+    if (!menu || menu.hidden) return;
+    menu.classList.remove('align-end', 'open-up');
+    const view = menu.ownerDocument.defaultView;
+    const frame = menu.closest('.page-scroll, dialog')?.getBoundingClientRect()
+      || { left: 0, right: view.innerWidth, top: 0, bottom: view.innerHeight };
+    let box = menu.getBoundingClientRect();
+    if (box.right > Math.min(frame.right, view.innerWidth) - 4) menu.classList.add('align-end');
+    box = menu.getBoundingClientRect();
+    const trigger = menu.parentElement?.getBoundingClientRect();
+    if (box.bottom > Math.min(frame.bottom, view.innerHeight) - 4 && trigger && trigger.top - box.height > frame.top) {
+      menu.classList.add('open-up');
+    }
+  }
+
+  function wireMenuPlacement() {
+    if (!document?.body || typeof root.MutationObserver !== 'function') return false;
+    const observer = new root.MutationObserver(records => {
+      for (const record of records) {
+        if (record.target.classList?.contains('dropdown-content')) placeMenu(record.target);
+      }
+    });
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    return true;
+  }
+
   function start() {
     wireActivityLog();
+    wireMenuPlacement();
     renderSupport().catch(() => {});
     wireForgetPairings();
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireLegacyLibrary, wireActivityLog, readableSize };
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

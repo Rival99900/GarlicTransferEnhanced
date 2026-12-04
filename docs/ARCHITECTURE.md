@@ -181,7 +181,10 @@ changes merge cleanly:
 | `electron/library_migration.cjs` | Offer to copy `Documents/GarlicTransfer` into the Enhanced library, never replacing a file. |
 | `electron/pairing_recovery.cjs` | Sets aside a saved pairing the PS5 refuses so the app pairs again. |
 | `electron/enhanced_ui.js`, `electron/enhanced.css` | Settings support card, edition badge, Library copy offer, Upload replace assistant. |
-| `electron/activity_log.js` | Readable activity log: levels, plain sentences for known errors, technical details on demand. |
+| `electron/activity_log.js` | Readable activity log: levels, plain sentences for known errors, transfer steps, technical details on demand. |
+| `electron/backend_text.js` | Translated wording of backend status lines and main-process errors; removes Electron's "Error invoking remote method" wrapper. |
+| `electron/app_dialog.js` | In-app confirmation dialog that replaces the native message box (in the app only; the jsdom tests keep the native path). |
+| `electron/auto_update.cjs` | Downloads, checks (SHA-256 / SHA-512) and installs updates for the Windows setup, the portable exe and the AppImage. |
 | `electron/guide.js` | Getting started checklist and page guides; reads the settings form and console controls, no IPC. |
 | `electron/locales/*.js`, `locales/all.cjs`, `locales/source.json` | The 25 languages; see [the locale README](../electron/locales/README.md). |
 | `scripts/` | Syntax check, renderer globals check, Python test runner, `i18n-keys.cjs` and `i18n-build.cjs`. |

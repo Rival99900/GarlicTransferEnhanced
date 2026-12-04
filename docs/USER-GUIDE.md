@@ -33,6 +33,15 @@ Console-to-PC downloading has been exercised on 13.60. On one tested 14.22 conso
 
 ## Install
 
+### Updates
+
+**Check for updates** at the bottom of Settings (and the prompt shown at startup)
+finds new releases of GarlicTransfer Enhanced. The Windows setup, the Windows
+portable exe and the Linux AppImage install them by themselves: **Install
+update** downloads the package, checks its SHA-256 (or the SHA-512 of
+`latest.yml`), installs it and restarts the app. Nothing is installed when the
+checksum is missing or wrong. macOS and `.deb` open the release page.
+
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -160,11 +169,26 @@ pairings** removes all of them.
 
 ### Activity log
 
-The log at the bottom shows each event with its time, a level and, for common
-errors, a plain sentence (refused or closed connection, GarlicSaves queue or
-busy server, refused pairing, changed console). Errors keep their original
-wording in small text. Turn on **Show technical details** to see the protocol
-lines. **Copy** copies every raw line with its time, for a bug report.
+The log at the bottom shows each event with its time, a level and a plain
+sentence: each transfer step (save list received, ready to download, saves
+sent, the PS5 closing Data Transfer) and the common errors (refused or closed
+connection, GarlicSaves queue or busy server, refused pairing, changed
+console). Colours tell the kind of line: blue for a step, green when something
+is done, amber for a warning, red for an error. Errors keep their original
+wording in small text. When the PS5 disconnects right after receiving the
+saves or after closing Data Transfer, the log says it is normal. Turn on
+**Show technical details** to see the protocol lines. **Copy** copies every raw
+line with its time, for a bug report.
+
+### When the PS5 restarts or turns off
+
+After each transfer, and every 30 seconds while nothing runs, the app checks
+that the chosen PS5 still answers. If it does not, the sidebar shows "Not
+found: turned off or restarting" and the log says so; when the PS5 is back,
+its pairing state is checked again and you can pair or start a transfer
+right away. Once an upload has sent its saves, the app waits 45 seconds for
+the PS5 (4 minutes if it asked to restart) and then ends the upload by
+itself.
 
 Downloaded save folders contain the encrypted containers. Separate manifests under Transfer-Metadata record paths, sizes, SHA-256 hashes, and GFP5 headers.
 

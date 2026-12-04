@@ -61,15 +61,25 @@
     return { ...value, host, type, hostId, profileId, name };
   }
 
+  // Host ID that GarlicTransfer itself announces while it emulates a console
+  // for Data Transfer or pairing (poc/dt_source.py, poc/dt_pair.py). It is
+  // never a real PS5, so discovery hides it. Added by GarlicTransfer Enhanced.
+  const EMULATED_HOST_ID = '020000000001';
+
+  // Function Emulated Console
+  function isEmulatedConsole(value) {
+    return typeof value?.hostId === 'string' && value.hostId.trim() === EMULATED_HOST_ID;
+  }
+
   // Function Console Inventory
   function normalizeConsoles(values) {
     const found = new Map();
     for (const value of Array.isArray(values) ? values : []) {
       const console = normalizeConsole(value);
-      if (console && !found.has(console.host)) found.set(console.host, console);
+      if (console && !isEmulatedConsole(console) && !found.has(console.host)) found.set(console.host, console);
     }
     return [...found.values()];
   }
 
-  return { DEFAULT_JB_FIRMWARE, normalizeFirmware, formatFirmware, firmwareEligible, canonicalIPv4, normalizeFirmwareLimit, normalizeConsole, normalizeConsoles };
+  return { DEFAULT_JB_FIRMWARE, EMULATED_HOST_ID, isEmulatedConsole, normalizeFirmware, formatFirmware, firmwareEligible, canonicalIPv4, normalizeFirmwareLimit, normalizeConsole, normalizeConsoles };
 });

@@ -96,6 +96,13 @@ function supportKeys() {
   return SUPPORT_LINKS.flatMap(link => (link.id === 'repository' ? [link.label] : [link.label, link.detail]));
 }
 
+// Backend and main-process texts that reach uiText() through a variable
+// (electron/backend_text.js).
+function backendKeys() {
+  const backend = require(path.join(electron, 'backend_text.js'));
+  return [...backend.KEYS, ...backend.templates()];
+}
+
 const REPLACED = new Set([
   'Skip repeated pairing the next time you open GarlicTransfer. Enabling this option may cause "download backend exited with status 1" on the next launch.',
   'Auto-save · Applies after restart',
@@ -113,7 +120,7 @@ function allKeys() {
     .filter(name => /\.(c?js)$/.test(name))
     .map(name => path.join(electron, name));
   const catalog = upstreamCatalogKeys().filter(key => !REPLACED.has(key));
-  const keys = [...htmlKeys(), ...files.flatMap(codeKeys), ...catalog, ...supportKeys()];
+  const keys = [...htmlKeys(), ...files.flatMap(codeKeys), ...catalog, ...supportKeys(), ...backendKeys()];
   return [...new Set(keys.filter(key => /[A-Za-z]/.test(key)))];
 }
 

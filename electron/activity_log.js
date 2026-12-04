@@ -20,7 +20,7 @@
   // Prefixes of protocol and developer lines, hidden in the simple view.
   const TECHNICAL_PREFIXES = new Set([
     'data', 'cmd', 'ddp', 'ae', 'dt', 'compat', 'helper', 'worker', 'metadata', 'file', 'browser',
-    'cleanup', 'discovery', 'local', 'power', 'done',
+    'cleanup', 'discovery', 'local', 'power', 'done', 'tcp', 'privilege', 'pairing-helper',
   ]);
   const TECHNICAL_LINES = [
     /^Encrypted channel:/, /^Protocol version:/, /^Power request /, /^Automatic channel:/,
@@ -58,8 +58,25 @@
       () => translate('Keys received from GarlicSaves.')],
     [/Sending DisconnectPS5/i, 'info',
       () => translate('Disconnecting from the PS5; it will restart.')],
+    [/^\[tcp\] source listening on \d+; select (.+) on the PS5$/, 'info',
+      match => translate`On the PS5, open Data Transfer and choose ${match[1]}.`],
     [/^\[progress\]/, 'progress', null],
   ];
+
+  // What the transfer is doing, set by renderer.js from the transfer events.
+  // Once the saves are sent (or Data Transfer is closed), the PS5 drops the
+  // connection on purpose; those lines are then normal, not errors.
+  const context = { closing: '' };
+  const CLOSED_LINE = /\b(session ended|connection ended|connection closed after)\b/i;
+  function setContext(patch = {}) {
+    Object.assign(context, patch);
+    if ('closing' in patch) context.closingShown = false;
+  }
+  function closingText() {
+    return context.closing === 'upload'
+      ? translate('The PS5 disconnected after receiving the saves. This is normal: it closes Data Transfer to finish.')
+      : translate('The PS5 disconnected to close Data Transfer. This is normal: it restarts to finish.');
+  }
 
   const SUCCESS = /\b(complete|completed|downloaded|saved|paired|imported|copied|ready|done)\b/i;
   const WARNING = /\b(could not|warning|retrying|skipped|unavailable|not found)\b/i;
@@ -69,6 +86,12 @@
   // Returns { level, text, technical } for one raw log line.
   function describe(raw) {
     const line = String(raw ?? '').replace(/\s+$/, '');
+    if (context.closing && CLOSED_LINE.test(line)) {
+      // One plain sentence for the first such line, the others as details.
+      if (context.closingShown) return { level: 'detail', text: line, technical: true };
+      context.closingShown = true;
+      return { level: 'success', text: closingText(), technical: false };
+    }
     for (const [pattern, level, rewrite] of RULES) {
       const match = pattern.exec(line);
       if (match) return { level, text: rewrite ? rewrite(match) : line.replace(/^\[progress\]\s*/, ''), technical: false };
@@ -76,14 +99,19 @@
     const prefix = /^\[([a-z-]+)\]\s*/i.exec(line);
     const tag = prefix ? prefix[1].toLowerCase() : '';
     const body = prefix ? line.slice(prefix[0].length) : line;
-    if (tag === 'error') return { level: 'error', text: cleanError(body), technical: false };
+    if (tag === 'error') return { level: 'error', text: backendText(cleanError(body)), technical: false };
     if (TECHNICAL_PREFIXES.has(tag) || TECHNICAL_LINES.some(pattern => pattern.test(body))) {
       return { level: 'detail', text: line, technical: true };
     }
-    if (ERROR.test(body)) return { level: 'error', text: cleanError(body), technical: false };
-    if (WARNING.test(body)) return { level: 'warning', text: body, technical: false };
-    if (SUCCESS.test(body)) return { level: 'success', text: body, technical: false };
-    return { level: 'info', text: body, technical: false };
+    if (ERROR.test(body)) return { level: 'error', text: backendText(cleanError(body)), technical: false };
+    if (WARNING.test(body)) return { level: 'warning', text: backendText(body), technical: false };
+    if (SUCCESS.test(body)) return { level: 'success', text: backendText(body), technical: false };
+    return { level: 'info', text: backendText(body), technical: false };
+  }
+
+  // Translated wording of backend texts (backend_text.js).
+  function backendText(text) {
+    return root.GarlicBackendText ? root.GarlicBackendText.text(text) : text;
   }
 
   // Python exception names mean nothing to most people.
@@ -95,11 +123,11 @@
     return date.toTimeString().slice(0, 8);
   }
 
-  const ICONS = { error: '✕', warning: '!', success: '✓', info: '•', detail: '·', progress: '↓' };
+  const ICONS = { error: '✕', warning: '!', success: '✓', info: '•', detail: '·', progress: '↓', step: '›' };
 
   // Function = Make Entry
-  function entry(document, raw, { now = new Date() } = {}) {
-    const { level, text, technical } = describe(raw);
+  function entry(document, raw, { now = new Date(), description } = {}) {
+    const { level, text, technical } = description || describe(raw);
     const row = document.createElement('div');
     row.className = `log-entry log-${level}`;
     row.dataset.level = level;
@@ -117,7 +145,7 @@
     message.textContent = text;
     row.append(time, icon, message);
     // Errors also keep their original wording, in smaller text.
-    if (level === 'error' && text !== cleanError(String(raw ?? '').replace(/^\[error\]\s*/, ''))) {
+    if (level === 'error' && !description && text !== cleanError(String(raw ?? '').replace(/^\[error\]\s*/, ''))) {
       const original = document.createElement('span');
       original.className = 'log-original';
       original.textContent = String(raw ?? '');
@@ -143,6 +171,21 @@
     if (follow) container.scrollTop = container.scrollHeight;
     if (last) onEntry(container, last);
     return last;
+  }
+
+  // Function = Append Step
+  // Adds one transfer step written by the interface: `raw` is the English
+  // text kept for "Copy", `text` the translated sentence shown.
+  function appendStep(container, { raw, text, level = 'step' }) {
+    if (!container) return null;
+    const document = container.ownerDocument;
+    const follow = container.scrollHeight - container.scrollTop - container.clientHeight <= 8;
+    const row = entry(document, `[step] ${raw}`, { description: { level, text, technical: false } });
+    container.append(row);
+    trim(container);
+    if (follow) container.scrollTop = container.scrollHeight;
+    onEntry(container, row);
+    return row;
   }
 
   // Function = Progress Entry
@@ -195,5 +238,5 @@
     return () => listeners.delete(listener);
   }
 
-  return { describe, append, progressNode, rawText, subscribe, cleanError };
+  return { describe, append, appendStep, progressNode, rawText, subscribe, cleanError, setContext };
 });

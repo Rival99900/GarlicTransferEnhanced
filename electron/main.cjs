@@ -15,7 +15,8 @@ const { startRemoteOracle, stopRemoteOracle } = require('./remote_oracle.cjs');
 const { loadSettings, saveSettings } = require('./config.cjs');
 const { authorizeDevice } = require('./device_auth.cjs');
 const { checkForUpdates, isUpdateUrl } = require('./updates.cjs');
-const { normalizeProxyUrl, testProxy } = require('./proxy.cjs');
+const autoUpdate = require('./auto_update.cjs');
+const { normalizeProxyUrl, testProxy, fetchRemote } = require('./proxy.cjs');
 const i18n = require('./i18n.js');
 const { titleName } = require('./titles.cjs');
 const { pairingPrefixPath, existingPairingPrefix, pairingInfo, pairingInfos } = require('./pairing_store.cjs');
@@ -232,6 +233,7 @@ function stopActive() {
   active = null;
   if (session) session.canceled = true;
   if (session && session.powerTimer) clearTimeout(session.powerTimer);
+  if (session && session.finishTimer) clearTimeout(session.finishTimer);
   if (session && session.metadataProcess && !session.metadataClosed) session.metadataProcess.kill();
   if (session && session.process && session.process.exitCode === null) {
     if (session.kind === 'upload' && session.process.stdin.writable) session.process.stdin.end();
@@ -296,7 +298,15 @@ function applyRememberPairing(enabled) {
 // Function = Transfer Guard
 function requireTransferAvailable() {
   requireStableNetwork();
-  if (active) throw new Error('another transfer is already running');
+  // GarlicTransfer Enhanced: an upload whose saves are already sent only
+  // waits for the PS5 to reconnect. Close it instead of refusing the new
+  // transfer with "another transfer is already running".
+  if (active && active.kind === 'upload' && active.transferFinished && !active.rebootRequested) {
+    send('log', { message: '[upload] Closed the previous upload session: its saves were already sent.' });
+    active.completed = true;
+    stopActive();
+  }
+  if (active) throw new Error('Another transfer is still running. Wait for it to finish, or click Cancel.');
   if (hasActiveSaveJob()) throw new Error('Finish the current save operation first.');
   if (storageOperations) throw new Error('Finish the current save storage operation first.');
 }
@@ -489,6 +499,12 @@ function startPairing(options) {
   });
 }
 
+// Function = Real Consoles
+function withoutEmulatedConsoles(consoles) {
+  const { isEmulatedConsole } = require('./console_info.js');
+  return consoles.filter(console => !isEmulatedConsole(console));
+}
+
 function getConsoles(options) {
   return new Promise((resolve, reject) => {
     const { discoveryRoutes } = require('./discovery.cjs');
@@ -506,7 +522,9 @@ function getConsoles(options) {
     child.on('close', async (code) => {
       if (code !== 0) return reject(new Error(buffer.trim() || 'console discovery failed'));
       try {
-        const consoles = JSON.parse(buffer).consoles || [];
+        // GarlicTransfer Enhanced: hide the consoles this app (or another
+        // GarlicTransfer) emulates for Data Transfer and pairing.
+        const consoles = withoutEmulatedConsoles(JSON.parse(buffer).consoles || []);
         const selectedId = String(options.hostId || '').trim().toUpperCase();
         const namedConsoles = consoles.map(console => typeof options.profileId === 'string' && selectedId
           && typeof console.hostId === 'string' && console.hostId.trim().toUpperCase() === selectedId
@@ -729,6 +747,10 @@ function createMetadata(options, session) {
   });
 }
 
+// How long an upload waits for the PS5 to reconnect once the saves are sent.
+const UPLOAD_CLOSE_WAIT_MS = 45 * 1000;
+const UPLOAD_REBOOT_WAIT_MS = 4 * 60 * 1000;
+
 function startUpload(options) {
   requireTransferAvailable();
   const session = { kind: 'upload', completed: false, process: null, preparing: true };
@@ -826,6 +848,26 @@ function startUpload(options) {
           send('done', { message: 'Save upload and reboot authentication completed.' });
           stopActive();
           return;
+        }
+        // GarlicTransfer Enhanced: after the saves are sent, the PS5 closes Data
+        // Transfer and dt_source waits for a command connection that may never
+        // come. Without this the session stayed "active" forever, which blocked
+        // pairing and every new transfer ("another transfer is already running").
+        if (line.includes('[tcp] connection from') && session.finishTimer) {
+          clearTimeout(session.finishTimer);
+          session.finishTimer = null;
+        }
+        if (session.transferFinished && line.includes('[tcp] waiting for the next command connection')) {
+          if (session.finishTimer) clearTimeout(session.finishTimer);
+          const rebooting = session.rebootRequested;
+          session.finishTimer = setTimeout(() => {
+            if (active !== session || session.completed) return;
+            session.completed = true;
+            send('done', { message: rebooting
+              ? 'Saves sent. The PS5 did not reconnect after restarting. Check the save on the PS5.'
+              : 'Saves sent. The PS5 closed Data Transfer, so the transfer is finished.' });
+            stopActive();
+          }, rebooting ? UPLOAD_REBOOT_WAIT_MS : UPLOAD_CLOSE_WAIT_MS);
         }
         if (!session.transferFinished && !session.rebootRequested
             && (line.includes('[cmd] session ended:') || line.includes('[data] session ended:'))) {
@@ -1102,11 +1144,46 @@ ipcMain.handle('local:import', (_event, { assets, entryId, filename, source, loc
   return runLocalSaveOperation('import', [assets, String(entryId), filename, source]);
 });
 ipcMain.handle('app:version', () => app.getVersion());
-ipcMain.handle('updates:check', () => checkForUpdates(app.getVersion(), {
-  proxyUrl: loadSettings().proxyUrl,
-  // electron-builder sets this variable only inside the portable Windows exe.
-  portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
-}));
+// GarlicTransfer Enhanced: the last update found, so the renderer never
+// chooses what gets downloaded and installed (auto_update.cjs).
+let lastUpdate = null, updateInstalling = false;
+const updateInstallKind = () => autoUpdate.installKind({ packaged: app.isPackaged });
+ipcMain.handle('updates:check', async () => {
+  const result = await checkForUpdates(app.getVersion(), {
+    proxyUrl: loadSettings().proxyUrl,
+    // electron-builder sets this variable only inside the portable Windows exe.
+    portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+  });
+  const kind = updateInstallKind();
+  lastUpdate = result;
+  return { ...result, installKind: kind, autoInstall: autoUpdate.canInstall(result, kind) };
+});
+// Function = Install Update
+ipcMain.handle('updates:install', async (event) => {
+  const update = lastUpdate, kind = updateInstallKind();
+  if (!autoUpdate.canInstall(update, kind)) throw new Error('This copy cannot install updates by itself. Download the update from the release page.');
+  if (active || hasActiveSaveJob() || storageOperations) throw new Error('Finish the current transfer or save operation first.');
+  if (updateInstalling) throw new Error('The update is already being installed.');
+  updateInstalling = true;
+  const progress = detail => { if (!event.sender.isDestroyed()) event.sender.send('updates:progress', detail); };
+  try {
+    const proxyUrl = loadSettings().proxyUrl;
+    const file = await autoUpdate.downloadUpdate(update, {
+      fetchImpl: (url, options) => fetchRemote(url, options, proxyUrl),
+      directory: path.join(app.getPath('temp'), `${PROJECT.productName}-update`),
+      onProgress: ({ received, total }) => progress({ phase: 'download', received, total }),
+    });
+    if (active || hasActiveSaveJob() || storageOperations) throw new Error('Finish the current transfer or save operation first.');
+    progress({ phase: 'install' });
+    autoUpdate.installUpdate(file, kind);
+    // Let the renderer show "Restarting…", then close so the update can replace this copy.
+    setTimeout(() => app.quit(), 800);
+    return { installing: true };
+  } catch (error) {
+    updateInstalling = false;
+    throw error;
+  }
+});
 ipcMain.handle('updates:open', (_event, downloadUrl) => {
   if (!isUpdateUrl(downloadUrl)) {
     throw new Error('Invalid update download URL');

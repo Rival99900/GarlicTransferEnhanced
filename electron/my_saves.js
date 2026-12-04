@@ -146,6 +146,8 @@ const editorScroller = window.EditorScroll?.create({
 
 function myStatus(message) {
   myStatusRevision++;
+  // IPC errors: only the translated reason (backend_text.js, GarlicTransfer Enhanced).
+  if (window.GarlicBackendText) message = window.GarlicBackendText.clean(message);
   myControls.mySavesStatus.textContent = message;
   if (myControls.fileEditorDialog.open) myControls.editorStatus.textContent = message;
 }
@@ -512,7 +514,8 @@ async function runMyOperation(action) {
 // Function = Save Confirmation
 async function confirmSaveAction(message) {
   const cancellation = myCancellationSequence;
-  const confirmed = await confirmAction(message);
+  // Callers pass catalog text; translate it here (GarlicTransfer Enhanced).
+  const confirmed = await confirmAction(uiText(message));
   return confirmed && cancellation === myCancellationSequence;
 }
 
@@ -741,7 +744,7 @@ async function exportGame(snapshot) {
 
 // Function = Upload Game
 async function uploadGame(snapshot) {
-  if (decryptedWorkspace && (workspaceModified || editorDirty) && !await confirmSaveAction('Upload the original encrypted saves? Workspace edits are not included.')) return;
+  if (decryptedWorkspace && (workspaceModified || editorDirty) && !await confirmSaveAction(uiText('Upload the original encrypted saves? Workspace edits are not included.'))) return;
   const selection = gameSelection(snapshot);
   document.querySelector('[data-page="upload"]').click();
   await startUpload({ entryIds: [...new Set(selection.files.map(file => file.entryId))], storage: true,
@@ -1325,8 +1328,11 @@ async function replaceWorkspaceFile(file, droppedPath = '') {
   const replacingEditor = selectedWorkspaceFile?.path === path;
   if (replacingEditor && editorDirty
     && !await confirmSaveAction('Discard unsaved changes to this file and replace it?')) return;
+  // Ask here, in the app's own dialog, instead of a native message box
+  // in the main process (GarlicTransfer Enhanced).
+  if (droppedPath && !await confirmSaveAction(uiText`Do you want to replace ${path.split('/').pop()}?`)) return;
   const result = droppedPath
-    ? await window.saveEditor.replaceWithFile({ root, path, filePath: droppedPath })
+    ? await window.saveEditor.replaceWithFile({ root, path, filePath: droppedPath, confirmed: true })
     : await window.saveEditor.replace({ root, path });
   if (!result || root !== decryptedWorkspace) return;
   workspaceDetails = result;
@@ -1397,7 +1403,7 @@ async function deleteWorkspaceFile(file) {
   const root = decryptedWorkspace;
   const current = workspaceDetails?.files.find(candidate => candidate.path === file.path);
   if (!root || !current || current.protected || current.readOnly) return;
-  if (!await confirmSaveAction(`Delete ${current.path} from the decrypted workspace?`)) return;
+  if (!await confirmSaveAction(uiText`Delete ${current.path} from the decrypted workspace?`)) return;
   const result = await window.saveEditor.delete({ root, path: current.path });
   if (!result || root !== decryptedWorkspace) return;
   workspaceDetails = result;
@@ -2056,7 +2062,7 @@ async function encryptWorkspace() {
     || declaredAccount.toLowerCase() === accountId.toLowerCase();
   const replaceOriginal = Boolean(selectedLocalSave && sameOwner && !targetTitleId && !replacementKeystone && !batch);
   if (replaceOriginal) {
-    if (!await confirmSaveAction(`Replace ${selectedLocalSave.file.file} with your edited save? A backup will be created first.`)) return null;
+    if (!await confirmSaveAction(uiText`Replace ${selectedLocalSave.file.file} with your edited save? A backup will be created first.`)) return null;
     const pc = selectedLocalSave.entry.localSource === 'pc';
     const selection = localSaveOptions();
     let backup = pc ? null : await window.saveEditor.backupLocal(selection);

@@ -135,6 +135,8 @@ controls.externalTitleId.addEventListener('input', renderCmpUpload);
 
 // Function = Confirmation
 async function confirmAction(message) {
+  // In-app dialog that follows the skin (app_dialog.js, GarlicTransfer Enhanced).
+  if (window.GarlicDialog?.supported()) return window.GarlicDialog.confirm(message);
   if (typeof window.saveTransfer.confirm !== 'function') {
     status(uiText('Confirmation is unavailable. Restart GarlicTransfer and try again.'));
     return false;
@@ -493,6 +495,7 @@ function selectTransferConsole(console) {
   }
   controls.consoleSelect.value = console.host;
   targetIdentityChanged = false;
+  selectedConsoleMissing = false;
   if (changed) { dataTransferArmedHost = null; resetUploadUI(); applyConsoleProfile(); }
   else { refreshPairingStatus(); updateSidebarConsole(); updateCmpConnection(); }
 }
@@ -530,10 +533,11 @@ function showLocatedConsoles(consoles) {
   if (host && !seen.has(host) && selected) controls.consoleSelect.appendChild(selected);
   controls.consoleSelect.value = host;
   targetIdentityChanged = identityChanged || (targetIdentityChanged && !seen.has(host));
+  selectedConsoleMissing = Boolean(host) && !seen.has(host);
   refreshPairingStatus(); updateSidebarConsole(); updateCmpConnection();
   void refreshLocatorPairing();
-  return [identityChanged ? 'The selected IP now reports a different console. Choose its OFW option to switch profiles.' : '',
-    jbHost && !controls.oracleHost.value.trim() ? 'The JB helper no longer meets the maximum firmware; choose another helper.' : '']
+  return [identityChanged ? uiText('The selected IP now reports a different console. Choose its OFW option to switch profiles.') : '',
+    jbHost && !controls.oracleHost.value.trim() ? uiText('The JB helper no longer meets the maximum firmware; choose another helper.') : '']
     .filter(Boolean).join(' ');
 }
 
@@ -595,18 +599,67 @@ function profilePath(root, child) {
 
 function updateSidebarConsole() {
   const selected = controls.consoleSelect.selectedOptions[0];
-  const connected = Boolean(selected?.value) && !targetIdentityChanged;
+  const chosen = Boolean(selected?.value) && !targetIdentityChanged;
+  const missing = chosen && selectedConsoleMissing;
+  const connected = chosen && !missing;
   const badge = byId('sidebarConsole');
   if (badge) {
     badge.classList.toggle('connected', connected);
-    byId('sidebarConsoleName').textContent = connected
+    badge.classList.toggle('missing', missing);
+    byId('sidebarConsoleName').textContent = chosen
       ? selected.textContent.split(' — ')[0].trim()
       : targetIdentityChanged ? uiText('Choose OFW again') : uiText('Not connected');
-    byId('sidebarConsoleDetail').textContent = connected
-      ? selected.value
-      : targetIdentityChanged ? uiText('Console identity changed') : uiText('Discover a PS5 to begin');
+    byId('sidebarConsoleDetail').textContent = missing
+      ? uiText('Not found: turned off or restarting')
+      : connected ? selected.value
+        : targetIdentityChanged ? uiText('Console identity changed') : uiText('Discover a PS5 to begin');
   }
 }
+
+// Function = Console Presence
+// GarlicTransfer Enhanced: after a transfer, and every 30 seconds while
+// nothing runs, look for the PS5 again without touching the status line. The
+// console list, the pairing state and the sidebar then follow the PS5 when it
+// restarts, turns off or comes back, and pairing works again right away.
+let selectedConsoleMissing = false, presenceRunning = false;
+const PRESENCE_INTERVAL_MS = 30000;
+function consoleSignature(consoles) {
+  return consoles.map(console => `${console.host}|${console.hostId}|${console.firmware}`).sort().join(',');
+}
+async function refreshConsolePresence() {
+  if (presenceRunning || document.hidden || consoleSelectionLocked() || discoveryPending || manualConnectionPending
+    || networkChecking || !controls.consoleSelect.value) return;
+  presenceRunning = true;
+  const request = ++consoleScanVersion;
+  try {
+    const consoles = consoleInfo.normalizeConsoles(await window.saveTransfer.discover(options()));
+    if (request !== consoleScanVersion || consoleSelectionLocked() || discoveryPending || manualConnectionPending) return;
+    const host = controls.consoleSelect.value;
+    const missing = Boolean(host) && !consoles.some(console => console.host === host);
+    const changed = consoleSignature(consoles) !== consoleSignature(locatedConsoles);
+    const wasMissing = selectedConsoleMissing;
+    selectedConsoleMissing = missing;
+    if (changed) showLocatedConsoles(consoles);
+    else if (wasMissing && !missing) void refreshLocatorPairing();
+    updateSidebarConsole();
+    if (wasMissing !== missing) {
+      window.GarlicActivityLog?.appendStep(controls.log, missing
+        ? { raw: `PS5 ${host} not found.`, text: uiText`The PS5 (${host}) is not answering: it is turned off, restarting or offline.`, level: 'warning' }
+        : { raw: `PS5 ${host} found again.`, text: uiText`The PS5 (${host}) is back. You can pair it or start a transfer.`, level: 'success' });
+    }
+  } catch {
+    // Discovery errors stay silent here; "Find PlayStations" reports them.
+  } finally {
+    presenceRunning = false;
+  }
+}
+// After a transfer the PS5 often restarts: look again a few times.
+function refreshConsolePresenceSoon() {
+  if (!/\bElectron\//.test(navigator.userAgent)) return;
+  for (const delay of [5000, 20000, 45000]) setTimeout(() => void refreshConsolePresence(), delay);
+}
+// Only in the app: a repeating timer would keep the jsdom tests running.
+if (/\bElectron\//.test(navigator.userAgent)) setInterval(() => void refreshConsolePresence(), PRESENCE_INTERVAL_MS);
 
 function applyConsoleProfile() {
   const root = profileRoot || 'dt_downloads';
@@ -708,8 +761,12 @@ function setAccountClosing(value) {
   busy(Boolean(activeTransfer), { keepDialogs: true });
 }
 
+let transferWasBusy = false;
 function busy(value, { keepDialogs = false } = {}) {
   const disabled = Boolean(value) || transferStartLocked();
+  // A new transfer starts: earlier "the PS5 closed the connection" context ends.
+  if (disabled && !transferWasBusy && activeTransfer) window.GarlicActivityLog?.setContext({ closing: '' });
+  transferWasBusy = disabled;
   if (disabled) consoleScanVersion++;
   cmpLayout.setBusy(disabled);
   updateCmpConnection();
@@ -746,7 +803,9 @@ function busy(value, { keepDialogs = false } = {}) {
 }
 
 function status(message) {
-  controls.status.textContent = message;
+  // IPC errors read "Error invoking remote method '…': Error: …"; show only
+  // the translated reason (backend_text.js, GarlicTransfer Enhanced).
+  controls.status.textContent = window.GarlicBackendText ? window.GarlicBackendText.clean(message) : message;
 }
 
 // Function = Log Line
@@ -1721,9 +1780,27 @@ const requiredUpdate = window.UpdatePrompt.create(document, {
   canPresent: () => document.readyState !== 'loading' && canReloadLanguage(),
   beforePresent: () => savedAccounts?.waitForChanges(),
   onDownload: url => window.saveTransfer.openUpdate(url),
+  // GarlicTransfer Enhanced: install in place (auto_update.cjs).
+  onInstall: typeof window.saveTransfer.installUpdate === 'function' ? () => window.saveTransfer.installUpdate() : undefined,
   text: uiText,
 });
-let updateDownloadUrl = '';
+let updateDownloadUrl = '', updateAutoInstall = false;
+// Function = Update Progress
+window.saveTransfer.onUpdateProgress?.(detail => {
+  requiredUpdate.progress?.(detail);
+  if (detail.phase === 'install') controls.updateStatus.textContent = uiText('Installing the update. GarlicTransfer Enhanced restarts by itself.');
+  else if (detail.phase === 'download') {
+    const percent = detail.total > 0 ? ` ${Math.min(100, Math.floor(detail.received / detail.total * 100))}%` : '';
+    controls.updateStatus.textContent = `${uiText('Downloading the update…')}${percent}`;
+  }
+});
+// Function = Update Button
+function showUpdateButton(result) {
+  updateDownloadUrl = result.downloadUrl;
+  updateAutoInstall = result.autoInstall === true && typeof window.saveTransfer.installUpdate === 'function';
+  controls.updateOpenBtn.textContent = updateAutoInstall ? uiText('Install update') : uiText('Open download');
+  controls.updateOpenBtn.hidden = !result.updateAvailable;
+}
 let updateCheckVersion = 0;
 // Function = Check Updates
 controls.updateCheckBtn.addEventListener('click', async () => {
@@ -1734,8 +1811,7 @@ controls.updateCheckBtn.addEventListener('click', async () => {
   try {
     const result = await window.saveTransfer.checkForUpdates();
     if (request !== updateCheckVersion) return;
-    updateDownloadUrl = result.downloadUrl;
-    controls.updateOpenBtn.hidden = !result.updateAvailable;
+    showUpdateButton(result);
     controls.updateStatus.textContent = result.updateAvailable
       ? uiText`Version ${result.latestVersion} is available.`
       : uiText('You are up to date.');
@@ -1749,6 +1825,16 @@ controls.updateCheckBtn.addEventListener('click', async () => {
 controls.updateOpenBtn.addEventListener('click', async () => {
   if (!updateDownloadUrl) return;
   controls.updateOpenBtn.disabled = true;
+  if (updateAutoInstall) {
+    try {
+      controls.updateStatus.textContent = uiText('Downloading the update…');
+      await window.saveTransfer.installUpdate();
+    } catch (error) {
+      controls.updateStatus.textContent = uiText`Could not install the update: ${error.message}`;
+      controls.updateOpenBtn.disabled = false;
+    }
+    return;
+  }
   try {
     await window.saveTransfer.openUpdate(updateDownloadUrl);
   } catch (error) {
@@ -1765,8 +1851,7 @@ async function checkForUpdatesOnStartup() {
   try {
     const result = await window.saveTransfer.checkForUpdates();
     if (request !== updateCheckVersion || !result.updateAvailable) return;
-    updateDownloadUrl = result.downloadUrl;
-    controls.updateOpenBtn.hidden = false;
+    showUpdateButton(result);
     controls.updateStatus.textContent = uiText`Update Available! Version ${result.latestVersion}`;
     status(uiText`Update Available! Version ${result.latestVersion}`);
     requiredUpdate.offer(result);
@@ -1918,6 +2003,7 @@ controls.cancelBtn.addEventListener('click', async () => {
   clearDownloadBrowser();
   busy(false);
   status(uiText('Transfer cancelled.'));
+  refreshConsolePresenceSoon();
 });
 controls.powerBtn.addEventListener('click', async () => {
   if (accountClosing) return;
@@ -1934,10 +2020,67 @@ function transferStatus(event) {
   if (event.destination && Array.isArray(event.entryIds)) {
     return uiText`Downloaded ${event.entryIds.length} selected entries to ${event.destination}`;
   }
-  return uiText(event.message);
+  return window.GarlicBackendText ? window.GarlicBackendText.text(event.message) : uiText(event.message);
+}
+
+// Function = Transfer Steps
+// Writes each transfer step as a plain sentence in the activity log, so the
+// simple view tells what happened and what to do next (GarlicTransfer Enhanced).
+const UPLOAD_SENT = 'Save data sent. Waiting for the console to disconnect.';
+const DOWNLOAD_CLOSED = 'Disconnect sent. The console is rebooting.';
+function logTransferStep(event) {
+  const log = window.GarlicActivityLog;
+  if (!log?.appendStep) return;
+  const message = typeof event.message === 'string' ? event.message : '';
+  const step = (raw, text, level = 'step') => log.appendStep(controls.log, { raw, text, level });
+  switch (event.type) {
+    case 'pairingStarted':
+      log.setContext({ closing: '' });
+      step('Pairing started.', uiText('Pairing started. On the PS5, open Data Transfer and choose GarlicTransfer Pairing.'));
+      break;
+    case 'paired':
+      step(message, transferStatus(event), 'success');
+      break;
+    case 'status':
+      if (!message) break;
+      if (message === UPLOAD_SENT) log.setContext({ closing: 'upload' });
+      step(message, transferStatus(event), message === 'Transfer stopped.' ? 'warning' : message === UPLOAD_SENT ? 'success' : 'step');
+      break;
+    case 'entries': {
+      const saves = (event.entries || []).filter(entry => entry.kind === 'save').length;
+      step(`Save list received: ${saves} save(s).`, uiText`Save list received: ${saves} save(s) on the PS5.`, 'success');
+      break;
+    }
+    case 'ready':
+      step(message, uiText('Ready: choose the saves to download, then click Download.'), 'success');
+      break;
+    case 'downloaded':
+      step(message, transferStatus(event), 'success');
+      break;
+    case 'done':
+      if (event.metadataOnly) {
+        if (event.consoleDisconnected) log.setContext({ closing: 'download' });
+        step(message, transferStatus(event), 'success');
+        if (activeTransfer !== 'upload-metadata') {
+          step('You can now select the saves to download.', uiText('You can now select the saves to download.'), 'success');
+        }
+        break;
+      }
+      if (message === DOWNLOAD_CLOSED) log.setContext({ closing: 'download' });
+      step(message, transferStatus(event), 'success');
+      break;
+    case 'error':
+      log.setContext({ closing: '' });
+      break;
+    default:
+  }
 }
 
 window.saveTransfer.onEvent((event) => {
+  logTransferStep(event);
+  if (event.type === 'done' || event.type === 'error' || (event.type === 'status' && event.message === 'Transfer stopped.')) {
+    refreshConsolePresenceSoon();
+  }
   if (event.type === 'log') appendLog(event.message);
   if (event.type === 'file-progress') updateFileProgress(event);
   if (event.type === 'pairingStarted') {

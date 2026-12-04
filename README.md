@@ -46,7 +46,8 @@ from your own jailbroken PS5.
 
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.22:
+Compared with GarlicTransfer 0.4.22. Enhanced versions follow GarlicTransfer's
+numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
   - Garlic Classic is the default skin.
@@ -55,9 +56,23 @@ Compared with GarlicTransfer 0.4.22:
     the power button, common messages).
   - An assistant on the Upload page for replacing a save that is already on
     the PS5 (keep a copy, delete it on the PS5, upload).
-  - A readable activity log: time, level and a plain sentence for common
-    errors; protocol lines only with "Show technical details".
+  - A readable activity log in colour: each transfer step in plain words
+    (save list received, ready to download, saves sent, the PS5 closing Data
+    Transfer), a plain sentence for common errors, protocol lines only with
+    "Show technical details".
+  - Confirmations in the app's own dialog, in the skin's colours, instead of
+    Windows message boxes.
   - The interface in 25 languages.
+- **Updates install themselves** (Windows setup, Windows portable exe, Linux
+  AppImage): the app downloads the new version, checks its checksum, installs
+  it and restarts.
+- **Follows the PS5**: after each transfer and every 30 seconds while idle,
+  the app checks that the chosen PS5 still answers, so pairing works again
+  right after the PS5 restarts.
+- **No more stuck uploads**: once the saves are sent, a PS5 that closes Data
+  Transfer ends the upload instead of blocking the app with "another transfer
+  is already running". The console the app emulates during a transfer no
+  longer shows up as a second PS5.
 - **"Remember PS5 pairing" fixed**: a pairing the PS5 refuses is set aside
   and the app pairs again, instead of failing with "download backend exited
   with status 1" on every launch.
@@ -107,13 +122,17 @@ Get the latest build from the [releases page](https://github.com/Rival99900/Garl
 
 | System | File |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (installer) or `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (no install, run it from any folder) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (setup) or `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (no install, run it from any folder) |
 | macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
 | Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` or `.deb` |
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (upload needs root) |
 
 The iOS port is built from [`ios/`](ios/README.md); unsigned builds are
 published by its author at [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS/releases).
+
+The Windows setup, the portable exe and the AppImage update themselves from
+the prompt shown at startup or **Check for updates** at the bottom of
+Settings. macOS and `.deb` open the release page instead.
 
 You need a PS5 and a PC on the same local network, and either a GarlicSaves
 account (free) or a jailbroken PS5 for the local oracle.
@@ -188,6 +207,9 @@ people who make it possible:
 The same links are in **Settings → Support the project**.
 
 ## Credits
+
+GarlicTransfer Enhanced exists thanks to GarlicTransfer and the people below.
+Every release lists them too.
 
 - **earthonion**: GarlicTransfer, GarlicSaves and the volunteer worker network.
 - Upstream contributors: Skiller (SkillerCMP: skins, CMP layout, editor and much

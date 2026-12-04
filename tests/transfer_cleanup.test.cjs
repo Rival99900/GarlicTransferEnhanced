@@ -240,3 +240,57 @@ test('a canceled old child cannot finish a newer transfer session', async t => {
   assert.equal(current.killed, undefined);
   f.context.stopActive(); current.emit('close', 0);
 });
+
+// GarlicTransfer Enhanced: an upload whose saves are sent no longer waits
+// forever for a PS5 that closed Data Transfer.
+function sentEvents(f) {
+  const sent = [];
+  f.context.recordSent = (type, detail) => sent.push({ type, ...detail });
+  vm.runInContext('send = (type, detail = {}) => recordSent(type, detail);', f.context);
+  return sent;
+}
+
+test('a sent upload finishes when the PS5 does not reconnect', async t => {
+  const f = fixture(t);
+  const sent = sentEvents(f);
+  const timers = [];
+  f.context.setTimeout = (callback, delay) => { timers.push({ callback, delay }); return timers.length; };
+  f.context.clearTimeout = id => { if (timers[id - 1]) timers[id - 1].cleared = true; };
+  f.context.startUpload(stagedOptions(f));
+  f.children[0].emit('close', 0); await tick();
+  const source = f.children[1];
+  source.stdout.emit('data', Buffer.from('[data] cmd=0xb3 sub=0\n[cmd] session ended: connection closed\n[tcp] waiting for the next command connection on 1004\n'));
+  const wait = timers.find(timer => timer.delay === 45000);
+  assert.ok(wait, 'a 45 s wait starts once the PS5 has dropped the command session');
+  // The PS5 reconnecting cancels the wait.
+  source.stdout.emit('data', Buffer.from('[tcp] connection from (\'192.168.1.20\', 50000)\n'));
+  assert.equal(wait.cleared, true);
+  source.stdout.emit('data', Buffer.from('[cmd] session ended: EOF\n[tcp] waiting for the next command connection on 1004\n'));
+  const second = timers.filter(timer => timer.delay === 45000).at(-1);
+  assert.notEqual(second, wait);
+  second.callback();
+  assert.equal(vm.runInContext('active', f.context), null);
+  assert.equal(source.killed, true);
+  assert.deepEqual(sent.filter(event => event.type === 'done').map(event => event.message),
+    ['Saves sent. The PS5 closed Data Transfer, so the transfer is finished.']);
+});
+
+test('a new transfer closes an upload that only waits after sending its saves', async t => {
+  const f = fixture(t);
+  f.context.setTimeout = () => 0;
+  f.context.startUpload(stagedOptions(f));
+  f.children[0].emit('close', 0); await tick();
+  const source = f.children[1];
+  source.stdout.emit('data', Buffer.from('[data] cmd=0xb3 sub=0\n'));
+  f.context.startDownload({ ...f.options }); await tick();
+  assert.equal(source.killed, true);
+  assert.notEqual(vm.runInContext('active', f.context), null);
+  assert.equal(vm.runInContext('active.kind', f.context) === 'upload', false);
+});
+
+test('an upload that has not sent its saves still blocks a new transfer', async t => {
+  const f = fixture(t);
+  f.context.startUpload(stagedOptions(f));
+  f.children[0].emit('close', 0); await tick();
+  assert.throws(() => f.context.startDownload({ ...f.options }), /Another transfer is still running/);
+});

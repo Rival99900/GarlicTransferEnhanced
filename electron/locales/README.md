@@ -30,9 +30,14 @@ kept in `zh-CN.enhanced.js` so upstream updates merge cleanly.
 ## Update the texts after a code change
 
 1. `node scripts/i18n-keys.cjs --write` rebuilds `source.json` from the HTML,
-   the renderer code and the support links.
+   the renderer code, the support links and the backend texts
+   (`../backend_text.js`: status lines and errors that reach the interface
+   through a variable).
 2. `node scripts/i18n-build.cjs --missing <code>` lists what a language lacks.
-3. `npm test` fails while any language misses a text or a placeholder
+3. `node scripts/i18n-build.cjs --merge <code> <file.json>` adds
+   `{"English text": "translation"}` pairs to `<code>.js` and keeps its other
+   translations. Simplified Chinese additions go to `zh-CN.enhanced.js`.
+4. `npm test` fails while any language misses a text or a placeholder
    (`tests/locales.test.cjs`).
 
 ## Add or rebuild a language

@@ -983,9 +983,10 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
     if (!Array.isArray(result.filePaths) || result.filePaths.length !== 1) throw new Error('choose one replacement file');
     return replaceWorkspaceFile(target, result.filePaths[0], ignored => workspaceInfo(target.root, ignored, titleName));
   }));
-  ipcMain.handle('save-editor:replace-with-file', (event, { root, path: relative, filePath }) => useWorkspace(event, root, async () => {
+  ipcMain.handle('save-editor:replace-with-file', (event, { root, path: relative, filePath, confirmed }) => useWorkspace(event, root, async () => {
     const target = await prepareWorkspaceReplacement(root, relative);
-    const confirmation = await dialog.showMessageBox({
+    // The renderer asks in its own dialog first (GarlicTransfer Enhanced).
+    const confirmation = confirmed === true ? { response: 1 } : await dialog.showMessageBox({
       type: 'question',
       title: PROJECT.displayName,
       message: i18n.t`Do you want to replace ${path.basename(target.selected)}?`,

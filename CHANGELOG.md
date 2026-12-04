@@ -3,8 +3,10 @@
 GarlicTransfer Enhanced versions. Each one names the upstream
 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) release it is
 based on; upstream changes themselves are listed in upstream's releases.
+Enhanced versions follow GarlicTransfer's numbering and stay above its latest
+release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
 
-## 0.1.0 (based on GarlicTransfer 0.4.22)
+## 0.4.30 (based on GarlicTransfer 0.4.22)
 
 First release of the fork.
 
@@ -43,6 +45,18 @@ First release of the fork.
   library folder; existing files are never replaced and originals are kept.
 - Windows portable exe (`…-win-x64-portable.exe`) beside the installer; the
   portable build is offered the portable update.
+- Updates install themselves: the Windows installer, the portable exe and the
+  Linux AppImage download the new version, check its SHA-256 (GitHub) or
+  SHA-512 (`latest.yml`), install it and restart. macOS and `.deb` still open
+  the release page. Releases publish the setup, the portable exe and
+  `latest.yml` / `latest-linux.yml`.
+- The activity log tells each transfer step in plain words (save list
+  received, ready to download, saves sent, the PS5 closing Data Transfer) with
+  one colour per kind of line.
+- The app looks for the chosen PS5 again after each transfer and every 30
+  seconds while idle: the sidebar says when it is off or restarting, and
+  pairing works again as soon as it is back.
+- Release notes end with the credits of the original authors.
 - Developer commands: `npm run verify`, `npm run lint`, `npm test`,
   `npm run test:node`, `npm run test:python`, `npm run test:worker`.
 - Documentation: [architecture guide](docs/ARCHITECTURE.md) and
@@ -70,6 +84,11 @@ First release of the fork.
 - Activity log: each entry has a time, a level and a plain sentence for common
   errors; protocol lines only appear with "Show technical details"; an error
   opens the log. The status bar uses the same plain sentences.
+- Confirmations (close Data Transfer, forget pairings, close decrypted files,
+  Windows network profile, replace a file) open in the app's own dialog, in
+  the skin's colours, instead of a grey Windows message box.
+- Thin scrollbars that follow the skin; dialogs scroll inside their rounded
+  frame.
 - **Remember PS5 pairing** applies at once, keeps the pairing made during the
   session when turned on, and **Forget saved pairings** removes all of them.
 
@@ -90,6 +109,19 @@ First release of the fork.
   electron-builder's, so Electron could not start where unprivileged user
   namespaces are blocked (Ubuntu 24.04). The package also declares its
   license.
+- An upload whose saves are sent no longer waits forever for a PS5 that
+  closed Data Transfer: it ends after 45 seconds without a reconnection, and a
+  new transfer closes it instead of failing with "another transfer is already
+  running". The PS5 disconnecting at that point is no longer shown as an
+  error.
+- "GarlicTransfer" (host ID 020000000001), the console the app itself
+  emulates during a transfer, no longer appears in the PS5 list.
+- Texts that stayed in English are translated: pairing status, confirmations
+  of the Library, errors from the main process. "Error invoking remote method
+  …" wrappers are removed from messages.
+- The **More** menus open toward the left near the window edge, and pages no
+  longer scroll sideways.
+- The Windows build checks that its bundled Python loads `cryptography`.
 - A saved pairing the PS5 refuses (another PSN user, an old pairing) is set
   aside and the app pairs again, instead of failing with "download backend
   exited with status 1" on every launch; the backend's own message is shown.
