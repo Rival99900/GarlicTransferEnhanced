@@ -67,12 +67,12 @@ let dataTransferArmedHost = null;
 let browseSessionActive = false;
 let browseSessionVersion = 0;
 let finishConfirmationPending = false;
+let downloadConfirmationPending = false;
 let profileRoot = null;
 // Function = Theme Actions
 window.GarlicUiActions = window.UiActions.create({ onError: error => status(error.message) });
 const selectedEntryIds = new Set();
 const downloadedEntryIds = new Set();
-let cmpFilesRequest = 0;
 let currentFileProgress = null;
 let fileProgressEnabled = false;
 let fileProgressTimer = null;
@@ -92,23 +92,6 @@ const cmpLayout = window.CmpSkin.createController(document, {
     select.value = owner; select.dispatchEvent(new Event('change'));
   },
 });
-
-// Refresh cached tree filenames.
-async function refreshCmpFiles() {
-  if (!cmpLayout.active || !availableEntries.length || !browserOutput) return;
-  const assets = browserOutput || options().output;
-  const request = ++cmpFilesRequest;
-  try {
-    const result = await window.saveTransfer.localSaves(assets);
-    if (request === cmpFilesRequest && assets === (browserOutput || options().output)) {
-      const entries = (result.entries || []).map(entry => {
-        const remote = availableEntries.find(item => item.libraryEntryId === entry.id);
-        return remote ? { ...entry, id: remote.id } : entry;
-      });
-      cmpLayout.setFiles(entries);
-    }
-  } catch (error) { appendLog(`[CMP] Could not load local filenames: ${error.message}`); }
-}
 
 // Function = Upload Tree
 const uploadTree = window.SaveTreeBridge.upload({
@@ -137,7 +120,6 @@ const skinAppearance = window.SkinAppearance.create(document, window.saveTransfe
   if (!enabled) renderClassicSaveEntries();
   updateSelection(); updateCmpConnection();
   document.dispatchEvent(new Event('cmp-layout-changed'));
-  refreshCmpFiles();
 });
 byId('cmpOracleHost').addEventListener('input', () => { selectedJbConsole = null; controls.oracleHost.value = byId('cmpOracleHost').value; renderConsoleLocator(); });
 controls.oracleHost.addEventListener('input', () => { selectedJbConsole = null; byId('cmpOracleHost').value = controls.oracleHost.value; renderConsoleLocator(); });
@@ -272,7 +254,7 @@ function consoleSelectionLocked() {
 
 // Function = Transfer Lock
 function transferStartLocked() {
-  return accountClosing || networkChanging;
+  return accountClosing || networkChanging || downloadConfirmationPending;
 }
 
 // Function = Console List
@@ -684,6 +666,7 @@ function saveEntriesMatchingSearch() {
 }
 
 function updateSelection() {
+  const locked = transferStartLocked() || Boolean(activeTransfer);
   const count = selectedEntryIds.size;
   const visible = cmpLayout.active ? cmpLayout.visibleRemoteEntries() : saveEntriesMatchingSearch();
   const visibleSelected = visible.filter((entry) => selectedEntryIds.has(entry.id)).length;
@@ -692,22 +675,22 @@ function updateSelection() {
     : uiText`${availableEntries.length} save(s); none selected`;
   controls.selectAllEntries.checked = visibleSelected > 0 && visibleSelected === visible.length;
   controls.selectAllEntries.indeterminate = visibleSelected > 0 && visibleSelected < visible.length;
-  controls.selectAllEntries.disabled = accountClosing || Boolean(activeTransfer) || !visible.length;
-  controls.downloadSelectedBtn.disabled = accountClosing || Boolean(activeTransfer) || count === 0;
+  controls.selectAllEntries.disabled = locked || !visible.length;
+  controls.downloadSelectedBtn.disabled = locked || count === 0;
   updateDownloadSessionControls();
-  for (const checkbox of document.querySelectorAll('.entry-check')) checkbox.disabled = accountClosing || Boolean(activeTransfer);
-  for (const button of document.querySelectorAll('.row-download')) button.disabled = accountClosing || Boolean(activeTransfer);
-  for (const button of document.querySelectorAll('.row-open-location')) button.disabled = accountClosing || Boolean(activeTransfer) || openingDownloadFolder;
+  for (const checkbox of document.querySelectorAll('.entry-check')) checkbox.disabled = locked;
+  for (const button of document.querySelectorAll('.row-download')) button.disabled = locked;
+  for (const button of document.querySelectorAll('.row-open-location')) button.disabled = locked || openingDownloadFolder;
   cmpLayout.syncSelection();
 }
 
 // Function = Download Session Controls
 function updateDownloadSessionControls() {
   controls.finishBtn.hidden = !browseSessionActive || Boolean(activeTransfer);
-  controls.finishBtn.disabled = accountClosing || Boolean(activeTransfer) || finishConfirmationPending;
+  controls.finishBtn.disabled = accountClosing || Boolean(activeTransfer) || finishConfirmationPending || downloadConfirmationPending;
   const session = browseSessionActive || ['browse', 'download', 'finish'].includes(activeTransfer);
   controls.localDownloadSession.hidden = !session;
-  controls.localFinishDownloadBtn.disabled = !browseSessionActive || Boolean(activeTransfer) || accountClosing || finishConfirmationPending;
+  controls.localFinishDownloadBtn.disabled = !browseSessionActive || Boolean(activeTransfer) || accountClosing || finishConfirmationPending || downloadConfirmationPending;
   if (!session) return;
   const message = activeTransfer === 'browse'
     ? uiText('Connecting to the PS5 download session. Please wait.')
@@ -958,7 +941,9 @@ function renderEntryTable(container, entries, emptyText) {
     const titleId = document.createElement('span');
     titleId.className = 'title-id';
     titleId.textContent = uiText`${entry.title} · ${entry.kind || 'save'} · entry ${entry.id}`;
-    titleCell.append(name, titleId);
+    titleCell.append(name);
+    if (downloadedEntryIds.has(entry.id)) titleCell.appendChild(window.CmpSkin.createLocalCopyIndicator(document));
+    titleCell.appendChild(titleId);
     row.appendChild(titleCell);
 
     const ownerCell = document.createElement('td');
@@ -987,10 +972,6 @@ function renderEntryTable(container, entries, emptyText) {
       openLocation.textContent = uiText('Open file location');
       openLocation.addEventListener('click', () => openDownloadLocation(entry.id));
       actions.appendChild(openLocation);
-      const downloaded = document.createElement('span');
-      downloaded.className = 'downloaded';
-      downloaded.textContent = uiText('Downloaded');
-      actionCell.appendChild(downloaded);
     }
     row.appendChild(actionCell);
     container.appendChild(row);
@@ -1025,7 +1006,6 @@ controls.saveSearch.addEventListener('input', renderEntries);
 // Function = Clear Browser
 function clearDownloadBrowser() {
   endFileProgress();
-  cmpFilesRequest++;
   availableEntries = [];
   availableUsers = [];
   requestedDownloadIds = [];
@@ -1104,8 +1084,9 @@ async function browseSaves(forUpload = false) {
   }
 }
 
+// Function = Download Selection
 async function startDownload(entryIds) {
-  if (transferStartLocked()) return;
+  if (transferStartLocked() || activeTransfer) return;
   if (!entryIds.length) {
     status(uiText('Select at least one save to download.'));
     return;
@@ -1113,6 +1094,20 @@ async function startDownload(entryIds) {
   if (!browseSessionActive) {
     status(uiText('The download session is not open. Browse the console again first.'));
     return;
+  }
+  const version = browseSessionVersion;
+  entryIds = [...new Set(entryIds)];
+  if (entryIds.some(id => downloadedEntryIds.has(id))) {
+    downloadConfirmationPending = true;
+    busy(false, { keepDialogs: true });
+    let confirmed = false;
+    try {
+      confirmed = await confirmAction(uiText('Some selected games already have local copies. Download again and replace matching local files? New saves will be added; other local files will be kept.'));
+    } finally {
+      downloadConfirmationPending = false;
+      busy(Boolean(activeTransfer), { keepDialogs: true });
+    }
+    if (!confirmed || transferStartLocked() || activeTransfer || !browseSessionActive || version !== browseSessionVersion) return;
   }
   endFileProgress();
   requestedDownloadIds = entryIds;
@@ -1844,7 +1839,7 @@ controls.uploadModalCloseBtn.addEventListener('click', hideUploadModal);
 controls.downloadBtn.addEventListener('click', () => browseSaves(false));
 controls.downloadSelectedBtn.addEventListener('click', () => startDownload([...selectedEntryIds]));
 async function openDownloadLocation(entryId) {
-  if (accountClosing || activeTransfer || openingDownloadFolder) return;
+  if (transferStartLocked() || activeTransfer || openingDownloadFolder) return;
   openingDownloadFolder = true;
   updateSelection();
   try {
@@ -1870,7 +1865,7 @@ controls.uploadBtn.addEventListener('click', () => startUpload());
 controls.confirmUploadBtn.addEventListener('click', startUploadSource);
 // Function = Finish Download Session
 async function finishDownloadSession() {
-  if (accountClosing || !browseSessionActive || activeTransfer || finishConfirmationPending) return;
+  if (transferStartLocked() || !browseSessionActive || activeTransfer || finishConfirmationPending) return;
   finishConfirmationPending = true;
   const version = browseSessionVersion;
   updateDownloadSessionControls();
@@ -1974,7 +1969,6 @@ window.saveTransfer.onEvent((event) => {
       if (entry.downloaded) downloadedEntryIds.add(entry.id);
     }
     renderEntries();
-    refreshCmpFiles();
   }
   if (event.type === 'ready') {
     endFileProgress();
@@ -1990,7 +1984,6 @@ window.saveTransfer.onEvent((event) => {
   if (event.type === 'downloaded') {
     endFileProgress();
     if (activeTransfer === 'download' || browseSessionActive) captureDownloadedAccounts(event);
-    refreshCmpFiles();
     for (const id of event.entryIds || requestedDownloadIds) downloadedEntryIds.add(id);
     controls.metadata.value = transferMetadata();
     renderEntries();

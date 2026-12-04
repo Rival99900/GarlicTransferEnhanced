@@ -1,5 +1,10 @@
 (function (i18n) {
   i18n.register('zh-CN', '简体中文', {
+    'Local copy exists for this account and game. Contents may differ from the PS5. Downloading replaces matching local files and adds new saves; other local files are kept.': '此账号和游戏已有本地副本，内容可能与 PS5 不同。下载会替换名称相同的本地文件并添加新存档，其他本地文件将保留。',
+    'Download this game to get its current save files.': '下载此游戏以获取当前存档文件。',
+    "Showing the connected PS5's game folders. Save filenames are read during download; ⓘ means a local copy exists.": '此处显示已连接 PS5 的游戏文件夹。存档文件名会在下载时读取；ⓘ 表示已有本地副本。',
+    'Title, title ID, user, or entry ID': '游戏名称、游戏 ID、用户或条目 ID',
+    'Some selected games already have local copies. Download again and replace matching local files? New saves will be added; other local files will be kept.': '部分所选游戏已有本地副本。是否重新下载并替换名称相同的本地文件？新存档将被添加，其他本地文件将保留。',
     'Language': '语言',
     'Automatic (system language)': '自动（跟随系统）',
     'Saving a different language reloads this window when it is safe to do so.': '保存新的语言设置后，应用会在安全时重新加载此窗口。',

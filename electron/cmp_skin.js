@@ -6,6 +6,23 @@
 })(typeof window === 'object' ? window : globalThis, function buildSkin() {
   const { t: uiText } = typeof module === 'object' && module.exports ? require('./i18n.js') : globalThis.GarlicI18n;
   let menuSequence = 0;
+  // Function = Local Copy Info
+  function createLocalCopyIndicator(document) {
+    const indicator = document.createElement('span');
+    const text = uiText('Local copy exists for this account and game. Contents may differ from the PS5. Downloading replaces matching local files and adds new saves; other local files are kept.');
+    indicator.className = 'console-local-copy';
+    indicator.tabIndex = 0;
+    indicator.textContent = 'ⓘ';
+    indicator.title = text;
+    indicator.setAttribute('role', 'img');
+    indicator.setAttribute('aria-label', text);
+    indicator.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); });
+    indicator.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); }
+    });
+    return indicator;
+  }
+
   // Function File Size
   function sizeText(value) {
     const bytes = Number(value) || 0;
@@ -295,7 +312,7 @@
       entryMap = new Map(entries.map((entry) => [saveKey(entry), entry]));
       fileMap = new Map();
       const rows = entries.map((entry) => {
-        const files = options.files?.(entry) || entry.files || [];
+        const files = options.catalogueOnly ? [] : options.files?.(entry) || entry.files || [];
         const key = saveKey(entry);
         fileMap.set(key, new Map(files.map((file) => [fileKey(file), file])));
         return { entry, key, files };
@@ -306,6 +323,7 @@
         users: options.users || [], toggles: Boolean(options.onToggle), empty: options.emptyText, inlineActions: options.inlineActionCount || 1,
         fileActionMenu: Boolean(options.fileActionMenu),
         gameActionMenu: Boolean(options.gameActions),
+        catalogueOnly: Boolean(options.catalogueOnly),
         actions: rows.map(({ entry, files }) => [(options.actions?.(entry) || []).length,
           files.map((file) => (options.fileActions?.(entry, file) || options.actions?.(entry) || []).length)]),
       });
@@ -335,6 +353,11 @@
               const name = first.name && first.name !== 'Unknown title' && first.name !== title ? `${first.name} · ${title}` : title;
               const sharedTitle = new Set(games.get(title).map(savePlatform)).size > 1;
               const game = branch(`g:${owner}:${title}${sharedTitle ? `:${platform}` : ''}`, name, sizeText(totals.get(title)), items.map((entry) => entry.id));
+              if (current.catalogueOnly && items.some(entry => entry.downloaded)) {
+                const indicator = createLocalCopyIndicator(document);
+                indicator.dataset.treeFocus = `g:${owner}:${platform}:${title}:local-copy`;
+                game.summary.appendChild(indicator);
+              }
               if (current.gameActions) {
                 const keys = items.map(saveKey);
                 const gameActions = () => {
@@ -357,7 +380,14 @@
                 const files = [...fileMap.get(key).values()];
                 if (!files.length) {
                   const line = node('div', 'cmp-tree-row cmp-file-placeholder');
-                  line.appendChild(node('span', 'cmp-tree-label', entry.external ? entry.external : uiText`Save entry ${entry.id} · ${uiText(entry.downloaded ? 'Downloaded' : 'Download to view files')}`));
+                  const hint = current.catalogueOnly ? uiText('Download this game to get its current save files.')
+                    : uiText(entry.downloaded ? 'Downloaded' : 'Download to view files');
+                  line.appendChild(node('span', 'cmp-tree-label', entry.external ? entry.external : current.catalogueOnly && items.length === 1 ? hint : uiText`Save entry ${entry.id} · ${hint}`));
+                  if (current.catalogueOnly && items.length > 1 && entry.downloaded) {
+                    const indicator = createLocalCopyIndicator(document);
+                    indicator.dataset.treeFocus = `${key}:local-copy`;
+                    line.appendChild(indicator);
+                  }
                   if (items.length > 1 && options.onToggle) line.prepend(checkbox([entry.id], `save entry ${entry.id}`, `${key}:check`));
                   if (getActions().length && items.length > 1) appendInlineActions(line, getActions, key);
                   context(line, getActions); game.details.appendChild(line);
@@ -468,7 +498,7 @@
 
     // Function Console Tree
     function renderRemote() {
-      remote.render({ entries: visible(remoteEntries, remoteFilter).map((entry) => ({ ...entry, downloaded: entry.downloaded || files(entry).length > 0 })), users, files, busy,
+      remote.render({ entries: visible(remoteEntries, remoteFilter), users, catalogueOnly: true, busy,
         selected: callbacks.remoteSelection, onToggle: callbacks.toggleRemote,
         inlineActionCount: 2,
         actions: (entry) => [
@@ -527,5 +557,5 @@
     };
   }
 
-  return { sizeText, saveKey, savePlatform, groupEntries, createTree, createController };
+  return { sizeText, saveKey, savePlatform, groupEntries, createLocalCopyIndicator, createTree, createController };
 });

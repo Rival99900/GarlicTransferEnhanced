@@ -112,9 +112,11 @@ test('an active download keeps Finish disabled until the next ready event', asyn
   f.el('selectAllEntries').checked = true; f.el('selectAllEntries').dispatchEvent(new f.window.Event('change'));
   f.el('downloadSelectedBtn').click();
   await until(() => f.window.cmpFixture.calls.downloads.some(Array.isArray));
+  assert.equal(f.calls.confirmations.length, 1);
+  assert.match(f.calls.confirmations[0], /local copies.*replace matching local files/);
   assert.equal(f.el('localDownloadSession').hidden, false); assert.equal(f.el('localFinishDownloadBtn').disabled, true);
   assert.match(f.el('localDownloadSessionStatus').textContent, /transfer is still running/);
-  f.el('localFinishDownloadBtn').click(); assert.equal(f.calls.finishes, 0); assert.deepEqual(f.calls.confirmations, []);
+  f.el('localFinishDownloadBtn').click(); assert.equal(f.calls.finishes, 0); assert.equal(f.calls.confirmations.length, 1);
   f.emit({ type: 'downloaded', entryIds: [122], destination: '/profiles/Saves' }); f.ready();
   assert.equal(f.el('localFinishDownloadBtn').disabled, false);
   f.el('localFinishDownloadBtn').click(); await until(() => f.el('localDownloadSession').hidden);

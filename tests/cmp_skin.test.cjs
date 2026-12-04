@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const { groupEntries, createTree, createController } = require('../electron/cmp_skin.js');
+const { groupEntries, createTree, createController, createLocalCopyIndicator } = require('../electron/cmp_skin.js');
 const sourceRoot = path.join(__dirname, '..');
 const tick = () => new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -37,6 +37,27 @@ async function app(configure = () => {}) {
   assert.deepEqual(errors.map((error) => error.message), []);
   return { dom, window: dom.window, document: dom.window.document, errors };
 }
+
+test('local-copy information is reusable, focusable and contains only fixed text', t => {
+  const dom = new JSDOM('<div id="info"></div>');
+  t.after(() => dom.window.close());
+  const { document } = dom.window;
+  const indicator = createLocalCopyIndicator(document);
+  document.getElementById('info').append(indicator);
+  assert.equal(indicator.className, 'console-local-copy');
+  assert.equal(indicator.textContent, 'ⓘ');
+  assert.equal(indicator.getAttribute('role'), 'img');
+  assert.equal(indicator.tabIndex, 0);
+  indicator.focus(); assert.equal(document.activeElement, indicator);
+  assert.equal(indicator.title, indicator.getAttribute('aria-label'));
+  assert.match(indicator.title, /^Local copy exists for this account and game\./);
+  assert.match(indicator.title, /Contents may differ from the PS5/);
+  assert.equal(indicator.children.length, 0);
+  for (const key of ['Enter', ' ']) {
+    const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    assert.equal(indicator.dispatchEvent(event), false);
+  }
+});
 
 test('tree keeps same-title saves separated by user and supports partial selection', () => {
   const dom = new JSDOM('<div id="tree"></div>');
@@ -141,7 +162,10 @@ test('remote tree filters owners and forwards original download entry IDs', asyn
     const remote = document.getElementById('cmpRemoteTree');
     assert.ok(remote.textContent.includes('Alex'));
     assert.ok(remote.textContent.includes('Taylor'));
-    assert.equal(remote.querySelectorAll('.cmp-file').length, 6);
+    assert.equal(remote.querySelectorAll('.cmp-file,.cmp-file-open,time').length, 0);
+    assert.equal(remote.querySelectorAll('.console-local-copy').length, 3);
+    assert.equal(remote.querySelector('[data-tree-branch="g:11223344:PPSA12345"] > summary .cmp-tree-meta').textContent, '24.0 MiB');
+    assert.ok(remote.textContent.includes('Download this game to get its current save files.'));
     const filter = document.getElementById('cmpUserSelect');
     filter.value = '22aabbcc'; filter.dispatchEvent(new window.Event('change'));
     assert.ok(remote.textContent.includes('Taylor'));
