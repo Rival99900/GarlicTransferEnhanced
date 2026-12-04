@@ -58,6 +58,11 @@ First release of the fork.
   it instead of requesting an unfinished result.
 - The relay stops polling GarlicSaves once it is stopped or its connection is
   reset.
+- Linux `.deb`: chrome-sandbox is setuid again and `garlic-transfer-enhanced`
+  is added to `/usr/bin`. Upstream's custom post-install script had replaced
+  electron-builder's, so Electron could not start where unprivileged user
+  namespaces are blocked (Ubuntu 24.04). The package also declares its
+  license.
 - Three duplicate keys removed from the Simplified Chinese translation.
 - The user guide links to the local worker notes instead of a missing
   `LOCAL-WORKER.md`.

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "GarlicTransfer Enhanced: guided PS5 save download and upload (fork of earthonion/GarlicTransfer)",
+  "license": "GPL-3.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/Rival99900/GarlicTransferEnhanced.git"
@@ -153,7 +154,8 @@
         "python3-psutil",
         "polkitd | policykit-1"
       ],
-      "afterInstall": "build/linux/postinst.sh"
+      "afterInstall": "build/linux/postinst.sh",
+      "afterRemove": "build/linux/postrm.sh"
     }
   }
 }

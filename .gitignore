@@ -15,3 +15,7 @@ poc/bin/
 .DS_Store
 build/python/
 build/macos-python/
+
+# Embedded Windows Python, filled by CI or build.bat
+build/windows-python/*
+!build/windows-python/.gitkeep
