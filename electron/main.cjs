@@ -29,7 +29,22 @@ const { createStartup } = require('./window_startup.cjs');
 const { LocalHelper } = require('./local_helper.cjs');
 const { recordConsoleNames } = require('./console_names.cjs');
 const { resourceRoot, localWorkerElf, workDir, pythonBin } = require('./paths.cjs');
+const { importUpstreamData } = require('./upstream_import.cjs');
 registerSkinScheme(protocol);
+// Function = First Launch Import
+// Bring settings, account names and pairings over from an installed official
+// GarlicTransfer, before anything below reads them.
+let upstreamImport = null;
+if (app.isPackaged) {
+  try {
+    upstreamImport = importUpstreamData({
+      userData: app.getPath('userData'),
+      upstreamUserData: path.join(app.getPath('appData'), PROJECT.upstreamUserDataName),
+    });
+  } catch (error) {
+    upstreamImport = { error: error.message };
+  }
+}
 let window;
 let interfaceLanguage = 'en';
 let active = null;
@@ -849,6 +864,17 @@ app.whenReady().then(() => {
         send('log', { message: `[startup] ${message}` });
       },
     });
+    if (upstreamImport) {
+      window.webContents.once('did-finish-load', () => {
+        if (upstreamImport.error) {
+          send('log', { message: `[enhanced] Could not import GarlicTransfer settings: ${upstreamImport.error}` });
+          return;
+        }
+        const parts = ['settings', upstreamImport.accounts && 'saved account names',
+          upstreamImport.pairings && `${upstreamImport.pairings} PS5 pairing(s)`].filter(Boolean);
+        send('log', { message: `[enhanced] Imported ${parts.join(', ')} from GarlicTransfer. Authorize this installation in Settings to use GarlicSaves workers.` });
+      });
+    }
     registerAccountClose({ app, window, ipcMain, dialog,
       beforeClose: closeLocalServices,
       onError: error => send('log', { message: `Account close: ${error.message}` }) });
