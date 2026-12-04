@@ -2066,7 +2066,9 @@ window.saveTransfer.onEvent((event) => {
     browseSessionVersion++;
     dataTransferArmedHost = null;
     clearDownloadBrowser();
-    status(uiText`Stopped: ${event.message}\nCheck the log and the current step, then retry.`);
+    // Plain wording for known errors (activity_log.js, GarlicTransfer Enhanced).
+    const reason = window.GarlicActivityLog?.describe(`[error] ${event.message}`).text || event.message;
+    status(uiText`Stopped: ${reason}\nCheck the log and the current step, then retry.`);
     appendLog(`[error] ${event.message}`);
     busy(false);
     controls.powerBtn.hidden = true;
