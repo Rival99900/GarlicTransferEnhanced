@@ -86,7 +86,10 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   assert.match(byId('saveSearch').placeholder, /游戏 ID/);
   assert.equal(byId('pairingState').textContent, '请先搜索 PS5 以检查配对状态。');
   const select = byId('uiLanguage');
-  assert.deepEqual(Array.from(select.options, option => option.value), ['auto', 'en', 'zh-CN']);
+  const offered = Array.from(select.options, option => option.value);
+  assert.deepEqual(offered.slice(0, 2), ['auto', 'en']);
+  assert.ok(offered.length >= 26, `only ${offered.length - 1} languages offered`);
+  for (const code of ['zh-CN', 'zh-TW', 'fr', 'de', 'es', 'ja']) assert.ok(offered.includes(code), code);
   assert.equal(select.value, 'auto');
   assert.equal(select.options[0].textContent, '自动（跟随系统）');
   assert.equal(byId('rememberPairing').checked, false);

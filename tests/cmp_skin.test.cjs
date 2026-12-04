@@ -448,7 +448,7 @@ test('sidebar selector remains available in Garlic Classic and can restore a tre
 });
 
 test('upload checkbox changes keep console and upload tree nodes in place', async () => {
-  const { dom, window, document } = await app();
+  const { dom, document } = await app();
   try {
     await discoverConsole(document);
     document.querySelector('[data-page="upload"]').click();

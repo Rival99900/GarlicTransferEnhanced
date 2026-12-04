@@ -503,3 +503,22 @@ body.log-show-details .log-entry[data-technical] {
   margin: 0;
   font-size: 13px;
 }
+
+/* Longer translations: keep sidebar buttons and the user filter readable. */
+.skin-sidebar-actions button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar {
+  overflow-x: hidden;
+}
+
+.profile-selectors {
+  min-width: 200px;
+}
+
+.profile-selectors select {
+  min-width: 160px;
+}

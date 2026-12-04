@@ -1038,7 +1038,7 @@ function updateEditorByteCount() {
     count += pagedEditor.size - selectedFileBytes.length;
     if (resized) editorScroller.sync();
   }
-  myControls.editorByteCount.textContent = uiText`${count} byte${count === 1 ? '' : 's'}`;
+  myControls.editorByteCount.textContent = count === 1 ? uiText`${count} byte` : uiText`${count} bytes`;
 }
 
 // Function = Reset Draft

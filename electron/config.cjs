@@ -6,8 +6,7 @@ const { defaultDownloads } = require('./paths.cjs');
 const { DEFAULT_JB_FIRMWARE, normalizeFirmwareLimit } = require('./console_info.js');
 const { normalizeProxyUrl } = require('./proxy.cjs');
 const i18n = require('./i18n.js');
-require('./locales/zh-CN.js');
-require('./locales/zh-CN.enhanced.js');
+require('./locales/all.cjs');
 const configPath = app.isPackaged
   ? path.join(app.getPath('userData'), 'config.ini')
   : path.join(__dirname, '..', 'config.ini');

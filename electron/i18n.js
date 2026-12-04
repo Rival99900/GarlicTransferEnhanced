@@ -18,12 +18,20 @@
     return catalogs.has(value) ? value : 'auto';
   }
 
+  // System language tags that name a catalog under another code.
+  const ALIASES = {
+    no: 'nb', nn: 'nb', 'nb-no': 'nb', in: 'id',
+    'zh-hant': 'zh-TW', 'zh-hk': 'zh-TW', 'zh-mo': 'zh-TW', 'zh-hans': 'zh-CN', 'zh-sg': 'zh-CN',
+  };
+
   function resolve(value, systemLanguages = []) {
     const selected = preference(value);
     if (selected !== 'auto') return selected;
     const supported = [...catalogs.keys()];
     for (const candidate of systemLanguages) {
-      const locale = candidate.toLowerCase().replace(/_/g, '-');
+      let locale = candidate.toLowerCase().replace(/_/g, '-');
+      const alias = ALIASES[locale] || ALIASES[locale.split('-').slice(0, 2).join('-')] || ALIASES[locale.split('-')[0]];
+      if (alias && catalogs.has(alias)) locale = alias.toLowerCase();
       const exact = supported.find(key => key.toLowerCase() === locale);
       if (exact) return exact;
       const base = locale.split('-')[0];
@@ -55,7 +63,12 @@
   function localizeDocument(document) {
     document.documentElement.lang = language;
     const select = document.getElementById('uiLanguage');
-    for (const [locale, { name }] of catalogs) {
+    // English first, then the other languages by their own name.
+    const entries = [...catalogs].sort(([a, x], [b, y]) => {
+      if (a === 'en' || b === 'en') return a === 'en' ? -1 : 1;
+      return x.name.localeCompare(y.name, 'en');
+    });
+    for (const [locale, { name }] of entries) {
       select.add(new document.defaultView.Option(name, locale));
     }
     if (language === 'en') return;
