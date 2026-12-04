@@ -39,7 +39,7 @@ if (app.isPackaged) {
   try {
     upstreamImport = importUpstreamData({
       userData: app.getPath('userData'),
-      upstreamUserData: path.join(app.getPath('appData'), PROJECT.upstreamUserDataName),
+      upstreamUserData: PROJECT.upstreamUserDataNames.map(name => path.join(app.getPath('appData'), name)),
     });
   } catch (error) {
     upstreamImport = { error: error.message };

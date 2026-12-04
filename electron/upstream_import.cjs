@@ -1,6 +1,6 @@
 // One-time import of settings from an installed official GarlicTransfer.
 //
-// GarlicTransfer Enhanced has its own data folder (its product name differs),
+// GarlicTransfer Enhanced has its own data folder (its package name differs),
 // so on the first launch it copies the official app's settings, saved account
 // names and PS5 pairings. The GarlicSaves credential is NOT copied: every
 // installation authorizes itself, as GarlicSaves expects.
@@ -69,13 +69,18 @@ function copyPairings(source, destination) {
 }
 
 // Function = Import Upstream Data
-// Returns what was imported, or null when there was nothing to do.
+// `upstreamUserData` is one folder or a list tried in order; the first one
+// with a config.ini is used. Returns what was imported, or null when there
+// was nothing to do.
 function importUpstreamData({ userData, upstreamUserData, now = () => new Date() }) {
-  if (!userData || !upstreamUserData || path.resolve(userData) === path.resolve(upstreamUserData)) return null;
+  if (!userData) return null;
   const marker = path.join(userData, MARKER);
   if (fs.existsSync(marker) || fs.existsSync(path.join(userData, 'config.ini'))) return null;
+  upstreamUserData = [].concat(upstreamUserData || [])
+    .filter(folder => folder && path.resolve(folder) !== path.resolve(userData))
+    .find(folder => regularFile(path.join(folder, 'config.ini')));
+  if (!upstreamUserData) return null;
   const sourceConfig = path.join(upstreamUserData, 'config.ini');
-  if (!regularFile(sourceConfig)) return null;
 
   fs.mkdirSync(userData, { recursive: true });
   const result = { config: false, accounts: false, pairings: 0 };

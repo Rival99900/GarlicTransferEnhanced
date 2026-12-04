@@ -71,9 +71,10 @@ Data Transfer needs a key derivation that only a PS5 can do. Two choices:
 | PS5 pairings | `<userData>/pairings/` (`electron/pairing_store.cjs`) |
 | Save library | `Documents/GarlicTransfer/<console-host-id>/` by default, shared with the official app |
 
-`<userData>` is `%APPDATA%\GarlicTransferEnhanced` on Windows,
-`~/Library/Application Support/GarlicTransferEnhanced` on macOS and
-`~/.config/GarlicTransferEnhanced` on Linux.
+`<userData>` is named after `name` in package.json: `%APPDATA%\garlic-transfer-enhanced`
+on Windows, `~/Library/Application Support/garlic-transfer-enhanced` on macOS and
+`~/.config/garlic-transfer-enhanced` on Linux. The official app uses
+`garlic-transfer`; `electron/upstream_import.cjs` reads it once on the first launch.
 
 Inside a console profile:
 

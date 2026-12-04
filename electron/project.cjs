@@ -13,8 +13,9 @@ const PROJECT = Object.freeze({
   upstreamRepository: 'earthonion/GarlicTransfer',
   // Upstream release this build is based on.
   upstreamVersion: '0.4.22',
-  // userData folder name of the official app, used once to import settings.
-  upstreamUserDataName: 'GarlicTransfer',
+  // userData folder names of the official app, used once to import settings.
+  // Electron names the folder after package.json "name" ("garlic-transfer").
+  upstreamUserDataNames: Object.freeze(['garlic-transfer', 'GarlicTransfer']),
 });
 
 // Support links shown in Settings. The renderer only sends an id, never a URL.

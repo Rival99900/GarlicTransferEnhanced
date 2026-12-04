@@ -90,3 +90,15 @@ test('symbolic links in the official folder are not followed', { skip: process.p
   fs.symlinkSync(target, path.join(upstream, 'pairings'));
   assert.equal(importUpstreamData({ userData: enhanced, upstreamUserData: upstream }).pairings, 0);
 });
+
+test('the first official folder with a config.ini is used', t => {
+  const { root, enhanced } = folders(t);
+  const current = path.join(root, 'garlic-transfer');
+  fs.mkdirSync(current);
+  fs.writeFileSync(path.join(current, 'config.ini'), 'uiLayout=evil\n');
+  const missing = path.join(root, 'missing');
+  const result = importUpstreamData({ userData: enhanced, upstreamUserData: [missing, current, path.join(root, 'GarlicTransfer')] });
+  assert.deepEqual(result, { config: true, accounts: false, pairings: 0 });
+  assert.equal(fs.readFileSync(path.join(enhanced, 'config.ini'), 'utf8'), 'uiLayout=evil\n');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(enhanced, 'upstream-import.json'), 'utf8')).from, current);
+});
