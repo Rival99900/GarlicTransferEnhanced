@@ -162,12 +162,12 @@
 
   // Function = Show Notes
   // The summary, rendered, and a button that shows the rest.
-  function show(container, markdown, { text = value => value, openLink } = {}) {
+  function show(container, markdown, { text: t = value => value, openLink } = {}) {
     const document = container.ownerDocument;
     const full = main(markdown);
     const short = summary(markdown);
     if (!full) {
-      container.textContent = text('No release notes were provided for this version.');
+      container.textContent = t('No release notes were provided for this version.');
       return container;
     }
     render(container, short || full, { openLink });
@@ -175,7 +175,7 @@
       const more = document.createElement('button');
       more.type = 'button';
       more.className = 'link-button release-notes-more';
-      more.textContent = text('Show all release notes');
+      more.textContent = t('Show all release notes');
       more.addEventListener('click', () => render(container, full, { openLink }));
       container.append(more);
     }

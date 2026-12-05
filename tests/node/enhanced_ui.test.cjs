@@ -59,3 +59,63 @@ test('the default save library folder is named after the product', () => {
   const source = require('node:fs').readFileSync(require.resolve('../../electron/paths.cjs'), 'utf8');
   assert.match(source, new RegExp(`const LIBRARY_FOLDER = '${PROJECT.productName}';`));
 });
+
+test('the History page lists transfers, newest first, and can be cleared', async () => {
+  const dom = new JSDOM(`<html lang="en"><body><button data-page="history">History</button>
+    <section id="historyPage"><p id="historySummary"></p><button id="historyClearBtn">Clear history</button>
+    <ol id="historyList"></ol><p id="historyEmpty">No transfer yet.</p></section></body></html>`);
+  let entries = [
+    { kind: 'upload', outcome: 'error', count: 1, bytes: 0, seconds: 75, finished: '2026-12-05T10:05:00.000Z',
+      names: ['ASTRO BOT (PPSA01325)'], message: 'The PS5 stopped answering before any save data was sent.' },
+    { kind: 'download', outcome: 'done', count: 7, bytes: 3 * 1024 * 1024, seconds: 3700, finished: '2026-12-05T09:00:00.000Z',
+      names: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] },
+  ];
+  const api = { history: async () => entries, clearHistory: async () => { entries = []; return entries; } };
+  global.window = dom.window;
+  try {
+    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
+    const ui = require('../../electron/enhanced/ui.js');
+    let asked = '';
+    assert.equal(ui.wireHistory(api, async message => { asked = message; return true; }), true);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const document = dom.window.document;
+    const items = [...document.querySelectorAll('.history-item')];
+    assert.equal(items.length, 2);
+    assert.equal(items[0].dataset.outcome, 'error');
+    assert.equal(items[0].querySelector('strong').textContent, 'Upload failed');
+    assert.match(items[0].querySelector('.history-facts').textContent, /^1 save\(s\) · 1 min 15 s$/);
+    assert.match(items[0].querySelector('.history-reason').textContent, /stopped answering/);
+    assert.equal(items[1].querySelector('.history-facts').textContent, '7 save(s) · 3.0 MB · 1 h 1 min');
+    assert.equal(items[1].querySelector('.history-names').textContent, 'A, B, C, D, E and 2 more');
+    assert.equal(document.getElementById('historySummary').textContent, '2 transfer(s), 7 save(s) moved.');
+    assert.equal(document.getElementById('historyEmpty').hidden, true);
+    document.getElementById('historyClearBtn').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.match(asked, /Clear the transfer history/);
+    assert.equal(document.querySelectorAll('.history-item').length, 0);
+    assert.equal(document.getElementById('historyEmpty').hidden, false);
+    assert.equal(document.getElementById('historyClearBtn').disabled, true);
+  } finally {
+    delete global.window;
+  }
+});
+
+test('Export a bug report sends the log with known names hidden', async () => {
+  const dom = new JSDOM(`<button id="bugReportBtn">Export a bug report</button><p id="bugReportStatus"></p>
+    <div id="log">10:00 Paired with MyPS5Name at 192.168.1.20</div>`);
+  const sent = [];
+  global.window = dom.window;
+  dom.window.GarlicPrivateText = require('../../electron/enhanced/private_text.js');
+  dom.window.GarlicPrivateText.addNames(['MyPS5Name']);
+  try {
+    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
+    const ui = require('../../electron/enhanced/ui.js');
+    assert.equal(ui.wireBugReport({ bugReport: async log => { sent.push(log); return { name: 'report.zip', bytes: 2048 }; } }), true);
+    dom.window.document.getElementById('bugReportBtn').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(sent, ['10:00 Paired with [hidden] at [hidden]']);
+    assert.match(dom.window.document.getElementById('bugReportStatus').textContent, /report\.zip \(2\.0 KB\)/);
+  } finally {
+    delete global.window;
+  }
+});

@@ -20,6 +20,7 @@
       <button class="nav-item" data-page="download" type="button">Download</button>
       <button class="nav-item" data-page="upload" type="button">Upload</button>
       <button class="nav-item" data-page="library" type="button">Library</button>
+      <button class="nav-item" data-page="history" type="button">History</button>
       <button id="themeCryptoNav" class="nav-item" data-page="crypto" data-layout-theme-only type="button" hidden>Encrypt / Decrypt</button>
       <button id="cmpCryptoNav" class="cmp-nav-btn cmp-only" type="button">Encrypt / Decrypt</button>
       <div class="nav-divider"></div>
@@ -618,6 +619,22 @@
         </div>
       </section>
 
+      <!-- ═══ History (GarlicTransfer Enhanced) ═══ -->
+      <section id="historyPage" class="page" hidden>
+        <div class="page-header">
+          <h2>History</h2>
+          <p class="page-desc">Your last downloads and uploads, newest first. The history stays on this PC.</p>
+        </div>
+        <div class="card history-card">
+          <div class="history-toolbar">
+            <p id="historySummary" class="card-hint" aria-live="polite"></p>
+            <button id="historyClearBtn" type="button">Clear history</button>
+          </div>
+          <ol id="historyList" class="history-list"></ol>
+          <p id="historyEmpty" class="card-hint history-empty">No transfer yet. Downloads and uploads appear here when they end.</p>
+        </div>
+      </section>
+
       <!-- ═══ Help (GarlicTransfer Enhanced) ═══ -->
       <section id="helpPage" class="page help-page" hidden>
         <div class="page-header">
@@ -684,11 +701,13 @@
 
         <details class="card faq">
           <summary>How do I report a problem?</summary>
-          <p>Open the “Activity Log” at the bottom, turn on “Show technical details”, click “Copy” and paste the log in your report. Remove account IDs if you share it publicly.</p>
+          <p>Click “Export a bug report”. It saves a ZIP with the app version, your system, the activity log and your last transfers. Names, IDs, network addresses and file paths are replaced by [hidden]. Attach the ZIP to an issue on the project page.</p>
           <div class="settings-actions">
+            <button id="bugReportBtn" class="btn-primary" type="button">Export a bug report</button>
             <button data-guide-action="report" type="button">Open the project page</button>
             <button data-guide-action="show-start" type="button">Show the getting started guide again</button>
           </div>
+          <p id="bugReportStatus" class="card-hint" role="status" aria-live="polite"></p>
         </details>
       </section>
     </div>

@@ -1327,6 +1327,8 @@ async function startUploadSource() {
     uploadKind: externalSelected ? 'external' : uploadKinds.values().next().value,
     externalImage: externalSelected ? externalUploadImage : undefined,
     titleId: externalSelected ? titleId : undefined,
+    // Transfer history (enhanced/transfer_watch.cjs): the title IDs sent.
+    historyTitles: uploadSaves.map(save => save.title || save.titleId).filter(Boolean).slice(0, 50),
   };
   activeTransfer = 'upload';
   showUploadModal();

@@ -3,7 +3,7 @@ const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs
 const { PROJECT, supportLink, aboutInfo, publicSupportLinks } = require('./enhanced/project.cjs');
 const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest } = require('./download_layout.cjs');
 const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Notification } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
@@ -37,6 +37,8 @@ const { createUploadWatch } = require('./enhanced/upload_watch.cjs');
 const { installPrivateDialogs } = require('./enhanced/private_dialogs.cjs');
 const { createTempSession } = require('./enhanced/temp_session.cjs');
 const { setTemporaryRoot, childEnv } = require('./enhanced/child_env.cjs');
+const { createHistoryStore, createTransferWatch } = require('./enhanced/transfer_watch.cjs');
+const { buildBugReport } = require('./enhanced/bug_report.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -187,10 +189,24 @@ function send(type, detail = {}) {
       entries: detail.entries.map((entry) => ({ ...entry, name: titleName(entry.title) })),
     };
   }
+  transferWatch.event(type, detail);
   if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
     window.webContents.send('transfer:event', { type, ...detail });
   }
 }
+
+// GarlicTransfer Enhanced: transfer history, taskbar progress and the
+// notification at the end of a transfer (enhanced/transfer_watch.cjs).
+const transferHistory = createHistoryStore(path.join(app.getPath('userData'), 'transfer-history.json'));
+const transferWatch = createTransferWatch({
+  history: transferHistory,
+  window: () => window,
+  t: value => i18n.t(value),
+  notify: ({ title, body }) => {
+    if (Notification.isSupported()) new Notification({ title, body, silent: false }).show();
+  },
+  onError: error => console.warn(`[history] ${error.message}`),
+});
 
 function stopOracle() {
   stopRemoteOracle(oracleRelay);
@@ -356,6 +372,7 @@ function startDownload(options) {
   const session = { kind: 'download', completed: false, awaitingSelection: false, process: null,
     backendError: '', refusedPairing: null };
   active = session;
+  transferWatch.begin('download');
   (async () => {
     await ensureOracle(options, session);
     if (active !== session) return;
@@ -772,6 +789,9 @@ function startUpload(options) {
   requireTransferAvailable();
   const session = { kind: 'upload', completed: false, process: null, preparing: true };
   active = session;
+  const saveNames = (Array.isArray(options.historyTitles) ? options.historyTitles : []).slice(0, 50)
+    .map(id => String(id)).map(id => (/^[A-Z]{4}\d{5}$/i.test(id) ? `${titleName(id)} (${id.toUpperCase()})` : id));
+  transferWatch.begin('upload', { names: saveNames, count: Array.isArray(options.entryIds) ? options.entryIds.length || 1 : 1 });
   (async () => {
     await createMetadata(options, session);
     if (active !== session) return;
@@ -1301,6 +1321,31 @@ ipcMain.handle('enhanced:open-link', (_event, url) => {
   if (parsed.protocol !== 'https:' || !NOTE_HOSTS.has(parsed.hostname)) throw new Error('Unknown link');
   return shell.openExternal(parsed.href);
 });
+// GarlicTransfer Enhanced: transfer history and bug report (Help page).
+ipcMain.handle('enhanced:history', () => transferHistory.list());
+ipcMain.handle('enhanced:history-clear', () => {
+  transferHistory.clear();
+  return [];
+});
+ipcMain.handle('enhanced:bug-report', async (event, log) => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) || window, {
+    defaultPath: path.join(app.getPath('downloads'), `GarlicTransferEnhanced-bug-report-${stamp}.zip`),
+    filters: [{ name: i18n.t('ZIP archive'), extensions: ['zip'] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  const settings = loadSettings();
+  const data = buildBugReport({
+    app: { version: app.getVersion(), packaged: app.isPackaged, portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+      language: interfaceLanguage, systemLanguages: app.getPreferredSystemLanguages() },
+    settings,
+    history: transferHistory.list(),
+    log: typeof log === 'string' ? log.slice(-2_000_000) : '',
+  });
+  fs.writeFileSync(result.filePath, data);
+  shell.showItemInFolder(result.filePath);
+  return { name: path.basename(result.filePath), bytes: data.length };
+});
 // The notes of the running version, shown once after an update.
 ipcMain.handle('enhanced:whats-new', () => {
   const version = app.getVersion();
@@ -1356,7 +1401,10 @@ ipcMain.handle('transfer:power', () => {
     active.process.stdin.write('power\n');
   }
 });
-ipcMain.handle('transfer:cancel', stopActive);
+ipcMain.handle('transfer:cancel', () => {
+  stopActive();
+  transferWatch.end('stopped', 'Transfer stopped.');
+});
 ipcMain.handle('device:authorize', async (_event, options) => {
   if (deviceAuthorizationPending) throw new Error('Installation authorization is already in progress');
   const settings = loadSettings();

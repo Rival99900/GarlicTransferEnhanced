@@ -727,3 +727,67 @@ body.log-show-details .log-original {
 #whatsNewDialog {
   width: min(560px, calc(100vw - 48px));
 }
+
+/* Transfer history (History page). */
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.history-toolbar p {
+  margin: 0;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.history-item {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--success);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--bg-card, transparent);
+}
+
+.history-item[data-outcome="error"] {
+  border-left-color: var(--danger, #e5484d);
+}
+
+.history-item[data-outcome="stopped"] {
+  border-left-color: var(--gold);
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.history-head time {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.history-item p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.history-item .history-reason {
+  color: var(--text);
+}
+
+.history-empty[hidden] {
+  display: none;
+}

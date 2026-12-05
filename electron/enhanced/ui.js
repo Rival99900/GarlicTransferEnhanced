@@ -235,6 +235,131 @@
     return true;
   }
 
+  // Function = History Entry
+  // One finished transfer: kind, outcome, date, count, size, time and names.
+  const HISTORY_TITLES = {
+    'download:done': () => uiText('Download'),
+    'upload:done': () => uiText('Upload'),
+    'download:error': () => uiText('Download failed'),
+    'upload:error': () => uiText('Upload failed'),
+    'download:stopped': () => uiText('Download stopped'),
+    'upload:stopped': () => uiText('Upload stopped'),
+  };
+  function duration(seconds) {
+    const value = Math.max(0, Math.round(Number(seconds) || 0));
+    if (value < 60) return uiText`${value} s`;
+    const minutes = Math.floor(value / 60);
+    if (minutes < 60) return uiText`${minutes} min ${value % 60} s`;
+    return uiText`${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  }
+  function historyItem(entry, language = document.documentElement.lang || 'en') {
+    const item = document.createElement('li');
+    item.className = 'history-item';
+    item.dataset.kind = entry.kind === 'upload' ? 'upload' : 'download';
+    item.dataset.outcome = ['done', 'error', 'stopped'].includes(entry.outcome) ? entry.outcome : 'done';
+    const head = document.createElement('div');
+    head.className = 'history-head';
+    const title = document.createElement('strong');
+    title.textContent = HISTORY_TITLES[`${item.dataset.kind}:${item.dataset.outcome}`]();
+    const when = document.createElement('time');
+    const date = new Date(entry.finished || entry.started || 0);
+    if (!Number.isNaN(date.getTime())) {
+      when.dateTime = date.toISOString();
+      try {
+        when.textContent = date.toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' });
+      } catch {
+        when.textContent = date.toLocaleString();
+      }
+    }
+    head.append(title, when);
+    const facts = document.createElement('p');
+    facts.className = 'history-facts';
+    const parts = [uiText`${Number(entry.count) || 0} save(s)`];
+    if (Number(entry.bytes) > 0) parts.push(readableSize(entry.bytes));
+    parts.push(duration(entry.seconds));
+    facts.textContent = parts.join(' · ');
+    item.append(head, facts);
+    const names = Array.isArray(entry.names) ? entry.names.filter(Boolean) : [];
+    if (names.length) {
+      const list = document.createElement('p');
+      list.className = 'history-names';
+      const shown = names.slice(0, 5).join(', ');
+      list.textContent = names.length > 5 ? uiText`${shown} and ${names.length - 5} more` : shown;
+      item.append(list);
+    }
+    if (item.dataset.outcome !== 'done' && entry.message) {
+      const reason = document.createElement('p');
+      reason.className = 'history-reason';
+      const message = root.GarlicBackendText?.text?.(entry.message) || uiText(entry.message);
+      if (root.GarlicPrivateText) root.GarlicPrivateText.fill(reason, message);
+      else reason.textContent = message;
+      item.append(reason);
+    }
+    return item;
+  }
+
+  // Function = History Page
+  function wireHistory(api = root.garlicEnhanced, confirm = appConfirm) {
+    const list = document.getElementById('historyList');
+    const empty = document.getElementById('historyEmpty');
+    const summary = document.getElementById('historySummary');
+    const clear = document.getElementById('historyClearBtn');
+    if (!api?.history || !list || list.dataset.wired) return false;
+    list.dataset.wired = '1';
+    const render = entries => {
+      list.replaceChildren(...entries.map(entry => historyItem(entry)));
+      empty.hidden = entries.length > 0;
+      clear.disabled = entries.length === 0;
+      const saves = entries.filter(entry => entry.outcome === 'done').reduce((sum, entry) => sum + (Number(entry.count) || 0), 0);
+      summary.textContent = entries.length ? uiText`${entries.length} transfer(s), ${saves} save(s) moved.` : '';
+    };
+    const show = async () => {
+      try {
+        render(await api.history());
+      } catch {
+        render([]);
+      }
+    };
+    clear.addEventListener('click', async () => {
+      if (!await confirm(uiText('Clear the transfer history? Your saves are not touched.'), { danger: true, confirmLabel: uiText('Clear history') })) return;
+      render(await api.clearHistory());
+    });
+    document.querySelector('[data-page="history"]')?.addEventListener('click', () => { void show(); });
+    // A transfer that ends while the page is open shows up at once.
+    root.saveTransfer?.onEvent?.(event => {
+      if (!['done', 'error', 'status'].includes(event?.type)) return;
+      if (!document.getElementById('historyPage')?.hidden) setTimeout(() => { void show(); }, 300);
+    });
+    void show();
+    return true;
+  }
+
+  // Function = Bug Report
+  function wireBugReport(api = root.garlicEnhanced) {
+    const button = document.getElementById('bugReportBtn');
+    const status = document.getElementById('bugReportStatus');
+    if (!api?.bugReport || !button || button.dataset.wired) return false;
+    button.dataset.wired = '1';
+    button.addEventListener('click', async () => {
+      const container = document.getElementById('log');
+      const raw = root.GarlicActivityLog && container ? root.GarlicActivityLog.rawText(container) : container?.textContent || '';
+      // Names the interface knows (accounts, consoles) are hidden here; the
+      // main process hides paths, addresses and IDs again.
+      const log = root.GarlicPrivateText ? root.GarlicPrivateText.redact(raw) : raw;
+      button.disabled = true;
+      status.textContent = uiText('Preparing the bug report…');
+      try {
+        const result = await api.bugReport(log);
+        status.textContent = result ? uiText`Bug report saved: ${result.name} (${readableSize(result.bytes)}). Attach it to an issue on the project page.` : '';
+      } catch (error) {
+        status.textContent = uiText`Could not save the bug report: ${root.GarlicBackendText?.clean(error.message) || error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return true;
+  }
+
   // Function = What's New
   // After an update, the "In short" notes of the new version, once.
   async function wireWhatsNew(api = root.garlicEnhanced, storage = root.localStorage) {
@@ -265,11 +390,13 @@
     renderSupport().catch(() => {});
     wireForgetPairings();
     wireTempFiles();
+    wireHistory();
+    wireBugReport();
     wireWhatsNew().catch(() => {});
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });
