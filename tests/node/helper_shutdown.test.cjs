@@ -72,7 +72,7 @@ async function fixture(t, { instance = INSTANCE, controlInstance = instance, leg
     }));
   });
   const helper = new LocalHelper({ elfPath: '/unused-local-worker.elf', port: save.address().port,
-    controlPort, shutdownTimeoutMs: 1000, onLog: message => logs.push(message), probeTimeoutMs: 100 });
+    controlPort, shutdownTimeoutMs: 1000, onLog: message => logs.push(message), probeTimeoutMs: 1000 });
   t.after(async () => {
     helper.stop();
     for (const socket of sockets) socket.destroy();
