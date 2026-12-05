@@ -73,7 +73,9 @@ test('download staging stays through active batches and is removed after the bac
   const f = fixture(t); f.context.startDownload(f.options);
   await until(() => f.children.length === 1);
   const child = f.children[0], stage = child.settings.env.DT_DOWNLOAD_SESSION_ROOT;
-  assert.equal(path.dirname(stage), f.temporary);
+  // GarlicTransfer Enhanced: inside this run's temporary session folder.
+  assert.ok(stage.startsWith(path.join(f.temporary, 'GarlicTransferEnhanced', 'session-')));
+  assert.equal(path.basename(path.dirname(stage)), 'downloads');
   assert.notEqual(stage, f.library);
   assert.equal(Object.hasOwn(JSON.parse(child.stdin.writes[0]), '_downloadSessionRoot'), false);
   fs.writeFileSync(path.join(stage, 'metadata.db'), 'session-console-database');

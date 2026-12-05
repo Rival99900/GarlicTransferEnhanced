@@ -35,6 +35,8 @@ const { setAsideRefusedPairing, keepSessionPairings, forgetSavedPairings } = req
 const { migrationStatus, copyLibrary, rememberDecision } = require('./enhanced/library_migration.cjs');
 const { createUploadWatch } = require('./enhanced/upload_watch.cjs');
 const { installPrivateDialogs } = require('./enhanced/private_dialogs.cjs');
+const { createTempSession } = require('./enhanced/temp_session.cjs');
+const { setTemporaryRoot, childEnv } = require('./enhanced/child_env.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -97,7 +99,7 @@ async function syncStorageRoot() {
 function runStorageCommand(command, libraryRoot, ...args) {
   return new Promise((resolve, reject) => {
     const child = spawn(pythonBin(), ['-m', 'poc.dt_storage', command, libraryRoot, ...args],
-      { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
+      { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
     let output = '';
     child.stdout.on('data', data => { output += data; });
     child.stderr.on('data', data => { output += data; });
@@ -246,11 +248,19 @@ function stopActive() {
   stopOracle();
 }
 
+// GarlicTransfer Enhanced: every temporary file of this run lives in one
+// session folder, removed at quit; leftovers of earlier runs are removed at the
+// next start (enhanced/temp_session.cjs). Python and Node temporary files go
+// there too through TMP/TEMP/TMPDIR.
+const systemTemp = app.getPath('temp');
+const tempSession = createTempSession({ base: systemTemp, productName: PROJECT.productName });
+// Python backends get TMP/TEMP/TMPDIR pointing at it (enhanced/child_env.cjs);
+// the app's own process.env stays as it is.
+setTemporaryRoot(() => tempSession.ensure());
+
 // Function = Download Staging
 function createDownloadSession(session) {
-  const root = app.getPath('temp');
-  fs.mkdirSync(root, { recursive: true, mode: 0o700 });
-  session.downloadRoot = fs.mkdtempSync(path.join(root, 'garlic-download-session-'));
+  session.downloadRoot = fs.mkdtempSync(path.join(tempSession.dir('downloads'), 'download-'));
   session.downloadCleanup = new Promise(resolve => { session.resolveDownloadCleanup = resolve; });
   downloadSessions.add(session);
   return session.downloadRoot;
@@ -276,7 +286,7 @@ let pairingSessionDirectory;
 
 function pairingSessionRoot() {
   if (rememberPairing) return app.getPath('userData');
-  pairingSessionDirectory ??= fs.mkdtempSync(path.join(app.getPath('temp'), 'garlic-pairing-'));
+  pairingSessionDirectory ??= fs.mkdtempSync(path.join(tempSession.dir('pairing'), 'pairing-'));
   return pairingSessionDirectory;
 }
 
@@ -349,7 +359,7 @@ function startDownload(options) {
   (async () => {
     await ensureOracle(options, session);
     if (active !== session) return;
-    const environment = { ...process.env, PYTHONPATH: resourceRoot };
+    const environment = { ...childEnv(), PYTHONPATH: resourceRoot };
     delete environment.DT_DOWNLOAD_SESSION_ROOT;
     if (options.consoleManifest) environment.DT_DOWNLOAD_SESSION_ROOT = createDownloadSession(session);
     const child = spawn(pythonBin(), ['-u', '-m', 'poc.dt_backend', 'download', '-'], {
@@ -433,7 +443,7 @@ function startPairing(options) {
     const python = pythonBin();
     let command = python;
     let args = ['-u', '-m', 'poc.dt_pair', '-'];
-    let environment = { ...process.env, PYTHONPATH: resourceRoot };
+    let environment = { ...childEnv(), PYTHONPATH: resourceRoot };
     if (process.platform === 'linux' && process.getuid() !== 0) {
       command = 'pkexec';
       args = [
@@ -520,7 +530,7 @@ function getConsoles(options) {
     const port = String(Number(options.discoveryPort) || 1006);
     const child = spawn(pythonBin(), [
       '-m', 'poc.dt_discovery', '--routes', JSON.stringify(routes), '--port', port,
-    ], { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
+    ], { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
     let buffer = '';
     child.stdout.on('data', (data) => { buffer += data; });
     child.stderr.on('data', (data) => { buffer += data; });
@@ -554,7 +564,7 @@ function getUsers(metadataPath) {
   metadataPath = resolveMetadata(metadataPath, path.dirname(metadataPath));
   if (!fs.existsSync(metadataPath)) return Promise.reject(new Error('Browse the console to obtain user metadata.'));
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBin(), ['-m', 'poc.dt_backend', 'users', metadataPath], { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
+    const child = spawn(pythonBin(), ['-m', 'poc.dt_backend', 'users', metadataPath], { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
     let buffer = '';
     child.stdout.on('data', (data) => { buffer += data; });
     child.stderr.on('data', (data) => { buffer += data; });
@@ -585,7 +595,7 @@ function getInventory(metadataPath) {
   metadataPath = selected;
   metadataPath = resolveMetadata(metadataPath, path.dirname(metadataPath));
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBin(), ['-m', 'poc.dt_backend', 'inventory', metadataPath], { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
+    const child = spawn(pythonBin(), ['-m', 'poc.dt_backend', 'inventory', metadataPath], { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
     let buffer = '';
     child.stdout.on('data', (data) => { buffer += data; });
     child.stderr.on('data', (data) => { buffer += data; });
@@ -610,7 +620,7 @@ function runConsoleInventory(command, manifest, assets) {
   return new Promise((resolve, reject) => {
     const args = ['-m', 'poc.dt_console_manifest', command, manifest];
     if (assets) args.push('--assets', assets);
-    const child = spawn(pythonBin(), args, { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
+    const child = spawn(pythonBin(), args, { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
     let output = '';
     child.stdout.on('data', data => { output += data; });
     child.stderr.on('data', data => { output += data; });
@@ -627,7 +637,7 @@ function runLocalSaveOperation(command, args) {
   return new Promise((resolve, reject) => {
     const child = spawn(pythonBin(), ['-m', 'poc.dt_local_saves', command, ...args], {
       cwd: workDir,
-      env: { ...process.env, PYTHONPATH: resourceRoot },
+      env: { ...childEnv(), PYTHONPATH: resourceRoot },
     });
     let output = '';
     child.stdout.on('data', (data) => { output += data; });
@@ -651,9 +661,7 @@ function runLocalSaveOperation(command, args) {
 // Function = Upload Stage
 function createUploadStage(session) {
   if (!session) throw new Error('An upload session is required.');
-  const root = app.getPath('temp');
-  fs.mkdirSync(root, { recursive: true, mode: 0o700 });
-  const stage = fs.mkdtempSync(path.join(root, 'garlic-upload-'));
+  const stage = fs.mkdtempSync(path.join(tempSession.dir('uploads'), 'upload-'));
   const releasePrevious = session.releaseStage;
   session.releaseStage = async () => {
     try { await fs.promises.rm(stage, { recursive: true, force: true }); }
@@ -730,7 +738,7 @@ function createMetadata(options, session) {
     } else {
       for (const entryId of entryIds) args.push('--entry-id', String(entryId));
     }
-    const child = spawn(pythonBin(), args, { cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot } });
+    const child = spawn(pythonBin(), args, { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
     if (session) session.metadataProcess = child;
     let output = '';
     child.stdout.on('data', (data) => { output += data; });
@@ -809,7 +817,7 @@ function startUpload(options) {
     const python = pythonBin();
     let command = python;
     let args = ['-u', '-m', 'poc.dt_source'];
-    let environment = { ...process.env, PYTHONPATH: resourceRoot, ...sourceEnvironment };
+    let environment = { ...childEnv(), PYTHONPATH: resourceRoot, ...sourceEnvironment };
     if (needsRoot) {
       command = 'pkexec';
       args = [
@@ -992,6 +1000,12 @@ app.whenReady().then(() => {
         send('log', { message: `[enhanced] Imported ${parts.join(', ')} from GarlicTransfer. Authorize this installation in Settings to use GarlicSaves workers.` });
       });
     }
+    // Temporary folders left by earlier runs (crash, forced close, failed
+    // transfer) are removed once the window is up.
+    window.webContents.once('did-finish-load', () => setTimeout(() => {
+      const { removed, bytes } = tempSession.sweep();
+      if (removed) send('log', { message: `[storage] Removed ${formatMegabytes(bytes)} MB of temporary files left by an earlier session.` });
+    }, 3000));
     registerAccountClose({ app, window, ipcMain, dialog,
       beforeClose: closeLocalServices,
       onError: error => send('log', { message: `Account close: ${error.message}` }) });
@@ -1022,6 +1036,8 @@ app.on('will-quit', () => {
   }
 });
 app.on('will-quit', () => localHelper.stop());
+// After the backends have been stopped: this run's temporary folder goes.
+app.on('quit', () => { tempSession.close(); });
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
@@ -1061,7 +1077,7 @@ function runExportZip(args) {
   return new Promise((resolve, reject) => {
     const child = spawn(pythonBin(), ['-m', 'poc.dt_export_zip', ...args], {
       cwd: workDir,
-      env: { ...process.env, PYTHONPATH: resourceRoot },
+      env: { ...childEnv(), PYTHONPATH: resourceRoot },
     });
     let output = '';
     child.stdout.on('data', (data) => { output += data; });
@@ -1184,6 +1200,18 @@ ipcMain.handle('app:version', () => app.getVersion());
 // chooses what gets downloaded and installed (auto_update.cjs).
 let lastUpdate = null, updateInstalling = false;
 const updateInstallKind = () => autoUpdate.installKind({ packaged: app.isPackaged });
+// Function = Megabytes
+function formatMegabytes(bytes) {
+  return (Math.round((bytes / 1048576) * 10) / 10).toLocaleString('en-US');
+}
+
+// GarlicTransfer Enhanced: Settings → Storage (temporary files).
+ipcMain.handle('storage:temp-usage', () => tempSession.usage());
+ipcMain.handle('storage:temp-clean', () => {
+  if (active || hasActiveSaveJob() || storageOperations) throw new Error('Finish the current transfer or save operation first.');
+  return tempSession.sweep();
+});
+
 ipcMain.handle('updates:check', async () => {
   const result = await checkForUpdates(app.getVersion(), {
     proxyUrl: loadSettings().proxyUrl,
@@ -1206,7 +1234,7 @@ ipcMain.handle('updates:install', async (event) => {
     const proxyUrl = loadSettings().proxyUrl;
     const file = await autoUpdate.downloadUpdate(update, {
       fetchImpl: (url, options) => fetchRemote(url, options, proxyUrl),
-      directory: path.join(app.getPath('temp'), `${PROJECT.productName}-update`),
+      directory: tempSession.update,
       onProgress: ({ received, total }) => progress({ phase: 'download', received, total }),
     });
     if (active || hasActiveSaveJob() || storageOperations) throw new Error('Finish the current transfer or save operation first.');
@@ -1410,6 +1438,7 @@ ipcMain.handle('accounts:use-current', (_event, value) => accountStore.setUseCur
 installPrivateDialogs(dialog, { enabled: () => loadSettings()?.youtubeMode === true, folder: () => defaultDownloads });
 
 registerSaveEditor({
+  temporaryRoot: tempSession.root,
   titleName,
   ipcMain,
   app,

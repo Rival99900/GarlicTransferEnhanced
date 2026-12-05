@@ -87,6 +87,9 @@ contextBridge.exposeInMainWorld('saveTransfer', {
   reloadLanguage: () => ipcRenderer.invoke('settings:reload-language'),
   version: () => ipcRenderer.invoke('app:version'),
   checkForUpdates: () => ipcRenderer.invoke('updates:check'),
+  // GarlicTransfer Enhanced: temporary files (Settings → Storage).
+  tempUsage: () => ipcRenderer.invoke('storage:temp-usage'),
+  cleanTemp: () => ipcRenderer.invoke('storage:temp-clean'),
   openUpdate: (downloadUrl) => ipcRenderer.invoke('updates:open', downloadUrl),
   // GarlicTransfer Enhanced: download, check and install the update found by checkForUpdates().
   installUpdate: () => ipcRenderer.invoke('updates:install'),

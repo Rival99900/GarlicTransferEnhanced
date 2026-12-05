@@ -599,6 +599,9 @@ function showLocatedConsoles(consoles) {
 }
 
 // Function = Locator Pairing
+// Used by Settings → Forget saved pairings (enhanced/ui.js).
+window.refreshPairingStatus = () => refreshLocatorPairing();
+
 async function refreshLocatorPairing() {
   if (pairingActionPending) { pairingRefreshPending = true; return; }
   pairingRefreshPending = false;

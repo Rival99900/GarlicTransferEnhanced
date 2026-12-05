@@ -58,6 +58,8 @@
       () => translate('Keys come from GarlicSaves volunteer workers.')],
     [/^\[enhanced\] Imported .+ from GarlicTransfer\./, 'success',
       () => translate('Settings imported from GarlicTransfer. Authorize this installation in Settings to use GarlicSaves workers.')],
+    [/^\[storage\] Removed ([\d.,]+) MB of temporary files left by an earlier session\./, 'success',
+      match => translate`Removed ${match[1]} MB of temporary files left by an earlier session.`],
     [/^\[library\] Copied (\d+) files from GarlicTransfer/, 'progress',
       match => translate`Copying the GarlicTransfer saves: ${match[1]} files…`],
     [/\[oracle\] submitted PPR job/i, 'info',

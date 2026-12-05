@@ -1,3 +1,4 @@
+const { childEnv } = require('./enhanced/child_env.cjs');
 const fs = require('node:fs/promises');
 const { constants } = require('node:fs');
 const path = require('node:path');
@@ -180,7 +181,7 @@ async function inspectArchives(filenames, { python, resourceRoot, workDir, signa
   if (!filenames.length) return Promise.resolve([]);
   return new Promise((resolve, reject) => {
     const child = execFile(python, ['-m', 'poc.dt_save_editor', 'inspect-inputs', '--batch'], {
-      cwd: workDir, env: { ...process.env, PYTHONPATH: resourceRoot }, signal, maxBuffer: 8 * 1024 * 1024,
+      cwd: workDir, env: childEnv({ PYTHONPATH: resourceRoot }), signal, maxBuffer: 8 * 1024 * 1024,
     }, (error, stdout, stderr) => {
       if (signal?.aborted) return reject(signal.reason);
       if (error) return reject(Object.assign(new Error((stderr || error.message).trim()), { name: error.name, code: error.code }));

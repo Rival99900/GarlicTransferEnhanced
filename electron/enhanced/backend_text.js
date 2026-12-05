@@ -37,6 +37,8 @@
     'If this save is already on the PS5, the PS5 skips it. Delete it on the PS5 first, with “Replace a save” on the Upload page, then send it again.',
     // electron/youtube_mode.js, personal details in a copied log
     '[hidden]',
+    // electron/main.cjs, Settings → Temporary files and update install
+    'Finish the current transfer or save operation first.',
     'Choose the saves library folder.',
     'Browse the receiving PS5 to save its console profile before uploading.',
     'Browse the receiving PS5 to save its console profile.',

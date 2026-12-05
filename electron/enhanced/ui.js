@@ -199,15 +199,52 @@
     return true;
   }
 
+  // Function = Temporary Files
+  // Settings → Temporary files: space used, and a button that removes what
+  // earlier runs left (enhanced/temp_session.cjs).
+  function wireTempFiles(api = root.saveTransfer) {
+    const button = document.getElementById('tempCleanBtn');
+    const status = document.getElementById('tempUsage');
+    if (!api?.tempUsage || !button || !status || button.dataset.wired) return false;
+    button.dataset.wired = '1';
+    const show = async () => {
+      try {
+        const usage = await api.tempUsage();
+        status.textContent = usage.leftovers
+          ? uiText`This session uses ${readableSize(usage.session)}. Earlier sessions left ${readableSize(usage.leftovers)}.`
+          : uiText`This session uses ${readableSize(usage.session)}. Nothing was left by earlier sessions.`;
+        button.disabled = !usage.leftovers;
+      } catch {
+        status.textContent = '';
+      }
+    };
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const { bytes } = await api.cleanTemp();
+        await show();
+        status.textContent = uiText`Removed ${readableSize(bytes)} of temporary files.`;
+      } catch (error) {
+        status.textContent = root.GarlicBackendText?.clean(error.message) || error.message;
+        button.disabled = false;
+      }
+    });
+    // Refreshed each time Settings opens.
+    document.querySelector('[data-page="settings"]')?.addEventListener('click', () => { void show(); });
+    void show();
+    return true;
+  }
+
   function start() {
     wireActivityLog();
     wireMenuPlacement();
     renderSupport().catch(() => {});
     wireForgetPairings();
+    wireTempFiles();
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

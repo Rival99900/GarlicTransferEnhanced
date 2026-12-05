@@ -1,3 +1,4 @@
+const { childEnv } = require('./enhanced/child_env.cjs');
 const { localSaveFile, consoleManifest, readManifestEntry } = require('./download_layout.cjs');
 const { PROJECT } = require('./enhanced/project.cjs');
 const { archiveFileName } = require('./archive_name.cjs');
@@ -343,7 +344,7 @@ async function runZip(python, resourceRoot, cwd, command, ...files) {
   return new Promise((resolve, reject) => {
     const child = spawn(python, ['-m', 'poc.dt_save_editor', command, ...files], {
       cwd,
-      env: { ...process.env, PYTHONPATH: resourceRoot },
+      env: childEnv({ PYTHONPATH: resourceRoot }),
     });
     let output = '';
     let failure;
@@ -948,8 +949,8 @@ async function planLocalFolderSaves(workspace, options, signal) {
 
 // Function = Register Save Editor
 function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot, workDir, pcStore, storageAccess = action => action(), localFolder,
-  requireLocalFolderAvailable, ensureLocalWorker, titleName, requireStableNetwork }) {
-  const temporaryStore = createTemporaryStore(app.getPath('temp'));
+  requireLocalFolderAvailable, ensureLocalWorker, titleName, requireStableNetwork, temporaryRoot }) {
+  const temporaryStore = createTemporaryStore(temporaryRoot || app.getPath('temp'));
 
   // Function = Release Job Files
   async function releaseJobFiles(event, cleanup) {
