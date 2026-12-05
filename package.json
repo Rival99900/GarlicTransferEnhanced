@@ -32,7 +32,7 @@
     "test:worker": "node scripts/test-python.cjs --worker",
     "verify": "npm run check && npm run lint && npm test",
     "dist": "electron-builder",
-    "dist:win": "electron-builder --win",
+    "dist:win": "node scripts/portable-template.cjs && electron-builder --win",
     "dist:mac": "electron-builder --mac --config build/electron-builder.macos.cjs",
     "dist:linux": "electron-builder --linux"
   },
