@@ -2,6 +2,16 @@ import XCTest
 @testable import GarlicCore
 
 final class FilesAndDiscoveryTests:XCTestCase {
+    func testPrivacyConsoleName() {
+        for name in ["PS5-499","ps5-001","PS5-123456"," PS5-123 ","PS5_42","PS5 123","PS5123","PS5",""] {
+            XCTAssertEqual(ConsoleInfo.privacyDisplayName(name,enabled:true),"PS5")
+            XCTAssertEqual(ConsoleInfo.privacyDisplayName(name,enabled:false),name)
+        }
+        for name in ["PS5 PRO","Living Room PS5","My PS5","PS5 Slim","PS5-Office","PS5-123 Custom"] {
+            XCTAssertEqual(ConsoleInfo.privacyDisplayName(name,enabled:true),name)
+            XCTAssertEqual(ConsoleInfo.privacyDisplayName(name,enabled:false),name)
+        }
+    }
     func testLargerHomeNetwork()throws {
         let local=try XCTUnwrap(IPv4DiscoveryScope.parse("192.168.5.10"))
         let peer=try XCTUnwrap(IPv4DiscoveryScope.parse("192.168.4.191"))

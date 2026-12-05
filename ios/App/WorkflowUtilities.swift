@@ -48,6 +48,11 @@ struct ReportLine: Codable, Identifiable {
     let category:String
     let message:String
     var text:String {"\(date.ISO8601Format()) [\(category)] \(message)"}
+    func localizedText(language:String)->String {
+        let category=AppLocalization.message(self.category,language:language)
+        let message=AppLocalization.message(self.message,language:language)
+        return "\(date.ISO8601Format()) [\(category)] \(message)"
+    }
     static func redact(_ input:String)->String {
         var value=String(input.prefix(1000))
         for pattern in [
@@ -69,20 +74,20 @@ struct ReportLine: Codable, Identifiable {
         ScrollViewReader {proxy in
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:8) {
-                    if entries.isEmpty {Text(uploadsOnly ? "No cached upload logs." : "No log entries yet.")}
+                    if entries.isEmpty {Text(model.localized(uploadsOnly ? "No cached upload logs." : "No log entries yet."))}
                     if privacyMode {Text("Activity log hidden in Privacy Mode.")}
                     else {ForEach(entries) {line in
-                        Text(line.text).font(.system(.caption,design:.monospaced)).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
+                        Text(line.localizedText(language:model.uiLanguage)).font(.system(.caption,design:.monospaced)).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
                     }}
                     Color.clear.frame(height:1).id("end")
                 }.padding()
             }.onAppear{proxy.scrollTo("end",anchor:.bottom)}
             .onChange(of:entries.last?.id){_,_ in proxy.scrollTo("end",anchor:.bottom)}
         }
-        .navigationTitle(uploadsOnly ? "Upload History" : "Activity log")
+        .navigationTitle(model.localized(uploadsOnly ? "Upload History" : "Activity log"))
         .toolbar {
             ToolbarItemGroup(placement:.topBarTrailing) {
-                ShareLink(item:privacyMode ? "Activity log hidden in Privacy Mode." : (uploadsOnly ? model.uploadHistoryReport : model.reportText)) {Image(systemName:"square.and.arrow.up")}
+                ShareLink(item:privacyMode ? model.localized("Activity log hidden in Privacy Mode.") : (uploadsOnly ? model.uploadHistoryReport : model.reportText)) {Image(systemName:"square.and.arrow.up")}
                 Button("Clear"){confirmClear=true}.disabled(uploadsOnly && !model.canClearCache)
             }
         }
@@ -103,13 +108,13 @@ struct ReportLine: Codable, Identifiable {
         List {
             Section("Processing speed") {
                 Picker("Mode",selection:Binding(get:{model.processingMode},set:{model.setProcessingMode($0)})) {
-                    ForEach(QueueProcessingMode.allCases,id:\.self){mode in Text(mode.rawValue).tag(mode)}
+                    ForEach(QueueProcessingMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
                 }.pickerStyle(.segmented).disabled(model.busy)
                 if model.manualProcessingMode != nil {
                     Button("Use account default"){model.resetProcessingMode()}.disabled(model.busy)
                 }
-                Text("Account default: "+model.accountDefaultProcessingMode.rawValue+(model.hasVerifiedPriority ? " · Priority account" : "")).font(.caption).foregroundStyle(.secondary)
-                Text(model.useLocalWorker ? "Local JB processing always runs one job at a time." : (model.processingMode == .fast ? "Rolling queue, up to two jobs with automatic server-error fallback." : "One job at a time.")).font(.caption).foregroundStyle(.secondary)
+                Text(model.localized("Account default")+": "+model.localized(model.accountDefaultProcessingMode.rawValue)+(model.hasVerifiedPriority ? " · "+model.localized("Priority account") : "")).font(.caption).foregroundStyle(.secondary)
+                Text(model.localized(model.useLocalWorker ? "Local JB processing always runs one job at a time." : (model.processingMode == .fast ? "Rolling queue, up to two jobs with automatic server-error fallback." : "One job at a time."))).font(.caption).foregroundStyle(.secondary)
             }
             Section("Cache") {
                 Button(role:.destructive){confirmCache=true} label:{Label("Clear Cache",systemImage:"trash")}
@@ -118,7 +123,7 @@ struct ReportLine: Codable, Identifiable {
                 Button(role:.destructive){confirmMetadataReset=true} label:{Label("Reset PS5 Metadata",systemImage:"arrow.clockwise")}
                     .disabled(!model.canResetPS5Metadata)
                 Text("For upload troubleshooting only. Removes the saved catalogue for the current or last selected PS5. Browse its save list once to restore it.").font(.caption).foregroundStyle(.secondary)
-                if !model.cacheStatus.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : model.cacheStatus)).font(.caption).foregroundStyle(.secondary)}
+                if !model.cacheStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.cacheStatus)).font(.caption).foregroundStyle(.secondary)}
             }
             Section("Diagnostics") {
                 NavigationLink("Upload History"){ReportLogView(model:model,uploadsOnly:true)}

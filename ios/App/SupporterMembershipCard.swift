@@ -28,34 +28,34 @@ struct SupporterMembershipCard:View {
             if let username,!preview,!privacyMode {Text(username).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)}
             HStack(spacing:6){
                 Image(systemName:isExpired ? "clock.badge.exclamationmark" : (isActive ? "checkmark.seal.fill" : "questionmark.circle"))
-                Text(isExpired ? "Priority expired" : (isActive ? "Priority active" : "Status unavailable"))
+                Text(LocalizedStringKey(isExpired ? "Priority expired" : (isActive ? "Priority active" : "Status unavailable")))
             }.font(.subheadline.weight(.semibold)).foregroundStyle(isExpired ? Color.orange : accent)
-            Text(planLabel).font(.subheadline).foregroundStyle(.secondary)
+            Text(LocalizedStringKey(planLabel)).font(.subheadline).foregroundStyle(.secondary)
             if let days=membership.daysRemaining(at:now) {
-                Text(days==0 ? "0 days" : "\(days) "+(days==1 ? "day" : "days"))
+                Group { if days==0 {Text("0 days")} else if days==1 {Text("\(days) day")} else {Text("\(days) days")} }
                     .font(.system(size:34,weight:.bold,design:.rounded)).monospacedDigit()
-                Text(isExpired ? "Access has ended" : "Remaining in current period").font(.caption).foregroundStyle(.secondary)
+                Text(LocalizedStringKey(isExpired ? "Access has ended" : "Remaining in current period")).font(.caption).foregroundStyle(.secondary)
                 if let fraction=membership.remainingFraction(at:now) {
                     ProgressView(value:fraction).tint(accent).accessibilityLabel("Current membership time remaining")
                 }
             }
             Divider()
             if let date=membership.expiresAt {
-                LabeledContent(dateLabel){Text(date,format:.dateTime.month(.abbreviated).day().year()).font(.subheadline.monospacedDigit())}
+                LabeledContent(LocalizedStringKey(dateLabel)){Text(date,format:.dateTime.month(.abbreviated).day().year()).font(.subheadline.monospacedDigit())}
             }
             if !isExpired,membership.automaticRenewal==true,let renewal=membership.nextRenewal {
                 LabeledContent("Scheduled renewal"){Text(renewal,format:.dateTime.month(.abbreviated).day().year()).font(.subheadline.monospacedDigit())}
             }
             if membership.plan == .monthly || (membership.plan == .unknown && membership.automaticRenewal != nil) {
                 LabeledContent("Automatic renewal") {
-                    Label(membership.renewalLabel,systemImage:membership.automaticRenewal==true ? "checkmark.circle.fill" : (membership.automaticRenewal==false ? "xmark.circle" : "questionmark.circle"))
+                    Label(LocalizedStringKey(membership.renewalLabel),systemImage:membership.automaticRenewal==true ? "checkmark.circle.fill" : (membership.automaticRenewal==false ? "xmark.circle" : "questionmark.circle"))
                         .foregroundStyle(membership.automaticRenewal==true ? Color.green : .secondary)
                 }.font(.subheadline)
             }
-            Text(renewalNote).font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+            Text(LocalizedStringKey(renewalNote)).font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
             Divider()
             VStack(alignment:.leading,spacing:10) {
-                Text(isExpired ? "Supporter benefits" : "Your priority benefits").font(.subheadline.weight(.semibold))
+                Text(LocalizedStringKey(isExpired ? "Supporter benefits" : "Your priority benefits")).font(.subheadline.weight(.semibold))
                 benefit("Priority queue",symbol:"bolt.fill")
                 benefit("Faster decryption & encryption",symbol:"timer")
                 benefit("No API job rate limits",symbol:"infinity")
@@ -82,7 +82,7 @@ struct SupporterMembershipCard:View {
     private func benefit(_ label:String,symbol:String)->some View {
         HStack(spacing:10){
             Image(systemName:symbol).foregroundStyle(isExpired ? Color.secondary : accent).frame(width:24)
-            Text(label).font(.subheadline)
+            Text(LocalizedStringKey(label)).font(.subheadline)
         }.accessibilityElement(children:.combine)
     }
 }

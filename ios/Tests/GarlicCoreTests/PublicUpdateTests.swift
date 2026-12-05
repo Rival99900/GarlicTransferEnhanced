@@ -72,6 +72,7 @@ final class PublicUpdateTests:XCTestCase {
         ]])
         let result=try XCTUnwrap(ActionsUpdateCheck.artifactBuild(json,version:version,run:4))
         XCTAssertEqual(result.artifactID,5)
+        XCTAssertFalse(result.supportsDirectSigner)
         XCTAssertTrue(result.isActionsArtifact)
         XCTAssertTrue(result.isPrerelease)
         XCTAssertEqual(result.page.path,"/jxz4y/GarlicTransfer-iOS/actions/runs/4")
@@ -79,4 +80,20 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertNoThrow(try ActionsUpdateCheck.validatedStorageURL("https://example.blob.core.windows.net/archive?sig=example"))
     }
 
+    func testRawActionsIPASelection()throws {
+        let version=try XCTUnwrap(AppBuildVersion(version:"0.4.100",build:118))
+        let digest="sha256:"+String(repeating:"c",count:64)
+        let data=try JSONSerialization.data(withJSONObject:["artifacts":[
+            ["id":1,"name":"GarlicTransfer-iOS-0.4.100","size_in_bytes":2000,"expired":false,"digest":digest],
+            ["id":2,"name":version.ipaFilename,"size_in_bytes":1900,"expired":false,"digest":digest],
+            ["id":3,"name":version.ipaFilename,"size_in_bytes":1900,"expired":true,"digest":digest],
+            ["id":4,"name":version.ipaFilename,"size_in_bytes":1900,"expired":false,"digest":"bad"],
+            ["id":5,"name":"GarlicTransfer-iOS-0.4.99.ipa","size_in_bytes":1900,"expired":false,"digest":digest]
+        ]])
+        let result=try XCTUnwrap(ActionsUpdateCheck.artifactBuild(data,version:version,run:99))
+        XCTAssertEqual(result.artifactID,1)
+        XCTAssertEqual(result.rawIPAArtifactID,2)
+        XCTAssertEqual(result.digest,digest)
+        XCTAssertTrue(result.supportsDirectSigner)
+    }
 }

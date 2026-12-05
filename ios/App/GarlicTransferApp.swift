@@ -135,9 +135,10 @@ struct Item: Codable, Identifiable {
     var workerDashboard:URL {workerOrigin.appendingPathComponent("dashboard")}
     var canChangeWorkerOrigin:Bool {!busy && queueAvailable && !items.contains(where:{$0.phase != "done"})}
     func setUILanguage(_ value:String) {
-        guard !busy,["auto","en","zh-Hans"].contains(value) else{return}
+        guard AppLocalization.languages.contains(value) else{return}
         uiLanguage=value;UserDefaults.standard.set(value,forKey:"uiLanguage")
     }
+    func localized(_ message:String)->String { AppLocalization.message(message,language:uiLanguage) }
     var uiLocale:Locale {
         uiLanguage=="auto" ? .autoupdatingCurrent : Locale(identifier:uiLanguage)
     }
@@ -306,11 +307,11 @@ struct Item: Codable, Identifiable {
         uploadStatus="Ready to start a prepared transfer."
     }
     var uploadHistoryReport:String {
-        "GarlicTransfer iOS \(AppBuild.display) | iOS \(UIDevice.current.systemVersion)\n"+uploadHistory.map{$0.text}.joined(separator:"\n")
+        "GarlicTransfer iOS \(AppBuild.display) | iOS \(UIDevice.current.systemVersion)\n"+uploadHistory.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     var uploadReport:String {
         let version=AppBuild.display
-        return "GarlicTransfers IOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+uploadLogs.map{$0.text}.joined(separator:"\n")
+        return "GarlicTransfers IOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+uploadLogs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     func noteUploadConsoleError(_ value:String) {
         let code=String(value.trimmingCharacters(in:.whitespacesAndNewlines).prefix(100))
@@ -586,6 +587,18 @@ struct Item: Codable, Identifiable {
                         if next.skins.contains(where:{$0.definition==skin.definition && $0.mascot==skin.mascot}) {
                             skipped+=1;continue
                         }
+                        // Upgrade a previously imported copy that lacked desktop brand artwork.
+                        if skin.mascot != nil,skin.definition.brandLogo != nil,
+                           let index=next.skins.firstIndex(where:{ old in
+                               let x=old.definition,y=skin.definition
+                               return old.mascot==nil && x.brandLogo==nil && x.name==y.name &&
+                                   x.version==y.version && x.mode==y.mode && x.background==y.background &&
+                                   x.card==y.card && x.accent==y.accent && x.mascot==y.mascot &&
+                                   x.desktopLayout==y.desktopLayout && x.adjusted==y.adjusted
+                           }) {
+                            next.skins[index]=LocalSkin(id:next.skins[index].id,definition:skin.definition,mascot:skin.mascot)
+                            added+=1;continue
+                        }
                         guard next.skins.count<LocalSkins.capacity else{throw WorkerError.invalid("Up to 24 imported skins are supported. Remove an unused skin first.")}
                         next.skins.append(skin);added+=1
                     }
@@ -689,7 +702,7 @@ struct Item: Codable, Identifiable {
     }
     var reportText:String {
         let version=AppBuild.display
-        return "GarlicTransfer iOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+logs.map{$0.text}.joined(separator:"\n")
+        return "GarlicTransfer iOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+logs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     func currentBatch(_ op:GarlicCore.Operation)->[Item] {
         let matching=items.filter{$0.operation==op}
@@ -1770,7 +1783,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             importRequest=nil
             model.reportImportEvent("File selection cancelled.")
         })
-        .alert(retryQueueID == nil ? "Remove from queue?" : "Retry unconfirmed submission?",isPresented:Binding(get:{!queueRemovalIDs.isEmpty || retryQueueID != nil},set:{if !$0 {queueRemovalIDs=[];retryQueueID=nil}})) {
+        .alert(LocalizedStringKey(retryQueueID == nil ? "Remove from queue?" : "Retry unconfirmed submission?"),isPresented:Binding(get:{!queueRemovalIDs.isEmpty || retryQueueID != nil},set:{if !$0 {queueRemovalIDs=[];retryQueueID=nil}})) {
             if let id=retryQueueID {
                 Button("Retry anyway",role:.destructive) {model.retryUnconfirmed(id);retryQueueID=nil}
             } else {
@@ -1778,14 +1791,14 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Button("Cancel",role:.cancel){queueRemovalIDs=[];retryQueueID=nil}
         } message:{
-            Text(retryQueueID == nil ? model.queueRemovalDescription(queueRemovalIDs) : "Check the GarlicSaves dashboard first. If the earlier upload was accepted, retrying may create a duplicate job and use another request. The original file will be retained.")
+            Text(model.localized(retryQueueID == nil ? model.queueRemovalDescription(queueRemovalIDs) : "Check the GarlicSaves dashboard first. If the earlier upload was accepted, retrying may create a duplicate job and use another request. The original file will be retained."))
         }
         .alert("Cannot import yet",isPresented:Binding(get:{importAlert != nil},set:{if !$0 {importAlert=nil}})) {
             Button("OK",role:.cancel){
                 importAlert=nil
                 if model.operation != .decrypt && model.psnAccounts.selected==nil {accountFocused=true}
             }
-        } message: {Text((privacyMode ? "Import could not be completed. Turn off Privacy Mode to view details." : importAlert ?? ""))}
+        } message: {Text(model.localized(privacyMode ? "Import could not be completed. Turn off Privacy Mode to view details." : importAlert ?? ""))}
     }
     private func openImport(_ mode:ImportMode) {
         guard !importing,filePickRequest==nil,localPickRequest==nil else{return}
@@ -1855,7 +1868,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         ScrollView {
             VStack(alignment:.leading,spacing:18) {
                 if usesEBT {
-                    EBTBrand()
+                    EBTBrand(logo:model.activeSkin?.mascot)
                     EBTSectionTitle(kicker:"01 / NETWORK",title:"PS5 Console Connection",symbol:"antenna.radiowaves.left.and.right")
                 } else {
                     HStack(spacing:12) {
@@ -1872,17 +1885,17 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     HStack(alignment:.top,spacing:12) {
                         Image(systemName:"gamecontroller.fill").font(.system(size:30)).foregroundStyle(accent)
                         VStack(alignment:.leading,spacing:5) {
-                            Text(model.selectedConsole?.info.name ?? "Find your PS5").font(.headline)
-                            Text(privacyMode ? (model.selectedConsole == nil ? "Not connected" : "Console selected") : model.console).font(.caption).foregroundStyle(model.selectedConsole == nil ? Color.secondary : Color.green)
+                            Text(model.selectedConsole.map{ConsoleInfo.privacyDisplayName($0.info.name,enabled:privacyMode)} ?? model.localized("Find your PS5")).font(.headline)
+                            Text(model.localized(privacyMode ? (model.selectedConsole == nil ? "Not connected" : "Console selected") : model.console)).font(.caption).foregroundStyle(model.selectedConsole == nil ? Color.secondary : Color.green)
                             if let selected = model.selectedConsole {
-                                Text(privacyMode ? "Firmware \(JBFirmware(selected.info.firmware)?.description ?? "Unknown")" : "\(selected.ip) • Firmware \(JBFirmware(selected.info.firmware)?.description ?? "Unknown")").font(.caption2).foregroundStyle(.secondary)
+                                Text((privacyMode ? "" : selected.ip+" • ")+model.localized("Firmware \(JBFirmware(selected.info.firmware)?.description ?? model.localized("Unknown"))")).font(.caption2).foregroundStyle(.secondary)
                             }
                         }
                         Spacer()
                         if model.searching { ProgressView() } else { Image(systemName:"wifi").foregroundStyle(accent) }
                     }
                     Button { model.discover() } label: {
-                        Label(model.searching ? "Searching…" : "Locate PS5",systemImage:"magnifyingglass").frame(maxWidth:.infinity)
+                        Label(LocalizedStringKey(model.searching ? "Searching…" : "Locate PS5"),systemImage:"magnifyingglass").frame(maxWidth:.infinity)
                     }.buttonStyle(.borderedProminent).disabled(model.searching || model.pairing)
                     DisclosureGroup("Enter IP manually",isExpanded:$showManual) {
                         PrivacyTextField("192.168.x.x",text:$model.consoleIP).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
@@ -1894,8 +1907,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                                 model.selectConsole(result)
                             } label: {
                                 HStack {
-                                    Text(result.info.name); Spacer()
-                                    Text((privacyMode ? "Hidden in Privacy mode" : result.ip)).font(.caption)
+                                    Text(ConsoleInfo.privacyDisplayName(result.info.name,enabled:privacyMode)); Spacer()
+                                    Text((privacyMode ? model.localized("Hidden in Privacy mode") : result.ip)).font(.caption)
                                     if model.selectedConsole?.id == result.id { Image(systemName:"checkmark.circle.fill") }
                                 }
                             }.disabled(model.pairing)
@@ -1907,16 +1920,16 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     }
                     if model.selectedConsole != nil {
                         Button { model.pairConsole() } label: {
-                            Label(model.pairing ? "Pairing…" : "Pair PS5",systemImage:"link").frame(maxWidth:.infinity)
+                            Label(LocalizedStringKey(model.pairing ? "Pairing…" : "Pair PS5"),systemImage:"link").frame(maxWidth:.infinity)
                         }.buttonStyle(.bordered).disabled(model.busy || model.searching || !model.backendReady)
                     }
-                    if !model.pairingStatus.isEmpty { Text((privacyMode ? "Hidden in Privacy mode" : model.pairingStatus)).font(.caption).textSelection(.enabled) }
+                    if !model.pairingStatus.isEmpty { Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.pairingStatus)).font(.caption).textSelection(.enabled) }
                     if model.pairing { Button("Cancel pairing",role:.cancel) {model.cancel()} }
                     Divider()
                     HStack {
                         Image(systemName:model.backendReady ? "checkmark.shield.fill" : "exclamationmark.circle")
                             .foregroundStyle(model.backendReady ? Color.green : Color.orange)
-                        Text(model.useLocalWorker ? (model.backendReady ? "Local JB Worker selected" : "Select a JB PS5") : (model.credentials == nil ? "GarlicSaves not authorized" : "GarlicSaves authorized")).font(.subheadline)
+                        Text(model.localized(model.useLocalWorker ? (model.backendReady ? "Local JB Worker selected" : "Select a JB PS5") : (model.credentials == nil ? "GarlicSaves not authorized" : "GarlicSaves authorized"))).font(.subheadline)
                         Spacer()
                         if !model.backendReady { Button("Configure") { openSettings(.garlicSaves) } }
                     }
@@ -1940,7 +1953,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         Spacer()
                         Button("View all") { tab = .activity }.font(.caption)
                     }
-                    Text(privacyMode ? (model.busy ? "Work in progress" : "See Activity for progress") : model.status).font(.subheadline)
+                    Text(model.localized(privacyMode ? (model.busy ? "Work in progress" : "See Activity for progress") : model.status)).font(.subheadline)
                     if progress.total>0 {
                         ProgressView(value:Double(progress.done),total:Double(progress.total)).tint(.green)
                         Text("\(progress.done) of \(progress.total) in current batch").font(.caption).foregroundStyle(.secondary)
@@ -1959,8 +1972,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         Button(action:action) {
             VStack(spacing:8) {
                 Image(systemName:symbol).font(.system(size:26)).foregroundStyle(enabled ? accent : Color.gray)
-                Text(title).font(.subheadline.bold()).foregroundStyle(.primary)
-                Text(detail).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(LocalizedStringKey(title)).font(.subheadline.bold()).foregroundStyle(.primary)
+                Text(LocalizedStringKey(detail)).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.padding(.vertical,18).padding(.horizontal,8).frame(maxWidth:.infinity,minHeight:114)
                 .modifier(EBTCardStyle(enabled:usesEBT,fallback:surface,quickAction:true))
         }.buttonStyle(.plain).disabled(!enabled)
@@ -1998,7 +2011,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             GameCoverThumbnail(titleID:id,accent:accent,enabled:downloadGameCovers)
             VStack(alignment:.leading,spacing:3) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text((id=="imported" ? "" : id+" · ")+"\(count) "+(count==1 ? "save" : "saves"))
+                (Text(verbatim:id=="imported" ? "" : id+" · ")+(count==1 ? Text("\(count) save") : Text("\(count) saves")))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.padding(.vertical,3)
@@ -2046,7 +2059,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         Text(file.name).font(.subheadline)
         Text("\(Double(file.size)/1048576,format:.number.precision(.fractionLength(1))) MiB").font(.caption).foregroundStyle(.secondary)
         if let date=try? model.downloadedURL(file).resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate {
-            Text("Local file date: "+date.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
+            Text(model.localized("Local file date")+": "+date.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
         }
         Button("Queue for decryption") {model.queueDownloaded(file)}.buttonStyle(.borderless).disabled(model.busy || file.size==0 || file.size>UInt64(WorkerClient.maxInput))
         ShareLink(item:model.downloadedURL(file)) {Label("Export original",systemImage:"square.and.arrow.up")}.buttonStyle(.borderless)
@@ -2110,7 +2123,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Group {
             Section("Save operations") {
                 Picker("Operation",selection:$model.operation) {
-                    ForEach(GarlicCore.Operation.allCases,id:\.self) { Text($0.rawValue.capitalized).tag($0) }
+                    ForEach(GarlicCore.Operation.allCases,id:\.self) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
                 }.pickerStyle(.segmented).disabled(model.busy)
                 if model.operation != .decrypt {
                     Picker("Target account",selection:Binding<UUID?>(get:{ model.psnAccounts.selectedID },set:{ model.selectAccount($0) })) {
@@ -2120,15 +2133,15 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         }
                     }.disabled(model.busy)
                     if let saved = model.psnAccounts.selected {
-                        Text((privacyMode ? "Hidden in Privacy mode" : saved.accountID)).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
+                        Text((privacyMode ? model.localized("Hidden in Privacy mode") : saved.accountID)).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
                     } else {
                         PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($model.account)).textInputAutocapitalization(.never).autocorrectionDisabled().focused($accountFocused).disabled(model.busy)
                         if let reverse = AccountID.reversed(model.account.trimmingCharacters(in:.whitespacesAndNewlines)) {
-                            Text((privacyMode ? "Hidden in Privacy mode" : "Byte-reversed: \(reverse)")).font(.caption).textSelection(.enabled)
+                            Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized("Byte-reversed")+": "+reverse)).font(.caption).textSelection(.enabled)
                         }
                     }
                     Button("Manage saved accounts") { openSettings(.accounts) }
-                    if let error = model.accountsError { Text((privacyMode ? "Hidden in Privacy mode" : error)).font(.caption).foregroundStyle(.orange) }
+                    if let error = model.accountsError { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).font(.caption).foregroundStyle(.orange) }
                     Text("Changing the selection does not change the queued jobs.").font(.caption).foregroundStyle(.secondary)
                 }
                 if model.operation == .decrypt {
@@ -2139,14 +2152,14 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     .disabled(model.busy || model.publishingFiles)
                     Text("Exports all decrypted slots to Files → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB.").font(.caption).foregroundStyle(.secondary)
                     if model.exportingWorkspace {ProgressView("Creating ZIP…")}
-                    if !model.workspaceStatus.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : model.workspaceStatus)).font(.caption).textSelection(.enabled)}
+                    if !model.workspaceStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.workspaceStatus)).font(.caption).textSelection(.enabled)}
                     if let url=model.workspaceExport {ShareLink(item:url){Label("Share Workspace ZIP",systemImage:"square.and.arrow.up")}}
                 }
                 Button {openImport(.files)} label: { Label("Import files",systemImage:"folder.badge.plus") }.disabled(model.busy)
                 if model.operation != .decrypt {
                     Button {openLocalZIPs()} label:{Label("Import local ZIPs",systemImage:"archivebox")}.disabled(model.busy)
                 }
-                Text(privacyMode ? (model.busy ? "Processing queue" : "Queue status hidden") : model.queueDisplayStatus).font(.caption).textSelection(.enabled)
+                Text(model.localized(privacyMode ? (model.busy ? "Processing queue" : "Queue status hidden") : model.queueDisplayStatus)).font(.caption).textSelection(.enabled)
                 let pendingCount=model.currentBatch(model.operation).filter{$0.phase != "done"}.count
                 if pendingCount>0 {
                     Label("\(pendingCount) save(s) queued",systemImage:"tray.full").font(.caption).foregroundStyle(accent)
@@ -2160,7 +2173,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     ForEach(model.pendingQueue(model.operation)) {item in
                         VStack(alignment:.leading,spacing:5) {
                             Text(item.filename).lineLimit(2)
-                            Text(privacyMode ? item.phase.capitalized : model.queueMessage(item)).font(.caption).foregroundStyle(.secondary)
+                            Text(model.localized(privacyMode ? item.phase.capitalized : model.queueMessage(item))).font(.caption).foregroundStyle(.secondary)
                             queueRemoveButton(item)
                         }
                     }
@@ -2185,7 +2198,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground)).navigationTitle("Saves")
-        .privacySearchable(text:$saveGameSearch,prompt:"Search saved games or files")
+        .searchable(text:$saveGameSearch,placement:.navigationBarDrawer(displayMode:.always),prompt:Text("Search saved games or files"))
         .confirmationDialog(saveDeletion?.groupTitle.map{"Delete all saves in \($0)?"} ?? "Delete local save?",
             isPresented:Binding(get:{saveDeletion != nil},set:{if !$0 {saveDeletion=nil}}),titleVisibility:.visible,presenting:saveDeletion) { request in
             Button(request.groupTitle == nil ? "Delete save and linked results" : "Delete all \(request.ids.count) saves and linked results",role:.destructive){
@@ -2227,9 +2240,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         List {
             Group {
             Section("Processing queue") {
-                Text(privacyMode ? (model.busy ? "Processing queue" : "Queue status hidden") : model.queueDisplayStatus).font(.callout).textSelection(.enabled)
+                Text(model.localized(privacyMode ? (model.busy ? "Processing queue" : "Queue status hidden") : model.queueDisplayStatus)).font(.callout).textSelection(.enabled)
                 Picker("Process",selection:$model.operation) {
-                    ForEach(GarlicCore.Operation.allCases,id:\.self) {Text($0.rawValue.capitalized).tag($0)}
+                    ForEach(GarlicCore.Operation.allCases,id:\.self) {Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0)}
                 }.pickerStyle(.segmented).disabled(model.busy)
                 if progress.total>0 {
                     ProgressView(value:Double(progress.done),total:Double(progress.total)).tint(.green)
@@ -2245,7 +2258,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 ForEach(model.currentBatch(model.operation)) { item in
                     VStack(alignment:.leading,spacing:6) {
                         Label(item.filename,systemImage:item.phase == "done" ? "checkmark.circle.fill" : "clock").lineLimit(2)
-                        Text("\(item.operation.rawValue.capitalized) · \(privacyMode ? item.phase.capitalized : model.queueMessage(item))").font(.caption).foregroundStyle(.secondary)
+                        Text("\(model.localized(item.operation.rawValue.capitalized)) · \(model.localized(privacyMode ? item.phase.capitalized : model.queueMessage(item)))").font(.caption).foregroundStyle(.secondary)
                         queueRemoveButton(item)
                         if let url = model.resultURL(item) { ShareLink(item:url) { Label("Export ZIP",systemImage:"square.and.arrow.up") } }
                         if item.operation == .decrypt && item.phase == "done" { ownerDetails(item) }
@@ -2265,7 +2278,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @ViewBuilder private func ownerDetails(_ item: Item) -> some View {
         if let id = item.ownerID {
             Text("Account ID").font(.caption).foregroundStyle(.secondary)
-            Text((privacyMode ? "Hidden in Privacy mode" : id)).font(.system(.subheadline,design:.monospaced)).textSelection(.enabled)
+            Text((privacyMode ? model.localized("Hidden in Privacy mode") : id)).font(.system(.subheadline,design:.monospaced)).textSelection(.enabled)
             if let existing = model.psnAccounts.accounts.first(where: { $0.accountID == id }) {
                 Label("Saved as \(model.privacyAccountName(existing,enabled:privacyMode))",systemImage:"checkmark.circle.fill").font(.caption).foregroundStyle(.green)
             } else {
@@ -2275,7 +2288,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     .disabled(model.busy)
             }
         } else {
-            Text((privacyMode ? "Account details hidden" : item.ownerError ?? "Account ID has not been inspected.")).font(.caption).foregroundStyle(.secondary)
+            Text(model.localized(privacyMode ? "Account details hidden" : item.ownerError ?? "Account ID has not been inspected.")).font(.caption).foregroundStyle(.secondary)
             Button("Read Account ID") { model.inspectOwner(item.id) }.disabled(model.busy)
         }
     }
@@ -2284,7 +2297,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         tab = .settings
     }
     private func settingsHeader(_ title:String)->some View {
-        Text(title).font(.headline.weight(.semibold)).foregroundStyle(Color(uiColor:.label)).textCase(nil)
+        Text(LocalizedStringKey(title)).font(.headline.weight(.semibold)).foregroundStyle(Color(uiColor:.label)).textCase(nil)
             .accessibilityAddTraits(.isHeader)
     }
     private func settingsRow(_ title:String,symbol:String,detail:String?=nil,detailColor:Color = .secondary,external:Bool=false)->some View {
@@ -2304,8 +2317,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Image(systemName:symbol).font(.system(size:24,weight:.semibold))
                 .foregroundStyle(accent).frame(width:34).accessibilityHidden(true)
             VStack(alignment:.leading,spacing:2) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text(LocalizedStringKey(title)).font(.subheadline.weight(.semibold))
+                Text(LocalizedStringKey(detail)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
             Spacer(minLength:0)
         }.accessibilityElement(children:.combine)
@@ -2389,7 +2402,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     settingsRow("Support the project",symbol:"heart")
                 }
                 NavigationLink(value:SettingsPage.updates) {
-                    settingsRow("Check for Updates",symbol:"arrow.triangle.2.circlepath",detail:updates.updateAvailable ? "Available" : nil,detailColor:accent)
+                    settingsRow("Check for Updates",symbol:"arrow.triangle.2.circlepath",detail:updates.updateAvailable ? model.localized("Available") : nil,detailColor:accent)
                 }
                 Button {showFeedbackOptions=true} label: {
                     settingsRow("Submit Feedback",symbol:"bubble.left.and.exclamationmark.bubble.right",external:true)
@@ -2404,7 +2417,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Section {
                 NavigationLink(value:SettingsPage.garlicSaves) {
-                    settingsRow("Oracle / GarlicSaves",symbol:"checkmark.shield",detail:model.useLocalWorker ? "Local" : (model.credentials == nil ? "Not authorized" : "Remote"),detailColor:model.backendReady ? .green : .orange)
+                    settingsRow("Oracle / GarlicSaves",symbol:"checkmark.shield",detail:model.localized(model.useLocalWorker ? "Local" : (model.credentials == nil ? "Not authorized" : "Remote")),detailColor:model.backendReady ? .green : .orange)
                 }
                 NavigationLink(value:SettingsPage.accounts) {
                     settingsRow("PSN Accounts",symbol:"person.crop.circle")
@@ -2437,7 +2450,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         .listSectionSpacing(10)
         .environment(\.defaultMinListRowHeight,44)
         .modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground))
-        .navigationTitle("Settings")
+        .navigationTitle(model.localized("Settings"))
         .alert("Submit Feedback",isPresented:$showFeedbackOptions) {
             Button("Bug Report") {openFeedback(bug:true)}
             Button("Other") {openFeedback(bug:false)}
@@ -2471,11 +2484,11 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Button("Authorize this installation") { model.authorize() }.disabled(model.busy)
                 }
                 if let code = model.authorization {
-                    Text((privacyMode ? "Hidden in Privacy mode" : "Code: \(code.user_code)")).textSelection(.enabled)
+                    Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Code: \(code.user_code)")).textSelection(.enabled)
                     Link("Open approval page",destination:code.verification_uri)
                 }
                 if model.credentials == nil || model.authorization != nil {
-                    Text(privacyMode ? (model.busy ? "Work in progress" : "See Activity for progress") : model.status).font(.caption).foregroundStyle(.secondary)
+                    Text(model.localized(privacyMode ? (model.busy ? "Work in progress" : "See Activity for progress") : model.status)).font(.caption).foregroundStyle(.secondary)
                     if model.busy { Button("Pause",role:.cancel) { model.cancel() } }
                 }
                 Link("GarlicSaves dashboard",destination:model.workerDashboard)
@@ -2489,7 +2502,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     settingsRow("Configure JB worker",symbol:"gamecontroller",detail:privacyMode ? (model.localConfig == nil ? nil : "Hidden") : model.localConfig?.ip)
                 }
                 Text("Uses your selected jailbroken PS5 for pairing and save processing, one job at a time.").font(.caption).foregroundStyle(.secondary)
-                if !oracleMessage.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : oracleMessage)).font(.caption).foregroundStyle(.secondary)}
+                if !oracleMessage.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : oracleMessage)).font(.caption).foregroundStyle(.secondary)}
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground)).navigationTitle("Oracle")
@@ -2507,7 +2520,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         HStack {
                             VStack(alignment:.leading,spacing:4) {
                                 Text(model.privacyAccountName(saved,enabled:privacyMode)).foregroundStyle(.primary)
-                                Text((privacyMode ? "Hidden in Privacy mode" : saved.accountID)).font(.system(.caption,design:.monospaced)).foregroundStyle(.secondary)
+                                Text((privacyMode ? model.localized("Hidden in Privacy mode") : saved.accountID)).font(.system(.caption,design:.monospaced)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName:"pencil").foregroundStyle(accent)
@@ -2521,7 +2534,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 Button { accountEditor = AccountDraft() } label: { Label("Add account",systemImage:"person.crop.circle.badge.plus") }.disabled(model.busy)
                 NavigationLink("Find PSN Account ID") { FindingAccountIDView() }
                 Text("Save a display name and the exact 16-character hexadecimal PSN Account ID. These are stored on your device.").font(.caption).foregroundStyle(.secondary)
-                if let error = model.accountsError { Text((privacyMode ? "Hidden in Privacy mode" : error)).font(.caption).foregroundStyle(.orange) }
+                if let error = model.accountsError { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).font(.caption).foregroundStyle(.orange) }
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT,skinBackground:skinListBackground)).navigationTitle("PSN Accounts")
@@ -2544,7 +2557,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Section {
                 Picker("Appearance",selection:Binding(get:{model.appearanceMode},set:{model.setAppearanceMode($0)})) {
-                    ForEach(AppearanceMode.allCases,id:\.self){mode in Text(mode.rawValue).tag(mode)}
+                    ForEach(AppearanceMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
                 }.pickerStyle(.segmented).accessibilityLabel("Color appearance")
             }
             Section {
@@ -2582,7 +2595,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             Circle().fill(skin.accent).frame(width:24,height:24)
                             VStack(alignment:.leading,spacing:3) {
                                 Text(skin.definition.name).foregroundStyle(.primary)
-                                Text(skin.definition.usesNativeEBTLayout ? "Light & Dark · Native layout" : skin.definition.mode.capitalized+(skin.definition.desktopLayout ? " · Native colors" : "")).font(.caption).foregroundStyle(.secondary)
+                                Text(skin.definition.usesNativeEBTLayout ? model.localized("Light & Dark · Native layout") : model.localized(skin.definition.mode.capitalized)+(skin.definition.desktopLayout ? " · "+model.localized("Native colors") : "")).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if model.activeSkin?.id==skin.id {Image(systemName:"checkmark").foregroundStyle(accent)}
@@ -2592,7 +2605,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     }
                     .accessibilityAddTraits(model.activeSkin?.id==skin.id ? .isSelected : [])
                 }
-                if !model.skinStatus.isEmpty {Text((privacyMode ? "Hidden in Privacy mode" : model.skinStatus)).font(.caption).foregroundStyle(.secondary)}
+                if !model.skinStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.skinStatus)).font(.caption).foregroundStyle(.secondary)}
             } header:{settingsHeader("Skins")}
         }.listStyle(.insetGrouped)
         .listSectionSpacing(18)
@@ -2619,7 +2632,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     .frame(width:32,height:32)
                     .overlay {Circle().strokeBorder(Color.primary.opacity(0.16),lineWidth:2)}
                     .accessibilityHidden(true)
-                Text(theme.rawValue).font(.caption).foregroundStyle(.secondary)
+                Text(LocalizedStringKey(theme.rawValue)).font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal:false,vertical:true)
             }.padding(.horizontal,8).padding(.vertical,12)
@@ -2674,7 +2687,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     requestedFilesUpdate=true
                     model.publishExistingFiles()
                 } label: {
-                    Label(model.publishingFiles ? "Updating…" : "Update Files",systemImage:"arrow.clockwise")
+                    Label(LocalizedStringKey(model.publishingFiles ? "Updating…" : "Update Files"),systemImage:"arrow.clockwise")
                 }.disabled(model.publishingFiles)
             }
             Section("Save management") {
@@ -2689,7 +2702,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         }
         .alert("Update Files",isPresented:$filesUpdateAlert) {
             Button("OK",role:.cancel){}
-        } message:{Text((privacyMode ? "Hidden in Privacy mode" : model.filesStatus))}
+        } message:{Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.filesStatus))}
 
     }
     // GarlicTransfer Enhanced: the people behind the app. Each row is a link
@@ -2764,10 +2777,10 @@ private struct AccountDraft: Identifiable {
                     PrivacyTextField("Name or PSN username",text:$name)
                     PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($accountID)).textInputAutocapitalization(.never).autocorrectionDisabled()
                     if let reverse = AccountID.reversed(accountID.trimmingCharacters(in:.whitespacesAndNewlines)) {
-                        Text((privacyMode ? "Hidden in Privacy mode" : "Byte-reversed: \(reverse)")).font(.caption).textSelection(.enabled)
+                        Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized("Byte-reversed")+": "+reverse)).font(.caption).textSelection(.enabled)
                     }
                 }
-                if let error { Text((privacyMode ? "Hidden in Privacy mode" : error)).foregroundStyle(.orange) }
+                if let error { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).foregroundStyle(.orange) }
                 NavigationLink("Find Account ID") { FindingAccountIDView() }
                 Text("The name is a local label. The exact hexadecimal ID is used for save operations, it is not automatically reversed.").font(.caption).foregroundStyle(.secondary)
             }
@@ -2830,15 +2843,15 @@ private struct HandoffDraft: Identifiable {
         NavigationStack {
             Form {
                 Section("Choose results") {
-                    Button(selected.count==candidates.count ? "Deselect all" : "Select all") {
+                    Button(LocalizedStringKey(selected.count==candidates.count ? "Deselect all" : "Select all")) {
                         selected = selected.count==candidates.count ? [] : Set(candidates.map(\.id))
                     }
                     ForEach(candidates) { item in
                         Toggle(isOn:Binding(get:{selected.contains(item.id)},set:{value in if value { selected.insert(item.id) } else { selected.remove(item.id) }})) {
                             VStack(alignment:.leading) {
                                 Text(item.filename)
-                                if let owner=item.ownerID { Text((privacyMode ? "Hidden in Privacy mode" : owner)).font(.caption).foregroundStyle(.secondary) }
-                                else if !item.account.isEmpty { Text((privacyMode ? "Hidden in Privacy mode" : item.account)).font(.caption).foregroundStyle(.secondary) }
+                                if let owner=item.ownerID { Text((privacyMode ? model.localized("Hidden in Privacy mode") : owner)).font(.caption).foregroundStyle(.secondary) }
+                                else if !item.account.isEmpty { Text((privacyMode ? model.localized("Hidden in Privacy mode") : item.account)).font(.caption).foregroundStyle(.secondary) }
                             }
                         }
                     }
@@ -2849,13 +2862,13 @@ private struct HandoffDraft: Identifiable {
                         ForEach(model.psnAccounts.accounts) { account in Text(model.privacyAccountName(account,enabled:privacyMode)).tag(Optional(account.id)) }
                     }
                     if accountID==nil { PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($manual)).textInputAutocapitalization(.never).autocorrectionDisabled() }
-                    else { Text((privacyMode ? "Hidden in Privacy mode" : target)).font(.system(.caption,design:.monospaced)).textSelection(.enabled) }
+                    else { Text((privacyMode ? model.localized("Hidden in Privacy mode") : target)).font(.system(.caption,design:.monospaced)).textSelection(.enabled) }
                 }
                 Section {
-                    Text(draft.operation == .encrypt ? "Each selected save is rebuilt from its current Files workspace. Keep it in its original location. Existing private backups stay unchanged." : "Each selected result becomes a separate job. Existing files stay unchanged.").font(.caption)
+                    Text(LocalizedStringKey(draft.operation == .encrypt ? "Each selected save is rebuilt from its current Files workspace. Keep it in its original location. Existing private backups stay unchanged." : "Each selected result becomes a separate job. Existing files stay unchanged.")).font(.caption)
                 }
             }
-            .navigationTitle(draft.operation == .encrypt ? "Encrypt results" : "Resign results")
+            .navigationTitle(LocalizedStringKey(draft.operation == .encrypt ? "Encrypt results" : "Resign results"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } }
@@ -2987,7 +3000,7 @@ private struct HandoffDraft: Identifiable {
     }
     private var connectionSection: some View {
         Section("PS5 download preview") {
-            Text(privacyMode ? (model.downloading ? "Download session active" : "Download session status hidden") : model.downloadStatus).textSelection(.enabled)
+            Text(model.localized(privacyMode ? (model.downloading ? "Download session active" : "Download session status hidden") : model.downloadStatus)).textSelection(.enabled)
             if model.downloading && model.downloadPhase != "select" && model.downloadPhase != "finish" {
                 ProgressView()
             }
@@ -3069,7 +3082,7 @@ private struct HandoffDraft: Identifiable {
                     Text(privacyMode ? "User \((owners.firstIndex(of:owner) ?? 0)+1)" : ownerName(owner) + " · " + owner).tag(owner)
                 }
             }
-            PrivacyTextField("Search game, PPSA or user",text:$search)
+            TextField("Search game, PPSA or user",text:$search)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
             if visible.isEmpty {
                 Text("No matching or remaining PS5 save entries.").foregroundStyle(.secondary)

@@ -44,6 +44,8 @@ public struct AvailableAppBuild:Sendable {
     public let tag:String
     public var isPrerelease:Bool = false
     public var isActionsArtifact:Bool = false
+    public var rawIPAArtifactID:Int64? = nil
+    public var supportsDirectSigner:Bool {!isActionsArtifact || rawIPAArtifactID != nil}
     public var page:URL {
         if isActionsArtifact {return URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/\(runID)")!}
         return URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS/releases/tag/\(tag)")!
@@ -151,6 +153,10 @@ public enum AppUpdateCheck {
 }
 
 
+public enum PublicReleaseType:String,Hashable,Sendable {
+    case stable, prerelease
+}
+
 /// Optional authenticated Actions channel. The token is only used on api.github.com.
 public enum ActionsUpdateCheck {
     private static let repo="jxz4y/GarlicTransfer-iOS"
@@ -159,6 +165,7 @@ public enum ActionsUpdateCheck {
             struct Repository:Decodable {let full_name:String}
             let id:Int64
             let head_sha:String
+            let run_number:Int?
             let head_branch:String?
             let conclusion:String?
             let head_repository:Repository?
@@ -175,7 +182,7 @@ public enum ActionsUpdateCheck {
         }
         let artifacts:[Artifact]
     }
-    public static func versionFromProject(_ data:Data)->AppBuildVersion? {
+    public static func versionFromProject(_ data:Data,runNumber:Int?=nil)->AppBuildVersion? {
         guard data.count<=65536,let source=String(data:data,encoding:.utf8) else{return nil}
         func value(_ key:String)->String? {
             let matches=source.split(separator:"\n").map{$0.trimmingCharacters(in:.whitespacesAndNewlines)}.filter{$0.hasPrefix(key+":")}
@@ -183,6 +190,14 @@ public enum ActionsUpdateCheck {
             return matches[0].dropFirst(key.count+1).trimmingCharacters(in:.whitespacesAndNewlines)
         }
         guard let version=value("MARKETING_VERSION"),let number=value("CURRENT_PROJECT_VERSION"),let build=Int(number),build>=108 else{return nil}
+        // Older commits use the literal project build. New CI commits derive
+        // the embedded number from the immutable workflow run number.
+        if let rawOffset=value("GARLIC_CI_BUILD_OFFSET") {
+            guard let offset=Int(rawOffset),offset>=0,let runNumber,runNumber>0 else{return nil}
+            let (number,overflow)=offset.addingReportingOverflow(runNumber)
+            guard !overflow,number>=build else{return nil}
+            return AppBuildVersion(version:version,build:number)
+        }
         return AppBuildVersion(version:version,build:build)
     }
     public static func artifactBuild(_ data:Data,version:AppBuildVersion,run:Int64)throws->AvailableAppBuild? {
@@ -191,7 +206,14 @@ public enum ActionsUpdateCheck {
         let name=String(version.ipaFilename.dropLast(4))
         for item in list.artifacts.sorted(by:{$0.id>$1.id}) where !item.expired && item.name==name && item.id>0 && item.size_in_bytes>0 && item.size_in_bytes<=128*1024*1024 {
             guard let digest=item.digest?.lowercased(),digest.range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil else{continue}
-            return AvailableAppBuild(version:version,runID:run,artifactID:item.id,digest:digest,size:item.size_in_bytes,assetName:version.ipaFilename,tag:"",isPrerelease:true,isActionsArtifact:true)
+            // v7 archive:false names the artifact after the actual IPA.
+            // Keep the ZIP ID/digest for older download and verification paths.
+            let raw=list.artifacts.sorted(by:{$0.id>$1.id}).first {
+                !$0.expired && $0.name==version.ipaFilename && $0.id>0 && $0.id != item.id &&
+                $0.size_in_bytes>0 && $0.size_in_bytes<=128*1024*1024 &&
+                $0.digest?.lowercased().range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil
+            }
+            return AvailableAppBuild(version:version,runID:run,artifactID:item.id,digest:digest,size:item.size_in_bytes,assetName:version.ipaFilename,tag:"",isPrerelease:true,isActionsArtifact:true,rawIPAArtifactID:raw?.id)
         }
         return nil
     }
@@ -208,6 +230,51 @@ public enum ActionsUpdateCheck {
         req.setValue("application/vnd.github+json",forHTTPHeaderField:"Accept")
         req.setValue("2022-11-28",forHTTPHeaderField:"X-GitHub-Api-Version")
         return req
+    }
+    private static func dispatchRequest(workflow:String,inputs:[String:String],token:String)throws->URLRequest {
+        guard !token.isEmpty,token.utf8.count<=512,token.utf8.allSatisfy({(33...126).contains($0)}) else {
+            throw WorkerError.invalid("Add a valid GitHub token.")
+        }
+        var req=apiRequest("actions/workflows/\(workflow)/dispatches",token:token)
+        req.httpMethod="POST"
+        req.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        req.httpBody=try JSONSerialization.data(withJSONObject:["ref":"main","inputs":inputs])
+        return req
+    }
+    public static func publicReleaseRequest(_ type:PublicReleaseType,token:String)throws->URLRequest {
+        try dispatchRequest(workflow:"ios.yml",inputs:["release_type":type.rawValue],token:token)
+    }
+    // GitHub does not expose a fine-grained PAT's effective permissions via
+    // the ordinary repository read endpoints. A separate dispatch-only,
+    // no-job workflow verifies Actions write without building or publishing.
+    public static func publishingPermissionRequest(token:String)throws->URLRequest {
+        try dispatchRequest(workflow:"publishing-permission.yml",inputs:[:],token:token)
+    }
+    public static func canPublish(token:String)async throws->Bool {
+        let req=try publishingPermissionRequest(token:token)
+        let s=session()
+        defer{s.invalidateAndCancel()}
+        let (_,response)=try await s.data(for:req)
+        guard let http=response as? HTTPURLResponse else{return false}
+        return http.statusCode==204 || http.statusCode==200
+    }
+    public static func dispatchPublicRelease(_ type:PublicReleaseType,token:String)async throws {
+        let req=try publicReleaseRequest(type,token:token)
+        let s=session()
+        defer{s.invalidateAndCancel()}
+        let (_,response)=try await s.data(for:req)
+        guard let http=response as? HTTPURLResponse else{throw WorkerError.invalid("Invalid GitHub response. Check Actions before retrying.")}
+        switch http.statusCode {
+        case 200,204:return
+        case 401:throw WorkerError.invalid("Publishing token rejected. Check whether it has expired.")
+        case 403,404:
+            if http.value(forHTTPHeaderField:"X-RateLimit-Remaining")=="0" || http.value(forHTTPHeaderField:"Retry-After") != nil {
+                throw WorkerError.invalid("GitHub rate limit reached. Check Actions before retrying.")
+            }
+            throw WorkerError.invalid("Publishing access denied. Grant Actions read and write access to GarlicTransfer-iOS.")
+        case 422:throw WorkerError.invalid("GitHub rejected the release request. Check the workflow on main.")
+        default:throw WorkerError.invalid("Could not confirm release request (HTTP \(http.statusCode)). Check Actions before retrying.")
+        }
     }
     private static func check(_ response:URLResponse,stage:String)throws {
         guard let http=response as? HTTPURLResponse else{throw WorkerError.invalid("Invalid GitHub response.")}
@@ -230,7 +297,7 @@ public enum ActionsUpdateCheck {
             // The repository is public. Read the exact successful commit's version without sending the token.
             let url=URL(string:"https://raw.githubusercontent.com/\(repo)/\(run.head_sha)/project.yml")!
             let (project,pr)=try await s.data(from:url)
-            guard (pr as? HTTPURLResponse)?.statusCode==200,let version=versionFromProject(project) else{continue}
+            guard (pr as? HTTPURLResponse)?.statusCode==200,let version=versionFromProject(project,runNumber:run.run_number) else{continue}
             if let build=try artifactBuild(artifacts,version:version,run:run.id) {return build}
         }
         return nil
@@ -243,11 +310,22 @@ public enum ActionsUpdateCheck {
         }
         return url
     }
+    public static func rawIPAURL(build:AvailableAppBuild,token:String)async throws->URL {
+        guard build.isActionsArtifact,let id=build.rawIPAArtifactID,id>0,id != build.artifactID,!token.isEmpty else {
+            throw WorkerError.invalid("This Actions build has no raw IPA. Use Download IPA instead.")
+        }
+        // GitHub's download endpoint also returns the raw file for v7
+        // archive:false artifacts. The bearer token stays on api.github.com.
+        return try await artifactDownloadURL(id:id,token:token)
+    }
     public static func archiveURL(build:AvailableAppBuild,token:String)async throws->URL {
         guard build.isActionsArtifact,build.artifactID>0,!token.isEmpty else{throw WorkerError.invalid("Add an Actions read-only token first.")}
+        return try await artifactDownloadURL(id:build.artifactID,token:token)
+    }
+    private static func artifactDownloadURL(id:Int64,token:String)async throws->URL {
         let s=session()
         defer{s.invalidateAndCancel()}
-        let (_,response)=try await s.data(for:apiRequest("actions/artifacts/\(build.artifactID)/zip",token:token))
+        let (_,response)=try await s.data(for:apiRequest("actions/artifacts/\(id)/zip",token:token))
         guard let http=response as? HTTPURLResponse else{throw WorkerError.invalid("Invalid GitHub response.")}
         guard http.statusCode==302,let location=http.value(forHTTPHeaderField:"Location") else {
             throw WorkerError.invalid(AppUpdateCheck.failureMessage(status:http.statusCode,stage:"Actions download",rateRemaining:http.value(forHTTPHeaderField:"X-RateLimit-Remaining"),retryAfter:http.value(forHTTPHeaderField:"Retry-After")))

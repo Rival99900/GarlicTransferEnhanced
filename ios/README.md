@@ -9,7 +9,7 @@ GarlicTransfer iOS brings PS5 save downloads, uploads and save processing to iOS
 This port is pending upstream review. Back up your saves before using Upload: transfers can replace or remove console save data. Firmware and game compatibility vary.
 
 
-Source snapshot: [GarlicTransfer-iOS at 07926ca](https://github.com/jxz4y/GarlicTransfer-iOS/commit/07926caf7f430556f899247ae3df759debfcec1c). The standalone repository remains the distribution and update source until a maintainer-approved migration is implemented.
+Source snapshot synchronized with [GarlicTransfer-iOS at 099b5a1](https://github.com/jxz4y/GarlicTransfer-iOS/commit/099b5a1b3dd82f41aa7a4f3ef477698040e72dfe). The standalone repository remains the distribution and update source until a maintainer-approved migration is implemented.
 
 ## Features
 
@@ -37,7 +37,7 @@ A jailbreak is not required on the destination PS5 when using supported remote-w
 
 Development builds use the filename `GarlicTransfer-iOS-<version>.ipa` and, when available, are published as unsigned IPAs under [Releases](https://github.com/jxz4y/GarlicTransfer-iOS/releases). These are builds of the proposed iOS port, not official upstream releases.
 
-Sign and install the IPA using your preferred trusted signing method. Preserve the existing app data container when updating. Public release updates work without a GitHub token. To use successful GitHub Actions builds instead, add an optional fine-grained token with Actions read-only permission for [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) in Settings → Check for Updates (tap the installed version seven times to reveal Developer updates). Hide developer menu returns to the public release source and retains the token until explicitly removed. Actions ZIPs are verified and unpacked locally before signer handoff. LiveContainer runtime compatibility and the new public update flow still require device verification.
+Sign and install the IPA using your preferred trusted signing method. Preserve the existing app data container when updating. Public release updates work without a GitHub token. To use successful GitHub Actions builds instead, add an optional fine-grained token with Actions read-only permission for [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) in Settings → Check for Updates (tap the installed version seven times to reveal Developer updates). Hide developer menu returns to the public release source and retains the token until explicitly removed. Actions ZIPs are verified and unpacked locally before signer handoff. A token with Actions read and write permission can also request a standalone stable or prerelease build from the hidden Developer updates menu after a separate no-job permission probe and explicit confirmation. Read-only tokens do not expose publishing controls. LiveContainer runtime compatibility and the new public update flow still require device verification.
 
 ## Configuration
 
@@ -97,13 +97,19 @@ xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 build
 ```
 
-The [CI workflow](../.github/workflows/ios.yml) also fetches the pinned GPL local worker, verifies its SHA-256 and bundles the application and helper licenses and source notices. Use the same helper-fetch steps for equivalent local builds. No signing credentials are needed to build the unsigned IPA. A successful build produces an Actions artifact. This upstream workflow does not publish releases. Public releases and optional Actions updates continue to use the standalone iOS repository. Run the local commands from the `ios/` directory.
+The [CI workflow](../.github/workflows/ios.yml) also fetches the pinned GPL local worker, verifies its SHA-256 and bundles the application and helper licenses and source notices. Use the same helper-fetch steps for equivalent local builds. No signing credentials are needed to build the unsigned IPA. A successful build produces an Actions artifact. This upstream workflow does not publish releases. It can also be called from another workflow using `uses: ./.github/workflows/ios.yml`; it exposes the `artifact` and `build_number` outputs. A future maintainer-approved release job can download that exact artifact, validate the IPA and attach it alongside desktop and Android assets. No release trigger or publish permission is added here. Public releases and optional Actions updates continue to use the standalone iOS repository. Run the local commands from the `ios/` directory.
 
 ## Upstream Integration
 
 GarlicTransfer iOS is developed as a standalone client using GarlicTransfer's existing protocol and worker interfaces.
 
 This contribution places the iOS client alongside the desktop and Android clients. The updater and feedback links intentionally point to the standalone iOS repository pending maintainer approval of an official distribution and support plan.
+
+### Distribution and fork identity
+
+The current bundle identifier is `dev.garlictransfer.ios`. Keep it unchanged for existing standalone installations. Fork builds using the same identifier may replace the installed app when signed with compatible signing identities, and the built-in updater still points to `jxz4y/GarlicTransfer-iOS`. Independent fork distributions should choose a distinct bundle identifier, isolate app data and Keychain access, and explicitly configure or disable the standalone update and publishing paths before distribution. Do not treat a desktop release filename as the iOS internal version. A future official migration should define release naming, monotonic build numbers, trusted repository routing, and a device-tested data migration before changing the existing update channel.
+
+Third-party integration evidence: [GarlicTransferEnhanced v0.4.30](https://github.com/Rival99900/GarlicTransferEnhanced/releases/tag/v0.4.30) successfully built and published an unsigned IPA using an earlier snapshot of this port ([integration commit](https://github.com/Rival99900/GarlicTransferEnhanced/commit/24dacc9ded2f693f7c2d00e39c36fdb)). This confirms build and packaging integration, not physical-device validation or approval of this upstream PR.
 
 ## Current limitations
 

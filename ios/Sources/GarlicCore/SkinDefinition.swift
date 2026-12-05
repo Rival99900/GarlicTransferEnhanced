@@ -9,6 +9,7 @@ public struct SkinDefinition:Codable,Equatable,Sendable {
     public let card:UInt32
     public let accent:UInt32
     public let mascot:String?
+    public let brandLogo:String?
     public let adjusted:Bool
     public let desktopLayout:Bool
     /// Recognize the desktop EBT palette for our bundled native layout.
@@ -23,6 +24,8 @@ public struct SkinDefinition:Codable,Equatable,Sendable {
         let name:String
         let mode:String?
         let mascot:String?
+        struct Brand:Decodable {let logo:String?}
+        let brand:Brand?
         let colors:[String:String]?
         let layout:String?
         let stylesheet:String?
@@ -38,6 +41,17 @@ public struct SkinDefinition:Codable,Equatable,Sendable {
         if let mascot=raw.mascot {
             guard !mascot.isEmpty,mascot.utf8.count<=255,!mascot.contains("/"),!mascot.contains("\\"),!mascot.contains(":"),!mascot.contains("\0"),mascot.lowercased().hasSuffix(".png") else {
                 throw WorkerError.invalid("Skin mascot must be a PNG filename inside its folder.")
+            }
+        }
+        // Desktop brand artwork can be a relative PNG or SVG asset. Never
+        // resolve URLs or paths outside the imported skin directory.
+        let logo=raw.brand?.logo
+        if let logo {
+            let parts=logo.split(separator:"/",omittingEmptySubsequences:false)
+            guard logo.utf8.count<=1024,!logo.contains("\\"),!logo.contains(":"),
+                  !logo.unicodeScalars.contains(where:{CharacterSet.controlCharacters.contains($0)}),
+                  parts.allSatisfy({!$0.isEmpty && $0 != "." && $0 != ".." && $0.utf8.count<=255}) else {
+                throw WorkerError.invalid("Skin brand logo must be a relative asset path.")
             }
         }
         let colors=raw.colors ?? [:]
@@ -62,7 +76,7 @@ public struct SkinDefinition:Codable,Equatable,Sendable {
         let safeBG=Self.contrast(bg,foreground)>=4.5 ? bg : defaultBG
         let safeCard=Self.contrast(card,foreground)>=4.5 ? card : defaultCard
         let safeAccent=Self.contrast(accent,safeCard)>=3 ? accent : (light ? 0x246ca8 : 0xe6bc53)
-        self.version=raw.version;self.name=name;self.mode=mode;self.mascot=raw.mascot
+        self.version=raw.version;self.name=name;self.mode=mode;self.mascot=raw.mascot;self.brandLogo=logo
         self.background=safeBG;self.card=safeCard;self.accent=safeAccent
         self.adjusted=safeBG != bg || safeCard != card || safeAccent != accent
         self.desktopLayout=raw.version==2 || raw.layout != nil || raw.stylesheet != nil
