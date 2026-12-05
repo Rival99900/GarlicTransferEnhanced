@@ -119,3 +119,33 @@ test('Export a bug report sends the log with known names hidden', async () => {
     delete global.window;
   }
 });
+
+test('the app looks for PS5s at start, except the first time and when turned off', () => {
+  const dom = new JSDOM('<input id="autoDiscoverToggle" type="checkbox" checked><button id="discoverBtn">Find</button>',
+    { url: 'http://localhost/' });
+  global.window = dom.window;
+  try {
+    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
+    const ui = require('../../electron/enhanced/ui.js');
+    let clicks = 0;
+    dom.window.document.getElementById('discoverBtn').addEventListener('click', () => { clicks++; });
+    const timers = [];
+    const setTimer = callback => timers.push(callback);
+    const reset = () => {
+      for (const id of ['autoDiscoverToggle']) delete dom.window.document.getElementById(id).dataset.wired;
+    };
+    assert.equal(ui.wireAutoDiscover({ setTimer }), false, 'first start');
+    reset();
+    assert.equal(ui.wireAutoDiscover({ setTimer }), true, 'second start');
+    timers.shift()();
+    assert.equal(clicks, 1);
+    reset();
+    const toggle = dom.window.document.getElementById('autoDiscoverToggle');
+    toggle.checked = false; toggle.dispatchEvent(new dom.window.Event('change'));
+    reset();
+    assert.equal(ui.wireAutoDiscover({ setTimer }), false, 'turned off');
+    assert.equal(toggle.checked, false);
+  } finally {
+    delete global.window;
+  }
+});

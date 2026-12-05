@@ -360,6 +360,39 @@
     return true;
   }
 
+  // Function = Auto Discovery
+  // From the second start on, look for PS5s by clicking "Find PlayStations"
+  // once the window is ready. The first start leaves the guide in charge.
+  // Settings → "When the app starts" turns it off (kept in localStorage).
+  const AUTO_KEY = 'gte.autoDiscover';
+  const STARTED_KEY = 'gte.started';
+  function storageGet(key) {
+    try { return root.localStorage?.getItem(key) ?? null; } catch { return null; }
+  }
+  function storageSet(key, value) {
+    try { root.localStorage?.setItem(key, value); } catch { /* private storage unavailable */ }
+  }
+  function wireAutoDiscover({ delay = 1200, setTimer = setTimeout } = {}) {
+    const toggle = document.getElementById('autoDiscoverToggle');
+    const button = document.getElementById('discoverBtn');
+    if (!toggle || !button || toggle.dataset.wired) return false;
+    toggle.dataset.wired = '1';
+    toggle.checked = storageGet(AUTO_KEY) !== '0';
+    toggle.addEventListener('change', () => storageSet(AUTO_KEY, toggle.checked ? '1' : '0'));
+    const firstStart = storageGet(STARTED_KEY) !== '1';
+    storageSet(STARTED_KEY, '1');
+    if (firstStart || !toggle.checked) return false;
+    // The settings load right after the window: wait until the button is ready.
+    let attempts = 10;
+    const run = () => {
+      if (!toggle.checked) return;
+      if (button.disabled && --attempts > 0) { setTimer(run, 500); return; }
+      if (!button.disabled) button.click();
+    };
+    setTimer(run, delay);
+    return true;
+  }
+
   // Function = What's New
   // After an update, the "In short" notes of the new version, once.
   async function wireWhatsNew(api = root.garlicEnhanced, storage = root.localStorage) {
@@ -392,11 +425,12 @@
     wireTempFiles();
     wireHistory();
     wireBugReport();
+    if (/\bElectron\//.test(root.navigator?.userAgent || '')) wireAutoDiscover();
     wireWhatsNew().catch(() => {});
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });
