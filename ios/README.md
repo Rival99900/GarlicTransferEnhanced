@@ -125,7 +125,7 @@ The proposed upstream integration would place the iOS client alongside the deskt
 - Local JB Worker, ReRegion and LiveContainer remain experimental or require further testing.
 - Hardware testing of the latest build, signing-app installation and the public update flow remain necessary.
 - iOS background execution is subject to system limits.
-- Game cover thumbnails are enabled by default, with a Settings opt-out. Only cover URLs are bundled, not artwork files. Artwork use remains subject to rights review before official upstream distribution.
+- Game cover thumbnails are enabled by default, with a Settings opt-out. Only cover URLs are bundled, not artwork files.
 - Local save deletion preserves separate copies in Files and does not delete PS5 saves or cancel hosted jobs.
 
 See [PRIVACY.md](PRIVACY.md) for data handling and [SECURITY.md](SECURITY.md) for vulnerability reporting. Please redact account identifiers, console metadata, IP addresses and credentials from issue reports.
@@ -135,6 +135,10 @@ See [PRIVACY.md](PRIVACY.md) for data handling and [SECURITY.md](SECURITY.md) fo
 GarlicTransfer is originally developed by earthonion and contributors. The iOS port adapts its Data Transfer protocol, worker interfaces and project design in native Swift.
 
 PS5 title names are derived from [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles). The metadata-only ReRegion workflow was inspired by [m2k7m/re-region-web](https://github.com/m2k7m/re-region-web). The local worker and other third-party components retain their upstream license notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Artwork & Attribution
+
+All game covers, artwork, logos and trademarks belong to their respective owners. GarlicTransfer iOS displays game artwork for identification purposes and does not claim ownership of these assets.
 
 Licensed under GPL-3.0. See [LICENSE](LICENSE).
 

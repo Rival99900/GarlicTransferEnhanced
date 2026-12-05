@@ -698,3 +698,6 @@
 "User %lld" = "用户 %lld";
 "Unknown user" = "未知用户";
 "Decryption date unavailable" = "解密日期不可用";
+
+"Artwork & Attribution" = "游戏美术与归属声明";
+"All game covers, artwork, logos and trademarks belong to their respective owners. GarlicTransfer iOS displays game artwork for identification purposes and does not claim ownership of these assets." = "所有游戏封面、美术作品、标志和商标均归其各自的权利人所有。GarlicTransfer iOS 仅出于识别游戏的目的展示游戏美术作品，不主张拥有这些素材的所有权。";

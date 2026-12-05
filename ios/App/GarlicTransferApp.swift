@@ -1344,10 +1344,11 @@ struct Item: Codable, Identifiable {
             var added = 0
             for id in Array(Set(ids)).sorted(by:{$0.uuidString < $1.uuidString}) {
                 try Task.checkCancellation()
-                guard let source = items.first(where:{$0.id==id}),source.phase=="done",
-                    (next == .encrypt ? source.operation == .decrypt : source.operation == .encrypt),
-                    let url = resultURL(source) else { throw WorkerError.invalid("Selected result is unavailable or incompatible.") }
-                status = "Preparing \(source.filename) for \(next.rawValue)"
+                let source=items.first(where:{$0.id==id && $0.phase=="done" && (next == .encrypt ? $0.operation == .decrypt : ($0.operation == .encrypt || $0.operation == .resign))})
+                let original=next == .resign ? downloadedFiles.first(where:{$0.id==id}) : nil
+                guard let url=original.map({downloadedURL($0)}) ?? source.flatMap({resultURL($0)}) else{throw WorkerError.invalid("Selected result is unavailable or incompatible.")}
+                let filename=original.map{"\($0.gameName) / \($0.name)"} ?? source?.filename ?? ""
+                status = "Preparing \(filename) for \(next.rawValue)"
                 // Read the live editable copy, not the private original ZIP.
                 let inputLimit=saveInputLimit
                 let staging=try makeSaveIOStaging()
@@ -1377,13 +1378,20 @@ struct Item: Codable, Identifiable {
                         try await withTaskCancellationHandler(operation:{try await rewrite.value},onCancel:{rewrite.cancel()})
                         prepared=("workspace.zip",converted)
                     } else {prepared=("workspace.zip",staged)}
+                } else if let original {
+                    let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+                    let header=try DiskSaveIO.prefix(url,count:0x808)
+                    guard size>4096,size<=inputLimit,UInt64(size)==original.size,
+                          BatchDecryptPolicy.safeName(original.name),header.count==0x808,
+                          header.first==2,header[0x800..<0x808].elementsEqual("pfsSKKey".utf8) else{throw WorkerError.invalid("Invalid or oversized original PS5 image.")}
+                    prepared=(original.name,url)
                 } else {
                     let work=Task.detached(priority:.utility){try SaveOwner.extractEncryptedResult(at:url,to:staging,limit:inputLimit)}
                     prepared=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
                 }
                 try Task.checkCancellation()
                 if items.contains(where:{
-                    $0.sourceResultID==id && $0.operation==next && $0.account==target && $0.targetTitleID==region && $0.phase != "failed" &&
+                    $0.sourceResultID==id && $0.operation==next && $0.account==target && $0.targetTitleID==(region ?? (next == .resign ? source?.targetTitleID : nil)) && $0.phase != "failed" &&
                     FileManager.default.contentsEqual(atPath:directory.appendingPathComponent($0.localPath).path,andPath:prepared.url.path)
                 }) {continue}
                 let newID=UUID(), folder=directory.appendingPathComponent(newID.uuidString,isDirectory:true)
@@ -1392,9 +1400,9 @@ struct Item: Codable, Identifiable {
                 do {
                     try FileManager.default.copyItem(at:prepared.url,to:local)
                     try FileManager.default.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:local.path)
-                    var item=Item(id:newID,filename:source.filename,localPath:"\(newID.uuidString)/\(prepared.name)",operation:next,account:target)
+                    var item=Item(id:newID,filename:filename,localPath:"\(newID.uuidString)/\(prepared.name)",operation:next,account:target)
                     item.sourceResultID=id
-                    item.targetTitleID=region
+                    item.targetTitleID=region ?? (next == .resign ? source?.targetTitleID : nil)
                     appendToQueue(item)
                     do { try persist() } catch { items.removeLast(); throw error }
                     added += 1
@@ -2590,6 +2598,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 DisclosureGroup(isExpanded:groupExpansion(downloadExpansionKey(game,owner.id,session.id))) {
                     Button("Queue this download (\(count))") {model.queueDownloads(ids)}
                         .buttonStyle(.borderless).disabled(!model.canQueueDownloads || count==0)
+                    Button("Resign encrypted saves"){handoff=HandoffDraft(operation:.resign,scopedIDs:ids)}.buttonStyle(.borderless).disabled(!model.canQueueDownloads)
                     ForEach(visible){file in originalSaveRow(file,eligible:eligible.contains(file.id))}
                 } label:{
                     VStack(alignment:.leading,spacing:3) {
@@ -2674,6 +2683,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Text(model.localized("Local file date")+": "+date.formatted(date:.abbreviated,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
         }
         Button("Queue for decryption") {model.queueDownloaded(file)}.buttonStyle(.borderless).disabled(!model.canQueueDownloads || !eligible)
+        Button("Resign encrypted save"){handoff=HandoffDraft(operation:.resign,initial:file.id,scopedIDs:[file.id])}.buttonStyle(.borderless).disabled(!model.canQueueDownloads)
         ShareLink(item:model.downloadedURL(file)) {Label("Export original",systemImage:"square.and.arrow.up")}.buttonStyle(.borderless)
         Button(role:.destructive){saveDeletion=SaveDeletionRequest(ids:[file.id],groupTitle:nil,scope:nil)} label:{Label("Delete local save",systemImage:"trash")}.buttonStyle(.borderless).disabled(!model.canDeleteSave(file.id))
         let linked=model.linkedSaveIDs(file.id).count
@@ -2708,7 +2718,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         let grouped=Dictionary(grouping:entries){item -> String in
             let original=item.sourceResultID.flatMap{originals[$0]}
             if let original {
-                return "console:"+original.owner.lowercased()+":"+(accountID(item) ?? "unverified")
+                // Match the Originals user grouping. Reading a save's Account
+                // ID must not split a console user into additional rows.
+                return "console:"+original.owner.lowercased()
             }
             if let account=accountID(item) {return "account:"+account}
             // Never combine unrelated saves whose owner is unknown.
@@ -2776,7 +2788,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             if !matching.isEmpty {
                 let ids=Set(session.entries.map(\.id))
                 DisclosureGroup(isExpanded:groupExpansion(resultDateKey(game.id,owner.id,session.id))) {
-                    Button("Queue all (\(ids.count))"){handoff=HandoffDraft(operation:.encrypt,scopedIDs:ids)}
+                    Button("Encrypt all (\(ids.count))"){handoff=HandoffDraft(operation:.encrypt,scopedIDs:ids)}
                         .buttonStyle(.borderless).disabled(model.busy)
                     Button {model.exportDatedWorkspaces(session.entries.map(\.id),name:game.title+" - "+(session.date?.formatted(date:.abbreviated,time:.standard) ?? "Unknown date"))} label:{
                         Label("Export all",systemImage:"square.and.arrow.up.on.square")
@@ -2831,12 +2843,12 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             if linked>0 {Text("Includes \(linked) linked result(s) if deleted.").font(.caption).foregroundStyle(.secondary)}
             if item.operation != .decrypt {Button("Upload to PS5") {showUpload=true}.buttonStyle(.borderless).disabled(!model.canDownload)}
             if item.operation == .decrypt {
-                Button("Encrypt this result") { handoff = HandoffDraft(operation:.encrypt,initial:item.id) }.buttonStyle(.borderless).disabled(model.busy)
+                Button("Encrypt this save") { handoff = HandoffDraft(operation:.encrypt,initial:item.id) }.buttonStyle(.borderless).disabled(model.busy)
             } else if item.operation == .encrypt {
                 if item.targetTitleID != nil {
                     Label("ReRegion complete. Remember to resign if needed before uploading.",systemImage:"exclamationmark.circle").font(.caption).foregroundStyle(.orange)
                 }
-                Button("Resign this result") { handoff = HandoffDraft(operation:.resign,initial:item.id) }.buttonStyle(.borderless).disabled(model.busy)
+                Button("Resign encrypted save") { handoff = HandoffDraft(operation:.resign,initial:item.id) }.buttonStyle(.borderless).disabled(model.busy)
             }
         }
     }
@@ -2848,6 +2860,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 Picker("Operation",selection:$model.operation) {
                     ForEach(GarlicCore.Operation.allCases,id:\.self) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
                 }.pickerStyle(.segmented).disabled(model.busy)
+                if model.operation == .decrypt {Text("Decrypt encrypted images into editable save files.").font(.caption).foregroundStyle(.secondary)}
+                else if model.operation == .encrypt {Text("Encrypt decrypted workspaces for the selected account.").font(.caption).foregroundStyle(.secondary)}
+                else {Text("Resign encrypted images without decrypting them first. For decrypted workspaces, use Encrypt.").font(.caption).foregroundStyle(.secondary)}
                 if model.operation != .decrypt {
                     Picker("Target account",selection:Binding<UUID?>(get:{ model.psnAccounts.selectedID },set:{ model.selectAccount($0) })) {
                         Text("Enter manually").tag(nil as UUID?)
@@ -2928,10 +2943,10 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     if model.operation != .decrypt {Button("Upload to PS5") {showUpload=true}.disabled(!model.canDownload)}
                 }
                 if model.items.contains(where:{$0.phase=="done" && $0.operation == .decrypt}) {
-                    Button("Encrypt selected decrypted results") { handoff = HandoffDraft(operation:.encrypt) }.disabled(model.busy)
+                    Button("Encrypt decrypted saves") { handoff = HandoffDraft(operation:.encrypt) }.disabled(model.busy)
                 }
-                if model.items.contains(where:{$0.phase=="done" && $0.operation == .encrypt}) {
-                    Button("Resign selected encrypted results") { handoff = HandoffDraft(operation:.resign) }.disabled(model.busy)
+                if model.operation != .decrypt && (!model.downloadedFiles.isEmpty || model.items.contains(where:{$0.phase=="done" && ($0.operation == .encrypt || $0.operation == .resign)})) {
+                    Button("Resign encrypted saves") { handoff = HandoffDraft(operation:.resign) }.disabled(model.busy)
                 }
                 completedGameGroups
             }
@@ -3003,12 +3018,12 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         if item.operation == .decrypt && item.phase == "done" { ownerDetails(item) }
                         if item.phase == "done" {
                             if item.operation == .decrypt {
-                                Button("Encrypt this result") { handoff = HandoffDraft(operation:.encrypt,initial:item.id) }.buttonStyle(.borderless).disabled(model.busy)
+                                Button("Encrypt this save") { handoff = HandoffDraft(operation:.encrypt,initial:item.id) }.buttonStyle(.borderless).disabled(model.busy)
                             } else if item.operation == .encrypt {
                                 if item.targetTitleID != nil {
                                     Label("ReRegion complete. Remember to resign if needed before uploading.",systemImage:"exclamationmark.circle").font(.caption).foregroundStyle(.orange)
                                 }
-                                Button("Resign this result") { handoff = HandoffDraft(operation:.resign,initial:item.id) }.buttonStyle(.borderless).disabled(model.busy)
+                                Button("Resign encrypted save") { handoff = HandoffDraft(operation:.resign,initial:item.id) }.buttonStyle(.borderless).disabled(model.busy)
                             }
                         }
                     }
@@ -3548,6 +3563,12 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         .padding(.vertical,6)
                         .textCase(nil)
                 }
+                Section {
+                    Text("All game covers, artwork, logos and trademarks belong to their respective owners. GarlicTransfer iOS displays game artwork for identification purposes and does not claim ownership of these assets.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal:false,vertical:true)
+                } header:{settingsHeader("Artwork & Attribution")}
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Support the project")
     }
@@ -3639,25 +3660,125 @@ private struct HandoffDraft: Identifiable {
     @State private var selected:Set<UUID> = []
     @State private var accountID:UUID?
     @State private var manual=""
-    private var candidates:[Item] { model.items.filter{$0.phase=="done" && $0.operation == (draft.operation == .encrypt ? .decrypt : .encrypt) && (draft.scopedIDs?.contains($0.id) ?? true)} }
+    @State private var expandedGroups:Set<String> = []
+    private struct Choice:Identifiable {
+        let id:UUID
+        let filename:String
+        let kind:String
+        let title:String
+        let titleKey:String
+        let ownerKey:String
+        let ownerName:String
+        let account:String?
+        let batch:String
+        let date:Date?
+    }
+    private struct ChoiceGroup:Identifiable {
+        let id:String
+        let entries:[Choice]
+        var date:Date? {entries.compactMap(\.date).min()}
+    }
+    private func fileDate(_ url:URL?)->Date? {
+        guard let url else{return nil}
+        return try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate
+    }
+    private var candidates:[Choice] {
+        let originals=Dictionary(model.downloadedFiles.map{($0.id,$0)},uniquingKeysWith:{first,_ in first})
+        let items=Dictionary(model.items.map{($0.id,$0)},uniquingKeysWith:{first,_ in first})
+        func included(_ id:UUID)->Bool {draft.scopedIDs?.contains(id) ?? true}
+        func original(_ item:Item)->DownloadedFile? {
+            var next=item.sourceResultID,visited=Set<UUID>()
+            while let id=next,visited.insert(id).inserted {
+                if let original=originals[id] {return original}
+                next=items[id]?.sourceResultID
+            }
+            return nil
+        }
+        func savedName(_ account:String?)->String? {
+            guard let account else{return nil}
+            return model.psnAccounts.accounts.first(where:{$0.accountID.lowercased()==account.lowercased()})?.name
+        }
+        func selection(_ file:DownloadedFile)->String {
+            file.downloadSelectionID?.uuidString ?? model.downloadedURL(file).deletingLastPathComponent().lastPathComponent
+        }
+        var choices=model.items.filter{item in
+            item.phase=="done" && included(item.id) && (draft.operation == .encrypt ? item.operation == .decrypt : (item.operation == .encrypt || item.operation == .resign))
+        }.map{item -> Choice in
+            let source=original(item)
+            let account=item.operation == .decrypt ? item.ownerID : (item.account.isEmpty ? nil : item.account)
+            let validAccount=account.flatMap{AccountID.valid($0) && $0 != "0000000000000000" ? $0.lowercased() : nil}
+            let ownerKey:String
+            let ownerName:String
+            if item.operation == .decrypt,let source {
+                ownerKey="console:"+source.owner.lowercased();ownerName=source.displayOwner
+            } else if let validAccount {
+                ownerKey="account:"+validAccount;ownerName=savedName(validAccount) ?? validAccount
+            } else {
+                ownerKey="unknown:"+item.id.uuidString;ownerName=model.localized("Unknown user")
+            }
+            let titleID=SaveGameGrouping.resolve(item.id,target:{items[$0]?.targetTitleID},parent:{items[$0]?.sourceResultID},original:{originals[$0]?.title})
+            let title=titleID.map{GameTitles.name($0)} ?? model.localized("Imported saves")
+            let batch=(item.batchID?.uuidString ?? item.id.uuidString)+":"+(source.map{selection($0)} ?? "imported")
+            let kind=item.operation == .decrypt ? "Decrypted workspace" : (item.operation == .encrypt ? "Encrypted result" : "Resigned result")
+            return Choice(id:item.id,filename:item.filename,kind:kind,title:title,titleKey:titleID ?? "imported",ownerKey:ownerKey,ownerName:ownerName,account:validAccount,batch:batch,date:item.completedAt ?? fileDate(model.resultURL(item)))
+        }
+        if draft.operation == .resign {
+            choices += model.downloadedFiles.filter{included($0.id) && $0.size>4096 && $0.size<=UInt64(model.saveInputLimit) && BatchDecryptPolicy.safeName($0.name)}.map{file in
+                Choice(id:file.id,filename:file.name,kind:"Encrypted original",title:file.gameName,titleKey:file.title,ownerKey:"console:"+file.owner.lowercased(),ownerName:file.displayOwner,account:nil,batch:selection(file),date:file.downloadedAt ?? fileDate(model.downloadedURL(file)))
+            }
+        }
+        return choices
+    }
+    private func groups(_ choices:[Choice])->[ChoiceGroup] {
+        Dictionary(grouping:choices){$0.kind+"|"+$0.titleKey+"|"+$0.ownerKey+"|"+$0.batch}.map{id,entries in
+            ChoiceGroup(id:id,entries:entries.sorted{$0.filename.localizedStandardCompare($1.filename) == .orderedAscending})
+        }.sorted{lhs,rhs in
+            let a=lhs.entries.first!,b=rhs.entries.first!
+            if a.title != b.title {return a.title.localizedStandardCompare(b.title) == .orderedAscending}
+            if a.ownerKey != b.ownerKey {return a.ownerKey<b.ownerKey}
+            let ad=lhs.date ?? .distantPast,bd=rhs.date ?? .distantPast
+            return ad==bd ? lhs.id<rhs.id : ad>bd
+        }
+    }
+    @ViewBuilder private func choiceSection(_ group:ChoiceGroup,ownerNumbers:[String:Int])->some View {
+        if let first=group.entries.first {
+            let ids=Set(group.entries.map(\.id))
+            Section {
+                Button(LocalizedStringKey(ids.isSubset(of:selected) ? "Deselect batch" : "Select batch")) {
+                    if ids.isSubset(of:selected) {selected.subtract(ids)} else {selected.formUnion(ids)}
+                }
+                DisclosureGroup(isExpanded:Binding(get:{expandedGroups.contains(group.id)},set:{value in
+                    if value {expandedGroups.insert(group.id)} else {expandedGroups.remove(group.id)}
+                })) {
+                    ForEach(group.entries){entry in
+                        Toggle(isOn:Binding(get:{selected.contains(entry.id)},set:{value in if value {selected.insert(entry.id)} else {selected.remove(entry.id)}})) {
+                            VStack(alignment:.leading,spacing:3) {
+                                Text(entry.filename).font(.subheadline)
+                                if !privacyMode,let account=entry.account {Text(account).font(.caption).foregroundStyle(.secondary)}
+                            }
+                        }
+                    }
+                } label:{Text("\(ids.intersection(selected).count) of \(ids.count) selected").font(.subheadline)}
+            } header:{
+                VStack(alignment:.leading,spacing:4) {
+                    Text(first.title).font(.headline).textCase(nil)
+                    Text(LocalizedStringKey(first.kind))
+                    if privacyMode {Text("User \(ownerNumbers[first.ownerKey] ?? 1)")}
+                    else {Text(first.ownerName).textCase(nil)}
+                    if let date=group.date {Text(date.formatted(date:.abbreviated,time:.standard)).textCase(nil)}
+                    else {Text("Date unavailable")}
+                    Text("\(group.entries.count) saves")
+                }
+            }
+        }
+    }
     private var target:String { model.psnAccounts.accounts.first{$0.id==accountID}?.accountID ?? manual.trimmingCharacters(in:.whitespacesAndNewlines).lowercased() }
     var body:some View {
         NavigationStack {
             Form {
-                Section("Choose results") {
-                    Button(LocalizedStringKey(selected.count==candidates.count ? "Deselect all" : "Select all")) {
-                        selected = selected.count==candidates.count ? [] : Set(candidates.map(\.id))
-                    }
-                    ForEach(candidates) { item in
-                        Toggle(isOn:Binding(get:{selected.contains(item.id)},set:{value in if value { selected.insert(item.id) } else { selected.remove(item.id) }})) {
-                            VStack(alignment:.leading) {
-                                Text(item.filename)
-                                if let owner=item.ownerID { Text((privacyMode ? model.localized("Hidden in Privacy mode") : owner)).font(.caption).foregroundStyle(.secondary) }
-                                else if !item.account.isEmpty { Text((privacyMode ? model.localized("Hidden in Privacy mode") : item.account)).font(.caption).foregroundStyle(.secondary) }
-                            }
-                        }
-                    }
-                }
+                let choices=candidates
+                let ids=Set(choices.map(\.id))
+                let ownerNumbers=Dictionary(uniqueKeysWithValues:Set(choices.map(\.ownerKey)).sorted().enumerated().map{($0.element,$0.offset+1)})
                 Section("Target account") {
                     Picker("Account",selection:$accountID) {
                         Text("Enter manually").tag(nil as UUID?)
@@ -3666,11 +3787,20 @@ private struct HandoffDraft: Identifiable {
                     if accountID==nil { PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($manual)).textInputAutocapitalization(.never).autocorrectionDisabled() }
                     else { Text((privacyMode ? model.localized("Hidden in Privacy mode") : target)).font(.system(.caption,design:.monospaced)).textSelection(.enabled) }
                 }
+                Section("Choose results") {
+                    Text(LocalizedStringKey(draft.operation == .encrypt ? "Select decrypted workspaces to encrypt for the target account." : "Select encrypted originals or completed encrypted results to resign.")).font(.caption).foregroundStyle(.secondary)
+                    Button(LocalizedStringKey(!ids.isEmpty && ids.isSubset(of:selected) ? "Deselect all" : "Select all")) {
+                        selected = ids.isSubset(of:selected) ? [] : ids
+                    }.disabled(ids.isEmpty)
+                }
+                ForEach(groups(choices)){group in
+                    choiceSection(group,ownerNumbers:ownerNumbers)
+                }
                 Section {
-                    Text(LocalizedStringKey(draft.operation == .encrypt ? "Each selected save is rebuilt from its current Files workspace. Keep it in its original location. Existing private backups stay unchanged." : "Each selected result becomes a separate job. Existing files stay unchanged.")).font(.caption)
+                    Text(LocalizedStringKey(draft.operation == .encrypt ? "Each selected save is rebuilt from its current Files workspace. Keep it in its original location. Existing private backups stay unchanged." : "Encrypted images are resigned without rebuilding their workspace. Batch resigning may combine compatible images. Existing files stay unchanged.")).font(.caption)
                 }
             }
-            .navigationTitle(LocalizedStringKey(draft.operation == .encrypt ? "Encrypt results" : "Resign results"))
+            .navigationTitle(LocalizedStringKey(draft.operation == .encrypt ? "Encrypt saves" : "Resign encrypted saves"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } }
@@ -3680,7 +3810,7 @@ private struct HandoffDraft: Identifiable {
                 }
             }
             .onAppear {
-                selected=draft.initial.map{Set([$0])} ?? Set(candidates.map(\.id))
+                selected=draft.initial.map{Set([$0])} ?? (draft.scopedIDs == nil ? [] : Set(candidates.map(\.id)))
                 accountID=model.psnAccounts.defaultID
             }
         }

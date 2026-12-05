@@ -698,3 +698,6 @@
 "User %lld" = "Utilisateur %lld";
 "Unknown user" = "Utilisateur inconnu";
 "Decryption date unavailable" = "Date de déchiffrement indisponible";
+
+"Artwork & Attribution" = "Illustrations et attribution";
+"All game covers, artwork, logos and trademarks belong to their respective owners. GarlicTransfer iOS displays game artwork for identification purposes and does not claim ownership of these assets." = "Toutes les jaquettes de jeux, illustrations, logos et marques appartiennent à leurs propriétaires respectifs. GarlicTransfer iOS affiche les illustrations des jeux à des fins d’identification et ne revendique aucun droit de propriété sur ces éléments.";
