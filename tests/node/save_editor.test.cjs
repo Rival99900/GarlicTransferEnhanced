@@ -153,6 +153,9 @@ test('multipart upload reports an early server response', async () => {
       inputs: [input],
     }), /HTTP 413: payload too large/);
   } finally {
+    // The client may keep its connection open: close it instead of waiting
+    // for the 5 s keep-alive timeout (the test took 6 s).
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
   }
 });

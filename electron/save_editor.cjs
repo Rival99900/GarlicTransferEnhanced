@@ -449,7 +449,13 @@ async function postMultipart({ serverUrl, workerKey, proxyUrl, operation, accoun
       let body = '';
       response.setEncoding('utf8');
       response.on('data', (chunk) => { body += chunk; });
-      response.on('end', () => resolve({ status: response.statusCode, body }));
+      response.on('end', () => {
+        resolve({ status: response.statusCode, body });
+        // GarlicTransfer Enhanced: GarlicSaves refused the upload before it
+        // was sent whole (413 and the like). Stop sending instead of waiting
+        // for the connection to time out; the catch below reports the answer.
+        if (!request.writableFinished) request.destroy(new Error(`GarlicSaves answered HTTP ${response.statusCode} before the upload finished`));
+      });
       response.on('error', reject);
     });
     request.on('error', reject);
