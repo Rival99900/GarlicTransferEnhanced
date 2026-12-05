@@ -32,7 +32,9 @@ test('the getting started steps follow the console and settings controls', async
   const select = document.getElementById('consoleSelect');
   select.add(new window.Option('PS5', '192.0.2.4'));
   select.value = '192.0.2.4';
-  document.getElementById('pairingState').classList.add('paired');
+  // The pairing cell of the chosen PS5 in the console list (upstream #71).
+  document.getElementById('consoleLocatorRows').insertAdjacentHTML('beforeend',
+    '<tr class="console-locator-row"><td><span class="console-locator-pairing paired" data-pairing="paired"><button class="console-pair-button" data-host="192.0.2.4">Paired</button></span></td></tr>');
   window.GarlicGuide.refresh();
   assert.deepEqual(state(), ['done', 'done', 'done', 'todo']);
   assert.equal(document.querySelector('#startGuide .next-step').dataset.step, 'transfer');

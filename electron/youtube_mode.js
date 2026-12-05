@@ -8,7 +8,7 @@
   // Status lines and notices: blurred only while they show a path, an address
   // or an ID (GarlicTransfer Enhanced, enhanced/private_text.js).
   const sensitiveAreas = '#status, #mySavesStatus, #editorStatus, #layoutStatus, #skinWarningList, #settingsStatus, '
-    + '#updateStatus, #pairingState, #workspaceBatchWarning, #importWarning, #sidebarConsoleName, #sidebarConsoleDetail, '
+    + '#updateStatus, #consoleLocatorStatus, #workspaceBatchWarning, #importWarning, #sidebarConsoleName, #sidebarConsoleDetail, '
     + '[role="status"]:not(#youtubeModeStatus)';
   const pathLabels = '.cmp-file-open, .cmp-file-placeholder > .cmp-tree-label, .workspace-tree-label, #editorFileName, #workspaceFiles td:not(.workspace-tree-name):first-child';
   const selectKinds = new Map([
@@ -23,10 +23,10 @@
     const text = value => view.GarlicI18n?.t(value) || value;
     const query = new URLSearchParams(view.location?.search || '');
     let enabled = initialEnabled === undefined ? query.get('youtubeMode') === '1' : initialEnabled === true;
-    let pending = false, disposed = false;
+    let pending = false, disposed = false, retryValue = null;
     const optionLabels = new WeakMap(), titleValues = new WeakMap();
     const options = new Set(), titles = new Set(), aliases = new Map();
-    let checkbox, status, observer;
+    let checkbox, status, retryButton, observer;
 
     // Function = Private Option Label
     function optionText(option) {
@@ -52,7 +52,14 @@
     function markSensitive(element) {
       if (!element?.matches?.(sensitiveAreas)) return;
       const privateText = view.GarlicPrivateText;
-      element.toggleAttribute('data-youtube-sensitive', Boolean(privateText?.contains(element.textContent || '')));
+      // Text already inside a blurred span (an adapter name, a path label) does
+      // not blur the whole notice again.
+      let visibleText = '';
+      const walker = document.createTreeWalker(element, 4);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.parentElement?.closest('[data-youtube-private]')) visibleText += node.nodeValue;
+      }
+      element.toggleAttribute('data-youtube-sensitive', Boolean(privateText?.contains(visibleText)));
     }
 
     // Function = Restore Option
@@ -93,6 +100,7 @@
     // Function = Mask Tooltip
     function maskTitle(element) {
       if (!element.hasAttribute('title')) { titleValues.delete(element); titles.delete(element); return; }
+      if (element.matches('#privacyToggleLabel, #consoleLocatorRows .console-pair-button')) { restoreTitle(element); return; }
       const value = element.getAttribute('title');
       if (!enabled) {
         restoreTitle(element);
@@ -142,24 +150,32 @@
       document.documentElement.classList.toggle('youtube-mode', enabled);
       if (checkbox) checkbox.checked = enabled;
       if (status && !pending) status.textContent = text(enabled ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.');
-      if (!enabled) {
+      if (enabled) sync(document);
+      else {
         for (const option of options) restoreOption(option);
         for (const element of titles) restoreTitle(element);
-        options.clear(); titles.clear();
       }
-      sync(document);
       document.dispatchEvent(new view.CustomEvent('youtube-mode-changed', { detail: { enabled } }));
+    }
+
+    // Function = Privacy Status
+    function showStatus(state, message) {
+      if (!status || disposed) return;
+      if (retryButton) retryButton.hidden = state !== 'error';
+      status.dataset.state = state;
+      status.textContent = text(message);
     }
 
     // Function = Privacy Preference
     async function setPreference(value) {
       if (disposed || pending) return false;
       const requested = value === true;
+      retryValue = null;
       if (requested && !enabled) setEnabled(true);
       if (checkbox) checkbox.checked = enabled;
       pending = true;
       if (checkbox) checkbox.disabled = true;
-      if (status) status.textContent = text('Saving Privacy mode…');
+      showStatus('saving', 'Saving Privacy mode…');
       try {
         const api = typeof bridge === 'function' ? bridge() : bridge;
         if (typeof api?.setYouTubeMode !== 'function') throw new Error('Privacy mode cannot be saved. Restart GarlicTransfer.');
@@ -167,11 +183,14 @@
         if (disposed) return false;
         if (saved !== requested && saved?.youtubeMode !== requested) throw new Error('Privacy mode was not saved. Try again.');
         if (enabled !== requested) setEnabled(requested);
-        if (status) status.textContent = text(requested ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.');
+        showStatus('saved', requested ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.');
         return true;
-      } catch (error) {
+      } catch {
+        if (disposed) return false;
         if (checkbox) checkbox.checked = enabled;
-        if (status) status.textContent = text('Could not save Privacy mode. Try again.');
+        retryValue = requested;
+        showStatus('error', requested ? 'Privacy is on for this session. Retry to save this setting.'
+          : 'Privacy is still on. Retry to turn it off.');
         return false;
       } finally {
         pending = false;
@@ -184,14 +203,27 @@
       if (disposed) return;
       checkbox = document.getElementById('youtubeMode');
       status = document.getElementById('youtubeModeStatus');
+      retryButton = document.getElementById('privacyRetryBtn');
+      retryButton?.addEventListener('click', retryPreference);
       if (checkbox) {
         checkbox.checked = enabled;
         checkbox.addEventListener('change', changed);
       }
-      if (status) status.textContent = text(enabled ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.');
-      sync(document);
+      showStatus('idle', enabled ? 'Privacy mode is on. Personal details are hidden.' : 'Privacy mode is off.');
+      if (enabled) sync(document);
     }
+    // Function = Privacy Toggle
     function changed() { void setPreference(checkbox.checked); }
+
+    // Function = Retry Privacy
+    async function retryPreference() {
+      if (retryValue === null) return;
+      const focused = document.activeElement === retryButton;
+      await setPreference(retryValue);
+      if (focused && !disposed && (document.activeElement === document.body || document.activeElement === retryButton)) {
+        (retryButton.hidden ? checkbox : retryButton)?.focus({ preventScroll: true });
+      }
+    }
 
     // Function = Privacy Startup
     document.documentElement.classList.toggle('youtube-mode', enabled);
@@ -242,12 +274,15 @@
         if (!enabled) return String(value || '');
         return view.GarlicPrivateText ? view.GarlicPrivateText.redact(value, text('[hidden]')) : text(hiddenLog);
       },
+      // Function = Close Privacy
       destroy() {
         if (disposed) return;
         setEnabled(false); disposed = true;
         observer?.disconnect();
         document.removeEventListener('DOMContentLoaded', bind);
         checkbox?.removeEventListener('change', changed);
+        retryButton?.removeEventListener('click', retryPreference);
+        if (retryButton) retryButton.hidden = true;
         if (checkbox) checkbox.disabled = false;
       },
     };

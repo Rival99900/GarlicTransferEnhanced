@@ -29,7 +29,7 @@
   const ACTIONS = {
     authorize: () => { show('settings'); reveal(byId('authorizeDeviceBtn')); },
     find: () => { show('console'); const button = byId('discoverBtn'); if (button && !button.disabled) button.click(); },
-    pair: () => { show('console'); reveal(byId('pairBtn') || byId('pairingCard')); },
+    pair: () => { show('console'); reveal(selectedPairing()?.querySelector('button') || byId('consoleLocatorRows') || byId('pairingCard')); },
     download: () => show('download'),
     upload: () => show('upload'),
     console: () => show('console'),
@@ -84,8 +84,20 @@
     const oracle = byId('oracleHost');
     const authorize = remote ? (remote.checked ? Boolean(key?.value.trim()) : Boolean(oracle?.value.trim())) : false;
     const consoleChosen = Boolean(byId('consoleSelect')?.value);
-    const paired = Boolean(byId('pairingState')?.classList.contains('paired'));
+    const paired = selectedPairing()?.dataset.pairing === 'paired';
     return { authorize, find: consoleChosen, pair: paired };
+  }
+
+  // Function = Selected Pairing
+  // The pairing cell of the chosen PS5 in the console list (Pair / Re-Pair /
+  // Paired, earthonion/GarlicTransfer#71).
+  function selectedPairing() {
+    const host = byId('consoleSelect')?.value;
+    if (!host) return null;
+    for (const button of document.querySelectorAll('#consoleLocatorRows .console-pair-button')) {
+      if (button.dataset.host === host) return button.closest('.console-locator-pairing');
+    }
+    return null;
   }
 
   // Function = Refresh Guides
@@ -132,7 +144,7 @@
     // second event subscription.
     if (typeof root.MutationObserver === 'function') {
       const observer = new root.MutationObserver(soon);
-      for (const id of ['consoleSelect', 'pairingState', 'sidebarConsoleName', 'status', 'settingsStatus', 'deviceAuthStatus']) {
+      for (const id of ['consoleSelect', 'consoleLocatorRows', 'sidebarConsoleName', 'status', 'settingsStatus', 'deviceAuthStatus']) {
         const element = byId(id);
         if (element) observer.observe(element, { attributes: true, childList: true, characterData: true, subtree: true });
       }
