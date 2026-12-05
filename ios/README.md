@@ -117,7 +117,7 @@ Third-party integration evidence: [GarlicTransferEnhanced v0.4.30](https://githu
 - Local JB Worker, ReRegion and LiveContainer remain experimental or require further testing.
 - Standalone Swift core tests and unsigned device builds passed. The integrated workflow, anonymous updates, signer handoffs and full hardware matrix still require validation.
 - iOS background execution is subject to system limits.
-- The upstream validation build excludes the optional game-cover URL index by default pending artwork rights review. Maintainers may opt in with `ENABLE_GAME_COVER_INDEX=true`. No artwork files are bundled.
+- The upstream validation build excludes the optional game-cover URL index by default. Maintainers may opt in with `ENABLE_GAME_COVER_INDEX=true`. No artwork files are bundled.
 - Local save deletion preserves separate copies in Files and does not delete PS5 saves or cancel hosted jobs.
 
 See [PRIVACY.md](PRIVACY.md) for data handling and [SECURITY.md](SECURITY.md) for vulnerability reporting. Please redact account identifiers, console metadata, IP addresses and credentials from issue reports.
@@ -127,6 +127,10 @@ See [PRIVACY.md](PRIVACY.md) for data handling and [SECURITY.md](SECURITY.md) fo
 GarlicTransfer is originally developed by earthonion and contributors. The iOS port adapts its Data Transfer protocol, worker interfaces and project design in native Swift.
 
 PS5 title names are derived from [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles). The local worker and other third-party components retain their upstream license notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Artwork & Attribution
+
+All game covers, artwork, logos and trademarks belong to their respective owners. GarlicTransfer iOS displays game artwork for identification purposes and does not claim ownership of these assets.
 
 Licensed under GPL-3.0. See [LICENSE](LICENSE).
 
