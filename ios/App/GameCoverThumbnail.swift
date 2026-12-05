@@ -141,6 +141,8 @@ struct GameCoverThumbnail:View {
     let titleID:String
     let accent:Color
     let enabled:Bool
+    var width:CGFloat = 44
+    var height:CGFloat = 64
     @State private var bytes:Data?
     var body:some View {
         ZStack {
@@ -148,13 +150,13 @@ struct GameCoverThumbnail:View {
                 Image(uiImage:image)
                     .resizable()
                     .scaledToFill()
-                    .frame(width:44,height:64)
+                    .frame(width:width,height:height)
                     .clipped()
             } else {
                 RoundedRectangle(cornerRadius:8).fill(accent.opacity(0.12))
                 Image(systemName:"gamecontroller.fill").font(.system(size:20)).foregroundStyle(accent)
             }
-        }.frame(width:44,height:64).clipShape(RoundedRectangle(cornerRadius:8))
+        }.frame(width:width,height:height).clipShape(RoundedRectangle(cornerRadius:8))
             .accessibilityHidden(true)
             .task(id:titleID+String(enabled)) {
                 bytes=nil

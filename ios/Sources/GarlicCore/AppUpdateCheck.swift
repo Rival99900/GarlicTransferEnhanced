@@ -322,7 +322,22 @@ public enum ActionsUpdateCheck {
             throw WorkerError.invalid(AppUpdateCheck.failureMessage(status:http.statusCode,stage:stage,rateRemaining:http.value(forHTTPHeaderField:"X-RateLimit-Remaining"),retryAfter:http.value(forHTTPHeaderField:"Retry-After")))
         }
     }
-    /// Authenticate the token and verify Actions read access, without dispatching.
+    /// Public artifact readability alone is not developer authorization.
+    public static func developerIdentityAllowed(login:String,repositoryMetadata:Data?)->Bool {
+        let owner=repo.split(separator:"/").first.map(String.init) ?? ""
+        guard !login.isEmpty else{return false}
+        if login.lowercased()==owner.lowercased() {return true}
+        struct Metadata:Decodable {
+            struct Permissions:Decodable {let push:Bool?;let maintain:Bool?;let admin:Bool?}
+            let full_name:String
+            let permissions:Permissions?
+        }
+        guard let repositoryMetadata,repositoryMetadata.count<=1024*1024,
+              let data=try? JSONDecoder().decode(Metadata.self,from:repositoryMetadata),
+              data.full_name.lowercased()==repo.lowercased(),let permissions=data.permissions else{return false}
+        return permissions.push==true || permissions.maintain==true || permissions.admin==true
+    }
+    /// Verify developer identity and Actions read access without dispatching.
     public static func verifyReadAccess(token:String)async throws {
         guard !token.isEmpty,token.utf8.count<=512,token.utf8.allSatisfy({(33...126).contains($0)}) else {
             throw WorkerError.invalid("Add a valid GitHub token.")
@@ -333,9 +348,18 @@ public enum ActionsUpdateCheck {
         identity.url=URL(string:"https://api.github.com/user")!
         let (user,response)=try await s.data(for:identity)
         try check(response,stage:"GitHub token verification")
-        struct Identity:Decodable {let id:Int64}
-        guard user.count<=65536,try JSONDecoder().decode(Identity.self,from:user).id>0 else {
-            throw WorkerError.invalid("GitHub token could not be verified.")
+        struct Identity:Decodable {let id:Int64;let login:String}
+        guard user.count<=65536 else{throw WorkerError.invalid("GitHub token could not be verified.")}
+        let account=try JSONDecoder().decode(Identity.self,from:user)
+        guard account.id>0,!account.login.isEmpty else{throw WorkerError.invalid("GitHub token could not be verified.")}
+        if !developerIdentityAllowed(login:account.login,repositoryMetadata:nil) {
+            var request=apiRequest("",token:token)
+            request.url=URL(string:"https://api.github.com/repos/\(repo)")!
+            let (metadata,response)=try await s.data(for:request)
+            try check(response,stage:"Developer repository access")
+            guard developerIdentityAllowed(login:account.login,repositoryMetadata:metadata) else {
+                throw WorkerError.invalid("This GitHub account is not authorized for developer tools.")
+            }
         }
         let (data,access)=try await s.data(for:apiRequest("actions/artifacts?per_page=1",token:token))
         try check(access,stage:"Actions read access")

@@ -5,7 +5,9 @@
 //   node scripts/sync-ios.cjs /tmp/garlic-ios
 // Every file of the checkout except .git and .github replaces ios/ (files
 // that are gone upstream are removed), and ios/UPSTREAM.json records the
-// commit and version. The build itself is .github/workflows/ios.yml, adapted
+// commit and version. Files in build/ios-overrides/ then replace their
+// counterpart (the Enhanced app icon, for example) and are listed in
+// ios/UPSTREAM.json. The build itself is .github/workflows/ios.yml, adapted
 // from the port's own workflow.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,6 +15,7 @@ const { execFileSync } = require('node:child_process');
 
 const source = path.resolve(process.argv[2] || '');
 const target = path.resolve(__dirname, '../ios');
+const overrides = path.resolve(__dirname, '../build/ios-overrides');
 const SKIP = new Set(['.git', '.github', 'UPSTREAM.json']);
 if (!process.argv[2] || !fs.existsSync(path.join(source, 'project.yml'))) {
   console.error('Usage: node scripts/sync-ios.cjs <GarlicTransfer-iOS checkout>');
@@ -33,12 +36,15 @@ function files(root, base = root) {
 }
 
 const wanted = new Set(files(source));
+const overridden = fs.existsSync(overrides) ? files(overrides) : [];
+for (const file of overridden) wanted.add(file);
+const origin = file => (overridden.includes(file) ? path.join(overrides, file) : path.join(source, file));
 let copied = 0, removed = 0;
 for (const file of fs.existsSync(target) ? files(target) : []) {
   if (!wanted.has(file)) { fs.rmSync(path.join(target, file)); removed++; }
 }
 for (const file of wanted) {
-  const from = path.join(source, file), to = path.join(target, file);
+  const from = origin(file), to = path.join(target, file);
   const data = fs.readFileSync(from);
   if (fs.existsSync(to) && fs.readFileSync(to).equals(data)) continue;
   fs.mkdirSync(path.dirname(to), { recursive: true });
@@ -59,6 +65,7 @@ const record = {
   date: git(['log', '-1', '--format=%cI']),
   version: (project.match(/MARKETING_VERSION:\s*([\d.]+)/) || [])[1] || '',
   build: (project.match(/CURRENT_PROJECT_VERSION:\s*(\d+)/) || [])[1] || '',
+  overrides: overridden.map(file => file.split(path.sep).join('/')).sort(),
 };
 fs.writeFileSync(path.join(target, 'UPSTREAM.json'), JSON.stringify(record, null, 2) + '\n');
 console.log(`ios/ synced with ${record.commit.slice(0, 7)} (${record.version}): ${copied} files updated, ${removed} removed`);

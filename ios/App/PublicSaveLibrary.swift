@@ -243,6 +243,27 @@ actor PublicSaveLibrary {
     func workspaceArchive(_ id:UUID,limit:Int=WorkerClient.maxInput)throws->Data {
         try SaveWorkspace.archive(workspaceURL(id),limit:limit)
     }
+    /// Independent test exports, with their own receipt. Like ZIP exports,
+    /// these copies are user-owned and are not part of the normal save library.
+    func publishExperimentalDecryptFolder(id:UUID,source:URL,gameGroup:String,slot:String)throws->Bool {
+        try initialize()
+        guard !alreadyPublished(id,"experimental-folder") else{return false}
+        let exports=documents.appendingPathComponent("Exports",isDirectory:true)
+        try ensureGroup(exports)
+        let root=exports.appendingPathComponent("Experimental Decrypted",isDirectory:true)
+        try ensureGroup(root)
+        let group=root.appendingPathComponent(clean(gameGroup),isDirectory:true)
+        try ensureGroup(group)
+        let name=clean(slot)+" - "+String(id.uuidString.prefix(8))
+        let destination=unique(group,name)
+        let temp=staging.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        defer{try? fm.removeItem(at:temp)}
+        try SaveWorkspace.extractSingleFolder(from:source,to:temp)
+        try fm.moveItem(at:temp,to:destination)
+        do {try mark(id,"experimental-folder")}
+        catch {try? fm.removeItem(at:destination);throw error}
+        return true
+    }
     func publishWorkspace(id:UUID,source:URL,label:String,gameGroup:String,slot:String)throws {
         try initialize()
         guard !alreadyPublished(id,"workspace") else{return}

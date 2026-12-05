@@ -38,7 +38,7 @@ struct LocalSaveZIPPicker:View {
                                         Image(systemName:selection.contains(entry.url) ? "checkmark.circle.fill" : "circle")
                                         VStack(alignment:.leading,spacing:3) {
                                             Text(entry.url.lastPathComponent).foregroundStyle(.primary)
-                                            Text(ByteCountFormatter.string(fromByteCount:Int64(entry.size),countStyle:.file)).font(.caption).foregroundStyle(.secondary)
+                                            Text(ByteCountFormatter.string(fromByteCount:Int64(entry.size),countStyle:.file)).garlicFont(.caption).foregroundStyle(.secondary)
                                         }
                                     }
                                 }.accessibilityAddTraits(selection.contains(entry.url) ? .isSelected : [])

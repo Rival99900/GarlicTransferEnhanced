@@ -13,9 +13,9 @@ import GarlicCore
             .disabled(model.busy)
         if SaveOwner.validTitle(normalized) {
             Text(GameTitles.name(normalized)+" ("+normalized+")")
-                .font(.caption).foregroundStyle(.secondary)
+                .garlicFont(.caption).foregroundStyle(.secondary)
         } else if !normalized.isEmpty {
-            Text("Use PPSA followed by five digits.").font(.caption).foregroundStyle(.orange)
+            Text("Use PPSA followed by five digits.").garlicFont(.caption).foregroundStyle(.orange)
         }
         NavigationLink {
             DestinationGamePicker(title:$title,console:model.destinationConsoleTitles,downloaded:model.destinationDownloadedTitles,sourceTitle:sourceTitle,strictRelated:strictRelated)
@@ -54,7 +54,7 @@ import GarlicCore
             if sourceTitle != nil {
                 Section {
                     Toggle("Show all games",isOn:$showAll)
-                    Text("Matching game names are suggestions only. Verify the destination version.").font(.caption).foregroundStyle(.secondary)
+                    Text("Matching game names are suggestions only. Verify the destination version.").garlicFont(.caption).foregroundStyle(.secondary)
                 }
             }
             if !visibleConsole.isEmpty {
@@ -69,11 +69,11 @@ import GarlicCore
             }
             if visibleConsole.isEmpty && visibleDownloaded.isEmpty {
                 Section {
-                    Text(console.isEmpty && downloaded.isEmpty ? "Browse PS5 to iPhone once to populate this list, or enter a Title ID manually." : "No matching games.").foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(console.isEmpty && downloaded.isEmpty ? "Browse PS5 to iPhone once to populate this list, or enter a Title ID manually." : "No matching games.")).foregroundStyle(.secondary)
                 }
             }
             Section {
-                Text("This is a saved list of games with PS5 saves, not a live list of installed games. Verify the destination region and account before transferring.").font(.caption).foregroundStyle(.secondary)
+                Text("This is a saved list of games with PS5 saves, not a live list of installed games. Verify the destination region and account before transferring.").garlicFont(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Destination game")
             .navigationBarTitleDisplayMode(.inline)

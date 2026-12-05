@@ -162,13 +162,30 @@ public enum SaveOwner {
         guard metadata.count==1 else { throw WorkerError.invalid("Encrypt requires a ZIP containing exactly one decrypted save.") }
         guard try fromZIP(data) != nil else { throw invalid() }
     }
+    // Apple Files/Finder ZIPs include AppleDouble metadata under __MACOSX.
+    // Ignore only bounded, verified AppleDouble sidecars with a matching real
+    // file. Unrecognized or orphaned files still fail slot validation.
+    private static func decryptedFiles(_ files:[Entry],read:(Entry)throws->Data)throws->[Entry] {
+        let names=Set(files.map(\.name))
+        return try files.filter { file in
+            let parts=file.name.split(separator:"/",omittingEmptySubsequences:false)
+            guard parts.count>=2,parts.first=="__MACOSX",
+                  let last=parts.last,last.hasPrefix("._"),last.count>2,
+                  file.size>=26,file.size<=1024*1024 else{return true}
+            let original=(parts.dropFirst().dropLast().map(String.init)+[String(last.dropFirst(2))]).joined(separator:"/")
+            guard names.contains(original),!original.hasPrefix("__MACOSX/") else{return true}
+            let bytes=try read(file)
+            return !(bytes.prefix(4).elementsEqual([0,5,22,7]))
+        }
+    }
     /// Split an exported decrypted game ZIP into independent worker inputs.
     /// Preserve the existing single-save format, and never silently omit data
     /// outside a recognized slot in a multi-save archive.
     public static func importDecryptedArchives(_ data:Data,limit:Int)throws->[HandoffEntry] {
         let b=Array(data)
         let (entries,offset)=try handoffEntries(b)
-        let files=entries.filter{!$0.directory}
+        let allFiles=entries.filter{!$0.directory}
+        let files=try decryptedFiles(allFiles){try entryBytes(b,$0,offset:offset,limit:1024*1024)}
         let metadata=files.filter{$0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
         guard !metadata.isEmpty else {
             throw WorkerError.invalid("No decrypted save metadata found. For encrypted images, choose Decrypt or Resign.")
@@ -178,6 +195,10 @@ public enum SaveOwner {
             for file in files {
                 try Task.checkCancellation()
                 _=try entryBytes(b,file,offset:offset,limit:limit)
+            }
+            if files.count != allFiles.count {
+                let cleaned=try storedZIP(files.map{HandoffEntry(name:$0.name,bytes:try entryBytes(b,$0,offset:offset,limit:limit))},limit:limit)
+                return [HandoffEntry(name:"workspace.zip",bytes:cleaned)]
             }
             return [HandoffEntry(name:"workspace.zip",bytes:data)]
         }
@@ -548,11 +569,14 @@ extension SaveOwner {
         }
         let b=try Data(contentsOf:source,options:.alwaysMapped)
         let (entries,_)=try handoffEntries(b)
-        let files=entries.filter{!$0.directory}
-        let metadata=files.filter{$0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
+        let allFiles=entries.filter{!$0.directory}
+        let metadata=allFiles.filter{$0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
         let extracted=staging.appendingPathComponent("extracted",isDirectory:true)
         try fm.createDirectory(at:extracted,withIntermediateDirectories:false)
         try extractArchive(at:source,to:extracted)
+        let files=operation == .encrypt
+            ? try decryptedFiles(allFiles){try Data(contentsOf:extracted.appendingPathComponent($0.name))}
+            : allFiles
         if operation != .encrypt {
             guard metadata.isEmpty else{throw WorkerError.invalid("This ZIP contains already decrypted saves. Select Encrypt, then Import files.")}
             var result:[(name:String,url:URL)]=[],names=Set<String>()
@@ -575,6 +599,11 @@ extension SaveOwner {
         guard !metadata.isEmpty,metadata.count<=512 else{throw WorkerError.invalid("No valid decrypted save slots found.")}
         if metadata.count==1,size<=limit,files.allSatisfy({$0.size<=limit}) {
             guard try fromZIP(at:source) != nil else{throw invalid()}
+            if files.count != allFiles.count {
+                let cleaned=staging.appendingPathComponent("cleaned.zip")
+                try DiskSaveIO.storedZIP(files.map{(name:$0.name,url:extracted.appendingPathComponent($0.name))},to:cleaned,limit:limit)
+                return [("workspace.zip",cleaned)]
+            }
             return [("workspace.zip",source)]
         }
         let roots=metadata.map{String($0.name.dropLast("sce_sys/param.sfo".count))}.sorted()
@@ -583,7 +612,7 @@ extension SaveOwner {
         }
         var groups:[String:[Entry]]=[:]
         for file in files {
-            guard let root=roots.first(where:{file.name.hasPrefix($0)}) else{throw invalid()}
+            guard let root=roots.first(where:{file.name.hasPrefix($0)}) else{throw WorkerError.invalid("File is outside every decrypted save slot: "+file.name)}
             groups[root,default:[]].append(file)
         }
         var result:[(name:String,url:URL)]=[],used=Set<String>()

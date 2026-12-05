@@ -1,10 +1,23 @@
-# GarlicTransfer — iOS port
+# GarlicTransfer - iOS port
+
+[![Release](https://img.shields.io/github/v/release/jxz4y/GarlicTransfer-iOS?style=flat)](https://github.com/jxz4y/GarlicTransfer-iOS/releases/latest) [![Downloads](https://img.shields.io/github/downloads/jxz4y/GarlicTransfer-iOS/total?style=flat&color=brightgreen)](https://github.com/jxz4y/GarlicTransfer-iOS/releases) [![License](https://img.shields.io/github/license/jxz4y/GarlicTransfer-iOS?style=flat&color=blueviolet)](LICENSE)
 
 Native Swift / SwiftUI port of [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) for iPhone and iPad, developed by jxz4y as a proposed contribution to the upstream project.
 
-**Alpha — native iOS client**
+**Alpha - native iOS client**
 
 [Latest Release](https://github.com/jxz4y/GarlicTransfer-iOS/releases) · [GarlicSaves](https://garlicsaves.com)
+
+### Sideload - Add Source
+
+<p align="center">
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2Fjxz4y%2FGarlicTransfer-iOS%2Freleases%2Flatest%2Fdownload%2Fsideload-source.json&amp;r=feather"><img src="https://img.shields.io/badge/Feather-Add%20Source-3478F6?style=for-the-badge" alt="Add source to Feather"></a><br>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2Fjxz4y%2FGarlicTransfer-iOS%2Freleases%2Flatest%2Fdownload%2Fsideload-source.json&amp;r=sidestore"><img src="https://img.shields.io/badge/SideStore-Add%20Source-6854D9?style=for-the-badge" alt="Add source to SideStore"></a><br>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2Fjxz4y%2FGarlicTransfer-iOS%2Freleases%2Flatest%2Fdownload%2Fsideload-source.json&amp;r=altstore"><img src="https://img.shields.io/badge/AltStore%20Classic-Add%20Source-198754?style=for-the-badge" alt="Add source to AltStore Classic"></a><br>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2Fjxz4y%2FGarlicTransfer-iOS%2Freleases%2Flatest%2Fdownload%2Fsideload-source.json&amp;r=livecontainer"><img src="https://img.shields.io/badge/LiveContainer-Add%20Source-475569?style=for-the-badge" alt="Add source to LiveContainer"></a>
+</p>
+
+[Source URL, compatibility and installation instructions](#sideload-sources-experimental)
 
 GarlicTransfer iOS brings PS5 save downloads, uploads and save processing to iOS using the existing GarlicTransfer Data Transfer protocol and GarlicSaves worker API. It is intended to complement the desktop and Android clients with a native mobile implementation.
 
@@ -15,7 +28,7 @@ This port is pending upstream review. Back up your saves before using Upload: tr
 - PS5 discovery on the local network, manual IP entry, console pairing and save browsing.
 - Download original encrypted PS5 saves, with game names, title IDs and user information.
 - Decrypt, encrypt and resign saves through authorized GarlicSaves workers.
-- Automatic batch decryption for eligible original PS5 saves on GarlicSaves: up to 8 saves from the same download batch per job, with a 128 MiB combined archive limit. Encryption and local worker processing remain individual jobs.
+- Automatic batch decryption for eligible original PS5 saves on GarlicSaves: up to 8 saves from the same download batch per job, with a 128 MiB combined archive limit. Compatible remote resign jobs also batch automatically for the same target account. Local worker processing remains individual. Developer tools include experimental folder-based encryption groups: each save has its own server job.
 - Saved PSN accounts, 16-character hexadecimal Account ID entry and byte-order display.
 - Multi-save upload selection and a searchable destination title picker.
 - Local save library grouped by game, ZIP import/export, editable decrypted workspaces in Files and confirmed individual or group deletion.
@@ -42,12 +55,39 @@ CI compiles the device app, ad-hoc signs its executable and nested code, verifie
 
 Sign and install the IPA using your preferred trusted sideloading method. Preserve the existing app data container when updating. Public release updates work without a GitHub token. Installation through signing apps remains subject to device compatibility.
 
+### Sideload Sources (Experimental)
+
+Add GarlicTransfer to your preferred signing app for stable releases and updates using the sideload buttons above.
+
+The buttons use [AltDirect](https://github.com/StikDebug/altdirect) to open the signing app from GitHub. Confirm the source in your app, then install GarlicTransfer. A compatible version of the signing app must already be installed.
+
+For ESign, KSign, Scarlet and other compatible signers, copy and paste this source URL into the app's source or repository manager:
+
+```text
+https://github.com/jxz4y/GarlicTransfer-iOS/releases/latest/download/sideload-source.json
+```
+
+The source includes modern and legacy AltStore-style metadata and is generated from the packaged IPA's version, build number, minimum iOS version, size, checksum and permissions. Only stable releases are included. Source compatibility and installation still require device testing, especially in other signers. The buttons and source URL become usable after the next stable release containing the source is published.
+
+The in-app updater and [manual IPA downloads](https://github.com/jxz4y/GarlicTransfer-iOS/releases/latest) remain available.
+
 ## Configuration
 
 Open **Settings → Oracle** to select the processing backend:
 
 - **GarlicSaves:** authorize the installation with your GarlicSaves account.
 - **Local JB Worker — Experimental:** configure a compatible jailbroken PS5 with a reachable payload listener. The local helper is based on upstream GarlicTransfer's [local worker](https://github.com/earthonion/GarlicTransfer/blob/main/LOCAL-WORKER.md).
+
+### Local JB Worker setup (experimental)
+
+The [GarlicSaves server worker](https://github.com/earthonion/garlic-worker) (`garlic-worker-ps5.elf`) is not the local helper. GarlicTransfer iOS bundles the separate [GarlicTransfer local helper](https://github.com/earthonion/GarlicTransfer/tree/dad7aa1d01efaa408ffa85910e44985a1c5a0b11/poc/local_worker) (`garlic-local-worker.elf`). Loading the server worker alone will not make the local backend discoverable.
+
+1. On your own compatible jailbroken PS5, start an ELF loader.
+2. In Configure JB Worker, locate the console or enter its IP and firmware and choose **Connect directly by IP**.
+3. Enable automatic deployment and choose **Start local helper**. The app deploys its bundled helper if the worker connection is refused.
+4. Run JB diagnostics again. A valid local worker greeting on TCP 9023 verifies the protocol, while TCP 9022 and 9024 check Oracle and shutdown reachability.
+
+If TCP 9021 (or your configured loader port) is reachable but 9023 is not verified, the loader is responding but the correct local helper has not been verified. Diagnostics alone never send a payload. Export the diagnostic report including the startup result if the helper does not respond. Firmware eligibility alone does not establish compatibility.
 
 Use **Settings → PSN Accounts** to manage named target accounts. Enter the correct 16-character hexadecimal Account ID for encryption and resigning. Account IDs are not PSN passwords.
 
@@ -116,6 +156,12 @@ The [CI workflow](.github/workflows/ios.yml) also fetches the pinned GPL local w
 ## Upstream Integration
 
 GarlicTransfer iOS is developed as a standalone client using GarlicTransfer's existing protocol and worker interfaces.
+
+### Development build batching
+
+A push to main still automatically builds the app unless it is documentation-only or the commit message contains GitHub's `[skip ci]` directive. When making a multi-step change, use `[skip ci]` on intermediate commits and leave it off the final commit, or dispatch the iOS workflow manually with distribution set to `none`. Do not skip the final verification build. Skipped commits are included in the next build of main.
+
+New pushes cancel obsolete push-triggered builds, but manually dispatched builds and public release builds have separate concurrency groups. The exact Swift core-test cache is keyed to the toolchain and core/test sources; tests still execute and device IPA compilation/signing always run fresh. Discord notifications wait for compilation to start, suppress superseded push cancellations, and report completion, real failures and non-superseded cancellations with duration and verified build metadata when available.
 
 The proposed upstream integration would place the iOS client alongside the desktop and Android clients, with its own build workflow and release configuration, subject to maintainer approval.
 

@@ -28,6 +28,25 @@ final class DiskSaveIOTests:XCTestCase {
             XCTAssertFalse(FileManager.default.fileExists(atPath:tooSmall.path))
         }
     }
+    func testEncryptedBatchExportPreservesNamesAndBytes()throws {
+        try withFolder {root in
+            var image=Data(repeating:0,count:8192)
+            image[0]=2;image.replaceSubrange(0x800..<0x808,with:Data("pfsSKKey".utf8))
+            let one=root.appendingPathComponent("one.zip"),two=root.appendingPathComponent("two.zip")
+            try SaveOwner.storedZIP([.init(name:"sdimg_first",bytes:image)],limit:65536).write(to:one)
+            try SaveOwner.storedZIP([.init(name:"sdimg_second",bytes:image)],limit:65536).write(to:two)
+            let combined=root.appendingPathComponent("combined.zip")
+            try DiskSaveIO.exportEncryptedBatch([one,two],to:combined,staging:root,limit:65536)
+            let output=root.appendingPathComponent("output")
+            try FileManager.default.createDirectory(at:output,withIntermediateDirectories:false)
+            try SaveOwner.extractArchive(at:combined,to:output)
+            XCTAssertEqual(try Data(contentsOf:output.appendingPathComponent("sdimg_first")),image)
+            XCTAssertEqual(try Data(contentsOf:output.appendingPathComponent("sdimg_second")),image)
+            let duplicate=root.appendingPathComponent("duplicate.zip")
+            XCTAssertThrowsError(try DiskSaveIO.exportEncryptedBatch([one,one],to:duplicate,staging:root,limit:65536))
+            XCTAssertFalse(FileManager.default.fileExists(atPath:duplicate.path))
+        }
+    }
     func testDeflatedExtractionAndCRC()throws {
         try withFolder {root in
             let fixture="UEsDBBQAAAAIAGMQhV2AdAl1IgAAAHAXAAAIAAAAZGF0YS5iaW7txKEJAAAIALBbxSCCyf+DR1i3sIqdzrJt27Zt27Zt248PUEsBAhQDFAAAAAgAYxCFXYB0CXUiAAAAcBcAAAgAAAAAAAAAAAAAAIABAAAAAGRhdGEuYmluUEsFBgAAAAABAAEANgAAAEgAAAAAAA=="

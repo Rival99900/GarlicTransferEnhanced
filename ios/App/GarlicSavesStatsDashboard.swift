@@ -26,7 +26,7 @@ import GarlicCore
             congested=ServerLoadPolicy.congested(queued:snapshot.queued,workers:snapshot.workersOnline,previouslyCongested:congested)
         }
     }
-    static let dashboardRefreshInterval:TimeInterval=60
+    static let dashboardRefreshInterval:TimeInterval=30
     func refreshAllowed(at now:Date,minimumInterval:TimeInterval=300)->Bool {
         guard !loading else{return false}
         return refreshDelay(at:now,minimumInterval:minimumInterval)==0
@@ -147,20 +147,20 @@ import GarlicCore
                 VStack(alignment:.leading,spacing:16) {
                     if let s=store.snapshot {
                         HStack {
-                            Label(store.unavailable ? "Cached statistics" : "API statistics",systemImage:store.unavailable ? "clock" : "chart.bar.xaxis").foregroundStyle(accent)
+                            Label(LocalizedStringKey(store.unavailable ? "Cached statistics" : "API statistics"),systemImage:store.unavailable ? "clock" : "chart.bar.xaxis").foregroundStyle(accent)
                             Spacer()
                             Text(s.updatedAt,style:.relative)
-                        }.font(.caption).foregroundStyle(.secondary)
+                        }.garlicFont(.caption).foregroundStyle(.secondary)
                         if now.timeIntervalSince(s.updatedAt)>=300 {
-                            Label("Cached statistics",systemImage:"clock").font(.caption).foregroundStyle(.secondary)
+                            Label("Cached statistics",systemImage:"clock").garlicFont(.caption).foregroundStyle(.secondary)
                         }
                         LazyVGrid(columns:columns,spacing:8) {
                             ForEach(metrics(s)){metric in
                                 VStack(alignment:.leading,spacing:6) {
-                                    Image(systemName:metric.icon).font(.caption).foregroundStyle(accent).accessibilityHidden(true)
+                                    Image(systemName:metric.icon).garlicFont(.caption).foregroundStyle(accent).accessibilityHidden(true)
                                     Text(metric.value).font(.headline.monospacedDigit()).foregroundStyle(accent)
                                         .minimumScaleFactor(0.6).lineLimit(1)
-                                    Text(LocalizedStringKey(metric.label)).font(.caption).foregroundStyle(.secondary)
+                                    Text(LocalizedStringKey(metric.label)).garlicFont(.caption).foregroundStyle(.secondary)
                                         .fixedSize(horizontal:false,vertical:true)
                                 }.frame(maxWidth:.infinity,minHeight:88,alignment:.leading)
                                     .padding(10).background(surface,in:panelShape).accessibilityElement(children:.combine)
@@ -172,18 +172,18 @@ import GarlicCore
                     } else if store.loading {
                         ProgressView("Loading statistics…").frame(maxWidth:.infinity).padding()
                     } else {
-                        Text("Statistics unavailable").font(.headline)
+                        Text("Statistics unavailable").garlicFont(.headline)
                     }
                     if store.unavailable {
-                        Text("Unable to load statistics. Cached values are kept when available.").font(.caption).foregroundStyle(.orange)
+                        Text("Unable to load statistics. Cached values are kept when available.").garlicFont(.caption).foregroundStyle(.orange)
                     }
                     Button {refreshGeneration &+= 1} label:{
                         Label("Refresh statistics",systemImage:"arrow.clockwise").frame(maxWidth:.infinity).padding(.vertical,5)
                     }.buttonStyle(.bordered).disabled(scenePhase != .active || !store.refreshAllowed(at:now,minimumInterval:GarlicStatsStore.dashboardRefreshInterval))
-                    Text("Automatically refreshes every minute while open.").font(.caption).foregroundStyle(.secondary)
+                    Text("Automatically refreshes every 30 seconds while open.").garlicFont(.caption).foregroundStyle(.secondary)
                         .frame(maxWidth:.infinity)
-                    Text("Historical activity is not included in the current API.").font(.caption).foregroundStyle(.secondary)
-                    Link("View historical activity",destination:URL(string:"https://garlicsaves.com/stats")!).font(.caption)
+                    Text("Historical activity is not included in the current API.").garlicFont(.caption).foregroundStyle(.secondary)
+                    Link("View historical activity",destination:URL(string:"https://garlicsaves.com/stats")!).garlicFont(.caption)
                 }.padding(14).frame(maxWidth:650).frame(maxWidth:.infinity)
             }.background(background.ignoresSafeArea())
                 .navigationTitle("GarlicSaves Stats").navigationBarTitleDisplayMode(.inline)
@@ -194,11 +194,11 @@ import GarlicCore
     private func operationPanel(_ s:GarlicStatsSnapshot)->some View {
         let maxCount=CGFloat(max(1,s.opStats.map(\.totalCount).max() ?? 1))
         return VStack(alignment:.leading,spacing:14) {
-            Text("Jobs by operation").font(.headline)
+            Text("Jobs by operation").garlicFont(.headline)
             ForEach(s.opStats.sorted{$0.totalCount>$1.totalCount}){op in
                 VStack(alignment:.leading,spacing:5) {
                     HStack {
-                        Text(LocalizedStringKey(operationLabel(op.operation))).font(.subheadline)
+                        Text(LocalizedStringKey(operationLabel(op.operation))).garlicFont(.subheadline)
                         Spacer()
                         Text(op.totalCount,format:.number).font(.caption.monospacedDigit()).foregroundStyle(accent)
                     }
@@ -213,7 +213,7 @@ import GarlicCore
                         Spacer()
                         Text("Failed: \(op.failedCount.formatted())")
                         Text(op.rate).monospacedDigit().foregroundStyle(accent)
-                    }.font(.caption2).foregroundStyle(.secondary)
+                    }.garlicFont(.caption2).foregroundStyle(.secondary)
                 }.accessibilityElement(children:.combine)
             }
         }.padding(14).background(surface,in:panelShape)

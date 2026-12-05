@@ -1,5 +1,16 @@
 import Foundation
 
+/// Progress derives from the persisted batch, not the lifetime of a worker task.
+public struct QueueBatchProgress:Equatable,Sendable {
+    public let done:Int
+    public let total:Int
+    public var isComplete:Bool {total>0 && done==total}
+    public init(phases:[String]) {
+        total=phases.count
+        done=phases.filter{$0=="done"}.count
+    }
+}
+
 public enum QueueProcessingMode:String,CaseIterable,Sendable {
     case standard="Standard",fast="Fast"
     public var jobLimit:Int {self == .fast ? 2 : 1}
@@ -77,6 +88,9 @@ public enum QueueRecovery {
     public static func blocksNewSubmissions(phase:String,hasJob:Bool)->Bool {
         isUnconfirmed(phase:phase,hasJob:hasJob) || phase=="failed"
     }
+    public static func canRetryFailed(phase:String,hasJob:Bool,hasOutput:Bool)->Bool {
+        phase=="failed" && hasJob && !hasOutput
+    }
     public static func canRemoveLocally(phase:String,hasOutput:Bool,hasDependents:Bool)->Bool {
         ["pending","known","submitting","failed","local-interrupted"].contains(phase) && !hasOutput && !hasDependents
     }
@@ -115,5 +129,30 @@ public enum BatchDecryptPolicy {
         guard !expected.isEmpty,expected.count==Set(expected).count,actual.count==expected.count,Set(expected)==Set(actual) else {
             throw WorkerError.invalid("Batch returned missing or unexpected save folders. Accepted job retained; originals are unchanged.")
         }
+    }
+}
+
+/// Client-side groups only: encryption continues to submit exactly one
+/// complete save root per job. Never combine roots into a shared image.
+public enum EncryptionQueueGrouping {
+    public struct Entry:Sendable {
+        public let id:UUID
+        public let account:String
+        public init(id:UUID,account:String) {self.id=id;self.account=account}
+    }
+    public static func groups(_ entries:[Entry])->[[UUID]] {
+        var groups:[[UUID]]=[],accounts:[String]=[],seen=Set<UUID>()
+        for entry in entries where seen.insert(entry.id).inserted {
+            let account=entry.account.lowercased()
+            if AccountID.valid(account),let index=accounts.indices.last(where:{
+                accounts[$0]==account && groups[$0].count<BatchDecryptPolicy.maxCount
+            }) {
+                groups[index].append(entry.id)
+            } else {
+                groups.append([entry.id])
+                accounts.append(AccountID.valid(account) ? account : "")
+            }
+        }
+        return groups
     }
 }

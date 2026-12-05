@@ -3,6 +3,20 @@ import XCTest
 @testable import GarlicCore
 
 final class PublicUpdateTests:XCTestCase {
+    func testDeveloperIdentityAuthorization()throws {
+        XCTAssertTrue(ActionsUpdateCheck.developerIdentityAllowed(login:"JXZ4Y",repositoryMetadata:nil))
+        XCTAssertFalse(ActionsUpdateCheck.developerIdentityAllowed(login:"random-user",repositoryMetadata:nil))
+        XCTAssertFalse(ActionsUpdateCheck.developerIdentityAllowed(login:"",repositoryMetadata:nil))
+        func metadata(_ permissions:[String:Bool],repo:String="jxz4y/GarlicTransfer-iOS")throws->Data {
+            try JSONSerialization.data(withJSONObject:["full_name":repo,"permissions":permissions])
+        }
+        for role in ["push","maintain","admin"] {
+            XCTAssertTrue(ActionsUpdateCheck.developerIdentityAllowed(login:"collaborator",repositoryMetadata:try metadata([role:true])))
+        }
+        XCTAssertFalse(ActionsUpdateCheck.developerIdentityAllowed(login:"reader",repositoryMetadata:try metadata(["pull":true,"push":false])))
+        XCTAssertFalse(ActionsUpdateCheck.developerIdentityAllowed(login:"collaborator",repositoryMetadata:try metadata(["push":true],repo:"someone/other")))
+        XCTAssertFalse(ActionsUpdateCheck.developerIdentityAllowed(login:"random-user",repositoryMetadata:Data("{}".utf8)))
+    }
     func testPublicReleaseSelection()throws {
         let digest="sha256:"+String(repeating:"a",count:64)
         func release(_ build:Int,_ run:Int,_ draft:Bool=false,_ hash:String?=nil)->[String:Any] {

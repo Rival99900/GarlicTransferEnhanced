@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Security
 import CryptoKit
 import GarlicCore
@@ -46,17 +47,19 @@ private enum UpdateTokenStore {
     static let shared=UpdateMonitor()
     @Published private(set) var hasLegacyToken=UpdateTokenStore.load() != nil
     @Published private(set) var developerUpdatesEnabled=UserDefaults.standard.bool(forKey:"developerUpdatesEnabled")
-    @Published private(set) var useActions=UserDefaults.standard.bool(forKey:"developerUpdatesEnabled") && UserDefaults.standard.bool(forKey:"updateUseActions") && UpdateTokenStore.load() != nil
-    // The existing developer unlock is persisted locally. Preview state is deliberately
-    // session-only and never passed into the worker or verified account model.
+    @Published private var prefersActions=UserDefaults.standard.bool(forKey:"updateUseActions")
+    var wantsActions:Bool {hasLegacyToken && prefersActions}
+    var useActions:Bool {developerAccessGranted && wantsActions}
+    // The developer menu visibility is persisted separately from token authorization.
+    // Preview state is session-only and never passed into the worker or verified account model.
     @Published private(set) var supporterPreviewEnabled=false
     @Published var supporterPreviewPlan:SupporterPreviewPlan = .monthly
     @Published var supporterPreviewDays=18
     func setSupporterPreview(_ enabled:Bool) {
-        supporterPreviewEnabled=developerUpdatesEnabled && enabled
+        supporterPreviewEnabled=developerAccessGranted && enabled
     }
     var supporterPreviewMembership:SupporterMembership? {
-        guard developerUpdatesEnabled,supporterPreviewEnabled else{return nil}
+        guard developerAccessGranted,supporterPreviewEnabled else{return nil}
         return .preview(plan:supporterPreviewPlan,days:supporterPreviewDays)
     }
     func unlockDeveloperUpdates() {
@@ -67,14 +70,10 @@ private enum UpdateTokenStore {
     }
     func hideDeveloperUpdates() {
         guard !busy else{return}
+        // Menu visibility is presentation only. Keep verified access,
+        // the chosen update source and active developer settings intact.
         developerUpdatesEnabled=false
-        resetReadAccess()
-        supporterPreviewEnabled=false
-        supporterPreviewPlan = .monthly
-        supporterPreviewDays=18
-        resetPublishingAccess()
         UserDefaults.standard.set(false,forKey:"developerUpdatesEnabled")
-        if useActions {setActions(false)}
     }
     @Published private(set) var checkingReadAccess=false
     @Published private(set) var readAccessVerified=false
@@ -82,8 +81,9 @@ private enum UpdateTokenStore {
     private var readCheckedAt:TimeInterval?
     private var readGeneration=0
     private var readTask:Task<Void,Never>?
-    var canOverrideFast:Bool {
-        guard developerUpdatesEnabled,readAccessVerified,
+    var canOverrideFast:Bool {developerAccessGranted}
+    var developerAccessGranted:Bool {
+        guard hasLegacyToken,readAccessVerified,
               let checked=readCheckedAt,ProcessInfo.processInfo.systemUptime-checked<300,
               let token=UpdateTokenStore.load(),!token.isEmpty else{return false}
         return readFingerprint==Data(SHA256.hash(data:Data(token.utf8)))
@@ -92,17 +92,26 @@ private enum UpdateTokenStore {
         readGeneration+=1;readTask?.cancel();readTask=nil
         readFingerprint=nil;readCheckedAt=nil
         checkingReadAccess=false;readAccessVerified=false
+        revokeDeveloperState()
     }
-    func refreshReadAccess()async {
-        guard developerUpdatesEnabled,let token=UpdateTokenStore.load(),!token.isEmpty else {
+    private func revokeDeveloperState() {
+        supporterPreviewEnabled=false
+        supporterPreviewPlan = .monthly
+        supporterPreviewDays=18
+        resetPublishingAccess()
+        if cachedLatest?.isActionsArtifact==true {cachedLatest=nil}
+    }
+    func refreshReadAccess(force:Bool=false)async {
+        guard let token=UpdateTokenStore.load(),!token.isEmpty else {
             if readFingerprint != nil || checkingReadAccess || readAccessVerified {resetReadAccess()}
             return
         }
         let fingerprint=Data(SHA256.hash(data:Data(token.utf8)))
         if readFingerprint != fingerprint {resetReadAccess()}
         if let task=readTask {await task.value;return}
-        if let checked=readCheckedAt,ProcessInfo.processInfo.systemUptime-checked<(readAccessVerified ? 300 : 60){return}
-        resetReadAccess()
+        if !force,let checked=readCheckedAt,ProcessInfo.processInfo.systemUptime-checked<(readAccessVerified ? 240 : 60){return}
+        let hadAccess=developerAccessGranted
+        if !hadAccess {resetReadAccess()}
         readFingerprint=fingerprint;checkingReadAccess=true
         let generation=readGeneration
         let task=Task { [weak self] in
@@ -111,9 +120,15 @@ private enum UpdateTokenStore {
             catch {}
             guard let self,!Task.isCancelled,self.readGeneration==generation else{return}
             defer{self.checkingReadAccess=false;self.readTask=nil}
-            guard self.developerUpdatesEnabled,UpdateTokenStore.load()==token else{return}
+            guard self.hasLegacyToken,UpdateTokenStore.load()==token else{return}
             self.readCheckedAt=ProcessInfo.processInfo.systemUptime
             self.readAccessVerified=verified
+            if verified {
+                self.refreshPublishingAccess()
+            } else {
+                self.revokeDeveloperState()
+                if hadAccess && !self.busy {self.check()}
+            }
         }
         readTask=task
         await task.value
@@ -150,7 +165,7 @@ private enum UpdateTokenStore {
     }
     func refreshPublishingAccess(force:Bool=false) {
         guard !publishing else{return}
-        guard developerUpdatesEnabled,let token=UpdateTokenStore.load(),!token.isEmpty else{resetPublishingAccess();return}
+        guard developerAccessGranted,let token=UpdateTokenStore.load(),!token.isEmpty else{resetPublishingAccess();return}
         let fingerprint=Data(SHA256.hash(data:Data(token.utf8)))
         if permissionFingerprint != fingerprint {resetPublishingAccess()}
         if !force {
@@ -166,14 +181,14 @@ private enum UpdateTokenStore {
             do {result=try await ActionsUpdateCheck.canPublish(token:token) ? .allowed : .denied}
             catch {result = .unavailable}
             guard let self,!Task.isCancelled,self.permissionGeneration==generation,
-                  self.developerUpdatesEnabled,UpdateTokenStore.load()==token else{return}
+                  self.developerAccessGranted,UpdateTokenStore.load()==token else{return}
             self.rememberPublishingAccess(result,fingerprint:fingerprint)
             self.checkingPublishingAccess=false
             self.permissionTask=nil
         }
     }
     func publish(_ type:PublicReleaseType) {
-        guard !busy,developerUpdatesEnabled,canPublish else{return}
+        guard !busy,developerAccessGranted,canPublish else{return}
         guard let token=UpdateTokenStore.load(),!token.isEmpty else{resetPublishingAccess();return}
         guard permissionFingerprint==Data(SHA256.hash(data:Data(token.utf8))) else{resetPublishingAccess();refreshPublishingAccess();return}
         // The real dispatch is itself an authenticated Actions write request.
@@ -195,8 +210,9 @@ private enum UpdateTokenStore {
     }
     func setActions(_ enabled:Bool) {
         guard !busy else{return}
-        useActions=enabled && hasLegacyToken && developerUpdatesEnabled
-        UserDefaults.standard.set(useActions,forKey:"updateUseActions")
+        guard !enabled || developerAccessGranted else{return}
+        prefersActions=enabled
+        UserDefaults.standard.set(prefersActions,forKey:"updateUseActions")
         check()
     }
     func saveToken(_ input:String)->Bool {
@@ -206,18 +222,24 @@ private enum UpdateTokenStore {
         do {
             try UpdateTokenStore.save(value)
             resetReadAccess()
-            Task{await refreshReadAccess()}
             hasLegacyToken=true;tokenMessage="GitHub token saved."
             try? UpdateTokenStore.remove(publishing:true)
             publishMessage=""
-            resetPublishingAccess()
-            refreshPublishingAccess()
-            setActions(true)
+            prefersActions=true
+            UserDefaults.standard.set(true,forKey:"updateUseActions")
+            Task {
+                await refreshReadAccess(force:true)
+                if !busy {check()}
+            }
             return true
         } catch {tokenMessage="Could not save GitHub token.";return false}
     }
     @Published private(set) var checking=false
-    @Published private(set) var latest:AvailableAppBuild?
+    @Published private var cachedLatest:AvailableAppBuild?
+    var latest:AvailableAppBuild? {
+        if cachedLatest?.isActionsArtifact==true && !developerAccessGranted {return nil}
+        return cachedLatest
+    }
     @Published private(set) var message=""
     @Published private(set) var lastChecked:Date?
     @Published private(set) var downloading=false
@@ -278,17 +300,18 @@ private enum UpdateTokenStore {
         } catch {message=error.localizedDescription}
     }
     func localIPA(for build:AvailableAppBuild)->URL? {
+        guard !build.isActionsArtifact || developerAccessGranted else{return nil}
         guard downloadedRunID==build.runID,downloadedArtifactID==build.artifactID,
               let file=downloadedIPA,FileManager.default.isReadableFile(atPath:file.path) else{return nil}
         return file
     }
     func openSigningApp(_ build:AvailableAppBuild,open:@escaping @MainActor (URL)->Void) {
-        guard !busy else{return}
+        guard !busy,(!build.isActionsArtifact || developerAccessGranted) else{return}
         if let file=localIPA(for:build) {open(file)}
         else {download(build,onReady:open)}
     }
     func download(_ build:AvailableAppBuild,onReady:(@MainActor (URL)->Void)?=nil) {
-        guard !busy else{return}
+        guard !busy,(!build.isActionsArtifact || developerAccessGranted) else{return}
         downloading=true;downloadProgress=nil;downloadedIPA=nil
         downloadedRunID=nil;downloadedArtifactID=nil
         downloadMessage="Connecting to GitHub…"
@@ -303,6 +326,7 @@ private enum UpdateTokenStore {
                         self.downloadMessage=fraction==1 ? "Verifying IPA…" : "Downloading IPA…"
                     }
                 })
+                guard !build.isActionsArtifact || self.developerAccessGranted else{return}
                 self.downloadedIPA=file
                 self.downloadedRunID=build.runID;self.downloadedArtifactID=build.artifactID
                 self.downloadMessage="IPA saved to Files → On My iPhone → GarlicTransfer → Updates."
@@ -315,7 +339,7 @@ private enum UpdateTokenStore {
     func cancelDownload(){downloadTask?.cancel()}
     func openDirectSigner(_ build:AvailableAppBuild,liveContainer:Bool=false,open:@escaping @MainActor (URL)->Void) {
         guard !busy else{return}
-        guard build.supportsDirectSigner else{return}
+        guard build.supportsDirectSigner,(!build.isActionsArtifact || developerAccessGranted) else{return}
         let name=liveContainer ? "LiveContainer" : "Feather"
         openingDirectSigner=true;signerMessage="Preparing "+name+" download…"
         Task { [weak self] in
@@ -329,6 +353,7 @@ private enum UpdateTokenStore {
                     link=try liveContainer ? LiveContainerImportLink.make(raw.absoluteString,allowActions:true) : FeatherImportLink.make(raw.absoluteString,allowActions:true)
                 } else if liveContainer {link=try await FeatherUpdateDownload.liveContainerLink(build:build)}
                 else {link=try await FeatherUpdateDownload.link(build:build)}
+                guard !build.isActionsArtifact || self.developerAccessGranted else{return}
                 self.signerMessage="Opening "+name+". Confirm its import prompt if shown."
                 open(link)
             } catch {
@@ -340,19 +365,34 @@ private enum UpdateTokenStore {
         let name=liveContainer ? "LiveContainer" : "Feather"
         signerMessage="Could not open "+name+". Check that it is installed, or import the saved IPA from Files."
     }
-    func check() {
+    func check(forceVerification:Bool=false) {
         guard !busy else{return}
-        checking=true;latest=nil;message=useActions ? "Checking GitHub Actions…" : "Checking public releases…"
+        // Keep the selected source independent of the current verification
+        // state. A pending or failed check must not silently select releases.
+        let actions=wantsActions
+        checking=true;cachedLatest=nil;message=actions ? "Verifying GitHub read access…" : "Checking public releases…"
         task=Task { [weak self] in
             guard let self else{return}
             defer{self.checking=false;self.task=nil}
             do {
+                if actions {
+                    await self.refreshReadAccess(force:forceVerification)
+                    try Task.checkCancellation()
+                    guard self.developerAccessGranted else {
+                        throw WorkerError.invalid("An authorized GitHub token is required to unlock developer tools.")
+                    }
+                }
+                let generation=self.readGeneration
                 let result:AvailableAppBuild?
-                if self.useActions {
+                if actions {
                     guard let token=UpdateTokenStore.load(),!token.isEmpty else{throw WorkerError.invalid("Add an Actions read-only token first.")}
+                    self.message="Checking GitHub Actions…"
                     result=try await ActionsUpdateCheck.latest(token:token)
                 } else {result=try await AppUpdateCheck.latest()}
                 try Task.checkCancellation()
+                guard !actions || (self.developerAccessGranted && self.readGeneration==generation) else{
+                    throw WorkerError.invalid("An authorized GitHub token is required to unlock developer tools.")
+                }
                 if let result,let installed=AppBuild.installed,result.version==installed {
                     if result.isActionsArtifact {
                         UserDefaults.standard.set(self.installedBuildKey(installed),forKey:"confirmedInstalledDevBuild")
@@ -360,8 +400,8 @@ private enum UpdateTokenStore {
                         UserDefaults.standard.removeObject(forKey:"confirmedInstalledDevBuild")
                     }
                 }
-                self.latest=result;self.lastChecked=Date()
-                self.message=result == nil ? (self.useActions ? "No eligible Actions build available." : "No public release available yet.") : "Build check complete."
+                self.cachedLatest=result;self.lastChecked=Date()
+                self.message=result == nil ? (actions ? "No eligible Actions build available." : "No public release available yet.") : ""
             } catch is CancellationError {self.message=""}
             catch {
                 if !Task.isCancelled {
@@ -372,11 +412,15 @@ private enum UpdateTokenStore {
     }
 }
 @MainActor struct AppUpdatesView:View {
+    @Environment(\.garlicScreenPalette) private var palette
     @AppStorage("privacyMode") private var privacyMode=false
     @AppStorage("uiLanguage") private var uiLanguage="auto"
     private func localized(_ message:String)->String {AppLocalization.message(message,language:uiLanguage)}
     @ObservedObject var monitor:UpdateMonitor
     @State private var signerConfirmation=false
+    @State private var detectedSigners:[DetectedSigner]=[]
+    @AppStorage("preferredUpdateSigner") private var preferredSigner=""
+    @State private var launchSigner:DetectedSigner?
     @State private var tokenInput=""
     @State private var releaseType:PublicReleaseType = .stable
     @State private var confirmPublish=false
@@ -385,6 +429,72 @@ private enum UpdateTokenStore {
     @State private var handoffRequest=0
     @State private var handoffError=false
     @Environment(\.openURL) private var openURL
+    private enum DetectedSigner:String,CaseIterable,Identifiable {
+        case feather,livecontainer,sidestore
+        case altstore="altstore-classic"
+        var id:String {rawValue}
+        var name:String {
+            switch self {
+            case .feather:return "Feather"
+            case .livecontainer:return "LiveContainer"
+            case .sidestore:return "SideStore"
+            case .altstore:return "AltStore Classic"
+            }
+        }
+        var url:URL {URL(string:rawValue+"://")!}
+        var direct:Bool {self == .feather || self == .livecontainer}
+    }
+    private func refreshSigners() {
+        detectedSigners=DetectedSigner.allCases.filter{UIApplication.shared.canOpenURL($0.url)}
+    }
+    private func chooseSigner(_ signer:DetectedSigner,build:AvailableAppBuild) {
+        guard UIApplication.shared.canOpenURL(signer.url) else {
+            refreshSigners();openNativeSigner(build);return
+        }
+        if signer.direct && build.supportsDirectSigner {
+            useLiveContainer=signer == .livecontainer
+            signerConfirmation=true
+        } else {launchSigner=signer}
+    }
+    private func openNativeSigner(_ build:AvailableAppBuild) {
+        monitor.openSigningApp(build){file in handoffFile=file;handoffRequest+=1}
+    }
+    private func openPreferredSigner(_ build:AvailableAppBuild) {
+        refreshSigners()
+        if let signer=detectedSigners.first(where:{$0.rawValue==preferredSigner}) ?? (detectedSigners.count==1 ? detectedSigners.first : nil) {
+            chooseSigner(signer,build:build)
+        } else {openNativeSigner(build)}
+    }
+    @ViewBuilder private func signerOptions(_ build:AvailableAppBuild)->some View {
+        ForEach(detectedSigners){signer in
+            Button {chooseSigner(signer,build:build)} label:{
+                Label(signer.name,systemImage:preferredSigner==signer.rawValue ? "checkmark.circle.fill" : "arrow.up.right.square")
+            }
+        }
+        Button {openNativeSigner(build)} label:{
+            Label("Choose signing app",systemImage:"square.and.arrow.up")
+        }
+        if !preferredSigner.isEmpty {
+            Button("Reset preferred signer"){preferredSigner=""}
+        }
+    }
+    private func signerLabel()->some View {
+        HStack {
+            Label("Open IPA in signing app",systemImage:"arrow.up.right.square")
+            if monitor.openingDirectSigner {Spacer();ProgressView()}
+        }
+    }
+    @ViewBuilder private func signingAppControl(_ build:AvailableAppBuild)->some View {
+        if detectedSigners.count==1 || detectedSigners.contains(where:{$0.rawValue==preferredSigner}) {
+            Menu {
+                signerOptions(build)
+            } label:{signerLabel()} primaryAction:{openPreferredSigner(build)}
+        } else {
+            Menu {
+                signerOptions(build)
+            } label:{signerLabel()}
+        }
+    }
     private var installedStatus:InstalledReleaseStatus {monitor.installedReleaseStatus}
     private var installedColor:Color {monitor.installedVersionColor}
     private var statusLabel:String {
@@ -408,55 +518,54 @@ private enum UpdateTokenStore {
     }
     var body:some View {
         List {
+            Group {
             if monitor.developerUpdatesEnabled {
             Section("Developer updates") {
                 HStack(spacing:8) {
                         Text("Developer mode")
                         Spacer(minLength:8)
                         HStack(spacing:5) {
-                            Image(systemName:"lock.open.fill")
-                            Text("Open")
-                        }.foregroundStyle(.green).fixedSize(horizontal:true,vertical:true)
+                            Image(systemName:monitor.developerAccessGranted ? "lock.open.fill" : "lock.fill")
+                            Text(LocalizedStringKey(monitor.developerAccessGranted ? "Open" : "Locked"))
+                        }.foregroundStyle(monitor.developerAccessGranted ? Color.green : Color.secondary).fixedSize(horizontal:true,vertical:true)
                     }.frame(minHeight:24).accessibilityElement(children:.combine)
-                Text("Developer tools are available in Experimental Features.").font(.caption).foregroundStyle(.secondary)
-                Picker("Source",selection:Binding(get:{monitor.useActions && monitor.hasLegacyToken},set:{monitor.setActions($0)})) {
-                    Text("Public releases").tag(false)
-                    Text("GitHub Actions").tag(true)
-                        .disabled(!monitor.hasLegacyToken)
-                }.disabled(monitor.busy)
+                if monitor.developerAccessGranted {
+                    Picker("Source",selection:Binding(get:{monitor.wantsActions},set:{monitor.setActions($0)})) {
+                        Text("Public releases").tag(false)
+                        Text("GitHub Actions").tag(true)
+                    }.disabled(monitor.busy)
+                } else if monitor.checkingReadAccess {
+                    ProgressView("Verifying GitHub read access…").garlicFont(.caption)
+                } else {
+                    Text("An authorized GitHub token is required to unlock developer tools.").garlicFont(.caption).foregroundStyle(.secondary)
+                }
                 if monitor.hasLegacyToken {
-                    Label("GitHub token saved",systemImage:"checkmark.circle.fill").foregroundStyle(.green)
-                    Button("Remove token",role:.destructive){monitor.removeLegacyToken()}.disabled(monitor.busy)
+                    Label(LocalizedStringKey(monitor.developerAccessGranted ? "GitHub access verified" : "GitHub token saved"),systemImage:monitor.developerAccessGranted ? "checkmark.circle.fill" : "lock").foregroundStyle(monitor.developerAccessGranted ? Color.green : Color.secondary)
                 }
                 SecureField(monitor.hasLegacyToken ? "Replace GitHub token" : "GitHub token",text:$tokenInput)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().disabled(monitor.busy)
                 Button("Save token") {
                     if monitor.saveToken(tokenInput) {tokenInput=""}
                 }.disabled(tokenInput.isEmpty || monitor.busy)
-                Link("Create a fine-grained token",destination:URL(string:"https://github.com/settings/personal-access-tokens/new")!)
-                if !monitor.tokenMessage.isEmpty {Text(localized(monitor.tokenMessage)).font(.caption).foregroundStyle(.secondary)}
+                if monitor.hasLegacyToken {
+                    Button("Remove token",role:.destructive){monitor.removeLegacyToken()}.disabled(monitor.busy)
+                }
+                if !monitor.tokenMessage.isEmpty {Text(localized(monitor.tokenMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
                 Button("Hide developer menu") {
                     tokenInput=""
                     monitor.hideDeveloperUpdates()
                 }.disabled(monitor.busy)
             }
-            if monitor.hasLegacyToken {
+            if monitor.developerAccessGranted && monitor.canPublish {
             Section("Public publishing") {
                 if monitor.hasLegacyToken {
                     if monitor.checkingPublishingAccess {
                         HStack {Text("Checking publishing access…");Spacer();ProgressView()}
-                            .font(.caption).foregroundStyle(.secondary)
+                            .garlicFont(.caption).foregroundStyle(.secondary)
                     } else if !monitor.publishingAccessMessage.isEmpty {
                         Label(localized(monitor.publishingAccessMessage),systemImage:monitor.canPublish ? "checkmark.shield" : "info.circle")
-                            .font(.caption).foregroundStyle(monitor.canPublish ? Color.green : Color.secondary)
-                        if let date=monitor.publishingAccessCheckedAt {
-                            LabeledContent("Last verified") {Text(date,style:.relative)}
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
+                            .garlicFont(.caption).foregroundStyle(monitor.canPublish ? Color.green : Color.secondary)
                     }
-                    Button {monitor.refreshPublishingAccess(force:true)} label:{
-                        Label("Refresh publishing access",systemImage:"arrow.clockwise")
-                    }.disabled(monitor.busy || monitor.checkingPublishingAccess)
                 }
                 if monitor.canPublish {
                 Picker("Release type",selection:$releaseType) {
@@ -470,12 +579,12 @@ private enum UpdateTokenStore {
                     }
                 }.disabled(monitor.busy)
                 .confirmationDialog("Publish a public update?",isPresented:$confirmPublish,titleVisibility:.visible) {
-                    Button(releaseType == .stable ? "Publish stable release" : "Publish prerelease") {monitor.publish(releaseType)}
+                    Button(LocalizedStringKey(releaseType == .stable ? "Publish stable release" : "Publish prerelease")) {monitor.publish(releaseType)}
                     Button("Cancel",role:.cancel){}
                 } message:{
-                    Text(releaseType == .stable ? "Build main, run tests and publish a stable release marked as latest if successful." : "Build main, run tests and publish a public testing release if successful.")
+                    Text(LocalizedStringKey(releaseType == .stable ? "Build main, run tests and publish a stable release marked as latest if successful." : "Build main, run tests and publish a public testing release if successful."))
                 }
-                if !monitor.publishMessage.isEmpty {Text(localized(monitor.publishMessage)).font(.caption).foregroundStyle(.secondary)}
+                if !monitor.publishMessage.isEmpty {Text(localized(monitor.publishMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
                 Link(destination:URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS/actions/workflows/ios.yml")!){Label("View publishing progress",systemImage:"safari")}
                 }
             }
@@ -486,6 +595,11 @@ private enum UpdateTokenStore {
                     Text(AppBuild.display).foregroundStyle(installedColor)
                         .contentShape(Rectangle())
                         .onTapGesture(count:7) {monitor.unlockDeveloperUpdates()}
+                }
+                if monitor.hasLegacyToken {
+                    LabeledContent("Source") {
+                        Text(LocalizedStringKey(monitor.wantsActions ? "GitHub Actions" : "Public releases"))
+                    }
                 }
                 if let latest=monitor.latest {
                     LabeledContent("Latest available",value:"\(latest.version.version) (\(latest.version.build))")
@@ -501,56 +615,48 @@ private enum UpdateTokenStore {
                         else {ProgressView()}
                         Button("Cancel download",role:.cancel){monitor.cancelDownload()}
                     }
-                    if !monitor.downloadMessage.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.downloadMessage)).font(.caption).foregroundStyle(.secondary)}
-                    Menu {
-                        Button {
-                            monitor.openSigningApp(latest){file in
-                                handoffFile=file
-                                handoffRequest+=1
-                            }
-                        } label:{
-                            Label("Choose signing app",systemImage:"square.and.arrow.up")
-                        }
-                        if latest.supportsDirectSigner {
-                            Button {
-                                useLiveContainer=false;signerConfirmation=true
-                            } label:{
-                                Label("Feather (direct download)",systemImage:"arrow.down.to.line")
-                            }
-                            Button {
-                                useLiveContainer=true;signerConfirmation=true
-                            } label:{
-                                Label("LiveContainer (direct import)",systemImage:"arrow.down.to.line")
-                            }
-                        }
-                    } label:{
-                        HStack {
-                            Label("Open IPA in signing app",systemImage:"arrow.up.right.square")
-                            if monitor.openingDirectSigner {Spacer();ProgressView()}
-                        }
-                    }.disabled(monitor.busy)
+                    if !monitor.downloadMessage.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.downloadMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
+                    signingAppControl(latest).disabled(monitor.busy)
                     .confirmationDialog(useLiveContainer ? "Import in LiveContainer?" : "Download in Feather?",isPresented:$signerConfirmation,titleVisibility:.visible) {
-                        Button(useLiveContainer ? "Open in LiveContainer" : "Open in Feather") {
+                        Button(LocalizedStringKey(useLiveContainer ? "Open in LiveContainer" : "Open in Feather")) {
                             let live=useLiveContainer
                             monitor.openDirectSigner(latest,liveContainer:live){url in
                                 openURL(url){accepted in
-                                    if !accepted {Task { @MainActor in monitor.signerUnavailable(liveContainer:live) }}
+                                    Task { @MainActor in
+                                        if accepted {preferredSigner=live ? "livecontainer" : "feather"}
+                                        else {monitor.signerUnavailable(liveContainer:live)}
+                                    }
                                 }
                             }
                         }
                         Button("Cancel",role:.cancel){}
                     } message:{
-                        Text(useLiveContainer ? "LiveContainer will receive a temporary IPA download link. Preserve your guest app data when updating. LiveContainer runtime compatibility is unverified." : "Feather will receive a temporary IPA download link. Only install trusted builds.")
+                        Text(LocalizedStringKey(useLiveContainer ? "LiveContainer will receive a temporary IPA download link. Preserve your guest app data when updating. LiveContainer runtime compatibility is unverified." : "Feather will receive a temporary IPA download link. Only install trusted builds."))
                     }
-                    if !monitor.signerMessage.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.signerMessage)).font(.caption).foregroundStyle(.secondary)}
+                    .confirmationDialog("Open signing app?",isPresented:Binding(get:{launchSigner != nil},set:{if !$0 {launchSigner=nil}}),titleVisibility:.visible,presenting:launchSigner) { signer in
+                        Button("Download IPA and open signer") {
+                            launchSigner=nil
+                            monitor.openSigningApp(latest){file in
+                                openURL(signer.url){accepted in
+                                    Task { @MainActor in
+                                        if accepted {preferredSigner=signer.rawValue}
+                                        else {handoffFile=file;handoffRequest+=1;refreshSigners()}
+                                    }
+                                }
+                            }
+                        }
+                        Button("Cancel",role:.cancel){launchSigner=nil}
+                    } message:{_ in
+                        Text("The verified IPA will be saved to Files. Import it from GarlicTransfer → Updates in your signing app.")
+                    }
+                    if !monitor.signerMessage.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.signerMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
                     if let file=monitor.localIPA(for:latest) {
                         ShareLink(item:file){Label("Share IPA",systemImage:"square.and.arrow.up")}
                     }
-                    Link(destination:latest.page){Label(latest.isActionsArtifact ? "View build on GitHub" : "View release on GitHub",systemImage:"safari")}
+                    Link(destination:latest.page){Label(LocalizedStringKey(latest.isActionsArtifact ? "View build on GitHub" : "View release on GitHub"),systemImage:"safari")}
                 }
                 Button {
-                    monitor.refreshPublishingAccess()
-                    monitor.check()
+                    monitor.check(forceVerification:true)
                 } label:{
                     HStack {
                         Label("Check for Updates",systemImage:"arrow.triangle.2.circlepath")
@@ -558,12 +664,17 @@ private enum UpdateTokenStore {
                     }
                 }.disabled(monitor.busy)
                 if let date=monitor.lastChecked {
-                    Text("Last checked: "+date.formatted(date:.abbreviated,time:.shortened)).font(.caption).foregroundStyle(.secondary)
+                    Text(localized("Last checked: ")+date.formatted(date:.abbreviated,time:.shortened)).garlicFont(.caption).foregroundStyle(.secondary)
                 }
-                if !monitor.message.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.message)).font(.caption).foregroundStyle(.secondary)}
+                if !monitor.message.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.message)).garlicFont(.caption).foregroundStyle(.secondary)}
             }
-        }.navigationTitle("Updates")
-        .onAppear {monitor.refreshPublishingAccess()}
+            }.listRowBackground(palette.card)
+        }.garlicListBackground(palette.background).navigationTitle("Updates")
+        .onAppear {
+            refreshSigners()
+            monitor.check()
+        }
+        .onReceive(NotificationCenter.default.publisher(for:UIApplication.didBecomeActiveNotification)){_ in refreshSigners()}
         .background {
             IPADocumentHandoff(file:handoffFile,request:handoffRequest,onUnavailable:{handoffError=true})
                 .allowsHitTesting(false)

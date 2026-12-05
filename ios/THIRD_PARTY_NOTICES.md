@@ -9,4 +9,6 @@
 
 - ReRegion metadata-only workflow inspired by [m2k7m/re-region-web](https://github.com/m2k7m/re-region-web) (MIT). Native implementation uses the existing bounded Swift PS5 SFO and workspace parser. No PS4 game-specific transformations or destination cryptographic re-key are claimed.
 
+- IPA validation and signing-app source generation inspired by [GarlicTransfer Enhanced by Rival99900](https://github.com/Rival99900/GarlicTransferEnhanced/commit/21f6bf5156efd6779f7d1c189b55cd67f9b0b83b). Adapted for the standalone release workflow.
+
 Sony, PlayStation and PS5 are trademarks of their respective owners. This is an unofficial project.

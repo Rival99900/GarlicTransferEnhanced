@@ -41,6 +41,10 @@ jobs:
             echo "::error::Unexpected private database, IPA, or credential file in source tree"
             exit 1
           fi
+      - name: Audit localization resources
+        run: python3 Scripts/AuditLocalization.py
+      - name: Test IPA validation and source generation
+        run: python3 -m unittest discover -s Scripts -p 'test_IPADistribution.py'
       - name: Swift core tests
         run: swift test
       - name: Bundle pinned local PS5 helper
@@ -121,6 +125,10 @@ jobs:
           [[ "$number" == "$GARLIC_BUILD_NUMBER" ]]
           [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$number" ]]
           artifact="GarlicTransfer-iOS-${version}"
+          if [[ -n "$(find Payload -type l -print)" ]]; then
+            echo "::error::Application contains symbolic links before packaging"
+            exit 1
+          fi
           /usr/bin/zip -qry "${artifact}.ipa" Payload
           unzip -t "${artifact}.ipa"
           if unzip -Z1 "${artifact}.ipa" | grep -Ei '[.](db|sqlite|sqlite3|p12|mobileprovision|pem|key)$'; then
@@ -135,6 +143,8 @@ jobs:
           (( size < 30 * 1024 * 1024 )) || echo "::warning::The IPA is $(( size / 1048576 )) MB"
           # Usage descriptions for the AltStore/SideStore source (permissions).
           plutil -convert json -o Info.json "$plist"
+          # The port's own IPA checks (paths, signature, size limit of its updater).
+          python3 Scripts/IPADistribution.py "${artifact}.ipa" --version "$version" --build "$number"
           echo "artifact=${artifact}" >> "$GITHUB_OUTPUT"
           echo "build_number=${number}" >> "$GITHUB_OUTPUT"
           echo "app_version=${version}" >> "$GITHUB_OUTPUT"

@@ -102,7 +102,7 @@ enum LANDiscovery {
             readReplies()
             if targets.count > 1 { Thread.sleep(forTimeInterval: 0.004) }
         }
-        let deadline = ProcessInfo.processInfo.systemUptime + max(0.2,min(responseWindow,3))
+        let deadline = ProcessInfo.processInfo.systemUptime + max(0.2,min(responseWindow,6))
         var retryAt=ProcessInfo.processInfo.systemUptime+0.6
         while ProcessInfo.processInfo.systemUptime < deadline {
             if targets.count==1,replies.isEmpty,ProcessInfo.processInfo.systemUptime>=retryAt {

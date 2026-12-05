@@ -82,6 +82,29 @@ public enum DiskSaveIO {
     }
     /// Write ZIP32 stored entries directly to disk, patching CRCs after
     /// streaming each file. The central directory is the only retained data.
+    // Combine verified single-image results without altering their names or
+    // bytes. Do not silently overwrite duplicate names or publish partial ZIPs.
+    public static func exportEncryptedBatch(_ sources:[URL],to destination:URL,staging:URL,limit:Int=128*1024*1024)throws {
+        guard !sources.isEmpty,sources.count<10000,limit>0,limit<=128*1024*1024 else{throw WorkerError.invalid("Invalid batch export size.")}
+        let fm=FileManager.default
+        let root=staging.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        defer{try? fm.removeItem(at:root)}
+        var entries:[(name:String,url:URL)]=[],names=Set<String>(),total=0
+        for source in sources {
+            try Task.checkCancellation()
+            let folder=root.appendingPathComponent(UUID().uuidString,isDirectory:true)
+            try fm.createDirectory(at:folder,withIntermediateDirectories:false)
+            let item=try SaveOwner.extractEncryptedResult(at:source,to:folder,limit:limit-total)
+            let bytes=try prefix(item.url,count:0x808)
+            guard bytes.count==0x808,bytes.first==2,bytes[0x800..<0x808].elementsEqual("pfsSKKey".utf8) else{throw WorkerError.invalid("Selected result is not a supported PS5 encrypted image.")}
+            guard names.insert(item.name.lowercased()).inserted else{throw WorkerError.invalid("Two results have the same save filename. Select one per filename or export them separately.")}
+            let size=try item.url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+            guard size>0,size<=limit-total else{throw WorkerError.invalid("Combined export exceeds 128 MiB. Select fewer saves.")}
+            total+=size;entries.append(item)
+        }
+        try storedZIP(entries,to:destination,limit:limit)
+    }
     public static func storedZIP(_ files:[(name:String,url:URL)],to destination:URL,limit:Int)throws {
         guard !files.isEmpty,files.count<10000,limit>0,limit<=128*1024*1024 else{throw WorkerError.invalid("Invalid ZIP limits.")}
         try writeNewFile(destination){out in

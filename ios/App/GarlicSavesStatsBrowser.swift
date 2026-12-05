@@ -28,7 +28,7 @@ struct GarlicSavesStatsBrowser:View {
                 } else {
                     if loading {ProgressView().padding(8)}
                     if !loading && graphOnly && !focused {
-                        Text("Showing the full statistics page if the chart cannot be isolated.").font(.caption).foregroundStyle(.secondary).padding(8)
+                        Text("Showing the full statistics page if the chart cannot be isolated.").garlicFont(.caption).foregroundStyle(.secondary).padding(8)
                     }
                     StatsGraphWebView(graphOnly:graphOnly,reload:reload,loading:$loading,failed:$failed,focused:$focused)
                 }
@@ -40,7 +40,7 @@ struct GarlicSavesStatsBrowser:View {
                 ToolbarItem(placement:.primaryAction){
                     Menu {
                         Button {graphOnly.toggle()} label:{
-                            Label(graphOnly ? "Show full statistics" : "Show graph only",systemImage:graphOnly ? "list.bullet" : "chart.bar.xaxis")
+                            Label(LocalizedStringKey(graphOnly ? "Show full statistics" : "Show graph only"),systemImage:graphOnly ? "list.bullet" : "chart.bar.xaxis")
                         }
                         Button {reload+=1} label:{Label("Refresh",systemImage:"arrow.clockwise")}
                         Link(destination:url){Label("Open in browser",systemImage:"safari")}

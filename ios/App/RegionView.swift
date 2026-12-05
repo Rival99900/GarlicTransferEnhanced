@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import GarlicCore
 
 @MainActor struct RegionView:View {
+    @Environment(\.garlicScreenPalette) private var palette
     private enum SampleChoice:Hashable {case local(UUID), file(URL)}
     @AppStorage("privacyMode") private var privacyMode=false
     @ObservedObject var model:Model
@@ -86,6 +87,7 @@ import GarlicCore
     var body:some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Original save") {
                     Picker("Save",selection:$source) {
                         Text("Choose a decrypted result").tag(nil as UUID?)
@@ -96,7 +98,7 @@ import GarlicCore
                     if let sourceInfo {
                         Text(GameTitles.name(sourceInfo.titleID)+" ("+sourceInfo.titleID+")").font(.caption).foregroundStyle(.secondary)
                     }
-                    if !sourceError.isEmpty {Text(LocalizedStringKey(privacyMode ? "Hidden in Privacy mode" : sourceError)).font(.caption).foregroundStyle(.orange)}
+                    if !sourceError.isEmpty {Text(LocalizedStringKey(privacyMode ? "Hidden in Privacy mode" : sourceError)).garlicFont(.caption).foregroundStyle(.orange)}
                 }
                 Section("Destination region") {
                     DestinationTitleField(model:model,title:$title,sourceTitle:sourceInfo?.titleID,strictRelated:true)
@@ -104,24 +106,24 @@ import GarlicCore
                     if !normalized.isEmpty,sourceInfo != nil {
                         switch destinationMatch {
                         case .matching:
-                            Label("Matching game title",systemImage:"checkmark.circle.fill").font(.caption).foregroundStyle(.green)
+                            Label("Matching game title",systemImage:"checkmark.circle.fill").garlicFont(.caption).foregroundStyle(.green)
                         case .review:
-                            Text("Possible regional variant. Verify the game and destination ID.").font(.caption).foregroundStyle(.orange)
+                            Text("Possible regional variant. Verify the game and destination ID.").garlicFont(.caption).foregroundStyle(.orange)
                             Toggle("I verified the destination title ID",isOn:$confirmedDestination)
                         case .unverified:
-                            Text("Title not verified by the catalogue. Double-check the destination ID.").font(.caption).foregroundStyle(.orange)
+                            Text("Title not verified by the catalogue. Double-check the destination ID.").garlicFont(.caption).foregroundStyle(.orange)
                             Toggle("I verified the destination title ID",isOn:$confirmedDestination)
                         case .differentGame:
-                            Text("This title may be a different game or edition. Verify the destination before continuing.").font(.caption).foregroundStyle(.orange)
+                            Text("This title may be a different game or edition. Verify the destination before continuing.").garlicFont(.caption).foregroundStyle(.orange)
                             Toggle("I verified the destination title ID",isOn:$confirmedDestination)
                         case .invalid:
-                            Text("Choose a different regional title ID.").font(.caption).foregroundStyle(.orange)
+                            Text("Choose a different regional title ID.").garlicFont(.caption).foregroundStyle(.orange)
                         }
                     }
                 }
                 Section("Compatibility") {
                     Toggle("Use destination sample",isOn:$useDestinationSample)
-                    Text("Off: changes the title metadata and keeps the original keystone. On: uses the destination region’s keystone for games that need it.").font(.caption).foregroundStyle(.secondary)
+                    Text("Off: changes the title metadata and keeps the original keystone. On: uses the destination region’s keystone for games that need it.").garlicFont(.caption).foregroundStyle(.secondary)
                 }
                 if useDestinationSample {
                 Section("Destination sample save") {
@@ -135,21 +137,21 @@ import GarlicCore
                     if sampleLoading {ProgressView()}
                     if let sampleInfo {
                         Label(GameTitles.name(sampleInfo.titleID)+" ("+sampleInfo.titleID+")",systemImage:sampleInfo.titleID==normalized ? "checkmark.circle.fill" : "exclamationmark.circle")
-                            .font(.caption).foregroundStyle(sampleInfo.titleID==normalized ? Color.green : Color.orange)
+                            .garlicFont(.caption).foregroundStyle(sampleInfo.titleID==normalized ? Color.green : Color.orange)
                         if sampleInfo.titleID != normalized {
-                            Text("The sample save does not match the destination title ID.").font(.caption).foregroundStyle(.orange)
+                            Text("The sample save does not match the destination title ID.").garlicFont(.caption).foregroundStyle(.orange)
                             Button("Use sample title ID") {title=sampleInfo.titleID}
                         } else {
-                            Text("Destination keystone extracted automatically.").font(.caption).foregroundStyle(.secondary)
+                            Text("Destination keystone extracted automatically.").garlicFont(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    if !sampleError.isEmpty {Text(LocalizedStringKey(privacyMode ? "Hidden in Privacy mode" : sampleError)).font(.caption).foregroundStyle(.orange)}
-                    Text("Create a save in the destination game, download and decrypt it, then choose it here. The original save is not replaced.").font(.caption).foregroundStyle(.secondary)
+                    if !sampleError.isEmpty {Text(LocalizedStringKey(privacyMode ? "Hidden in Privacy mode" : sampleError)).garlicFont(.caption).foregroundStyle(.orange)}
+                    Text("Create a save in the destination game, download and decrypt it, then choose it here. The original save is not replaced.").garlicFont(.caption).foregroundStyle(.secondary)
                     DisclosureGroup("Advanced",isExpanded:$advanced) {
                         Button("Choose destination keystone") {importingZIP=false;importing=true}
                             .disabled(destinationMatch == .invalid)
                         if manualKey != nil && manualKeyTitle==normalized {Label("Manual keystone selected",systemImage:"checkmark.circle.fill").foregroundStyle(.green)}
-                        Text("Use the destination region's own 96- or 1024-byte PS5 keystone. Compatibility is game-dependent.").font(.caption)
+                        Text("Use the destination region's own 96- or 1024-byte PS5 keystone. Compatibility is game-dependent.").garlicFont(.caption)
                     }
                 }
                 }
@@ -165,11 +167,12 @@ import GarlicCore
                         if useDestinationSample {queueConversion()}
                         else {confirmSimple=true}
                     }.disabled(!ready)
-                    Text("Creates a separate prepared archive and queues normal encryption. Original files are unchanged. ReRegion is experimental.").font(.caption)
-                    Label("Remember to resign the converted save to your PSN account if needed before uploading to your PS5.",systemImage:"exclamationmark.circle").font(.caption).foregroundStyle(.orange)
+                    Text("Creates a separate prepared archive and queues normal encryption. Original files are unchanged. ReRegion is experimental.").garlicFont(.caption)
+                    Label("Remember to resign the converted save to your PSN account if needed before uploading to your PS5.",systemImage:"exclamationmark.circle").garlicFont(.caption).foregroundStyle(.orange)
                     if !error.isEmpty {Text(LocalizedStringKey(privacyMode ? "Hidden in Privacy mode" : error)).foregroundStyle(.orange)}
                 }
-            }
+                }.listRowBackground(palette.card)
+            }.garlicListBackground(palette.background)
             .confirmationDialog("Convert without a destination sample?",isPresented:$confirmSimple,titleVisibility:.visible) {
                 Button("Convert & Encrypt Save"){queueConversion()}
                 Button("Cancel",role:.cancel){}
@@ -246,6 +249,7 @@ import GarlicCore
     }
 }
 @MainActor struct UploadReviewView:View {
+    @Environment(\.garlicScreenPalette) private var palette
     @AppStorage("privacyMode") private var privacyMode=false
     @ObservedObject var model:Model
     @Environment(\.dismiss) private var dismiss
@@ -260,10 +264,11 @@ import GarlicCore
     var body:some View {
         NavigationStack {
             List {
+                Group {
                 Section {
                     Label(model.uploadConsolePaired ? "Pairing approval saved" : "Pairing required",systemImage:model.uploadConsolePaired ? "checkmark.circle.fill" : "exclamationmark.circle")
                         .foregroundStyle(model.uploadConsolePaired ? Color.green : Color.secondary)
-                        .font(.subheadline)
+                        .garlicFont(.subheadline)
                 }
                 Section("Ready results") {
                     if candidates.isEmpty {Text("Encrypt or resign a save first.")}
@@ -271,12 +276,12 @@ import GarlicCore
                         selected=selected==candidateIDs ? [] : candidateIDs
                     }.disabled(model.busy || candidates.isEmpty)
                     if !selected.isEmpty {
-                        Text("\(selected.count) of \(candidates.count) saves selected").font(.caption).foregroundStyle(.secondary)
+                        Text("\(selected.count) of \(candidates.count) saves selected").garlicFont(.caption).foregroundStyle(.secondary)
                     }
                     ForEach(candidates) {item in
                         VStack(alignment:.leading,spacing:5) {
                             Toggle(item.filename,isOn:Binding(get:{selected.contains(item.id)},set:{if $0 {selected.insert(item.id)} else {selected.remove(item.id)}})).disabled(model.busy)
-                            if let region=item.targetTitleID {Text("Destination: \(region)").font(.caption)}
+                            if let region=item.targetTitleID {Text("Destination: \(region)").garlicFont(.caption)}
                             if let url=model.resultURL(item) {ShareLink(item:url){Label("Export ZIP",systemImage:"square.and.arrow.up")}}
                         }
                     }
@@ -290,11 +295,11 @@ import GarlicCore
                             Label("Ready to transfer",systemImage:"checkmark.circle.fill").foregroundStyle(.green)
                         } else {
                             ForEach(model.uploadBlockers(selected),id:\.self){reason in
-                                Label(model.displayStatus(reason,privateMode:privacyMode),systemImage:"exclamationmark.circle").font(.caption).foregroundStyle(.secondary)
+                                Label(model.displayStatus(reason,privateMode:privacyMode),systemImage:"exclamationmark.circle").garlicFont(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
-                    Text("PS5 Data Transfer may skip existing saves. Verify the destination and account, and keep original backups.").font(.caption).foregroundStyle(.secondary)
+                    Text("PS5 Data Transfer may skip existing saves. Verify the destination and account, and keep original backups.").garlicFont(.caption).foregroundStyle(.secondary)
                     Button("Start transfer to PS5"){
                         if model.existingUploadTitles(selected,destinationTitle:destinationTitle).isEmpty {
                             model.startUpload(selected,destinationTitle:destinationTitle)
@@ -302,7 +307,7 @@ import GarlicCore
                     }
                         .disabled(!model.canStartUpload(selected) || (!destinationTitle.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && !SaveOwner.validTitle(destinationTitle.trimmingCharacters(in:.whitespacesAndNewlines).uppercased())))
                     if !model.uploading {
-                        Text(model.displayStatus(model.uploadStatus,privateMode:privacyMode)).font(.caption).textSelection(.enabled)
+                        Text(model.displayStatus(model.uploadStatus,privateMode:privacyMode)).garlicFont(.caption).textSelection(.enabled)
                         DisclosureGroup("Report PS5 error") {
                             PrivacyTextField("PS5 error code (optional)",text:$ps5Error).textInputAutocapitalization(.characters).autocorrectionDisabled()
                             Button("Add error to log"){model.noteUploadConsoleError(ps5Error);ps5Error=""}.disabled(ps5Error.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
@@ -310,7 +315,8 @@ import GarlicCore
                     }
                 }
 
-            }
+                }.listRowBackground(palette.card)
+            }.garlicListBackground(palette.background)
             .confirmationDialog("Existing saves detected",isPresented:$confirmExisting,titleVisibility:.visible) {
                 Button("Send anyway"){model.startUpload(selected,destinationTitle:destinationTitle)}
                 Button("Cancel",role:.cancel){}
@@ -342,6 +348,7 @@ import GarlicCore
 }
 
 @MainActor private struct CompactUploadLog:View {
+    @Environment(\.garlicScreenPalette) private var palette
     @AppStorage("privacyMode") private var privacyMode=false
     @ObservedObject var model:Model
     private var recent:[ReportLine] {Array(model.uploadLogs.suffix(40))}
@@ -350,15 +357,15 @@ import GarlicCore
             HStack(spacing:8) {
                 if model.uploading {ProgressView().controlSize(.small)}
                 Label(model.uploading ? "Transfer in progress" : "Upload log",systemImage:"terminal")
-                    .font(.caption.weight(.semibold))
+                    .garlicFont(.caption,weight:.semibold)
                 Spacer()
-                ShareLink(item:model.privateReport(model.uploadReport,enabled:privacyMode)){Image(systemName:"square.and.arrow.up").font(.subheadline)}
+                ShareLink(item:model.privateReport(model.uploadReport,enabled:privacyMode)){Image(systemName:"square.and.arrow.up").garlicFont(.subheadline)}
                     .accessibilityLabel("Share full upload log")
             }
             ScrollViewReader {proxy in
                 ScrollView {
                     LazyVStack(alignment:.leading,spacing:4) {
-                        if recent.isEmpty {Text(model.displayStatus(model.uploadStatus,privateMode:privacyMode)).font(.caption2)}
+                        if recent.isEmpty {Text(model.displayStatus(model.uploadStatus,privateMode:privacyMode)).garlicFont(.caption2)}
                         ForEach(recent){line in
                             Text(model.displayStatus(line.message,privateMode:privacyMode)).font(.system(.caption2,design:.monospaced))
                                 .foregroundStyle(line.message.contains("ERROR") ? Color.red : Color.primary)
@@ -375,16 +382,16 @@ import GarlicCore
             if model.uploading {
                 HStack {
                     Button("Continue"){model.confirmUploadPower()}
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(palette.button ?? Color.accentColor)
                         .disabled(!model.uploadNeedsPower)
                         .accessibilityHint("Manual fallback for automatic source power confirmation")
                     Spacer()
                     Button("Stop transfer",role:.destructive){model.cancel()}.buttonStyle(.bordered)
-                }.font(.caption)
+                }.garlicFont(.caption)
             }
         }
         .padding(.horizontal,16).padding(.vertical,8)
         .frame(maxWidth:.infinity,alignment:.leading)
-        .background(.regularMaterial)
+        .background { if let card=palette.card {card} else {Rectangle().fill(.regularMaterial)} }
     }
 }

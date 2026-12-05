@@ -180,6 +180,12 @@ enum ConsoleApprovalStore {
         return data
     }
     static func exists(_ host:String)->Bool {load(host) != nil}
+    static func remove(_ host:String)throws {
+        let code=SecItemDelete(query(host) as CFDictionary)
+        guard code==errSecSuccess || code==errSecItemNotFound else {
+            throw WorkerError.invalid("Could not remove console approval from Keychain")
+        }
+    }
     static func save(_ data:Data,host:String) throws {
         guard data.count==32 else {throw WorkerError.invalid("Invalid approval length")}
         let q=query(host)
