@@ -235,16 +235,41 @@
     return true;
   }
 
+  // Function = What's New
+  // After an update, the "In short" notes of the new version, once.
+  async function wireWhatsNew(api = root.garlicEnhanced, storage = root.localStorage) {
+    const dialog = document.getElementById('whatsNewDialog');
+    if (!api?.whatsNew || !dialog || typeof dialog.showModal !== 'function') return false;
+    const key = 'gte.seenVersion';
+    let seen = null;
+    try { seen = storage?.getItem(key); } catch {}
+    const { version, notes } = await api.whatsNew();
+    try { storage?.setItem(key, version); } catch {}
+    // A first start is not an update; an unchanged version has been seen.
+    if (!seen || seen === version || !notes || !root.GarlicReleaseNotes) return false;
+    document.getElementById('whatsNewHeading').textContent = uiText`What's new in ${version}`;
+    root.GarlicReleaseNotes.show(document.getElementById('whatsNewNotes'), notes, { text: uiText, openLink: url => api.openLink(url) });
+    document.getElementById('whatsNewClose').addEventListener('click', () => dialog.close(), { once: true });
+    // Not over another dialog (update prompt, pairing…).
+    const open = () => {
+      if (document.querySelector('dialog[open]')) { setTimeout(open, 1500); return; }
+      dialog.showModal();
+    };
+    setTimeout(open, 1200);
+    return true;
+  }
+
   function start() {
     wireActivityLog();
     wireMenuPlacement();
     renderSupport().catch(() => {});
     wireForgetPairings();
     wireTempFiles();
+    wireWhatsNew().catch(() => {});
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

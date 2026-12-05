@@ -7,6 +7,7 @@
 **Download PS5 saves to your PC and upload them back, without a jailbreak.**
 
 [![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.22-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
@@ -122,15 +123,19 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 
 ## Download
 
-Get the latest build from the [releases page](https://github.com/Rival99900/GarlicTransferEnhanced/releases):
+Get the latest build from the [releases page](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest):
+
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![All downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=all%20downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
 
 | System | File |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (setup) or `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (no install, run it from any folder) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (setup) or `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (no install, run it from any folder; the first start of a version unpacks it once, later starts are immediate) |
 | macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
 | Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` or `.deb` |
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (upload needs root) |
-| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, unsigned: install it with your own signer, such as AltStore or Sideloadly) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, ad-hoc signed: install it with SideStore, AltStore, Sideloadly or iloader) |
 
 The iOS port is built from [`ios/`](ios/README.md) by jxz4y; his own unsigned
 builds are at [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS/releases).

@@ -722,6 +722,15 @@
     </div>
   </dialog>
 
+  <!-- GarlicTransfer Enhanced: shown once after an update. -->
+  <dialog id="whatsNewDialog" class="modal" aria-labelledby="whatsNewHeading">
+    <h2 id="whatsNewHeading">What's new</h2>
+    <div id="whatsNewNotes" class="update-release-notes" role="region" aria-labelledby="whatsNewHeading" tabindex="0"></div>
+    <div class="modal-actions">
+      <button id="whatsNewClose" class="btn-primary" type="button" autofocus>Close</button>
+    </div>
+  </dialog>
+
   <dialog id="fileEditorDialog" class="modal file-editor-modal" aria-labelledby="fileEditorDialogHeading">
     <div class="editor-modal-heading">
       <h2 id="fileEditorDialogHeading">Edit file</h2>
@@ -948,6 +957,7 @@
   <script src="download_search.js"></script>
   <script src="console_info.js"></script>
   <script src="console_locator.js"></script>
+  <script src="enhanced/release_notes.js"></script>
   <script src="update_prompt.js"></script>
   <script src="renderer.js"></script>
   <script src="accounts_ui.js"></script>

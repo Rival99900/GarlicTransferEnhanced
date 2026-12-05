@@ -671,3 +671,59 @@ body.log-show-details .log-original {
   background: var(--gold);
   box-shadow: 0 0 6px rgba(207, 150, 62, 0.4);
 }
+
+/* Release notes rendered from Markdown (enhanced/release_notes.js): normal
+   text flow instead of the plain-text pre-wrap of upstream. */
+.update-release-notes {
+  white-space: normal;
+  max-height: 260px;
+  font-size: 13px;
+}
+
+.update-release-notes > :first-child {
+  margin-top: 0;
+}
+
+.update-release-notes :is(h3, h4, h5, h6) {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.update-release-notes :is(ul, ol) {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
+
+.update-release-notes li {
+  margin: 2px 0;
+}
+
+.update-release-notes p {
+  margin: 4px 0 8px;
+}
+
+.update-release-notes code {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bg-card, rgba(255, 255, 255, 0.06));
+}
+
+.update-release-notes pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+
+.update-release-notes a {
+  color: var(--accent);
+}
+
+.release-notes-more {
+  margin-top: 6px;
+}
+
+#whatsNewDialog {
+  width: min(560px, calc(100vw - 48px));
+}

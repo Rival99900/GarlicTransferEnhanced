@@ -1874,6 +1874,7 @@ const requiredUpdate = window.UpdatePrompt.create(document, {
   onDownload: url => window.saveTransfer.openUpdate(url),
   // GarlicTransfer Enhanced: install in place (auto_update.cjs).
   onInstall: typeof window.saveTransfer.installUpdate === 'function' ? () => window.saveTransfer.installUpdate() : undefined,
+  openLink: url => window.garlicEnhanced?.openLink(url),
   text: uiText,
 });
 let updateDownloadUrl = '', updateAutoInstall = false;

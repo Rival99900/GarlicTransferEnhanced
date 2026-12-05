@@ -246,7 +246,10 @@ jobs:
           # Release notes of this tag, then the credits of the original authors.
           notes=".github/release-notes/${GITHUB_REF_NAME}.md"
           body="$RUNNER_TEMP/release-body.md"
-          if [ -f "$notes" ]; then cat "$notes" > "$body"; else echo "GarlicTransfer Enhanced ${GITHUB_REF_NAME}" > "$body"; fi
+          # The app shows the "### In short" section in its update window.
+          [ -f "$notes" ] || { echo "::error::Missing $notes"; exit 1; }
+          grep -q '^### In short' "$notes" || { echo "::error::$notes has no '### In short' section"; exit 1; }
+          cat "$notes" > "$body"
           printf '\n\n' >> "$body"
           cat .github/release-notes/credits.md >> "$body"
           echo "path=$body" >> "$GITHUB_OUTPUT"

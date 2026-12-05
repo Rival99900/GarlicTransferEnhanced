@@ -4,7 +4,7 @@
   else root.UpdatePrompt = api;
 })(typeof window === 'object' ? window : globalThis, function build() {
   // Function = Update Prompt
-  function create(document, { canPresent = () => true, beforePresent, onDownload, onInstall, storage, text = value => value } = {}) {
+  function create(document, { canPresent = () => true, beforePresent, onDownload, onInstall, openLink, storage, text = value => value } = {}) {
     const view = document.defaultView;
     const dialog = document.getElementById('updateRequiredDialog');
     const versions = document.getElementById('updateRequiredVersions');
@@ -31,7 +31,9 @@
           ? `${text('Download for')} ${pending.systemLabel}: ${pending.assetName}`
           : `${pending.systemLabel ? pending.systemLabel + '. ' : ''}${text('Choose the package for your system on the official releases page.')}`;
       }
-      if (notes) notes.textContent = pending.releaseNotes || text('No release notes were provided for this version.');
+      // GarlicTransfer Enhanced: the "In short" section, rendered (enhanced/release_notes.js).
+      if (notes && view.GarlicReleaseNotes) view.GarlicReleaseNotes.show(notes, pending.releaseNotes, { text, openLink });
+      else if (notes) notes.textContent = pending.releaseNotes || text('No release notes were provided for this version.');
       // GarlicTransfer Enhanced: this copy can install the update by itself.
       download.textContent = installing() ? text('Install update') : downloadLabel;
       if (description) description.textContent = installing() ? text('Install update now: GarlicTransfer Enhanced downloads it, checks it and restarts by itself. Or choose Download Later to continue this session.') : descriptionText;

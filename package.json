@@ -88,6 +88,13 @@
         "filter": [
           "*.policy"
         ]
+      },
+      {
+        "from": ".github/release-notes",
+        "to": "release-notes",
+        "filter": [
+          "v*.md"
+        ]
       }
     ],
     "win": {

@@ -1292,6 +1292,24 @@ ipcMain.handle('enhanced:forget-pairings', () => {
   if (pairingSessionDirectory) forgetSavedPairings(pairingSessionDirectory);
   return { forgotten };
 });
+// GarlicTransfer Enhanced: links inside release notes. Only https links to
+// the project's own sites open.
+const NOTE_HOSTS = new Set(['github.com', 'ko-fi.com', 'garlicsaves.com', 'www.garlicsaves.com']);
+ipcMain.handle('enhanced:open-link', (_event, url) => {
+  let parsed;
+  try { parsed = new URL(String(url)); } catch { throw new Error('Unknown link'); }
+  if (parsed.protocol !== 'https:' || !NOTE_HOSTS.has(parsed.hostname)) throw new Error('Unknown link');
+  return shell.openExternal(parsed.href);
+});
+// The notes of the running version, shown once after an update.
+ipcMain.handle('enhanced:whats-new', () => {
+  const version = app.getVersion();
+  const folders = [path.join(process.resourcesPath || '', 'release-notes'), path.join(__dirname, '..', '.github', 'release-notes')];
+  for (const folder of folders) {
+    try { return { version, notes: fs.readFileSync(path.join(folder, `v${version}.md`), 'utf8') }; } catch {}
+  }
+  return { version, notes: '' };
+});
 ipcMain.handle('enhanced:open-support', (_event, id) => {
   const link = typeof id === 'string' ? supportLink(id) : null;
   if (!link) throw new Error('Unknown support link');
