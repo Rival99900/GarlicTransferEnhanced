@@ -1596,7 +1596,7 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
       } else {
         if (typeof options.storageRoot !== 'string' || !options.storageRoot) throw new Error('Choose Save storage before moving the resigned save.');
         result = await storageAccess(async paths => ({ action: 'move', accountId: record.accountId,
-          saveCount: record.files.length, paths: await pcStore.importEncrypted(paths.root, record.files, signal) }), undefined, options.storageRoot);
+          saveCount: record.files.length, paths: await pcStore.importEncrypted(paths.root, record.files, signal, { replace: options.replace === true }) }), undefined, options.storageRoot);
       }
       record.finishing = null;
       await releaseJobFiles(event, () => record.release(false));
