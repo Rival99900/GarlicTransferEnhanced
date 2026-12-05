@@ -37,6 +37,10 @@ test('a flat library retains its existing title layout and case', async t => {
   await fs.mkdir(folder);
   await store.setRoot(saves);
   assert.deepEqual(await store.importEncrypted(saves, [file]), [path.join(folder, file.filename)]);
+  // The same save again (GarlicTransfer Enhanced): already in place, nothing to do.
+  assert.deepEqual(await store.importEncrypted(saves, [{ ...file, filename: file.filename.toUpperCase() }]),
+    [path.join(folder, file.filename)]);
+  await fs.writeFile(file.source, 'another encrypted save');
   await assert.rejects(store.importEncrypted(saves, [{ ...file, filename: file.filename.toUpperCase() }]), /already exists/);
   assert.deepEqual(await fs.readdir(folder), [file.filename]);
 });

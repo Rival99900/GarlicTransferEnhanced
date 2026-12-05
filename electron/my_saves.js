@@ -872,6 +872,22 @@ myControls.localUserSelect.addEventListener('change', () => {
 });
 
 // Function = Save Refresh
+// Function = Keep Library Scroll
+// GarlicTransfer Enhanced: after Decrypt, Encrypt, Resign or Move, the save
+// list is read again. The page and the lists keep their place instead of
+// jumping back to the top, so the list does not look reloaded.
+function keepLibraryScroll(render) {
+  const page = document.getElementById('libraryPage');
+  const scrollers = page ? [page.closest('.page-scroll'), ...page.querySelectorAll('[id]')]
+    .filter(element => element && element.scrollTop > 0)
+    .map(element => ({ id: element.id, element, top: element.scrollTop })) : [];
+  render();
+  for (const { id, element, top } of scrollers) {
+    const target = element.isConnected ? element : id ? document.getElementById(id) : null;
+    if (target) target.scrollTop = top;
+  }
+}
+
 async function refreshMySaves(inventory) {
   const root = loadedLocalPath, owner = myControls.localUserSelect.value.toLowerCase();
   const request = ++cmpInventoryRequest;
@@ -888,7 +904,7 @@ async function refreshMySaves(inventory) {
     selectedLocalSave = mySaves.find((save) => localSaveKey(save) === localSaveKey(selectedLocalSave)) || null;
     myControls.selectedSavePanel.hidden = !selectedLocalSave;
   }
-  renderMySaves();
+  keepLibraryScroll(renderMySaves);
   for (const warning of result.warnings || []) myLog(`Skipped invalid save metadata: ${warning}`);
   return true;
 }
@@ -1525,9 +1541,12 @@ function updateSaveStoragePath() {
 }
 
 // Function = Storage Selection
-async function chooseSaveStorage() {
-  return runMyOperation(async () => {
-    const root = await window.saveTransfer.chooseOutput();
+// rootOverride: a folder already chosen (the upload check offers one).
+// Resolves true when the save storage changed.
+async function chooseSaveStorage(rootOverride) {
+  let changed = false;
+  await runMyOperation(async () => {
+    const root = typeof rootOverride === 'string' && rootOverride ? rootOverride : await window.saveTransfer.chooseOutput();
     if (!root || accountClosing) return;
     if (decryptedWorkspace && !await confirmSaveAction(workspaceModified || editorDirty
       ? 'Change save storage and discard changes that have not been encrypted?'
@@ -1549,10 +1568,13 @@ async function chooseSaveStorage() {
     updateSaveStoragePath();
     await loadSaveStorage();
     myStatus(uiText`Save storage changed to ${root}. Existing files were not moved.`);
+    changed = true;
   });
+  return changed;
 }
-document.getElementById('chooseSaveStorageBtn').addEventListener('click', chooseSaveStorage);
-document.getElementById('chooseSaveStorageSettingsBtn').addEventListener('click', chooseSaveStorage);
+window.useSaveStorage = root => chooseSaveStorage(root);
+document.getElementById('chooseSaveStorageBtn').addEventListener('click', () => chooseSaveStorage());
+document.getElementById('chooseSaveStorageSettingsBtn').addEventListener('click', () => chooseSaveStorage());
 
 // Function = Open Local Folder
 document.getElementById('openLocalFolderBtn').addEventListener('click', () => runMyOperation(async () => {
@@ -1944,7 +1966,16 @@ async function prepareResign(event) {
 }
 
 // Function = Finish Resign
-async function finishResign(action) {
+const SAVE_EXISTS = /An encrypted save with this name already exists/i;
+
+// Function = Readable Error
+// Without "Error invoking remote method …" and with the catalog translation.
+function readableSaveError(error) {
+  const message = window.GarlicBackendText?.clean?.(error?.message || '') ?? error?.message ?? '';
+  return uiText(message);
+}
+
+async function finishResign(action, { replace = false } = {}) {
   const ready = resignResult;
   if (!ready || mySaveOperation || resignReleasing || accountClosing) return;
   resignResult = null;
@@ -1952,7 +1983,8 @@ async function finishResign(action) {
   let failure;
   const result = await runMyOperation(async () => {
     try {
-      const finished = await window.saveEditor.finishResign({ temporaryId: ready.temporaryId, action, storageRoot: ready.storageRoot });
+      const finished = await window.saveEditor.finishResign({ temporaryId: ready.temporaryId, action, storageRoot: ready.storageRoot,
+        replace });
       if (finished && !finished.canceled && action === 'move') {
         try { await refreshMySaves(); }
         catch (error) { myLog(`Could not refresh Save storage: ${error.message}`); }
@@ -1961,8 +1993,29 @@ async function finishResign(action) {
     } catch (error) { failure = error; throw error; }
   });
   if (accountClosing) return;
+  // GarlicTransfer Enhanced: the account folder already has a different save
+  // with this name. Asking again showed the same error in a loop: ask once
+  // whether to replace it (the old file is kept as a backup).
+  if (action === 'move' && !replace && failure && SAVE_EXISTS.test(failure.message) && window.GarlicDialog?.supported?.()) {
+    resignResult = ready;
+    const choice = await window.GarlicDialog.choose(uiText('The account folder already has a save with this name.'), {
+      title: uiText('Save already in the account folder'),
+      detail: uiText('Replace it with the resigned copy? The previous file is kept in the backup folder. You can also export the resigned copy as a ZIP instead.'),
+      choices: [
+        { value: 'replace', primary: true, label: uiText('Replace it (keep a backup)') },
+        { value: 'export', label: uiText('Export as ZIP instead') },
+      ],
+    });
+    if (choice === 'replace' || choice === 'export') {
+      await finishResign(choice === 'replace' ? 'move' : 'export', { replace: choice === 'replace' });
+      return;
+    }
+    myStatus(uiText('The resigned copy was not moved. The original save was kept.'));
+    await discardResignResult();
+    return;
+  }
   if (!result || result.canceled) {
-    showResignResult(ready, failure ? uiText(failure.message) : '');
+    showResignResult(ready, failure ? readableSaveError(failure) : '');
     return;
   }
   if (action === 'move') {

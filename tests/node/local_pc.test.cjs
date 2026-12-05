@@ -241,3 +241,28 @@ test('PC folder disappearance and empty replacement are handled without changing
   assert.ok(inventory.warnings.length > 0);
   await assert.rejects(store.file(entries[0].id, 'save.dat'));
 });
+
+// GarlicTransfer Enhanced: on FAT32 and exFAT drives a renamed file gets a new
+// index. The replacement used to fail and then "Could not restore … The save
+// path changed after replacement" although the new save was in place.
+test('PC replacement succeeds when the drive gives the renamed file a new index', { concurrency: false }, async (t) => {
+  const { root, saves, store } = fixture(t);
+  const file = save(path.join(saves, 'PPSA01547'), 'sdimg_SAVEDATASARC0004', 'old save');
+  const replacement = save(path.join(root, 'replacement'), 'sdimg_SAVEDATASARC0004', 'edited save');
+  const { entries } = await store.setRoot(saves);
+  const fsp = require('node:fs/promises');
+  const lstat = fsp.lstat;
+  fsp.lstat = async (target, options) => {
+    const stat = await lstat(target, options);
+    if (target === file && options?.bigint) stat.ino += 7n;
+    return stat;
+  };
+  const warnings = [];
+  store.onWarning = message => warnings.push(message);
+  try {
+    const result = await store.replace(entries[0].id, 'sdimg_SAVEDATASARC0004', replacement);
+    assert.equal(result.destination, fs.realpathSync(file));
+  } finally { fsp.lstat = lstat; }
+  assert.equal(fs.readFileSync(file, 'utf8'), 'edited save');
+  assert.deepEqual(warnings, []);
+});

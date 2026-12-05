@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHash } = require('node:crypto');
 const { companionNames, ps4Companion } = require('./save_platform.cjs');
 
 const TITLE = /^(?:PPSA|CUSA)[0-9]{5}$/i;
@@ -29,11 +29,31 @@ function folderChoiceError(reason, message, details = {}) {
   return Object.assign(new Error(message), { folderChoice: { needsLocalFolder: true, reason, ...details } });
 }
 
-// Function = File Snapshot
-function sameFile(current, expected, changeTime = true) {
-  return current?.isFile() && current.dev === expected.dev && current.ino === expected.ino
-    && current.mode === expected.mode && current.size === expected.size && current.mtimeNs === expected.mtimeNs
-    && (!changeTime || current.ctimeNs === expected.ctimeNs);
+// Function = File Digest
+async function fileDigest(file) {
+  const hash = createHash('sha256');
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+// Function = Same Content
+// GarlicTransfer Enhanced: after a rename, FAT32 and exFAT drives (an external
+// D:\ drive, a USB stick) give the file a new index, so dev/ino can no longer
+// tell "our file" from "another file". Size and SHA-256 can: the replacement
+// and its rollback compare those instead.
+async function sameContent(file, expected) {
+  const stat = await fsp.lstat(file).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (!stat?.isFile() || stat.isSymbolicLink() || stat.size !== expected.size) return false;
+  return await fileDigest(file) === expected.digest;
+}
+
+// Function = Content Identity
+async function contentIdentity(file) {
+  const stat = await fsp.lstat(file);
+  return { size: stat.size, digest: await fileDigest(file) };
 }
 
 // Function = Local File Copy
@@ -420,7 +440,10 @@ class LocalPcStore {
   }
 
   // Function = Plan Import
-  async planImport(expectedRoot, files) {
+  // replace: an existing save with the same name is replaced (a backup is
+  // kept). Without it, the import stops on such a save, unless the file is
+  // already identical, which counts as done.
+  async planImport(expectedRoot, files, { replace = false } = {}) {
     const { root, base, children, single, groupByAccount } = await this.importLayout(expectedRoot, files);
     const listings = new Map([[base, single ? await this.children(base) : children]]);
     const missing = new Set(), destinations = new Map(), plans = [];
@@ -450,19 +473,34 @@ class LocalPcStore {
         destinations.set(folder, new Set(listings.get(folder).map(entry => entry.name.toLowerCase())));
       }
       const names = destinations.get(folder), name = file.filename.toLowerCase();
-      const target = path.join(folder, file.filename);
+      const listed = filename => (listings.get(folder) || []).find(entry => entry.name.toLowerCase() === filename.toLowerCase());
+      const target = path.join(folder, listed(file.filename)?.name ?? file.filename);
       const companions = [`${name}.bin`, `${name.replace(/^sdimg_/i, '')}.bin`];
-      if (names.has(name) || (/^CUSA/i.test(file.titleId) && (companions.some(companion => names.has(companion))
+      const companionName = file.companion?.filename.toLowerCase();
+      const companionTarget = file.companion && path.join(folder, listed(file.companion.filename)?.name ?? file.companion.filename);
+      const exists = names.has(name);
+      const companionExists = Boolean(companionName && names.has(companionName));
+      const exactPair = exists && (!file.companion || companionExists);
+      if (exists || companionExists || (/^CUSA/i.test(file.titleId) && (companions.some(companion => names.has(companion))
           || (name.endsWith('.bin') && (names.has(name.slice(0, -4)) || names.has(`sdimg_${name.slice(0, -4)}`)))))) {
-        throw new Error(`An encrypted save with this name already exists: ${target}`);
+        const planned = plans.some(plan => plan.target.toLowerCase() === target.toLowerCase());
+        const identical = exactPair && !planned && typeof file.source === 'string' && await sameContent(target, await contentIdentity(file.source))
+          && (!file.companion || (typeof file.companion.source === 'string' && await sameContent(companionTarget, await contentIdentity(file.companion.source))));
+        if (identical) {
+          plans.push({ folder, target, identical: true });
+          if (file.companion) plans.push({ folder, target: companionTarget, identical: true });
+          continue;
+        }
+        if (!replace || !exactPair || planned) {
+          throw Object.assign(new Error(`An encrypted save with this name already exists: ${target}`),
+            { code: 'GARLIC_SAVE_EXISTS', existing: target });
+        }
       }
       names.add(name);
-      plans.push({ source: file.source, folder, target });
+      plans.push({ source: file.source, folder, target, replace: exists, titleId: file.titleId });
       if (file.companion) {
-        const companion = file.companion.filename.toLowerCase();
-        if (names.has(companion)) throw new Error(`An encrypted save with this name already exists: ${file.companion.filename}`);
-        names.add(companion);
-        plans.push({ source: file.companion.source, folder, target: path.join(folder, file.companion.filename) });
+        names.add(companionName);
+        plans.push({ source: file.companion.source, folder, target: companionTarget, replace: companionExists, titleId: file.titleId });
       }
     }
     return { root, missing, plans };
@@ -481,12 +519,17 @@ class LocalPcStore {
   }
 
   // Function = Import Encrypted Saves
-  async importEncrypted(expectedRoot, files, signal) {
+  // Resolves the paths of the imported saves (an identical save already in
+  // place counts as imported). options.replace replaces saves with the same
+  // name; the replaced files are kept in the backup folder.
+  async importEncrypted(expectedRoot, files, signal, options = {}) {
     return this.serial(async () => {
       signal?.throwIfAborted();
-      const { root, missing, plans } = await this.planImport(expectedRoot, files);
+      const { root, missing, plans } = await this.planImport(expectedRoot, files, options);
+      const copies = plans.filter(plan => !plan.identical);
       const temporary = await fsp.mkdtemp(path.join(root, '.garlic-import-'));
-      const created = [], committed = [];
+      const created = [], committed = [], replaced = [];
+      let backupFolder = null;
       try {
         for (const folder of missing) {
           signal?.throwIfAborted();
@@ -497,34 +540,49 @@ class LocalPcStore {
           } catch (error) { if (error.code !== 'EEXIST') throw error; }
           await this.checked(root, folder, true);
         }
-        for (const [index, plan] of plans.entries()) {
+        for (const [index, plan] of copies.entries()) {
           signal?.throwIfAborted();
           const stat = await fsp.lstat(plan.source);
           if (!stat.isFile() || stat.isSymbolicLink() || !stat.size) throw new Error('The encrypted save is missing, linked or empty.');
           plan.staged = path.join(temporary, String(index));
           await copySynced(plan.source, plan.staged, true);
+          plan.identity = await contentIdentity(plan.staged);
         }
-        for (const { folder, target, staged } of plans) {
+        for (const plan of copies) {
           signal?.throwIfAborted();
+          const { folder, target, staged } = plan;
           await this.checked(root, folder, true);
-          let identity = await fsp.stat(staged, { bigint: true });
+          if (plan.replace) {
+            if (!backupFolder) {
+              await fsp.mkdir(this.backupRoot, { recursive: true, mode: 0o700 });
+              backupFolder = await fsp.mkdtemp(path.join(this.backupRoot, `${String(plan.titleId || 'save').toUpperCase()}-${Date.now()}-`));
+            }
+            const kept = path.join(backupFolder, path.basename(target));
+            await copySynced(target, kept, true);
+            await fsp.unlink(target);
+            replaced.push({ target, kept });
+          }
           try { await fsp.link(staged, target); }
           catch (error) {
             // FAT volumes and mounted folders may require an exclusive copy.
             if (!['ENOTSUP', 'EOPNOTSUPP', 'EPERM', 'EXDEV', 'ENOSYS'].includes(error.code)) throw error;
-            identity = await copySynced(staged, target, true, true);
+            await copySynced(staged, target, true);
           }
-          committed.push({ target, identity });
+          committed.push({ target, identity: plan.identity });
         }
         signal?.throwIfAborted();
+        if (backupFolder) await this.reportWarning(`Replaced ${replaced.length} file(s). The previous files are kept in ${backupFolder}.`);
         return plans.map(plan => plan.target);
       } catch (error) {
         for (const { target, identity } of committed.reverse()) {
           await this.checked(root, path.dirname(target), true);
-          const current = await fsp.lstat(target, { bigint: true }).catch(failure => {
+          if (await sameContent(target, identity)) await fsp.unlink(target);
+        }
+        for (const { target, kept } of replaced.reverse()) {
+          await fsp.lstat(target).then(() => null, failure => {
             if (failure.code !== 'ENOENT') throw failure;
-          });
-          if (current && current.dev === identity.dev && current.ino === identity.ino) await fsp.unlink(target);
+            return copySynced(kept, target, true);
+          }).catch(failure => this.reportWarning(`Could not restore ${target}: ${failure.message} Backup retained at ${backupFolder}.`));
         }
         for (const folder of created.reverse()) {
           await this.checked(root, path.dirname(folder), true);
@@ -566,23 +624,19 @@ class LocalPcStore {
   }
 
   // Function = Replacement Rollback
+  // committed: [{ index, identity: { size, digest } }] of the files installed.
   async rollbackReplacement(selection, targets, backup, committed) {
-    for (const { index, identity, changeTime } of committed.reverse()) {
+    for (const { index, identity } of committed.reverse()) {
       const target = targets[index];
       let rollback;
       try {
         await this.checked(selection.root, path.dirname(target), true);
-        let current = await fsp.lstat(target, { bigint: true }).catch(error => {
-          if (error.code !== 'ENOENT') throw error;
-          return null;
-        });
-        if (!sameFile(current, identity, changeTime)) throw new Error('The save path changed after replacement.');
+        if (!await sameContent(target, identity)) throw new Error('The save path changed after replacement.');
         if (index >= selection.inputs.length) { await fsp.unlink(target); continue; }
         rollback = path.join(path.dirname(target), `.garlic-pc-${randomUUID()}.tmp`);
         await copySynced(path.join(path.dirname(backup), path.basename(target)), rollback, true);
         await this.checked(selection.root, path.dirname(target), true);
-        current = await fsp.lstat(target, { bigint: true });
-        if (!sameFile(current, identity, changeTime)) throw new Error('The save path changed during rollback.');
+        if (!await sameContent(target, identity)) throw new Error('The save path changed during rollback.');
         await fsp.rename(rollback, target);
       } catch (error) {
         await this.reportWarning(`Could not restore ${target}: ${error.message} Backup retained at ${path.dirname(backup)}.`);
@@ -618,19 +672,18 @@ class LocalPcStore {
       const committed = [];
       try {
         const identities = [];
-        for (let index = 0; index < targets.length; index++) identities.push(await copySynced(sourceFiles[index], temporary[index], true, true));
+        for (let index = 0; index < targets.length; index++) {
+          await copySynced(sourceFiles[index], temporary[index], true);
+          identities.push(await contentIdentity(temporary[index]));
+        }
         for (let index = 0; index < targets.length; index++) {
           await this.checked(selection.root, path.dirname(targets[index]), true);
           const targetStat = await fsp.lstat(targets[index]).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
           if (targetStat?.isSymbolicLink() || (targetStat && !targetStat.isFile())) throw new Error('The selected save path changed. Refresh the folder.');
           if (index >= selection.inputs.length && targetStat) throw new Error('A sidecar appeared while replacing the save. Refresh the folder.');
           await fsp.rename(temporary[index], targets[index]);
-          const installed = { index, identity: identities[index], changeTime: false };
-          committed.push(installed);
-          const current = await fsp.lstat(targets[index], { bigint: true });
-          if (!sameFile(current, installed.identity, false)) throw new Error('The selected save changed while replacing. Refresh the folder.');
-          installed.identity = current;
-          installed.changeTime = true;
+          committed.push({ index, identity: identities[index] });
+          if (!await sameContent(targets[index], identities[index])) throw new Error('The selected save changed while replacing. Refresh the folder.');
         }
       } catch (error) {
         await this.rollbackReplacement(selection, targets, backup, committed);
