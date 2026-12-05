@@ -791,3 +791,12 @@ body.log-show-details .log-original {
 .history-empty[hidden] {
   display: none;
 }
+
+/* Spicy Garlic layout: History after the transfer pages, Help last. */
+body[data-layout="cmp"] .nav-item[data-page="history"] {
+  order: 4;
+}
+
+body[data-layout="cmp"] .nav-item[data-page="help"] {
+  order: 6;
+}
