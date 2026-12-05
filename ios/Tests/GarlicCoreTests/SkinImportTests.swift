@@ -65,6 +65,19 @@ final class SkinImportTests:XCTestCase {
         let zip=try SaveOwner.storedZIP([.init(name:"skin.json",bytes:external),.init(name:"logo.svg",bytes:svg)],limit:65536)
         XCTAssertNil(try SaveOwner.importSkinPackages(zip).first?.mascotPNG)
     }
+    func testExportedPaletteRoundTrip()throws {
+        let data=try SkinDefinition.exportPalette(name:"Custom",mode:"dark",background:0x101010,card:0x202020,accent:0xeeeeee,button:0x33aaff)
+        let skin=try SkinDefinition(json:data)
+        XCTAssertEqual(skin.background,0x101010)
+        XCTAssertEqual(skin.card,0x202020)
+        XCTAssertEqual(skin.accent,0xeeeeee)
+        XCTAssertEqual(skin.button,0x33aaff)
+        let zip=try SaveOwner.storedZIP([.init(name:"skin.json",bytes:data)],limit:65536)
+        XCTAssertEqual(try SaveOwner.importSkinPackages(zip).first?.definition,skin)
+        let old=try SkinDefinition(json:Data(#"{"version":1,"name":"Old"}"#.utf8))
+        XCTAssertNil(old.button)
+        XCTAssertEqual(try JSONDecoder().decode(SkinDefinition.self,from:JSONEncoder().encode(old)),old)
+    }
     func testOtherSkinsDoNotActivateEBTLayout()throws {
         let json=Data(##"{"version":2,"name":"EBT","mode":"dark","colors":{"bg-main":"#000000","bg-card":"#111111","skin-accent":"#39ff14"}}"##.utf8)
         XCTAssertFalse(try SkinDefinition(json:json).usesNativeEBTLayout)

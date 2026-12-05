@@ -8,6 +8,19 @@ final class WorkerTests: XCTestCase {
         let body = try WorkerClient.multipart(operation:.decrypt,account:"",filename:"at-limit",input:Data(count:WorkerClient.maxInput),boundary:"TEST")
         XCTAssertGreaterThan(body.count, WorkerClient.maxInput)
     }
+    func testMemoryBudgetAndChunkedBody()throws {
+        let mib=1024*1024
+        XCTAssertEqual(SaveInputBudget.bufferedLimit(ceiling:128*mib,available:64*mib),0)
+        XCTAssertEqual(SaveInputBudget.bufferedLimit(ceiling:128*mib,available:576*mib),64*mib)
+        XCTAssertEqual(SaveInputBudget.bufferedLimit(ceiling:128*mib,available:2048*mib),128*mib)
+        let id="550e8400-e29b-41d4-a716-446655440000"
+        let body=try WorkerClient.chunkedJobBody(operation:.encrypt,account:"0123456789abcdef",uploadID:id,boundary:"TEST")
+        let text=String(decoding:body,as:UTF8.self)
+        XCTAssertTrue(text.contains("name=\"upload_ids\"\r\n\r\n[\"\(id)\"]"))
+        XCTAssertTrue(text.contains("name=\"account_id\""))
+        XCTAssertFalse(text.contains("name=\"files\""))
+        XCTAssertThrowsError(try WorkerClient.chunkedJobBody(operation:.decrypt,account:"",uploadID:"../bad",boundary:"TEST"))
+    }
     func testAccount() { XCTAssertTrue(AccountID.valid("0123456789abcdef")); XCTAssertFalse(AccountID.valid("abcdefghijklmnop")); XCTAssertEqual(AccountID.reversed("0123456789abcdef"), "efcdab8967452301") }
     func testRetry() { XCTAssertTrue(RetryPolicy.recoverable(502)); XCTAssertTrue(RetryPolicy.recoverable(522)); XCTAssertTrue(RetryPolicy.recoverable(429)); XCTAssertFalse(RetryPolicy.recoverable(403)); XCTAssertEqual(RetryPolicy.delay(attempt: 0,retryAfter:"120"),120); XCTAssertEqual(RetryPolicy.delay(attempt: 3,retryAfter:nil),8) }
     func testDiscovery() { let d = ConsoleInfo.parse("HTTP/1.1 200 OK\r\nhost-type:PS5\r\nhost-id:ABC\r\nhost-name:Test PS5\r\nsystem-version:1234\r\n"); XCTAssertEqual(d?.hostID,"ABC"); XCTAssertNil(ConsoleInfo.parse("invalid")) }

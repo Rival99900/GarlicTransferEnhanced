@@ -30,6 +30,9 @@ struct DownloadedFile: Codable, Identifiable, Sendable {
     let sha256: String
     let wireHeader: Data
     var ownerName: String? = nil
+    // Optional for backwards compatibility with existing download manifests.
+    var downloadSelectionID: UUID? = nil
+    var downloadedAt: Date? = nil
     var gameName:String { GameTitles.name(title) }
     var owner:String {sourcePath.split(separator:"/").dropFirst(2).first.map(String.init) ?? "Unknown"}
     var displayOwner:String { ownerName ?? "User \(owner)" }
@@ -48,6 +51,7 @@ private enum TransferHost: Sendable {
 private enum ConnectFailure: Error { case refused, other(String), handshake(String) }
 private final class DownloadChannel: @unchecked Sendable {
     private let fd:Int32
+    private var closed=false
     private let keys:WorkerClient.DerivedKeys
     private let version:UInt16
     private var outgoing:UInt64=0
@@ -56,7 +60,12 @@ private final class DownloadChannel: @unchecked Sendable {
     private init(fd:Int32,keys:WorkerClient.DerivedKeys,version:UInt16) {
         self.fd=fd;self.keys=keys;self.version=version
     }
-    deinit {Darwin.close(fd)}
+    func close() {
+        guard !closed else{return}
+        closed=true
+        Darwin.close(fd)
+    }
+    deinit {close()}
     static func connectSocket(_ host:TransferHost,port:UInt16,local:UInt32) throws -> Int32 {
         let fd:Int32
         switch host {
@@ -317,7 +326,7 @@ enum NativeDownload {
         await report("Captured original account region for \(regions.count) of \(owners.count) console users.")
         return regions
     }
-    private static func download(_ entry:ConsoleSaveEntry,channel:DownloadChannel,root:URL,report:@escaping @Sendable (String) async -> Void) async throws->[DownloadedFile] {
+    private static func download(_ entry:ConsoleSaveEntry,channel:DownloadChannel,root:URL,selectionID:UUID,selectedAt:Date,report:@escaping @Sendable (String) async -> Void) async throws->[DownloadedFile] {
         let limit:UInt64=512*1024*1024
         guard UInt64(entry.size)<=limit else {throw WorkerError.invalid("Entry exceeds the 512 MiB download preview limit")}
         let batch=UUID(),folder=root.appendingPathComponent(batch.uuidString,isDirectory:true)
@@ -372,7 +381,7 @@ enum NativeDownload {
             }
             try FileManager.default.moveItem(at:part,to:final)
             let hash=digest.finalize().map{String(format:"%02x",Int($0))}.joined()
-            files.append(DownloadedFile(id:fileID,entryID:entry.id,title:entry.titleID,name:record.name,relativePath:"Downloads/\(batch.uuidString)/\(fileID.uuidString)",sourcePath:record.path,size:record.size,sha256:hash,wireHeader:header,ownerName:entry.ownerName))
+            files.append(DownloadedFile(id:fileID,entryID:entry.id,title:entry.titleID,name:record.name,relativePath:"Downloads/\(batch.uuidString)/\(fileID.uuidString)",sourcePath:record.path,size:record.size,sha256:hash,wireHeader:header,ownerName:entry.ownerName,downloadSelectionID:selectionID,downloadedAt:selectedAt))
             total+=record.size
         }
     }
@@ -417,12 +426,17 @@ enum NativeDownload {
             if selected.isEmpty {break}
             let requested=Set(selected)
             guard requested.isSubset(of:Set(remaining.map(\.id))) else {throw WorkerError.invalid("Selected save is no longer available in this session")}
+            // Every press of Download gets a distinct ID, even within the same PS5 connection.
+            let selectionID=UUID(),selectedAt=Date()
             for entry in remaining where requested.contains(entry.id) {
-                let files=try await download(entry,channel:data,root:root,report:report)
+                let files=try await download(entry,channel:data,root:root,selectionID:selectionID,selectedAt:selectedAt,report:report)
                 completed.insert(entry.id)
                 await onDownloaded(files)
             }
         }
+        // Complete the data connection before asking the command channel to end Data Transfer.
+        // The user's finish intent is latched by the model; never replay the end command.
+        data.close()
         await report("Closing download session. Originals are stored on your iPhone.")
         if try await finish() {
             await report("Ending Data Transfer mode, PS5 will reboot.")

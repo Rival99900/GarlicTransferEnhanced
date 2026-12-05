@@ -236,7 +236,7 @@ jobs:
         run: |
           # Every download: Windows setup and portable, Linux, macOS, Android, iOS, and the update metadata.
           set -euo pipefail
-          for pattern in '*-win-x64.exe' '*-win-x64-portable.exe' 'latest.yml' '*.AppImage' 'latest-linux.yml' '*.deb' '*.dmg' '*.apk' '*-ios-unsigned.ipa'; do
+          for pattern in '*-win-x64.exe' '*-win-x64-portable.exe' 'latest.yml' '*.AppImage' 'latest-linux.yml' '*.deb' '*.dmg' '*.apk' '*-ios-unsigned.ipa' 'altstore-source.json'; do
             compgen -G "artifacts/$pattern" > /dev/null || { echo "::error::Missing release file: $pattern"; exit 1; }
           done
       - name: Write release notes

@@ -7,6 +7,23 @@ public enum QueueProcessingMode:String,CaseIterable,Sendable {
     public static func preferred(priority:Bool,manual:Self?)->Self {manual ?? accountDefault(priority:priority)}
 }
 
+/// Aggregate load estimate, not worker occupancy. Use hysteresis so a
+/// fluctuating queue cannot repeatedly enable and disable Fast mode.
+public enum ServerLoadPolicy {
+    public static func congested(queued:Int,workers:Int,previouslyCongested:Bool)->Bool {
+        guard queued>=0,workers>0 else{return true}
+        let ratio=Double(queued)/Double(workers)
+        return previouslyCongested ? ratio>0.25 : ratio>=0.50
+    }
+    public static func allowsFast(priority:Bool,congested:Bool,statsAvailable:Bool,developerOverride:Bool=false)->Bool {
+        priority || developerOverride || (statsAvailable && !congested)
+    }
+    public static func fresh(timestamp:Date,now:Date)->Bool {
+        let age=now.timeIntervalSince(timestamp)
+        return age >= -60 && age <= 600
+    }
+}
+
 /// Prefer already accepted jobs, and never add new work above the selected
 /// window size. Submissions within a window are serialized.
 public enum QueueWindow {
@@ -62,5 +79,41 @@ public enum QueueRecovery {
     }
     public static func canRemoveLocally(phase:String,hasOutput:Bool,hasDependents:Bool)->Bool {
         ["pending","known","submitting","failed","local-interrupted"].contains(phase) && !hasOutput && !hasDependents
+    }
+}
+
+/// Experimental remote decrypt batches are bounded by the current iOS archive
+/// ceiling, not the worker's maximum number of images.
+public enum BatchDecryptPolicy {
+    public static let maxCount=8
+    public static let maxBytes=128*1024*1024
+    public struct Input:Sendable {
+        public let id:UUID
+        public let group:String
+        public let name:String
+        public let size:Int
+        public init(id:UUID,group:String,name:String,size:Int) {self.id=id;self.group=group;self.name=name;self.size=size}
+    }
+    public static func safeName(_ name:String)->Bool {
+        name.range(of:#"^sdimg_[A-Za-z0-9_-][A-Za-z0-9_.-]{0,119}$"#,options:.regularExpression) != nil &&
+        !name.lowercased().hasSuffix(".zip")
+    }
+    public static func select(_ inputs:[Input],starting id:UUID)->[UUID] {
+        guard let first=inputs.first(where:{$0.id==id}),safeName(first.name),first.size>4096,first.size<=maxBytes-1024 else{return [id]}
+        var chosen=[first.id],names=Set([first.name.lowercased()]),total=first.size+1024
+        for input in inputs where input.id != id && input.group==first.group {
+            guard chosen.count<maxCount else{break}
+            let name=input.name.lowercased()
+            guard safeName(input.name),input.size>4096,input.size<=maxBytes-total-1024,
+                  !names.contains(name),!names.contains(name+".bin"),
+                  !(name.hasSuffix(".bin") && names.contains(String(name.dropLast(4)))) else{continue}
+            names.insert(name);chosen.append(input.id);total+=input.size+1024
+        }
+        return chosen
+    }
+    public static func validateReturnedNames(expected:[String],actual:[String])throws {
+        guard !expected.isEmpty,expected.count==Set(expected).count,actual.count==expected.count,Set(expected)==Set(actual) else {
+            throw WorkerError.invalid("Batch returned missing or unexpected save folders. Accepted job retained; originals are unchanged.")
+        }
     }
 }

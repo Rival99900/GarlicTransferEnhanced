@@ -1,27 +1,21 @@
 name: Build GarlicTransfer iOS
+# The iOS port by jxz4y (ios/, synced with scripts/sync-ios.cjs; see
+# ios/UPSTREAM.json). Steps follow the port's own workflow. This workflow
+# never runs by itself: build.yml calls it for a release tag, or start it by
+# hand from the Actions tab.
 on:
   workflow_dispatch:
-  # build.yml calls this workflow on release tags and attaches the IPA to the release.
   workflow_call:
     inputs:
       release:
-        description: Name the IPA like the other release downloads
+        description: Name the IPA like the other release downloads and add the AltStore/SideStore source
         type: boolean
         default: false
-  pull_request:
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
 defaults:
   run:
     working-directory: ios
 concurrency:
-  group: ios-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}
+  group: ios-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'release' }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -59,7 +53,7 @@ jobs:
           curl -fL --retry 2 "$root/LICENSE" -o App/Resources/garlic-local-worker-LICENSE.txt
           curl -fL --retry 2 "$root/UPSTREAM.md" -o App/Resources/garlic-local-worker-source.txt
           printf '\nCorresponding source: https://github.com/earthonion/GarlicTransfer/tree/dad7aa1d01efaa408ffa85910e44985a1c5a0b11/poc/local_worker\n' >> App/Resources/garlic-local-worker-source.txt
-      - name: Bundle game artwork URL index (optional; no artwork files)
+      - name: Bundle game cover catalogue (optional; no artwork files)
         env:
           ENABLE_GAME_COVER_INDEX: ${{ vars.ENABLE_GAME_COVER_INDEX }}
         run: |
@@ -68,33 +62,41 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           mkdir -p App/Resources
-          if [ "${ENABLE_GAME_COVER_INDEX:-false}" != "true" ]; then
-            printf '{}\n' > App/Resources/PS5CoverURLs.json
+          if [ "${ENABLE_GAME_COVER_INDEX:-true}" != "true" ]; then
+            printf '{}\n' > App/Resources/PS5CoverCatalog.json
             exit 0
           fi
           if curl -fL --retry 2 --max-time 60 "$root/src/data/games.json" -o "$tmp/games.json" &&
              curl -fL --retry 2 --max-time 30 "$root/LICENSE" -o "$tmp/LICENSE" &&
-             python3 Scripts/GenerateGameCoverIndex.py "$tmp/games.json" App/Resources/PS5CoverURLs.json; then
+             python3 Scripts/GenerateGameCoverIndex.py "$tmp/games.json" App/Resources/PS5CoverCatalog.json; then
             cp "$tmp/LICENSE" App/Resources/GameCoverIndex-LICENSE.txt
           else
-            printf '{}\n' > App/Resources/PS5CoverURLs.json
-            echo "::warning::Artwork URL index unavailable; the app will use placeholder icons."
+            printf '{}\n' > App/Resources/PS5CoverCatalog.json
+            echo "::warning::Game cover catalogue unavailable; the app will use placeholder icons."
           fi
       - name: Bundle application license and source notice
         run: |
           set -euo pipefail
           cp LICENSE App/Resources/GarlicTransfer-LICENSE.txt
           cp THIRD_PARTY_NOTICES.md App/Resources/GarlicTransfer-THIRD-PARTY.txt
-          printf 'Corresponding source: https://github.com/%s/tree/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > App/Resources/GarlicTransfer-source.txt
+          printf 'Corresponding source: https://github.com/%s/tree/%s/ios\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > App/Resources/GarlicTransfer-source.txt
       - name: Generate Xcode project
         run: |
           brew install xcodegen
           swift Scripts/GenerateAppIcon.swift
           xcodegen generate
+      - name: Calculate monotonic build number
+        run: |
+          set -euo pipefail
+          offset="$(awk '$1 == "GARLIC_CI_BUILD_OFFSET:" {print $2}' project.yml)"
+          [[ "$offset" =~ ^[0-9]+$ && "$GITHUB_RUN_NUMBER" =~ ^[0-9]+$ ]]
+          number=$((offset + GITHUB_RUN_NUMBER))
+          echo "GARLIC_BUILD_NUMBER=$number" >> "$GITHUB_ENV"
+          echo "Build number: $number"
       - name: Build device app without signing
         run: |
-          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 build
-      - name: Package unsigned IPA
+          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 CURRENT_PROJECT_VERSION="$GARLIC_BUILD_NUMBER" build
+      - name: Ad-hoc sign and package IPA
         id: package
         run: |
           mkdir -p Payload
@@ -116,6 +118,8 @@ jobs:
           version="$(/usr/libexec/PlistBuddy -c 'Print :GarlicBuildVersion' "$plist")"
           number="$(/usr/libexec/PlistBuddy -c 'Print :GarlicBuildNumber' "$plist")"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$number" =~ ^[0-9]+$ ]]
+          [[ "$number" == "$GARLIC_BUILD_NUMBER" ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$number" ]]
           artifact="GarlicTransfer-iOS-${version}"
           /usr/bin/zip -qry "${artifact}.ipa" Payload
           unzip -t "${artifact}.ipa"
@@ -123,8 +127,18 @@ jobs:
             echo "::error::Unexpected private data or credential file in IPA"
             exit 1
           fi
+          # GarlicTransfer Enhanced checks: one app under Payload/, no links
+          # (some signers report such IPAs as damaged), a sane size.
+          [[ "$(unzip -Z1 "${artifact}.ipa" | grep -E '^Payload/[^/]+\.app/$' | wc -l | tr -d ' ')" == "1" ]] || { echo "::error::The IPA must hold exactly one Payload/*.app"; exit 1; }
+          if unzip -Z -l "${artifact}.ipa" | grep -E '^l'; then echo "::error::The IPA contains symbolic links"; exit 1; fi
+          size="$(stat -f %z "${artifact}.ipa")"
+          (( size < 30 * 1024 * 1024 )) || echo "::warning::The IPA is $(( size / 1048576 )) MB"
+          # Usage descriptions for the AltStore/SideStore source (permissions).
+          plutil -convert json -o Info.json "$plist"
           echo "artifact=${artifact}" >> "$GITHUB_OUTPUT"
           echo "build_number=${number}" >> "$GITHUB_OUTPUT"
+          echo "app_version=${version}" >> "$GITHUB_OUTPUT"
+          echo "size=${size}" >> "$GITHUB_OUTPUT"
       - name: Upload development IPA
         id: upload_ipa
         if: ${{ !inputs.release }}
@@ -133,34 +147,42 @@ jobs:
           name: ${{ steps.package.outputs.artifact }}
           path: ios/${{ steps.package.outputs.artifact }}.ipa
           if-no-files-found: error
-      - name: Name the IPA for the release
+      - name: Name the IPA for the release and write the AltStore/SideStore source
         if: ${{ inputs.release }}
         id: release_ipa
         env:
           IPA: ${{ steps.package.outputs.artifact }}.ipa
+          APP_VERSION: ${{ steps.package.outputs.app_version }}
+          SIZE: ${{ steps.package.outputs.size }}
         run: |
           set -euo pipefail
           # Same version as the desktop and Android downloads (package.json).
           version="$(python3 -c 'import json; print(json.load(open("../package.json"))["version"])')"
           name="GarlicTransferEnhanced-${version}-ios-unsigned.ipa"
           mv "$IPA" "$name"
+          node ../scripts/altstore-source.cjs --release "$version" --app-version "$APP_VERSION" --size "$SIZE" \
+            --repository "$GITHUB_REPOSITORY" --ipa "$name" --info Info.json --output altstore-source.json
           echo "name=${name}" >> "$GITHUB_OUTPUT"
       - name: Upload release IPA
         if: ${{ inputs.release }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ios
-          path: ios/${{ steps.release_ipa.outputs.name }}
+          path: |
+            ios/${{ steps.release_ipa.outputs.name }}
+            ios/altstore-source.json
           if-no-files-found: error
       - name: Add IPA download to Actions summary
         if: ${{ !inputs.release }}
         env:
           IPA_NAME: ${{ steps.package.outputs.artifact }}.ipa
+          BUILD_NUMBER: ${{ steps.package.outputs.build_number }}
           ARTIFACT_URL: ${{ steps.upload_ipa.outputs.artifact-url }}
         run: |
           {
             echo '## Development IPA'
+            printf 'Build number: **%s**\n\n' "$BUILD_NUMBER"
             printf '**[Download %s](%s)**\n\n' "$IPA_NAME" "$ARTIFACT_URL"
             printf 'Source commit: [%s](%s/%s/commit/%s)\n\n' "${GITHUB_SHA:0:7}" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
-            echo 'Sign in to GitHub to download the artifact ZIP, then extract the unsigned IPA and install it with your preferred signer.'
+            echo 'Sign in to GitHub to download the artifact ZIP, then install the ad-hoc signed IPA with SideStore, AltStore, Sideloadly or iloader.'
           } >> "$GITHUB_STEP_SUMMARY"

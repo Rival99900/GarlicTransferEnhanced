@@ -26,7 +26,7 @@ import GarlicCore
     var body:some View {
         List {
             Section {
-                Text("Delete private local saves and their linked results. Files app copies and PS5 saves are kept.").font(.caption).foregroundStyle(.secondary)
+                Text("Delete local saves, linked results and matching GarlicTransfer Files copies. PS5 saves and separate exports are kept.").font(.caption).foregroundStyle(.secondary)
                 if !deletionStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : deletionStatus)).font(.caption).textSelection(.enabled)}
                 if !model.canManageSaves {Text("Wait for active work to finish or check queue availability before deleting.").font(.caption).foregroundStyle(.secondary)}
                 if selecting {
@@ -77,10 +77,12 @@ import GarlicCore
         .onChange(of:allIDs){_,ids in selected.formIntersection(ids)}
         .confirmationDialog(request?.all == true ? "Delete all local saves?" : "Delete selected saves?",isPresented:Binding(get:{request != nil},set:{if !$0 {request=nil}}),titleVisibility:.visible,presenting:request) { chosen in
             Button(chosen.all ? "Delete All Saves" : "Delete saves and linked results",role:.destructive){
-                model.deleteLocalSaves(chosen.ids)
-                deletionStatus=model.status
-                selected.formIntersection(model.deletableSaveIDs)
                 request=nil
+                Task {
+                    await model.deleteLocalSaves(chosen.ids)
+                    deletionStatus=model.status
+                    selected.formIntersection(model.deletableSaveIDs)
+                }
             }
             Button("Cancel",role:.cancel){request=nil}
         } message: {chosen in

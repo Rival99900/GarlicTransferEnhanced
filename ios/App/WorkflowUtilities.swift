@@ -75,10 +75,9 @@ struct ReportLine: Codable, Identifiable {
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:8) {
                     if entries.isEmpty {Text(model.localized(uploadsOnly ? "No cached upload logs." : "No log entries yet."))}
-                    if privacyMode {Text("Activity log hidden in Privacy Mode.")}
-                    else {ForEach(entries) {line in
-                        Text(line.localizedText(language:model.uiLanguage)).font(.system(.caption,design:.monospaced)).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
-                    }}
+                    ForEach(entries) {line in
+                        Text(model.privateReport(line.localizedText(language:model.uiLanguage),enabled:privacyMode)).font(.system(.caption,design:.monospaced)).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
+                    }
                     Color.clear.frame(height:1).id("end")
                 }.padding()
             }.onAppear{proxy.scrollTo("end",anchor:.bottom)}
@@ -87,7 +86,7 @@ struct ReportLine: Codable, Identifiable {
         .navigationTitle(model.localized(uploadsOnly ? "Upload History" : "Activity log"))
         .toolbar {
             ToolbarItemGroup(placement:.topBarTrailing) {
-                ShareLink(item:privacyMode ? model.localized("Activity log hidden in Privacy Mode.") : (uploadsOnly ? model.uploadHistoryReport : model.reportText)) {Image(systemName:"square.and.arrow.up")}
+                ShareLink(item:model.privateReport(uploadsOnly ? model.uploadHistoryReport : model.reportText,enabled:privacyMode)) {Image(systemName:"square.and.arrow.up")}
                 Button("Clear"){confirmClear=true}.disabled(uploadsOnly && !model.canClearCache)
             }
         }
@@ -100,16 +99,88 @@ struct ReportLine: Codable, Identifiable {
     }
 }
 @MainActor struct ExperimentalView:View {
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("privacyMode") private var privacyMode=false
     @ObservedObject var model:Model
+    @ObservedObject var updates:UpdateMonitor
     @State private var confirmCache=false
     @State private var confirmMetadataReset=false
     var body:some View {
         List {
+            if updates.developerUpdatesEnabled {
+                Section {
+                    HStack(spacing:8) {
+                        Text("Developer mode")
+                        Spacer(minLength:8)
+                        HStack(spacing:5) {
+                            Image(systemName:"lock.open.fill")
+                            Text("Open")
+                        }.foregroundStyle(.green).fixedSize(horizontal:true,vertical:true)
+                    }.frame(minHeight:24).accessibilityElement(children:.combine)
+                    Toggle("Preview supporter menu",isOn:Binding(get:{updates.supporterPreviewEnabled},set:{updates.setSupporterPreview($0)}))
+                    if updates.supporterPreviewEnabled {
+                        Picker("Preview plan",selection:$updates.supporterPreviewPlan) {
+                            ForEach(SupporterPreviewPlan.allCases,id:\.self){plan in
+                                Text(LocalizedStringKey(plan.rawValue)).tag(plan)
+                            }
+                        }
+                        Stepper(value:$updates.supporterPreviewDays,in:0...30) {
+                            LabeledContent("Days remaining",value:String(updates.supporterPreviewDays))
+                        }
+                        Text("Return to Settings to see the supporter preview. Sample data only, no actual priority access or billing changes.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button {
+                        Task {await model.refreshAccountStatus(force:true)}
+                    } label:{
+                        HStack {
+                            Label("Test supporter API",systemImage:"antenna.radiowaves.left.and.right")
+                            if model.accountStatusLoading {Spacer();ProgressView()}
+                        }
+                    }.disabled(model.credentials==nil || model.accountStatusLoading)
+                    if model.credentials==nil {
+                        Text("Authorize GarlicSaves to test the live account API.").font(.caption).foregroundStyle(.secondary)
+                    } else if model.accountStatusLoading {
+                        Text("Checking account…").font(.caption).foregroundStyle(.secondary)
+                    } else if let account=model.garlicSavesAccount {
+                        Label("Account API responded",systemImage:"checkmark.circle").foregroundStyle(.green)
+                            .font(.caption)
+                        LabeledContent("Verified priority") {
+                            Text(LocalizedStringKey(account.activePriority() ? "Active" : "Inactive"))
+                        }.font(.caption)
+                    } else if model.accountStatusUnavailable {
+                        Label("Supporter status unavailable.",systemImage:"exclamationmark.circle")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                    if let date=model.supporterAPICheckedAt {
+                        LabeledContent("Last checked") {Text(date,style:.relative)}.font(.caption).foregroundStyle(.secondary)
+                    }
+                } header:{Text("Developer tools")} footer:{
+                    Text("The live API test reads the authorized account only. The preview does not change your real account or queue speed.")
+                }
+            }
+            Section("Batch resigning") {
+                Toggle("Batch resigning (Experimental)",isOn:Binding(get:{model.experimentalBatchResign},set:{model.setExperimentalBatchResign($0)}))
+                    .disabled(model.busy || model.useLocalWorker)
+                Text("Combine up to 8 compatible PS5 images for the same target account, up to 128 MiB per job. Incomplete results retain the accepted job.").font(.caption).foregroundStyle(.secondary)
+            }
             Section("Processing speed") {
                 Picker("Mode",selection:Binding(get:{model.processingMode},set:{model.setProcessingMode($0)})) {
                     ForEach(QueueProcessingMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
-                }.pickerStyle(.segmented).disabled(model.busy)
+                }.pickerStyle(.segmented).disabled(model.busy || model.congestionLocksFast || model.useLocalWorker)
+                if model.congestionLocksFast {
+                    Label(LocalizedStringKey(model.loadAvailable ? "Server busy · Standard required" : "Server load unavailable · Standard required"),systemImage:"lock.fill")
+                        .font(.caption).foregroundStyle(.orange)
+                    Text("Fast mode returns when server load is normal. Verified priority accounts and verified developer tokens are exempt.").font(.caption).foregroundStyle(.secondary)
+                }
+                if !model.useLocalWorker && updates.developerUpdatesEnabled {
+                    if updates.canOverrideFast {
+                        Label("Developer Fast override available",systemImage:"checkmark.shield").font(.caption).foregroundStyle(.green)
+                    } else if updates.checkingReadAccess {
+                        ProgressView("Verifying GitHub read access…").font(.caption)
+                    } else {
+                        Text("A verified GitHub read token is required for the developer override.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 if model.manualProcessingMode != nil {
                     Button("Use account default"){model.resetProcessingMode()}.disabled(model.busy)
                 }
@@ -128,8 +199,22 @@ struct ReportLine: Codable, Identifiable {
             Section("Diagnostics") {
                 NavigationLink("Upload History"){ReportLogView(model:model,uploadsOnly:true)}
                 NavigationLink("Activity log"){ReportLogView(model:model)}
+                Picker("Activity log retention",selection:Binding(get:{model.activityLogRetention},set:{model.setActivityLogRetention($0)})) {
+                    ForEach(ActivityLogRetention.allCases,id:\.self){policy in
+                        Text(LocalizedStringKey(policy.rawValue)).tag(policy)
+                    }
+                }
+                Text("Automatically remove activity logs older than three hours, or keep them until manually cleared. Upload History and saves are unaffected.").font(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Experimental")
+        .task(id:scenePhase) {
+            guard scenePhase == .active else{return}
+            while !Task.isCancelled {
+                await model.refreshAccountStatus()
+                await model.refreshProcessingLoad()
+                do {try await Task.sleep(for:.seconds(300))} catch {return}
+            }
+        }
         .confirmationDialog("Clear local cache?",isPresented:$confirmCache,titleVisibility:.visible) {
             Button("Clear Cache",role:.destructive){model.clearLocalCache()}
             Button("Cancel",role:.cancel){}

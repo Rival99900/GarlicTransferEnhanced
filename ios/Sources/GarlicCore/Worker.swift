@@ -116,7 +116,11 @@ public final class WorkerClient: @unchecked Sendable {
     private let session: URLSession
     private let origin:URL
     private let localDeriver:(@Sendable (Data,Data,Date) async throws -> DerivedKeys)?
+    // The original single-request and local-worker safety ceiling.
     public static let maxInput = 80 * 1024 * 1024
+    // Bound archive processing to the existing validated ZIP parser ceiling.
+    public static let maxRemoteInput = 128 * 1024 * 1024
+    public static let chunkSize = 10 * 1024 * 1024
     public init(origin:URL=OnlineNetworkSettings.defaultOrigin,proxy:OnlineNetworkSettings.Proxy?=nil,localDeriver:(@Sendable (Data,Data,Date) async throws -> DerivedKeys)?=nil) {
         self.origin=origin;self.localDeriver=localDeriver
         let config = URLSessionConfiguration.ephemeral; config.timeoutIntervalForRequest = 60; config.timeoutIntervalForResource = 180; config.httpCookieStorage = nil; config.urlCache = nil
@@ -192,7 +196,7 @@ public final class WorkerClient: @unchecked Sendable {
         throw WorkerError.expired
     }
     public static func multipart(operation: Operation, account: String, filename: String, input: Data, boundary: String) throws -> Data {
-        guard !input.isEmpty, input.count <= maxInput else { throw WorkerError.invalid("Select one nonempty input up to 80 MiB. Larger and chunked uploads are not supported in this prototype.") }
+        guard !input.isEmpty, input.count <= maxInput else { throw WorkerError.invalid("Select one nonempty input up to 80 MiB. Use the chunked submission path for larger remote inputs.") }
         if operation != .decrypt && !AccountID.valid(account) { throw WorkerError.invalid("Enter exactly 16 hexadecimal Account ID characters.") }
         var fields = [("operation",operation.rawValue),("platform","ps5")]
         if operation == .decrypt { fields.append(("include_sce_sys","true")) } else { fields.append(("account_id",account.lowercased())) }
@@ -203,13 +207,43 @@ public final class WorkerClient: @unchecked Sendable {
     }
     public func submit(operation: Operation, account: String, file: URL, key: String) async throws -> Job {
         let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size > 0, size <= Self.maxInput else { throw WorkerError.invalid("Input must be between 1 byte and 80 MiB") }
-        let boundary = "GarlicIOS-\(UUID().uuidString)"; var req = request("api/v1/jobs", method: "POST", key: key)
-        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try Self.multipart(operation: operation, account: account, filename: file.lastPathComponent, input: Data(contentsOf: file), boundary: boundary)
+        guard size > 0,size <= Self.maxRemoteInput else {throw WorkerError.invalid("Input exceeds the remote save size limit.")}
+        guard operation == .decrypt || AccountID.valid(account) else {throw WorkerError.invalid("Enter exactly 16 hexadecimal Account ID characters.")}
+        let boundary="GarlicIOS-\(UUID().uuidString)"
+        var req=request("api/v1/jobs",method:"POST",key:key)
+        req.setValue("multipart/form-data; boundary=\(boundary)",forHTTPHeaderField:"Content-Type")
+        var multipartFile:URL?
+        defer{if let multipartFile {try? FileManager.default.removeItem(at:multipartFile)}}
+        if size>Self.maxInput {
+            // Stage chunks before the job creation POST. A staging failure
+            // cannot have created a worker job.
+            do {
+                let uploadID=try await stageChunks(file:file,size:size,key:key)
+                req.httpBody=try Self.chunkedJobBody(operation:operation,account:account,uploadID:uploadID,boundary:boundary)
+            } catch {
+                if Task.isCancelled {throw CancellationError()}
+                throw WorkerError.invalid("Save upload preparation failed. No job was submitted. "+error.localizedDescription)
+            }
+        } else {
+            let staged=file.deletingLastPathComponent().appendingPathComponent(".multipart-"+UUID().uuidString)
+            do {
+                // Queue inputs have a private directory and only one active submission.
+                try Self.writeMultipart(operation:operation,account:account,file:file,size:size,boundary:boundary,to:staged)
+                multipartFile=staged
+            } catch {
+                if Task.isCancelled {throw CancellationError()}
+                throw WorkerError.invalid("Save upload preparation failed. No job was submitted. "+error.localizedDescription)
+            }
+        }
         // Never automatically repeat a POST whose outcome is unknown.
         let data: Data, http: HTTPURLResponse
-        do { (data,http) = try await raw(req) } catch {
+        do {
+            if let multipartFile {
+                let (response,rawResponse)=try await session.upload(for:req,fromFile:multipartFile)
+                guard let status=rawResponse as? HTTPURLResponse else{throw WorkerError.invalid("Missing HTTP response")}
+                data=response;http=status
+            } else {(data,http)=try await raw(req)}
+        } catch {
             if Task.isCancelled { throw CancellationError() }
             throw WorkerError.submissionUnconfirmed("transport error \((error as NSError).code)")
         }
@@ -217,6 +251,68 @@ public final class WorkerClient: @unchecked Sendable {
         if http.statusCode >= 500 || http.statusCode == 408 { throw WorkerError.submissionUnconfirmed("HTTP \(http.statusCode)") }
         try check(data,http)
         return try Self.decodeCreatedJob(data,status:http.statusCode)
+    }
+    public static func writeMultipart(operation:Operation,account:String,file:URL,size:Int,boundary:String,to destination:URL)throws {
+        guard size>0,size<=maxInput,!file.lastPathComponent.utf8.contains(where:{$0<32 || $0==127}),operation == .decrypt || AccountID.valid(account) else{throw WorkerError.invalid("Invalid multipart save input.")}
+        // Generate the exact existing multipart header and footer using a
+        // one-byte sentinel; replace only the sentinel with streamed bytes.
+        let sample=try multipart(operation:operation,account:account,filename:file.lastPathComponent,input:Data([0]),boundary:boundary)
+        guard let marker=sample.firstIndex(of:0) else{throw WorkerError.invalid("Invalid multipart envelope.")}
+        try DiskSaveIO.writeNewFile(destination){out in
+            try out.write(contentsOf:sample.prefix(upTo:marker))
+            try DiskSaveIO.copy(file,to:out,expected:size)
+            try out.write(contentsOf:sample.suffix(from:marker+1))
+        }
+    }
+    public static func chunkedJobBody(operation:Operation,account:String,uploadID:String,boundary:String)throws->Data {
+        guard UUID(uuidString:uploadID) != nil,uploadID==uploadID.lowercased(),
+              operation == .decrypt || AccountID.valid(account) else {throw WorkerError.invalid("Invalid staged upload or account.")}
+        var fields=[("operation",operation.rawValue),("platform","ps5"),("upload_ids","[\"\(uploadID)\"]")]
+        if operation == .decrypt {fields.append(("include_sce_sys","true"))}
+        else {fields.append(("account_id",account.lowercased()))}
+        var body=Data()
+        for (name,value) in fields {
+            body.append(contentsOf:"--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8)
+        }
+        body.append(contentsOf:"--\(boundary)--\r\n".utf8)
+        return body
+    }
+    private func stageChunks(file:URL,size:Int,key:String)async throws->String {
+        let filename=file.lastPathComponent
+        guard !filename.isEmpty,filename != ".",filename != "..",!filename.contains("/"),!filename.contains("\\"),
+              !filename.utf8.contains(where:{$0<32 || $0==127}) else {throw WorkerError.invalid("Invalid save filename.")}
+        var start=request("api/upload/init",method:"POST",key:key)
+        start.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        start.httpBody=try JSONSerialization.data(withJSONObject:["filename":filename,"total_size":size,"chunk_size":Self.chunkSize])
+        let (data,http)=try await raw(start)
+        try check(data,http)
+        struct InitResponse:Decodable {let upload_id:String}
+        let id=try JSONDecoder().decode(InitResponse.self,from:data).upload_id
+        guard UUID(uuidString:id) != nil,id==id.lowercased() else{throw WorkerError.invalid("Invalid staged upload ID.")}
+        let reader=try FileHandle(forReadingFrom:file)
+        defer{try? reader.close()}
+        var remaining=size,index=0
+        while remaining>0 {
+            try Task.checkCancellation()
+            let count=min(remaining,Self.chunkSize)
+            guard let bytes=try reader.read(upToCount:count),bytes.count==count else {throw WorkerError.invalid("Save changed while uploading.")}
+            var chunk=request("api/upload/\(id)/chunk/\(index)",method:"POST",key:key)
+            chunk.setValue("application/octet-stream",forHTTPHeaderField:"Content-Type")
+            chunk.httpBody=bytes
+            let (response,status)=try await raw(chunk)
+            try check(response,status)
+            struct ChunkResponse:Decodable {let ok:Bool;let index:Int}
+            let ack=try JSONDecoder().decode(ChunkResponse.self,from:response)
+            guard ack.ok,ack.index==index else{throw WorkerError.invalid("Chunk confirmation failed.")}
+            remaining-=count;index+=1
+        }
+        guard (try reader.read(upToCount:1) ?? Data()).isEmpty else{throw WorkerError.invalid("Save changed while uploading.")}
+        let (completed,status)=try await raw(request("api/upload/\(id)/complete",method:"POST",key:key))
+        try check(completed,status)
+        struct CompleteResponse:Decodable {let ok:Bool;let upload_id:String}
+        let ack=try JSONDecoder().decode(CompleteResponse.self,from:completed)
+        guard ack.ok,ack.upload_id==id else{throw WorkerError.invalid("Upload completion was not confirmed.")}
+        return id
     }
     // Job IDs are opaque server identifiers, not necessarily UUIDs. Limit to
     // a single URL-safe path segment, with no escaping or normalization.
@@ -285,6 +381,58 @@ public final class WorkerClient: @unchecked Sendable {
             guard ["queued","running"].contains(status.status) else { throw WorkerError.invalid("Unexpected worker status: \(status.status)") }
             await report(status.queue_position.map { "Queued \($0) of \(status.queue_total ?? 0)" } ?? status.status)
             try await Task.sleep(for: .seconds(2))
+        }
+        throw WorkerError.expired
+    }
+
+    /// The app uses a private per-job staging URL. A failed or interrupted
+    /// download never changes the persisted accepted job identifier.
+    public func finishToFile(job:Job,key:String,destination:URL,onTransientHTTP:@escaping @Sendable (Int) async -> Void={_ in},report:@escaping @Sendable (String) async -> Void)async throws {
+        let deadline=Date().addingTimeInterval(30*60)
+        while Date()<deadline {
+            let data=try await retryGet(jobRequest(job,key:key),deadline:deadline,onTransientHTTP:onTransientHTTP,report:report)
+            let status=try JSONDecoder().decode(JobStatus.self,from:data)
+            if status.status=="failed" {throw WorkerError.invalid(status.error ?? "Worker job failed")}
+            if status.status=="done" {
+                await report("Downloading result")
+                let req=try jobRequest(job,key:key,result:true)
+                for attempt in 0...5 {
+                    try Task.checkCancellation()
+                    guard Date()<deadline else{throw WorkerError.expired}
+                    var retryAfter:String?,message="Network connection lost"
+                    do {
+                        let (temporary,response)=try await session.download(for:req)
+                        defer{try? FileManager.default.removeItem(at:temporary)}
+                        guard let http=response as? HTTPURLResponse else{throw WorkerError.invalid("Missing HTTP response")}
+                        if (200..<300).contains(http.statusCode) {
+                            let size=try temporary.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+                            guard size>4,try DiskSaveIO.prefix(temporary,count:4)==Data([80,75,3,4]) else{throw WorkerError.invalid("Result is not a nonempty ZIP archive")}
+                            try Task.checkCancellation()
+                            let fm=FileManager.default
+                            if fm.fileExists(atPath:destination.path) {try fm.removeItem(at:destination)}
+                            try fm.moveItem(at:temporary,to:destination)
+                            #if os(iOS)
+                            try fm.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:destination.path)
+                            #endif
+                            return
+                        }
+                        if RetryPolicy.recoverable(http.statusCode) {await onTransientHTTP(http.statusCode)}
+                        if !RetryPolicy.recoverable(http.statusCode) || attempt==5 {try check(try DiskSaveIO.prefix(temporary,count:65536),http)}
+                        retryAfter=http.value(forHTTPHeaderField:"Retry-After");message="HTTP \(http.statusCode)"
+                    } catch let e as WorkerError {throw e}
+                    catch let e as URLError {
+                        guard !Task.isCancelled,[.timedOut,.networkConnectionLost,.notConnectedToInternet,.cannotConnectToHost,.cannotFindHost,.dnsLookupFailed].contains(e.code),attempt<5 else{throw e}
+                    }
+                    let delay=RetryPolicy.delay(attempt:attempt,retryAfter:retryAfter)
+                    guard Date().addingTimeInterval(delay)<deadline else{throw WorkerError.expired}
+                    await report("\(message) — retrying known job in \(Int(delay.rounded(.up))) seconds")
+                    try await Task.sleep(for:.seconds(delay))
+                }
+                throw WorkerError.expired
+            }
+            guard ["queued","running"].contains(status.status) else{throw WorkerError.invalid("Unexpected worker status: \(status.status)")}
+            await report(status.queue_position.map{"Queued \($0) of \(status.queue_total ?? 0)"} ?? status.status)
+            try await Task.sleep(for:.seconds(2))
         }
         throw WorkerError.expired
     }

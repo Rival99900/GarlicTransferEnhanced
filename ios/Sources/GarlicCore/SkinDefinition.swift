@@ -8,6 +8,7 @@ public struct SkinDefinition:Codable,Equatable,Sendable {
     public let background:UInt32
     public let card:UInt32
     public let accent:UInt32
+    public let button:UInt32?
     public let mascot:String?
     public let brandLogo:String?
     public let adjusted:Bool
@@ -72,14 +73,24 @@ public struct SkinDefinition:Codable,Equatable,Sendable {
         let bg=try pick(["bg-main","bg"],defaultBG)
         let card=try pick(["bg-card","skin-panel"],defaultCard)
         let accent=try pick(["skin-accent","primary","gold"],defaultAccent)
+        let button=try colors["ios-button"].map(parse)
         let foreground:UInt32=light ? 0x000000 : 0xffffff
         let safeBG=Self.contrast(bg,foreground)>=4.5 ? bg : defaultBG
         let safeCard=Self.contrast(card,foreground)>=4.5 ? card : defaultCard
         let safeAccent=Self.contrast(accent,safeCard)>=3 ? accent : (light ? 0x246ca8 : 0xe6bc53)
         self.version=raw.version;self.name=name;self.mode=mode;self.mascot=raw.mascot;self.brandLogo=logo
-        self.background=safeBG;self.card=safeCard;self.accent=safeAccent
+        self.background=safeBG;self.card=safeCard;self.accent=safeAccent;self.button=button
         self.adjusted=safeBG != bg || safeCard != card || safeAccent != accent
         self.desktopLayout=raw.version==2 || raw.layout != nil || raw.stylesheet != nil
+    }
+    public static func exportPalette(name:String,mode:String,background:UInt32,card:UInt32,accent:UInt32,button:UInt32,mascot:Bool=false)throws->Data {
+        func hex(_ value:UInt32)->String {String(format:"#%06X",value)}
+        var manifest:[String:Any]=["version":1,"name":name,"mode":mode,
+            "colors":["bg-main":hex(background),"bg-card":hex(card),"skin-accent":hex(accent),"ios-button":hex(button)]]
+        if mascot {manifest["mascot"]="mascot.png"}
+        let bytes=try JSONSerialization.data(withJSONObject:manifest,options:[.prettyPrinted,.sortedKeys])
+        _=try Self(json:bytes)
+        return bytes
     }
     public static func contrast(_ a:UInt32,_ b:UInt32)->Double {
         func lum(_ value:UInt32)->Double {

@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+// Brings ios/ up to date with jxz4y/GarlicTransfer-iOS, the standalone iOS
+// port. Usage:
+//   git clone https://github.com/jxz4y/GarlicTransfer-iOS /tmp/garlic-ios
+//   node scripts/sync-ios.cjs /tmp/garlic-ios
+// Every file of the checkout except .git and .github replaces ios/ (files
+// that are gone upstream are removed), and ios/UPSTREAM.json records the
+// commit and version. The build itself is .github/workflows/ios.yml, adapted
+// from the port's own workflow.
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const source = path.resolve(process.argv[2] || '');
+const target = path.resolve(__dirname, '../ios');
+const SKIP = new Set(['.git', '.github', 'UPSTREAM.json']);
+if (!process.argv[2] || !fs.existsSync(path.join(source, 'project.yml'))) {
+  console.error('Usage: node scripts/sync-ios.cjs <GarlicTransfer-iOS checkout>');
+  process.exit(2);
+}
+
+// Function = List Files
+function files(root, base = root) {
+  const out = [];
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (root === base && SKIP.has(entry.name)) continue;
+    const full = path.join(root, entry.name);
+    if (entry.isSymbolicLink()) throw new Error(`Link in the iOS checkout: ${path.relative(base, full)}`);
+    if (entry.isDirectory()) out.push(...files(full, base));
+    else out.push(path.relative(base, full));
+  }
+  return out;
+}
+
+const wanted = new Set(files(source));
+let copied = 0, removed = 0;
+for (const file of fs.existsSync(target) ? files(target) : []) {
+  if (!wanted.has(file)) { fs.rmSync(path.join(target, file)); removed++; }
+}
+for (const file of wanted) {
+  const from = path.join(source, file), to = path.join(target, file);
+  const data = fs.readFileSync(from);
+  if (fs.existsSync(to) && fs.readFileSync(to).equals(data)) continue;
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.writeFileSync(to, data);
+  copied++;
+}
+// Empty folders left behind.
+(function prune(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) if (entry.isDirectory()) prune(path.join(dir, entry.name));
+  if (dir !== target && !fs.readdirSync(dir).length) fs.rmdirSync(dir);
+})(target);
+
+const git = args => execFileSync('git', ['-C', source, ...args], { encoding: 'utf8' }).trim();
+const project = fs.readFileSync(path.join(source, 'project.yml'), 'utf8');
+const record = {
+  repository: 'https://github.com/jxz4y/GarlicTransfer-iOS',
+  commit: git(['rev-parse', 'HEAD']),
+  date: git(['log', '-1', '--format=%cI']),
+  version: (project.match(/MARKETING_VERSION:\s*([\d.]+)/) || [])[1] || '',
+  build: (project.match(/CURRENT_PROJECT_VERSION:\s*(\d+)/) || [])[1] || '',
+};
+fs.writeFileSync(path.join(target, 'UPSTREAM.json'), JSON.stringify(record, null, 2) + '\n');
+console.log(`ios/ synced with ${record.commit.slice(0, 7)} (${record.version}): ${copied} files updated, ${removed} removed`);

@@ -4,6 +4,8 @@ import GarlicCore
 @MainActor struct DestinationTitleField:View {
     @ObservedObject var model:Model
     @Binding var title:String
+    var sourceTitle:String?=nil
+    var strictRelated=false
     private var normalized:String {title.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()}
     var body:some View {
         TextField("Title ID (PPSA12345)",text:$title)
@@ -16,7 +18,7 @@ import GarlicCore
             Text("Use PPSA followed by five digits.").font(.caption).foregroundStyle(.orange)
         }
         NavigationLink {
-            DestinationGamePicker(title:$title,console:model.destinationConsoleTitles,downloaded:model.destinationDownloadedTitles)
+            DestinationGamePicker(title:$title,console:model.destinationConsoleTitles,downloaded:model.destinationDownloadedTitles,sourceTitle:sourceTitle,strictRelated:strictRelated)
         } label:{
             Label("Choose from PS5 games",systemImage:"gamecontroller")
         }.disabled(model.busy)
@@ -27,14 +29,34 @@ import GarlicCore
     @Binding var title:String
     let console:[String]
     let downloaded:[String]
+    var sourceTitle:String?=nil
+    var strictRelated=false
+    @State private var showAll=false
     @Environment(\.dismiss) private var dismiss
     @State private var search=""
-    private var visibleConsole:[String] {DestinationTitles.matching(console,query:search,index:GameTitles.index)}
+    private func allowed(_ ids:[String])->[String] {
+        guard let sourceTitle else{return strictRelated ? [] : ids}
+        if showAll {return strictRelated ? DestinationTitles.normalized(ids).filter{$0 != sourceTitle} : ids}
+        if strictRelated {
+            return DestinationTitles.normalized(ids).filter {
+                let match=GameTitles.regionMatch($0,source:sourceTitle)
+                return match == .matching || match == .review || match == .unverified
+            }
+        }
+        return DestinationTitles.related(ids,source:sourceTitle,index:GameTitles.index)
+    }
+    private var visibleConsole:[String] {DestinationTitles.matching(allowed(console),query:search,index:GameTitles.index)}
     private var visibleDownloaded:[String] {
-        DestinationTitles.matching(DestinationTitles.localOnly(console:console,downloaded:downloaded),query:search,index:GameTitles.index)
+        DestinationTitles.matching(allowed(DestinationTitles.localOnly(console:console,downloaded:downloaded)),query:search,index:GameTitles.index)
     }
     var body:some View {
         List {
+            if sourceTitle != nil {
+                Section {
+                    Toggle("Show all games",isOn:$showAll)
+                    Text("Matching game names are suggestions only. Verify the destination version.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
             if !visibleConsole.isEmpty {
                 Section("Last browsed PS5 save list") {
                     ForEach(visibleConsole,id:\.self){id in gameRow(id)}

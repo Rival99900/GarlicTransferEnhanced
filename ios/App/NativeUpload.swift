@@ -24,7 +24,7 @@ private final class SourceRecords {
     let keys:WorkerClient.DerivedKeys
     var rx:UInt64=0,tx:UInt64=0
     init(_ fd:Int32,_ keys:WorkerClient.DerivedKeys){self.fd=fd;self.keys=keys}
-    static func open(_ fd:Int32,command:Bool,api:WorkerClient,key:String,report:@escaping @Sendable(String)async->Void)async throws->SourceRecords {
+    static func open(_ fd:Int32,command:Bool,api:WorkerClient,key:String,state:SourceState,report:@escaping @Sendable(String)async->Void)async throws->SourceRecords {
         try NativePairing.nonblocking(fd)
         var one:Int32=1
         guard setsockopt(fd,SOL_SOCKET,SO_NOSIGPIPE,&one,socklen_t(MemoryLayout<Int32>.size))==0 else{throw NativePairing.error("Upload SO_NOSIGPIPE")}
@@ -46,7 +46,15 @@ private final class SourceRecords {
         }
         await report("[\(channel)] Hello exchanged, requesting session keys.")
         let started=Date()
-        let keys=try await api.derivePairingKeys(client:client,server:random,key:key,deadline:end,report:{message in await report("[\(channel)] "+message)})
+        await state.beginKeys()
+        let keys:WorkerClient.DerivedKeys
+        do {
+            keys=try await api.derivePairingKeys(client:client,server:random,key:key,deadline:end,report:{message in await report("[\(channel)] "+message)})
+            await state.endKeys()
+        } catch {
+            await state.endKeys()
+            throw error
+        }
         await report("[\(channel)] Session keys received after \(Int(Date().timeIntervalSince(started)))s, authenticating completion.")
         let records=SourceRecords(fd,keys)
         guard try records.receive(end).isEmpty else{throw WorkerError.invalid("Unexpected source handshake completion")}
@@ -84,6 +92,11 @@ private final class SourceRecords {
 }
 
 private actor SourceState {
+    private var idle=UploadIdleWatch()
+    func activity(){idle.activity(at:ProcessInfo.processInfo.systemUptime)}
+    func beginKeys(){idle.beginKeys()}
+    func endKeys(){idle.endKeys(at:ProcessInfo.processInfo.systemUptime)}
+    func idleDecision()->UploadIdleWatch.Decision{idle.check(at:ProcessInfo.processInfo.systemUptime)}
     var approved=false
     var dataFinished=false
     var commandFinished=false
@@ -97,7 +110,7 @@ private actor SourceState {
     func progress()->(Int,UInt64,Bool){(sentImages,sentBytes,finalSent)}
     func beginPayload()->Bool {
         guard !payloadStarted else{return false}
-        payloadStarted=true;return true
+        payloadStarted=true;idle.beginPayload();return true
     }
     func hasStartedPayload()->Bool{payloadStarted}
     func authorize(){approved=true}
@@ -282,9 +295,10 @@ enum NativeUpload {
         return out
     }
     private static func command(_ fd:Int32,console:LocatedConsole,approval:Data,local:UInt32,ipv6:Data?,state:SourceState,api:WorkerClient,key:String,end:Date,report:@escaping @Sendable(String)async->Void,waitPower:@escaping @Sendable()async throws->Void)async throws {
-        let r=try await SourceRecords.open(fd,command:true,api:api,key:key,report:report)
+        let r=try await SourceRecords.open(fd,command:true,api:api,key:key,state:state,report:report)
         while Date()<end {
             let h=try SourceHeader(r.receive(end))
+            await state.activity()
             await report("[Command] RX "+h.summary)
             let body=h.cmd==0x92 && h.size==4_000_000 ? Data() : try r.body(h.size,end)
             switch h.cmd {
@@ -324,10 +338,11 @@ enum NativeUpload {
         }
     }
     private static func data(_ fd:Int32,snapshot:Snapshot,state:SourceState,api:WorkerClient,key:String,end:Date,report:@escaping @Sendable(String)async->Void)async throws->Bool {
-        let r=try await SourceRecords.open(fd,command:false,api:api,key:key,report:report)
+        let r=try await SourceRecords.open(fd,command:false,api:api,key:key,state:state,report:report)
         var served=false
         while Date()<end {
             let h=try SourceHeader(r.receive(end))
+            await state.activity()
             await report("[Data] RX "+h.summary)
             if h.cmd==0x92 {
                 try r.response(h,declared:h.size,end:end)
@@ -415,7 +430,7 @@ enum NativeUpload {
             case 0xb3:
                 try r.response(h,end:end)
                 if served {await state.finishData();return true}
-                throw WorkerError.invalid("Console ended the data session before requesting the prepared images")
+                throw WorkerError.invalid("PS5 ended the session without requesting save images. It may already have this save. Back up and check the destination before retrying.")
             default:throw WorkerError.invalid("Unsupported upload data command 0x"+String(h.cmd,radix:16))
             }
         }
@@ -448,12 +463,24 @@ enum NativeUpload {
         let end=Date().addingTimeInterval(900),state=SourceState()
         await report("Source listening. On PS5 open Settings > System > System Software > Data Transfer, then select GarlicTransfer iOS. "+(advertised != nil ? "IPv4 and verified IPv6 ready." : "IPv4 only, some firmware may require IPv6."))
         try await withThrowingTaskGroup(of:Int.self){group in
+            group.addTask {
+                while !(await state.hasStartedPayload()) {
+                    try await Task.sleep(for:.seconds(1))
+                    switch await state.idleDecision() {
+                    case .none:break
+                    case .warn:await report("PS5 has not answered for a minute. Check its Data Transfer screen or cancel.")
+                    case .stop:throw WorkerError.invalid("PS5 stopped answering before any save images were sent. Check the console before retrying.")
+                    }
+                }
+                return 0
+            }
             group.addTask {try await discovery(udp,peer:peer,local:local,firmware:console.info.firmware,end:end,report:report);return 0}
             group.addTask {
                 var disconnects=0
                 while Date()<end {
                     if await state.payloadComplete() {return 1}
                     let fd=try accept([cmd],peer:peer,peer6:nil,end:end)
+                    await state.activity()
                     do {
                         defer{Darwin.close(fd)}
                         try await command(fd,console:console,approval:approval,local:local,ipv6:advertised,state:state,api:api,key:key,end:end,report:report,waitPower:waitPower)
@@ -482,6 +509,7 @@ enum NativeUpload {
                 var disconnects=0
                 while Date()<end {
                     let fd=try accept(fds,peer:peer,peer6:peer6,end:end)
+                    await state.activity()
                     do {
                         defer{Darwin.close(fd)}
                         if try await data(fd,snapshot:snap,state:state,api:api,key:key,end:end,report:report){return 2}

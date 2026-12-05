@@ -53,11 +53,12 @@ public struct AvailableAppBuild:Sendable {
     public var downloadURL:URL {URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS/releases/download/\(tag)/\(assetName)")!}
 }
 public enum InstalledReleaseStatus:Equatable,Sendable {
-    case unknown, newerUnpublished, outdated, prerelease, current
+    case unknown, newerUnpublished, outdated, prerelease, devBuild, current
     public static func resolve(installed:AppBuildVersion?,latest:AvailableAppBuild?)->Self {
         guard let installed,let latest else{return .unknown}
         if installed<latest.version {return .outdated}
         if latest.version<installed {return .newerUnpublished}
+        if latest.isActionsArtifact {return .devBuild}
         return latest.isPrerelease ? .prerelease : .current
     }
 }
@@ -84,6 +85,7 @@ public enum AppUpdateCheck {
             let name:String
             let state:String
             let digest:String?
+            let label:String?
             let size:Int64
         }
         let tag_name:String
@@ -102,7 +104,11 @@ public enum AppUpdateCheck {
         guard data.count<=4*1024*1024 else{throw WorkerError.invalid("Update list too large.")}
         let releases=try JSONDecoder().decode([Release].self,from:data)
         var best:AvailableAppBuild?
-        for release in releases where !release.draft && release.tag_name.hasPrefix("ios-build-") {
+        for release in releases where !release.draft {
+            if !release.tag_name.hasPrefix("ios-build-") {
+                if let candidate=versionTaggedBuild(release),isPreferred(candidate,over:best) {best=candidate}
+                continue
+            }
             let suffix=release.tag_name.dropFirst("ios-build-".count)
             let fields=suffix.components(separatedBy:"-b")
             guard (1...2).contains(fields.count),let run=Int64(fields[0]),run>0,
@@ -126,10 +132,35 @@ public enum AppUpdateCheck {
                     version=parsed
                 }
                 let candidate=AvailableAppBuild(version:version,runID:run,artifactID:asset.id,digest:digest,size:asset.size,assetName:asset.name,tag:release.tag_name,isPrerelease:release.isPrerelease)
-                if best.map({$0.version<version || ($0.version==version && $0.isPrerelease && !candidate.isPrerelease) || ($0.version==version && $0.isPrerelease==candidate.isPrerelease && $0.runID<candidate.runID)}) ?? true {best=candidate}
+                if isPreferred(candidate,over:best) {best=candidate}
             }
         }
         return best
+    }
+    private static func isPreferred(_ candidate:AvailableAppBuild,over best:AvailableAppBuild?)->Bool {
+        guard let best else{return true}
+        return best.version<candidate.version ||
+            (best.version==candidate.version && best.isPrerelease && !candidate.isPrerelease) ||
+            (best.version==candidate.version && best.isPrerelease==candidate.isPrerelease && best.runID<candidate.runID)
+    }
+    private static func versionTaggedBuild(_ release:Release)->AvailableAppBuild? {
+        let tag=release.tag_name
+        guard tag.range(of:#"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[1-9][0-9]*)?$"#,options:.regularExpression) != nil else{return nil}
+        let fields=tag.dropFirst().components(separatedBy:"-beta.")
+        let isBeta=fields.count==2
+        guard (release.prerelease == true)==isBeta else{return nil}
+        let filename="GarlicTransfer-iOS-\(fields[0]).ipa"
+        let checksums=release.assets.filter{$0.name==filename+".sha256" && $0.state=="uploaded" && $0.id>0 && $0.size>0 && $0.size<=4096}
+        guard checksums.count==1,let label=checksums[0].label else{return nil}
+        let pattern=#"^SHA-256 checksum \(build ([1-9][0-9]*), run ([1-9][0-9]*)\)$"#
+        guard label.range(of:pattern,options:.regularExpression) != nil else{return nil}
+        let metadata=label.dropFirst("SHA-256 checksum (build ".count).dropLast().components(separatedBy:", run ")
+        guard metadata.count==2,let build=Int(metadata[0]),build>=108,let run=Int64(metadata[1]),run>0,
+            let version=AppBuildVersion(ipaFilename:filename,build:build) else{return nil}
+        let assets=release.assets.filter{$0.name==filename && $0.state=="uploaded" && $0.id>0 && $0.size>0 && $0.size<=128*1024*1024}
+        guard assets.count==1,let asset=assets.first,let digest=asset.digest?.lowercased(),
+            digest.range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil else{return nil}
+        return AvailableAppBuild(version:version,runID:run,artifactID:asset.id,digest:digest,size:asset.size,assetName:asset.name,tag:tag,isPrerelease:isBeta)
     }
     public static func latest()async throws->AvailableAppBuild? {
         let config=URLSessionConfiguration.ephemeral
@@ -255,8 +286,17 @@ public enum ActionsUpdateCheck {
         let s=session()
         defer{s.invalidateAndCancel()}
         let (_,response)=try await s.data(for:req)
-        guard let http=response as? HTTPURLResponse else{return false}
-        return http.statusCode==204 || http.statusCode==200
+        guard let http=response as? HTTPURLResponse else{throw WorkerError.invalid("Invalid GitHub response.")}
+        switch http.statusCode {
+        case 200,204:return true
+        case 401,404:return false
+        case 403:
+            if http.value(forHTTPHeaderField:"X-RateLimit-Remaining")=="0" || http.value(forHTTPHeaderField:"Retry-After") != nil {
+                throw WorkerError.invalid("GitHub rate limit reached.")
+            }
+            return false
+        default:throw WorkerError.invalid("Could not verify publishing access.")
+        }
     }
     public static func dispatchPublicRelease(_ type:PublicReleaseType,token:String)async throws {
         let req=try publicReleaseRequest(type,token:token)
@@ -280,6 +320,28 @@ public enum ActionsUpdateCheck {
         guard let http=response as? HTTPURLResponse else{throw WorkerError.invalid("Invalid GitHub response.")}
         guard http.statusCode==200 else {
             throw WorkerError.invalid(AppUpdateCheck.failureMessage(status:http.statusCode,stage:stage,rateRemaining:http.value(forHTTPHeaderField:"X-RateLimit-Remaining"),retryAfter:http.value(forHTTPHeaderField:"Retry-After")))
+        }
+    }
+    /// Authenticate the token and verify Actions read access, without dispatching.
+    public static func verifyReadAccess(token:String)async throws {
+        guard !token.isEmpty,token.utf8.count<=512,token.utf8.allSatisfy({(33...126).contains($0)}) else {
+            throw WorkerError.invalid("Add a valid GitHub token.")
+        }
+        let s=session()
+        defer{s.invalidateAndCancel()}
+        var identity=apiRequest("actions/artifacts?per_page=1",token:token)
+        identity.url=URL(string:"https://api.github.com/user")!
+        let (user,response)=try await s.data(for:identity)
+        try check(response,stage:"GitHub token verification")
+        struct Identity:Decodable {let id:Int64}
+        guard user.count<=65536,try JSONDecoder().decode(Identity.self,from:user).id>0 else {
+            throw WorkerError.invalid("GitHub token could not be verified.")
+        }
+        let (data,access)=try await s.data(for:apiRequest("actions/artifacts?per_page=1",token:token))
+        try check(access,stage:"Actions read access")
+        struct ReadResponse:Decodable {let total_count:Int}
+        guard data.count<=1024*1024,try JSONDecoder().decode(ReadResponse.self,from:data).total_count>=0 else {
+            throw WorkerError.invalid("Actions read access could not be verified.")
         }
     }
     public static func latest(token:String)async throws->AvailableAppBuild? {

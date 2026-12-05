@@ -19,9 +19,9 @@ struct SupporterMembershipCard:View {
         return "Current access ends"
     }
     var body:some View {
-        VStack(spacing:14) {
+        VStack(spacing:10) {
             Image(systemName:"heart.fill").font(.system(size:34,weight:.semibold)).foregroundStyle(accent).accessibilityHidden(true)
-            Text("Thank you for supporting GarlicSaves!").font(.title2.bold()).multilineTextAlignment(.center)
+            Text("Thank you for supporting GarlicSaves!").font(.headline.weight(.bold)).multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
             if preview {
                 Label("Supporter preview · sample data",systemImage:"eye").font(.caption.weight(.medium)).foregroundStyle(.secondary)
             }
@@ -52,7 +52,13 @@ struct SupporterMembershipCard:View {
                         .foregroundStyle(membership.automaticRenewal==true ? Color.green : .secondary)
                 }.font(.subheadline)
             }
-            Text(LocalizedStringKey(renewalNote)).font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+            HStack(alignment:.top,spacing:8) {
+                Image(systemName:"info.circle").foregroundStyle(accent).font(.caption)
+                    .accessibilityHidden(true)
+                Text(LocalizedStringKey(renewalNote)).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal:false,vertical:true)
+            }.frame(maxWidth:.infinity,alignment:.leading)
+                .padding(10).background(accent.opacity(0.08),in:RoundedRectangle(cornerRadius:10))
             Divider()
             VStack(alignment:.leading,spacing:10) {
                 Text(LocalizedStringKey(isExpired ? "Supporter benefits" : "Your priority benefits")).font(.subheadline.weight(.semibold))
@@ -63,7 +69,7 @@ struct SupporterMembershipCard:View {
             if membership.plan == .oneTime || membership.automaticRenewal==false || isExpired {
                 Link(destination:URL(string:"https://garlicsaves.com/donate/priority")!) {
                     Text("Renew support").font(.subheadline.weight(.semibold)).frame(maxWidth:.infinity).frame(minHeight:32)
-                }.buttonStyle(.borderedProminent).controlSize(.small).buttonBorderShape(.roundedRectangle(radius:10))
+                }.buttonStyle(.borderedProminent).controlSize(.small).buttonBorderShape(.roundedRectangle(radius:10)).disabled(preview)
             }
             Link(destination:dashboard) {
                 Label("GarlicSaves dashboard",systemImage:"arrow.up.right").font(.subheadline.weight(.medium)).frame(maxWidth:.infinity)
@@ -74,7 +80,7 @@ struct SupporterMembershipCard:View {
         if isExpired{return "Renew your support on GarlicSaves if you wish to continue priority access."}
         if membership.plan == .oneTime{return "This plan does not renew automatically. Renew manually to continue priority access."}
         switch membership.automaticRenewal {
-        case true?:return "Your monthly plan is set to renew automatically. Payment and subscription management are handled outside the app."
+        case true?:return "Your plan renews automatically. Manage billing on GarlicSaves."
         case false?:return "Automatic renewal is off. Access continues until the end of the current paid period."
         case nil:return "Automatic renewal has not been verified. Check your billing provider for the current status."
         }
