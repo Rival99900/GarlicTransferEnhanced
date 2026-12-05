@@ -1,8 +1,11 @@
 name: Data Transfer identity checks
 
+# Runs on release tags (beside build.yml), on pull requests and by hand from
+# the Actions tab. Commits pushed to main start nothing.
 on:
   push:
-    branches: [main]
+    tags:
+      - 'v*'
   pull_request:
   workflow_dispatch:
 
