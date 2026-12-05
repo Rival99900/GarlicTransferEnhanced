@@ -6,6 +6,60 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
 
+## 0.4.40 (based on GarlicTransfer 0.4.22)
+
+### Additions
+
+- History page (`electron/enhanced/transfer_watch.cjs`): finished downloads
+  and uploads with date, saves, size, time and the reason of a failure, in
+  `<userData>/transfer-history.json` (200 entries, no address, ID or path).
+  Listing saves without downloading records nothing.
+- Taskbar progress (`setProgressBar`) during a transfer, indeterminate while
+  an upload waits for the PS5, red for eight seconds after a failure; desktop
+  notification and taskbar flash when a transfer ends while the window is in
+  the background.
+- Help → Export a bug report (`electron/enhanced/bug_report.cjs`): ZIP with
+  `report.txt` (versions, OS, adapter kinds without addresses, a few
+  settings), `activity-log.txt` and `transfer-history.json`, all redacted.
+- One temporary folder per run (`electron/enhanced/temp_session.cjs`):
+  `<temp>/GarlicTransferEnhanced/session-<pid>-<start>/` with `owner.json`,
+  removed at quit. At start the app removes folders of dead runs, folders
+  without an owner older than six hours, anything older than three days, links
+  (never followed) and old `garlic-*` folders. Python children get it through
+  TMP/TEMP/TMPDIR (`electron/enhanced/child_env.cjs`). Settings → Temporary
+  files shows the use and cleans leftovers.
+- Release notes (`electron/enhanced/release_notes.js`): safe Markdown renderer
+  (DOM only, https links opened by the main process), "### In short" summary
+  with Show all release notes, What's new dialog once after an update.
+  `build.yml` refuses a tag whose notes have no In short section.
+- Portable launcher (`build/windows/portable.nsi`, copied over
+  electron-builder's template by `scripts/portable-template.cjs` after a
+  checksum check): unpacks once per build in
+  `%LOCALAPPDATA%\GarlicTransferEnhanced\portable`, removes other builds,
+  starts silently and quits without an installer window.
+- iOS: `scripts/sync-ios.cjs` copies jxz4y/GarlicTransfer-iOS into `ios/` and
+  records the commit in `ios/UPSTREAM.json` (now 0.4.149);
+  `scripts/altstore-source.cjs` writes `altstore-source.json` for the release.
+  `ios.yml` checks the IPA (one app, no links, size, Info.plist).
+- Merged earthonion/GarlicTransfer#71 (Skiller): save editor temporary files
+  out of AppData, Pair / Re-Pair / Forget on each discovered PS5, privacy
+  switch in the sidebar footer. #70 (jxz4y) recorded as integrated.
+
+### Modifications
+
+- A commit to `main` no longer starts any workflow: `identity-check.yml` runs
+  on `v*` tags, pull requests and by hand; `ios.yml` only when called or by
+  hand.
+- `npm run test:node` runs four test files at a time.
+- README: downloads of the latest release beside the total.
+
+### Fixes
+
+- `postMultipart` stops the upload when GarlicSaves answers before the body
+  is sent, instead of waiting for the socket.
+- Privacy mode blurs a whole element only when its visible text, outside the
+  spans already blurred, holds a private detail.
+
 ## 0.4.31 (based on GarlicTransfer 0.4.22)
 
 ### Additions

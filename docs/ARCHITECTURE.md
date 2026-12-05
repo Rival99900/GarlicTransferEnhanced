@@ -97,6 +97,10 @@ Data Transfer needs a key derivation that only a PS5 can do. Two choices:
 | Save library | `Documents/GarlicTransferEnhanced/<console-host-id>/` by default (`dt_downloads/` in a source checkout) |
 | Library copy decision | `<userData>/library-migration.json` (`electron/enhanced/library_migration.cjs`) |
 | Refused pairings | `<userData>/pairings/…/pairing-prefix.refused-<time>.bin` (`electron/enhanced/pairing_recovery.cjs`) |
+| Transfer history | `<userData>/transfer-history.json`, 200 entries at most (`electron/enhanced/transfer_watch.cjs`) |
+| Temporary files | `<temp>/GarlicTransferEnhanced/session-<pid>-<start>/` (`uploads/`, `downloads/`, `pairing/`, `save-editor/`), removed at close (`electron/enhanced/temp_session.cjs`) |
+| Downloaded updates | `<temp>/GarlicTransferEnhanced/update/`, removed after three days |
+| Portable exe files | `%LOCALAPPDATA%\GarlicTransferEnhanced\portable\<build id>\` (`build/windows/portable.nsi`) |
 
 `<userData>` is named after `name` in package.json: `%APPDATA%\garlic-transfer-enhanced`
 on Windows, `~/Library/Application Support/garlic-transfer-enhanced` on macOS and
@@ -168,8 +172,10 @@ order in `index.html` matters. `npm run lint` checks them together.
 
 - `android/`: Kotlin port. `:core` is a pure-Kotlin protocol library tested
   on the JVM against an emulated console; `:app` is the Jetpack Compose app.
-- `ios/`: Swift/SwiftUI port (upstream pull request #70). It cannot be built
-  or tested on Linux; see `ios/README.md`.
+- `ios/`: Swift/SwiftUI port by jxz4y (upstream pull request #70). It is a
+  copy of [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS):
+  `node scripts/sync-ios.cjs <checkout>` refreshes it and writes the commit in
+  `ios/UPSTREAM.json`. It cannot be built or tested on Linux; see `ios/README.md`.
 
 ## Tests and checks
 
@@ -177,7 +183,7 @@ order in `index.html` matters. `npm run lint` checks them together.
 | --- | --- |
 | `npm run check` | `node --check` on every JavaScript file. |
 | `npm run lint` | ESLint, then a shared-globals check of the renderer scripts. |
-| `npm run test:node` | `tests/*.test.cjs` (jsdom for renderer tests). |
+| `npm run test:node` | `tests/node/*.test.cjs`, four files at a time (jsdom for renderer tests). |
 | `npm run test:python` | `tests/test_*.py`. |
 | `npm run test:worker` | Native worker tests in `poc/local_worker/tests`. |
 | `npm run verify` | All of the above. |
@@ -187,13 +193,16 @@ keep stylesheets flat. `tests/node/locales.test.cjs` fails when a language misse
 text or a placeholder: after adding an English text, run
 `node scripts/i18n-build.cjs --missing <code>` for each language.
 
-CI (`.github/workflows`): `identity-check.yml` runs `npm run verify` on
-Windows, macOS and Linux plus the Android core tests on every push to `main`;
-`build.yml` builds every package on a `v*` tag (Windows installer and portable
-exe, macOS dmg, Linux AppImage and deb, Android apk, unsigned iOS IPA),
-installs the Windows and macOS builds to smoke-test them, then publishes the
-release; `ios.yml` runs `swift test` and builds an unsigned IPA on `ios/`
-changes, and `build.yml` calls it on tags for the release IPA.
+CI (`.github/workflows`): a commit to `main` starts nothing. A `v*` tag (or a
+manual run) starts `identity-check.yml`, which runs `npm run verify` on
+Windows, macOS and Linux plus the Android core tests (pull requests run it
+too), and `build.yml`, which builds every package (Windows installer and
+portable exe, macOS dmg, Linux AppImage and deb, Android apk, ad-hoc signed
+iOS IPA and its AltStore/SideStore source), installs the Windows and macOS
+builds to smoke-test them, then publishes the release with
+`.github/release-notes/<tag>.md` (it must have a `### In short` section).
+`ios.yml` runs `swift test` and builds the IPA when `build.yml` calls it or by
+hand.
 
 ## Fork additions
 
@@ -215,6 +224,12 @@ changes merge cleanly:
 | `electron/enhanced/upload_watch.cjs` | Upload watchdog: warns after a minute and stops after six when the PS5 goes silent before any save data is sent. |
 | `electron/enhanced/private_text.js` | Privacy mode: finds paths, addresses, IDs, e-mails and known names inside free text; wraps them in blurred spans, redacts "Copy". |
 | `electron/enhanced/private_dialogs.cjs` | Privacy mode: system open and save windows start in the saves folder. |
+| `electron/enhanced/temp_session.cjs`, `child_env.cjs` | One temporary folder per run, swept at the next start; Python gets it through TMP/TEMP/TMPDIR. |
+| `electron/enhanced/release_notes.js` | Safe Markdown rendering of release notes, "In short" summary, What's new dialog. |
+| `electron/enhanced/transfer_watch.cjs` | Transfer history, taskbar progress and the notification at the end of a transfer. |
+| `electron/enhanced/bug_report.cjs` | Help → Export a bug report: redacted ZIP (report, activity log, history). |
+| `build/windows/portable.nsi`, `scripts/portable-template.cjs` | Portable exe launcher that unpacks once per build and closes without an installer window. |
+| `scripts/sync-ios.cjs`, `scripts/altstore-source.cjs` | Copy of the jxz4y iOS app into `ios/`; AltStore/SideStore source for the release IPA. |
 | `electron/locales/*.js`, `locales/all.cjs`, `locales/source.json` | The 25 languages; see [the locale README](../electron/locales/README.md). |
 | `scripts/` | Syntax check, renderer globals check, Python test runner, `i18n-keys.cjs` and `i18n-build.cjs`. |
 | `eslint.config.mjs` | Lint rules (style rules off to keep upstream diffs small). |
