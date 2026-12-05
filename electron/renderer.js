@@ -1386,7 +1386,11 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
     const option = document.createElement('option');
     option.value = entry.id;
     option.dataset.privacyLabel = uiText`${entry.name || entry.title} (${entry.title})`;
-    option.textContent = uiText`${entry.name || entry.title} (${entry.title}) — ${entry.owner} — entry ${entry.id}`;
+    // GarlicTransfer Enhanced: the owner's PSN name, so two copies of the same
+    // game tell their users apart (Privacy mode shows "User N" instead).
+    option.dataset.privacyOwner = String(entry.owner ?? '');
+    const owner = users.find(user => String(user.id).toLowerCase() === String(entry.owner).toLowerCase());
+    option.textContent = uiText`${entry.name || entry.title} (${entry.title}) — ${owner?.name ? `${owner.name} (${entry.owner})` : entry.owner} — entry ${entry.id}`;
     controls.uploadSaveSelect.appendChild(option);
   }
   if (pendingUploadEntryIds) {
@@ -1418,6 +1422,41 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
 }
 
 // Function = Upload Selection
+// Function = Check Upload Saves Folder
+// GarlicTransfer Enhanced: an upload needs the PS5 user list that a download
+// keeps in the saves folder. Reading it on the PS5 again needs a console
+// restart, so when it is missing the app says why and offers the folders that
+// hold it (a wrong saves folder in Settings is the usual cause).
+// Resolves 'fetch' (read the list on the PS5), 'retry' (folder changed) or
+// null (cancelled).
+async function checkUploadSavesFolder(current) {
+  if (!window.GarlicDialog?.supported?.() || !window.garlicEnhanced?.savesFolderCheck) return 'fetch';
+  const check = await window.garlicEnhanced.savesFolderCheck({ root: current.profileRoot, hostId: current.hostId })
+    .catch(() => null);
+  if (!check || check.manifest) return 'fetch';
+  const candidate = check.candidates?.[0];
+  const message = !check.exists ? uiText`The saves folder ${current.profileRoot} does not exist.`
+    : check.saves ? uiText`The saves folder ${current.profileRoot} has no user list for this PS5 yet.`
+      : uiText`The saves folder ${current.profileRoot} holds no save.`;
+  const choices = [];
+  if (candidate) {
+    choices.push({ value: 'candidate', primary: true, label: candidate.manifest
+      ? uiText`Use ${candidate.path} (knows this PS5, ${candidate.saves} save(s))`
+      : uiText`Use ${candidate.path} (${candidate.saves} save(s))` });
+  }
+  choices.push({ value: 'choose', primary: !candidate, label: uiText('Choose the saves folder…') });
+  choices.push({ value: 'fetch', label: uiText('Read the user list on the PS5 (restart needed)') });
+  const answer = await window.GarlicDialog.choose(message, {
+    title: uiText('PS5 user list missing'),
+    detail: uiText('To send a save, the app needs the PS5 user list that a download keeps in the saves folder. Without it, the list is read on the PS5 again, which asks you to restart the console. If your saves are in another folder, choose it first.'),
+    choices,
+  });
+  if (answer === 'fetch') return 'fetch';
+  if (answer === 'candidate' && candidate) return await window.useSaveStorage?.(candidate.path) ? 'retry' : null;
+  if (answer === 'choose') return await window.useSaveStorage?.() ? 'retry' : null;
+  return null;
+}
+
 async function startUpload({ entryIds = null, userId = null, accountId = null, sourceAssets = null, external = null,
   storage = null, storageRoot = null } = {}) {
   if (transferStartLocked()) return;
@@ -1470,6 +1509,19 @@ async function startUpload({ entryIds = null, userId = null, accountId = null, s
       return;
     }
     appendLog(`[metadata] no usable previous metadata at ${previousMetadata}; fetching from console`);
+  }
+  if (!hasExplicitMetadata && !external) {
+    const answer = await checkUploadSavesFolder(current);
+    if (answer === 'retry') {
+      resetUploadUI();
+      return startUpload({ entryIds, userId, accountId, sourceAssets, external, storage, storageRoot });
+    }
+    if (answer !== 'fetch') {
+      resetUploadUI();
+      status(uiText('Upload cancelled. Choose the saves folder in Settings, then prepare the upload again.'));
+      return;
+    }
+    if (transferStartLocked()) return;
   }
   pendingBrowserHost = current.clientHost;
   pendingBrowserOutput = current.output;

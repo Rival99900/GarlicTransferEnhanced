@@ -520,3 +520,22 @@ test('turning privacy on while clipboard access fails also protects fallback cop
   for (let count = 0; count < 200 && !f.copies.length; count++) await pause();
   assert.deepEqual(f.copies, ['Demo private account [hidden]']);
 });
+
+// GarlicTransfer Enhanced: with names hidden, each upload choice still says
+// which PS5 user it belongs to, numbered like the user list.
+test('upload saves name their user with the same number as the user list', async t => {
+  const f = await fixture(t, { enabled: true });
+  const users = f.document.createElement('select'); users.id = 'userSelect'; f.document.body.appendChild(users);
+  const first = option(f.document, users, { value: '1a2b3c4d', text: 'PlayerOne (1a2b3c4d)' });
+  const second = option(f.document, users, { value: '5e6f7a8b', text: 'PlayerTwo (5e6f7a8b)' });
+  const saves = f.document.createElement('select'); saves.id = 'uploadSaveSelect'; saves.multiple = true; f.document.body.appendChild(saves);
+  const mine = option(f.document, saves, { value: '7', text: 'Demo Game (PPSA12345) — PlayerTwo — entry 7' });
+  mine.dataset.privacyLabel = 'Demo Game (PPSA12345)'; mine.dataset.privacyOwner = '5E6F7A8B';
+  const theirs = option(f.document, saves, { value: '8', text: 'Demo Game (PPSA12345) — PlayerOne — entry 8' });
+  theirs.dataset.privacyLabel = 'Demo Game (PPSA12345)'; theirs.dataset.privacyOwner = '1a2b3c4d';
+  await pause();
+  assert.equal(first.label, 'User 1');
+  assert.equal(second.label, 'User 2');
+  assert.equal(mine.label, 'Demo Game (PPSA12345) — User 2');
+  assert.equal(theirs.label, 'Demo Game (PPSA12345) — User 1');
+});

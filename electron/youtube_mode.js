@@ -34,8 +34,21 @@
     }
 
     // Function = Option Alias
+    // GarlicTransfer Enhanced: a PS5 user is "User N" after its place in the
+    // upload user list, and each save in the upload list says "User N" too,
+    // so the hidden names still tell which save belongs to which user.
+    function userPosition(value) {
+      const list = document.getElementById('userSelect');
+      const index = list ? [...list.options].findIndex(item => item.value.toLowerCase() === String(value).toLowerCase()) : -1;
+      return index < 0 ? 0 : index + 1;
+    }
     function optionAlias(option, kind) {
-      if (kind === 'Save' && option.dataset.privacyLabel) return option.dataset.privacyLabel;
+      if (kind === 'Save' && option.dataset.privacyLabel) {
+        const owner = option.dataset.privacyOwner ? userPosition(option.dataset.privacyOwner) : 0;
+        return owner ? `${option.dataset.privacyLabel} — ${text('User')} ${owner}` : option.dataset.privacyLabel;
+      }
+      const select = option.parentElement?.closest('select');
+      if (select?.id === 'userSelect') return `${text(kind)} ${userPosition(option.value)}`;
       let values = aliases.get(kind);
       if (!values) { values = new Map(); aliases.set(kind, values); }
       if (!values.has(option.value)) values.set(option.value, values.size + 1);

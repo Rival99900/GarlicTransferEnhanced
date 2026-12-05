@@ -82,6 +82,50 @@
     return result;
   }
 
+  // Function = Choose
+  // Several answers: choices = [{ value, label, primary, danger }]. Resolves
+  // the value of the button clicked, or null for Cancel, Escape or closing.
+  function choose(message, options = {}) {
+    const document = options.document || root.document;
+    const choices = Array.isArray(options.choices) ? options.choices : [];
+    const run = () => new Promise(resolve => {
+      if (!document?.body || typeof document.createElement('dialog').showModal !== 'function') {
+        resolve(null);
+        return;
+      }
+      const { dialog, cancel, confirm: placeholder } = create(document, { ...options, message: String(message ?? '') });
+      dialog.classList.add('app-dialog-choices');
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        if (dialog.open) dialog.close();
+        dialog.remove();
+        resolve(value);
+      };
+      const buttons = choices.map(choice => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.value = String(choice.value);
+        button.className = choice.danger ? 'btn-danger' : choice.primary ? 'btn-primary' : '';
+        button.textContent = choice.label;
+        button.addEventListener('click', () => finish(choice.value));
+        return button;
+      });
+      placeholder.replaceWith(...buttons);
+      cancel.parentElement.append(cancel);
+      cancel.addEventListener('click', () => finish(null));
+      dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+      dialog.addEventListener('close', () => finish(null));
+      document.body.append(dialog);
+      dialog.showModal();
+      (buttons.find(button => button.classList.contains('btn-primary')) || cancel).focus();
+    });
+    const result = queue.then(run, run);
+    queue = result.catch(() => {});
+    return result;
+  }
+
   // Function = Supported
   // True in the app. Elsewhere (the jsdom tests, which answer the native
   // confirmation themselves) callers keep window.saveTransfer.confirm.
@@ -90,5 +134,5 @@
     return /\bElectron\//.test(agent) && Boolean(document.body) && typeof document.createElement('dialog').showModal === 'function';
   }
 
-  return { confirm, supported };
+  return { confirm, choose, supported };
 });

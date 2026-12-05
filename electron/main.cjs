@@ -39,6 +39,7 @@ const { createTempSession } = require('./enhanced/temp_session.cjs');
 const { setTemporaryRoot, childEnv } = require('./enhanced/child_env.cjs');
 const { createHistoryStore, createTransferWatch } = require('./enhanced/transfer_watch.cjs');
 const { buildBugReport } = require('./enhanced/bug_report.cjs');
+const { checkSavesFolder } = require('./enhanced/saves_folder.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -873,19 +874,21 @@ function startUpload(options) {
         } else {
           session.watch.touch();
         }
-        if (line.includes("type 'power'")) {
+        if (!session.powerAnnounced && line.includes("type 'power'")) {
+          session.powerAnnounced = true;
           send('status', { step: 3, message: 'Sending the source power signal automatically in 1 second.' });
         }
-        if (line.toLowerCase().includes('cmd=0xb3')) {
+        // The B3 command shows in more than one log line: one status is enough.
+        if (!session.transferFinished && line.toLowerCase().includes('cmd=0xb3')) {
           session.transferFinished = true;
           session.watch.stop();
           send('status', { step: 3, message: 'Save data sent. Waiting for the console to disconnect.' });
         }
-        if (line.toLowerCase().includes('response complete cmd=0xb0')) {
+        if (!session.rebootRequested && line.toLowerCase().includes('response complete cmd=0xb0')) {
           session.rebootRequested = true;
           send('status', { step: 3, message: 'Reboot requested. Waiting for the console to reconnect for reboot authentication.' });
         }
-        if (session.rebootRequested && line.toLowerCase().includes('response complete cmd=0x93')) {
+        if (session.rebootRequested && !session.rebootAuthenticated && line.toLowerCase().includes('response complete cmd=0x93')) {
           session.rebootAuthenticated = true;
           send('status', { step: 3, message: 'Reboot authentication acknowledged. Finishing the transfer.' });
         }
@@ -896,6 +899,17 @@ function startUpload(options) {
           return;
         }
         if (session.rebootAuthenticated && line.includes('[cmd] session ended:')) {
+          session.completed = true;
+          send('done', { message: 'Save upload and reboot authentication completed.' });
+          stopActive();
+          return;
+        }
+        // GarlicTransfer Enhanced: when the PS5 asked for the restart and
+        // confirmed it before the save data arrived, nothing else comes once
+        // the data session ends: finish now instead of waiting four minutes
+        // (the person had to press Cancel).
+        if (session.transferFinished && session.rebootAuthenticated && !session.completed
+            && (line.includes('[data] session ended:') || line.includes('[tcp] waiting for the next command connection'))) {
           session.completed = true;
           send('done', { message: 'Save upload and reboot authentication completed.' });
           stopActive();
@@ -1320,6 +1334,19 @@ ipcMain.handle('enhanced:open-link', (_event, url) => {
   try { parsed = new URL(String(url)); } catch { throw new Error('Unknown link'); }
   if (parsed.protocol !== 'https:' || !NOTE_HOSTS.has(parsed.hostname)) throw new Error('Unknown link');
   return shell.openExternal(parsed.href);
+});
+// GarlicTransfer Enhanced: before an upload reads the user list from the PS5
+// (which needs a console restart), check that the saves folder is the right one.
+ipcMain.handle('enhanced:saves-folder-check', (event, request = {}) => {
+  const documents = app.getPath('documents');
+  return checkSavesFolder({
+    root: typeof request.root === 'string' ? request.root : '',
+    hostId: typeof request.hostId === 'string' ? request.hostId : '',
+    places: [path.join(documents, 'GarlicTransferEnhanced'), path.join(documents, 'GarlicTransfer'),
+      // X:\GarlicTransferEnhanced and X:\GarlicTransfer on every Windows drive.
+      ...(process.platform === 'win32' ? 'CDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+        .flatMap(drive => [`${drive}:\\GarlicTransferEnhanced`, `${drive}:\\GarlicTransfer`]) : [])],
+  });
 });
 // GarlicTransfer Enhanced: transfer history and bug report (Help page).
 ipcMain.handle('enhanced:history', () => transferHistory.list());

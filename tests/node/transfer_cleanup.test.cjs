@@ -294,3 +294,26 @@ test('an upload that has not sent its saves still blocks a new transfer', async 
   f.children[0].emit('close', 0); await tick();
   assert.throws(() => f.context.startDownload({ ...f.options }), /Another transfer is still running/);
 });
+
+test('an upload whose restart was confirmed before the data finishes when the data session ends', async t => {
+  const f = fixture(t);
+  const sent = sentEvents(f);
+  f.context.setTimeout = () => 0;
+  f.context.startUpload(stagedOptions(f));
+  f.children[0].emit('close', 0); await tick();
+  const source = f.children[1];
+  source.stdout.emit('data', Buffer.from([
+    '[cmd] response complete cmd=0xb0',
+    '[cmd] response complete cmd=0x93',
+    '[data] cmd=0xb3 sub=0 version=0x1 body=0',
+    '[data] response cmd=0xb3 sent',
+    '[data] session ended: connection closed',
+    '',
+  ].join('\n')));
+  assert.equal(vm.runInContext('active', f.context), null);
+  assert.equal(source.killed, true);
+  const statuses = sent.filter(event => event.type === 'status').map(event => event.message);
+  assert.equal(statuses.filter(message => message === 'Save data sent. Waiting for the console to disconnect.').length, 1);
+  assert.deepEqual(sent.filter(event => event.type === 'done').map(event => event.message),
+    ['Save upload and reboot authentication completed.']);
+});

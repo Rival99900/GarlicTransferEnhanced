@@ -156,6 +156,7 @@ contextBridge.exposeInMainWorld('garlicEnhanced', {
   openSupport: id => ipcRenderer.invoke('enhanced:open-support', id),
   openLink: url => ipcRenderer.invoke('enhanced:open-link', url),
   whatsNew: () => ipcRenderer.invoke('enhanced:whats-new'),
+  savesFolderCheck: request => ipcRenderer.invoke('enhanced:saves-folder-check', request),
   history: () => ipcRenderer.invoke('enhanced:history'),
   clearHistory: () => ipcRenderer.invoke('enhanced:history-clear'),
   bugReport: log => ipcRenderer.invoke('enhanced:bug-report', log),

@@ -562,6 +562,21 @@ body.log-show-details .log-original {
   min-width: 96px;
 }
 
+/* Several answers: one button per line, the main one first. */
+.modal.app-dialog-choices {
+  width: min(560px, calc(100vw - 40px));
+}
+
+.app-dialog-choices .modal-actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.app-dialog-choices .modal-actions button {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 /* Every modal fits the window and scrolls inside its rounded frame. */
 .modal {
   max-height: calc(100vh - 48px);
