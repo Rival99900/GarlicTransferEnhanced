@@ -22,6 +22,23 @@ function existingPairingPrefix(userData, identity) {
   }
 }
 
+// Function Set Aside Refused Pairing
+// Renames a saved pairing the PS5 refused, so it is no longer used, and keeps
+// it next to the others for diagnostics. Returns the new path, or null.
+function setAsideRefusedPairing(prefixFile, now = () => new Date()) {
+  if (typeof prefixFile !== 'string' || path.basename(prefixFile) !== 'pairing-prefix.bin') return null;
+  try {
+    const stat = fs.lstatSync(prefixFile);
+    if (!stat.isFile() || stat.isSymbolicLink()) return null;
+  } catch {
+    return null;
+  }
+  const stamp = now().toISOString().replace(/[:.]/g, '-');
+  const target = path.join(path.dirname(prefixFile), `pairing-prefix.refused-${stamp}.bin`);
+  fs.renameSync(prefixFile, target);
+  return target;
+}
+
 // Function Pairing Containment
 function insideDirectory(root, selected) {
   const relative = path.relative(root, selected);
@@ -129,4 +146,4 @@ function pairingInfos(userData, identities) {
   });
 }
 
-module.exports = { pairingPrefixPath, existingPairingPrefix, pairingInfo, pairingInfos };
+module.exports = { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos };

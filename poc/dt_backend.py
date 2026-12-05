@@ -448,22 +448,12 @@ def download_session(options):
                     f"Power request used hardware ID {hardware}; set Client hardware ID manually to 1, 2, or 3 to match the target."
                 )
             if result != 0:
-                hint = ""
-                if result == 0x11:
-                    # shellcore ProcessPwrReqPS5: GetExistedAuthAccount hashed every
-                    # user registered on the console and none matched the 32 bytes we
-                    # sent, so it reports 17 = "Request User is not exist."
-                    if prefix is None:
-                        hint = (" The captured template's account is not a user on this"
-                                " console; enter its owner's decimal PSN account ID.")
-                    elif (options.get("approvalPrefixPath")
-                          and not str(options.get("accountId", "")).strip()):
-                        hint = (" Stored pairing may be for a different PSN user;"
-                                " pair this PS5 again.")
-                    else:
-                        hint = (" Check that the decimal PSN account ID belongs to a user"
-                                " logged in on this console.")
-                raise RuntimeError(f"client rejected Data Transfer with result {result:#x}.{hint}")
+                message, stored_pairing_refused = approval_rejection(result, prefix, options)
+                if stored_pairing_refused:
+                    # Let the app forget this pairing and pair again.
+                    emit("pairingRejected", result=result,
+                         message="The PS5 refused the saved pairing.")
+                raise RuntimeError(message)
 
         emit("status", step=3, message="Downloading save metadata.")
         data = open_data_channel(host, client, oracle_host, oracle_port, protocol_version)
@@ -665,6 +655,37 @@ def list_inventory(path):
             "downloaded": kind == "save" and optional_save_identity(save_path, is_directory=True) in downloaded_ids,
         })
     emit("inventory", entries=entries, users=users)
+
+
+def uses_stored_pairing(options):
+    """True when the approval identity comes only from a saved pairing."""
+    return bool(options.get("approvalPrefixPath")) and not str(options.get("accountId", "")).strip()
+
+
+def approval_rejection(result, prefix, options):
+    """Explain a refused Data Transfer approval.
+
+    Returns (message, stored_pairing_refused). The second value is True when
+    the refused identity came from a saved pairing, so the app can forget it.
+    """
+    hint = ""
+    stored = uses_stored_pairing(options) and prefix is not None
+    if result == 0x11:
+        # shellcore ProcessPwrReqPS5: GetExistedAuthAccount hashed every
+        # user registered on the console and none matched the 32 bytes we
+        # sent, so it reports 17 = "Request User is not exist."
+        if prefix is None:
+            hint = (" The captured template's account is not a user on this"
+                    " console; enter its owner's decimal PSN account ID.")
+        elif stored:
+            hint = (" Stored pairing may be for a different PSN user;"
+                    " pair this PS5 again.")
+        else:
+            hint = (" Check that the decimal PSN account ID belongs to a user"
+                    " logged in on this console.")
+    elif stored:
+        hint = " The saved pairing was not accepted; pair this PS5 again."
+    return f"client rejected Data Transfer with result {result:#x}.{hint}", stored
 
 
 def main():
