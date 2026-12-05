@@ -57,6 +57,8 @@
   // Texts with values: [pattern of the English text, catalog template].
   // Template placeholders {0}, {1}… take the pattern groups in order.
   const PATTERNS = Object.freeze([
+    [/^(?:ValueError: )?The download contains an unsupported encrypted save filename: '(.+)' \(([A-Z]{4}\d{5})\)\.$/,
+      'The PS5 sent a save file named {0} ({1}), a name the app does not handle yet. Nothing was changed. Please report it with the activity log.'],
     [/^Downloading entry (\d+) \((\d+)\/(\d+)\)\.$/, 'Downloading entry {0} ({1}/{2}).'],
     [/^Downloaded (\d+) selected entries to (.+)$/, 'Downloaded {0} selected entries to {1}'],
     [/^Metadata ready in .+; found (\d+) previously downloaded saves\. Console is rebooting\.$/,

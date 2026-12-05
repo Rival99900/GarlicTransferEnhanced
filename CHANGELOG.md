@@ -45,8 +45,24 @@ release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
   out of AppData, Pair / Re-Pair / Forget on each discovered PS5, privacy
   switch in the sidebar footer. #70 (jxz4y) recorded as integrated.
 
+- Upload saves-folder check (`electron/enhanced/saves_folder.cjs`): before the
+  PS5 user list is read again (console restart), the app checks the saves
+  folder and offers Documents/GarlicTransfer(Enhanced) or
+  `X:\GarlicTransferEnhanced` folders that know the PS5. `GarlicDialog.choose`
+  gives dialogs with several answers.
+- Settings → When the app starts: PS5 search at start from the second start on
+  (`gte.autoDiscover`, `gte.started` in localStorage).
+- `importEncrypted(…, { replace })`: a resigned save replaces a different save
+  with the same name after a backup; an identical save counts as done.
+- Upload list: owner PSN name per save; Privacy mode numbers users like the
+  user list ("User N").
+
 ### Modifications
 
+- iOS synced with jxz4y 0.4.151; `build/ios-overrides/` (Enhanced icon) is
+  applied by `scripts/sync-ios.cjs` and listed in `ios/UPSTREAM.json`;
+  `ios.yml` runs the port's localization audit and IPA checks.
+- The Library keeps its scroll position after an action.
 - A commit to `main` no longer starts any workflow: `identity-check.yml` runs
   on `v*` tags, pull requests and by hand; `ios.yml` only when called or by
   hand.
@@ -55,6 +71,13 @@ release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
 
 ### Fixes
 
+- Upload: B3 status once; when the restart was confirmed before the data, the
+  session ends with the data session instead of a four-minute wait.
+- `LocalPcStore.replace` and its rollback compare size and SHA-256 instead of
+  dev/ino, which change on FAT32/exFAT after a rename.
+- Resign Move no longer loops on "An encrypted save with this name already
+  exists"; IPC error prefixes are removed from the dialog.
+- `publish_save` names the unsupported encrypted save file and its game.
 - `postMultipart` stops the upload when GarlicSaves answers before the body
   is sent, instead of waiting for the socket.
 - Privacy mode blurs a whole element only when its visible text, outside the

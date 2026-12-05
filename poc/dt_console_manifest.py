@@ -437,7 +437,10 @@ def publish_save(handle, staged_root, entry_id, *, on_warning=None):
         for item, match in zip(files, matches):
             name = item["file"]
             if not ready_file_name(name):
-                raise ValueError("The download contains an unsupported encrypted save filename.")
+                # GarlicTransfer Enhanced: name the file, so a report says which
+                # game uses a name this check does not know yet.
+                shown = re.sub(r"[\x00-\x1f]", "?", str(name))[:80]
+                raise ValueError(f"The download contains an unsupported encrypted save filename: {shown!r} ({title_id}).")
             if name.casefold() in names:
                 raise ValueError("The download contains duplicate save filenames.")
             names.add(name.casefold())

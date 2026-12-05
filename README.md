@@ -139,7 +139,8 @@ Get the latest build from the [releases page](https://github.com/Rival99900/Garl
 
 The iOS port is built from [`ios/`](ios/README.md), synced with
 [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) (the commit is in
-[`ios/UPSTREAM.json`](ios/UPSTREAM.json)). To get its updates on the iPhone,
+[`ios/UPSTREAM.json`](ios/UPSTREAM.json)); our IPA uses the Enhanced icon from
+`build/ios-overrides/`. To get its updates on the iPhone,
 add this source in SideStore or AltStore:
 `https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json`
 
@@ -240,13 +241,24 @@ The same links are in **Settings → Support the project**.
 GarlicTransfer Enhanced exists thanks to GarlicTransfer and the people below.
 Every release lists them too.
 
-- **earthonion**: GarlicTransfer, GarlicSaves and the volunteer worker network.
-- Upstream contributors: Skiller (SkillerCMP: skins, CMP layout, editor and much
-  more), XingChenWa, Mohammed Tangestani, YonghaoZhao722, alfizari, Gregory
-  Grande, Aaron Pinto, BawsDeep, Carlos Moura, Kimi-Arthur, owendswang and
-  everyone who reported issues.
+- **earthonion**: GarlicTransfer, GarlicSaves and the volunteer worker network
+  ([Ko-fi](https://ko-fi.com/earthonion)).
+- **Skiller (SkillerCMP)**: skins, the CMP
+  layout, the save editor and much more upstream, plus
+  [#71](https://github.com/earthonion/GarlicTransfer/pull/71) in Enhanced
+  (Pair / Re-Pair / Forget, save editor files out of AppData).
+- **jxz4y**: the iOS app, [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
+  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copied into
+  `ios/` with its local JB worker, updater and save tools.
+- **m2k7m**: [ReRegion](https://github.com/m2k7m/re-region-web), used by the
+  iOS app.
+- **nobunaga_ita**: tests the local worker on a jailbroken PS5.
+- Upstream contributors: XingChenWa, Mohammed Tangestani, YonghaoZhao722,
+  alfizari, Gregory Grande, Aaron Pinto, BawsDeep, Carlos Moura, Kimi-Arthur,
+  owendswang, and everyone who reported issues or sent logs on Discord.
 - Pull requests merged in Enhanced: Gregory Grande ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), Aaron Pinto ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  meek72911 ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), XingChenWa ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70), iOS port).
+  meek72911 ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), XingChenWa ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  Skiller ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)).
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) (MIT).
 
 ## License

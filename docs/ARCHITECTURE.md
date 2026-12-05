@@ -174,7 +174,8 @@ order in `index.html` matters. `npm run lint` checks them together.
   on the JVM against an emulated console; `:app` is the Jetpack Compose app.
 - `ios/`: Swift/SwiftUI port by jxz4y (upstream pull request #70). It is a
   copy of [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS):
-  `node scripts/sync-ios.cjs <checkout>` refreshes it and writes the commit in
+  `node scripts/sync-ios.cjs <checkout>` refreshes it, applies
+  `build/ios-overrides/` (the Enhanced icon) and writes the commit in
   `ios/UPSTREAM.json`. It cannot be built or tested on Linux; see `ios/README.md`.
 
 ## Tests and checks
@@ -227,6 +228,7 @@ changes merge cleanly:
 | `electron/enhanced/temp_session.cjs`, `child_env.cjs` | One temporary folder per run, swept at the next start; Python gets it through TMP/TEMP/TMPDIR. |
 | `electron/enhanced/release_notes.js` | Safe Markdown rendering of release notes, "In short" summary, What's new dialog. |
 | `electron/enhanced/transfer_watch.cjs` | Transfer history, taskbar progress and the notification at the end of a transfer. |
+| `electron/enhanced/saves_folder.cjs` | Before an upload reads the PS5 user list again, checks the saves folder and finds the one that knows the PS5. |
 | `electron/enhanced/bug_report.cjs` | Help → Export a bug report: redacted ZIP (report, activity log, history). |
 | `build/windows/portable.nsi`, `scripts/portable-template.cjs` | Portable exe launcher that unpacks once per build and closes without an installer window. |
 | `scripts/sync-ios.cjs`, `scripts/altstore-source.cjs` | Copy of the jxz4y iOS app into `ios/`; AltStore/SideStore source for the release IPA. |
