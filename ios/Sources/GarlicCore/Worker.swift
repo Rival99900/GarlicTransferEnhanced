@@ -78,6 +78,17 @@ public enum AccountID {
 }
 public struct ConsoleInfo: Equatable, Sendable {
     public let name: String, hostID: String, firmware: String
+
+    /// Discovery does not report whether the owner renamed the console.
+    /// Treat the known PS5-number default pattern as generated, not verified.
+    public static func privacyDisplayName(_ name:String,enabled:Bool)->String {
+        guard enabled else{return name}
+        let trimmed=name.trimmingCharacters(in:.whitespacesAndNewlines)
+        if trimmed.isEmpty || trimmed.range(of:#"^PS5(?:[-_ ]*[0-9]+)?$"#,options:[.regularExpression,.caseInsensitive]) != nil {
+            return "PS5"
+        }
+        return name
+    }
     // Desktop and mobile source servers intentionally advertise host-type
     // PS5 for the console's receiver. They are not physical consoles.
     public static func isTransferSource(hostID:String,name:String = "")->Bool {

@@ -1885,7 +1885,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     HStack(alignment:.top,spacing:12) {
                         Image(systemName:"gamecontroller.fill").font(.system(size:30)).foregroundStyle(accent)
                         VStack(alignment:.leading,spacing:5) {
-                            Text(model.selectedConsole?.info.name ?? model.localized("Find your PS5")).font(.headline)
+                            Text(model.selectedConsole.map{ConsoleInfo.privacyDisplayName($0.info.name,enabled:privacyMode)} ?? model.localized("Find your PS5")).font(.headline)
                             Text(model.localized(privacyMode ? (model.selectedConsole == nil ? "Not connected" : "Console selected") : model.console)).font(.caption).foregroundStyle(model.selectedConsole == nil ? Color.secondary : Color.green)
                             if let selected = model.selectedConsole {
                                 Text((privacyMode ? "" : selected.ip+" • ")+model.localized("Firmware \(JBFirmware(selected.info.firmware)?.description ?? model.localized("Unknown"))")).font(.caption2).foregroundStyle(.secondary)
@@ -1907,7 +1907,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                                 model.selectConsole(result)
                             } label: {
                                 HStack {
-                                    Text(result.info.name); Spacer()
+                                    Text(ConsoleInfo.privacyDisplayName(result.info.name,enabled:privacyMode)); Spacer()
                                     Text((privacyMode ? model.localized("Hidden in Privacy mode") : result.ip)).font(.caption)
                                     if model.selectedConsole?.id == result.id { Image(systemName:"checkmark.circle.fill") }
                                 }
