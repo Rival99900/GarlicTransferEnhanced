@@ -365,5 +365,9 @@
     "GarlicSaves is busy: {0} job(s) waiting for {1} worker(s). Steps that need keys may take longer than usual.": "GarlicSaves 繁忙：{0} 个任务正在等待 {1} 个工作者。需要密钥的步骤可能比平时更久。",
     "GarlicSaves has been working on this save for {0} min. Large saves can take a while; Cancel stops waiting.": "GarlicSaves 已处理此存档 {0} 分钟。大型存档可能需要一些时间；点击“取消”可停止等待。",
     "GarlicSaves stopped answering about this job ({0}). Nothing was changed on this PC; try again in a few minutes.": "GarlicSaves 不再回应此任务（{0}）。这台电脑上没有任何更改；请几分钟后重试。",
+    "Refresh users": "刷新用户",
+    "Read the user list on the PS5 again (restart needed)": "重新读取 PS5 上的用户列表（需要重启）",
+    "Account {0} ({1})": "账户 {0}（{1}）",
+    "Account ID {0} ({1})": "账户 ID {0}（{1}）",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
