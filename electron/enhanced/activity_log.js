@@ -195,11 +195,12 @@
   // Function = Append Step
   // Adds one transfer step written by the interface: `raw` is the English
   // text kept for "Copy", `text` the translated sentence shown.
-  function appendStep(container, { raw, text, level = 'step' }) {
+  // `technical: true` keeps the row under "Show technical details".
+  function appendStep(container, { raw, text, level = 'step', technical = false }) {
     if (!container) return null;
     const document = container.ownerDocument;
     const follow = container.scrollHeight - container.scrollTop - container.clientHeight <= 8;
-    const row = entry(document, `[step] ${raw}`, { description: { level, text, technical: false } });
+    const row = entry(document, `[step] ${raw}`, { description: { level, text, technical: Boolean(technical) } });
     container.append(row);
     trim(container);
     if (follow) container.scrollTop = container.scrollHeight;

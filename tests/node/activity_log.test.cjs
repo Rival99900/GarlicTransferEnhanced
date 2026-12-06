@@ -133,3 +133,13 @@ test('sections group transfers; filters and search hide the other rows', () => {
   log.applyView(container, { filter: 'all', query: 'EOFError' });
   assert.deepEqual(shown(), ['error'], 'search also reads the raw line');
 });
+
+test('a step written as technical stays under "Show technical details"', () => {
+  const { document } = new JSDOM('<div id="log"></div>').window;
+  const container = document.getElementById('log');
+  const shown = log.appendStep(container, { raw: 'PS5 192.0.2.10 not found.', text: 'The PS5 is not answering.', level: 'warning' });
+  const repeat = log.appendStep(container, { raw: 'PS5 192.0.2.10 found again.', text: 'The PS5 is back.', level: 'success', technical: true });
+  assert.equal(shown.dataset.technical, undefined);
+  assert.equal(repeat.dataset.technical, '1');
+  assert.match(log.rawText(container), /found again/);
+});
