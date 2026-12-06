@@ -4,9 +4,9 @@ GarlicTransfer Enhanced versions. Each one names the upstream
 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) release it is
 based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
-release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
+release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## 0.4.45 (in progress, based on GarlicTransfer 0.4.22)
+## 0.4.45 (based on GarlicTransfer 0.4.23)
 
 ### Additions
 
@@ -44,6 +44,10 @@ release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
   app unit tests.
 - Android: GarlicSaves device authorization (`DeviceAuth.kt`), Account IDs in
   hexadecimal or decimal kept per PS5 (`AccountIds.kt`).
+- Upload: **Refresh users** (`refreshUploadUsersBtn`, `startUpload({ refreshUsers })`)
+  reads the user list on the PS5 again; the users of an open Download session
+  on the same PS5 are offered too (`mergeBrowseUsers`).
+- Sidebar: the app logo left of the Classic title (`.brand-logo`).
 
 ### Modifications
 
@@ -54,6 +58,16 @@ release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
 - `ready_file_name` / `local_pc.cjs`: any short game-chosen suffix is a save
   name, except known non-save extensions.
 - iOS synced with GarlicTransfer-iOS 3f67731.
+- Merged GarlicTransfer 0.4.23 (upstream `c5ba458`): Chinese labels for the
+  game actions, and our refused-pairing fix (#74) now upstream.
+- Upload groups: Library saves keyed by Account ID join the PS5 user with that
+  account, otherwise a group named after the saved account (or its ID);
+  "Account N" in Privacy mode.
+- Prepare Upload no longer ends the open Download session; it ends when the
+  upload starts or the user list is read on the PS5 (`endBrowseSessionForUpload`).
+- PS5 presence: two missed discovery replies in a row before the PS5 counts as
+  gone; repeats within ten minutes go to the technical details.
+- Library: Browse and Close files read the Library again (`refreshPublishedSaves`).
 - Android: one lock per screen state, disk reads off the main thread, layout
   fixes (no overflow at 320 dp or 130 % font), atomic `config.ini`.
 
@@ -61,6 +75,11 @@ release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
 
 - Network status messages kept Electron's "Error invoking remote method"
   prefix.
+- Library on a FAT32 or exFAT drive: `EISDIR` from `fs.link` (Windows
+  `ERROR_INVALID_FUNCTION`) falls back to a copy (`local_pc.cjs`,
+  `save_editor.cjs`); "Open save location" opens the save's folder even when
+  the save is incomplete (`download_layout.consoleSaveFolder`).
+- Upload list after a Privacy toggle: "Other owner" groups for Library saves.
 - Android: lost state changes between threads, log auto-scroll stopping at
   600 lines, lost upload log lines, upload not ending when the data channel
   closes last, save files hidden in the import picker.

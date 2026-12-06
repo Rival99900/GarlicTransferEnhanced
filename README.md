@@ -10,7 +10,7 @@
 [![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.22-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.23-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -47,7 +47,7 @@ from your own jailbroken PS5.
 
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.22. Enhanced versions follow GarlicTransfer's
+Compared with GarlicTransfer 0.4.23. Enhanced versions follow GarlicTransfer's
 numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
@@ -78,10 +78,25 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   Transfer ends the upload instead of blocking the app with "another transfer
   is already running". The console the app emulates during a transfer no
   longer shows up as a second PS5.
-- **"Remember PS5 pairing" fixed**: a pairing the PS5 refuses is set aside
-  and the app pairs again, instead of failing with "download backend exited
-  with status 1" on every launch.
-- **Fixes from pending pull requests**
+- **Back up and send faster**: **Back Up All Saves** in one click, and drop a
+  save file, folder or ZIP on the Upload page. Going back to Download while an
+  upload is prepared keeps the save list open.
+- **Upload list that makes sense**: saves grouped by PS5 user, Library saves
+  of another account grouped under that account's name, and **Refresh users**
+  to read a user just added to the PS5.
+- **History** of every download and upload (PS5, user, saves, time, reason
+  of a failure) with **Download / Send these saves again**.
+- **Your PS5, your names**: a name and a color for each PS5, and the
+  **GarlicSaves status** (jobs waiting, workers online) in the sidebar.
+- **Settings to another PC** (export and import, never the GarlicSaves key or
+  the pairings), any **Account ID added by hand**, keyboard shortcuts, and a
+  log with search and filters.
+- **Library on any drive**: a Library on a FAT32 or exFAT drive (USB stick,
+  SD card) works; saves are copied where the drive cannot link files.
+- **Fixes sent upstream**
+  - "Remember PS5 pairing": a pairing the PS5 refuses is set aside and the
+    app pairs again, instead of failing with "download backend exited with
+    status 1" on every launch ([#74](https://github.com/earthonion/GarlicTransfer/pull/74), in GarlicTransfer 0.4.23).
   - Upload no longer fails with "save manifest for entry … contains no files"
     when the PS5 renumbered its saves after your download
     ([#45](https://github.com/earthonion/GarlicTransfer/issues/45), from [#65](https://github.com/earthonion/GarlicTransfer/pull/65)).
