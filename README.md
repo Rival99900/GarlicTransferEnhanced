@@ -3,8 +3,8 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 > [!NOTE]
-> THIS ONLY WORKS ON LATEST FIRMWARE 
-> Do not use Sony blocking DNS for this too
+> **THIS ONLY WORKS ON LATEST FIRMWARE**
+> Do not use Sony blocking DNS for this tool
 
 Upload and Download PS5 saves to a latest firmware console. Without a jailbreak.
 
