@@ -485,7 +485,56 @@
     return true;
   }
 
+  // Function = Keyboard Shortcuts
+  // Ctrl/Cmd+F: the search box of the page shown (or the log's).
+  // F5: refresh the page shown (Console: find PlayStations again;
+  //   Library: reload the saves; History: reload the list). Never a transfer.
+  // Esc: clear the log search, then close the open log.
+  function wireShortcuts() {
+    if (document.body?.dataset.shortcutsWired) return false;
+    if (document.body) document.body.dataset.shortcutsWired = '1';
+    const visible = element => Boolean(element) && !element.disabled && !element.closest('[hidden]') && element.getClientRects().length > 0;
+    const currentPage = () => [...document.querySelectorAll('.page')].find(page => !page.hidden);
+    const dock = () => document.getElementById('logDock');
+    const logSearch = () => document.getElementById('logSearch');
+    const REFRESH = { consolePage: 'discoverBtn', libraryPage: 'refreshMySavesBtn' };
+    document.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.isComposing) return;
+      // Dialogs and the save editor keep their own keys.
+      if (document.querySelector('dialog[open]')) return;
+      const command = event.ctrlKey || event.metaKey;
+      const key = event.key;
+      if (command && !event.altKey && !event.shiftKey && key.toLowerCase() === 'f') {
+        const page = currentPage();
+        const box = [...(page?.querySelectorAll('input[type="search"]') || [])].find(visible);
+        event.preventDefault();
+        if (box) { box.focus(); box.select?.(); return; }
+        dock()?.classList.add('expanded');
+        logSearch()?.focus();
+        return;
+      }
+      if (key === 'F5' && !command && !event.altKey) {
+        event.preventDefault();
+        const page = currentPage();
+        if (page?.id === 'historyPage') { document.querySelector('.nav-item[data-page="history"]')?.click(); return; }
+        const button = document.getElementById(REFRESH[page?.id]);
+        if (visible(button)) button.click();
+        return;
+      }
+      if (key === 'Escape') {
+        const search = logSearch();
+        if (search && search.value && document.activeElement === search) return; // handled by the box
+        if (dock()?.classList.contains('expanded') && (document.activeElement === document.body || dock().contains(document.activeElement))) {
+          dock().classList.remove('expanded');
+          document.activeElement?.blur?.();
+        }
+      }
+    });
+    return true;
+  }
+
   function start() {
+    wireShortcuts();
     wireActivityLog();
     wireMenuPlacement();
     renderSupport().catch(() => {});
@@ -498,7 +547,7 @@
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { wireShortcuts, renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });
