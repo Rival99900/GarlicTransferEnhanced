@@ -59,6 +59,7 @@ let pendingUploadOptions = null;
 let availableUploadEntries = [];
 let pendingUploadEntryIds = null;
 let pendingUploadUserId = null;
+let pendingUploadUserName = null;
 let pendingUploadAccountId = null;
 let pendingExternalUpload = null;
 let browserHost = null;
@@ -507,6 +508,11 @@ function updateConsoleDirection() {
   if (byId('cmpTargetLabel')) byId('cmpTargetLabel').textContent = label;
 }
 
+// The selected PS5's name for the transfer history (never its address or ID).
+function historyConsoleName() {
+  return controls.consoleSelect.selectedOptions[0]?.dataset.consoleName || '';
+}
+
 // Function = Console Option
 function makeConsoleOption(console) {
   const option = document.createElement('option');
@@ -514,6 +520,7 @@ function makeConsoleOption(console) {
   option.dataset.hostId = console.hostId || '';
   option.dataset.profileId = console.profileId || console.hostId || '';
   option.dataset.firmware = console.firmware || '';
+  option.dataset.consoleName = console.name || 'PS5';
   option.textContent = `${console.name || 'PS5'} — ${console.host} (${formatFirmware(console.firmware)})`;
   return option;
 }
@@ -535,6 +542,7 @@ function selectTransferConsole(console) {
     option.dataset.profileId = changed ? replacement.dataset.profileId
       : previous.dataset.profileId || previous.dataset.hostId || replacement.dataset.profileId;
     option.dataset.firmware = replacement.dataset.firmware;
+    option.dataset.consoleName = replacement.dataset.consoleName;
     option.textContent = replacement.textContent;
   }
   controls.consoleSelect.value = console.host;
@@ -962,6 +970,7 @@ function resetUploadUI() {
   availableUploadEntries = [];
   pendingUploadEntryIds = null;
   pendingUploadUserId = null;
+  pendingUploadUserName = null;
   pendingUploadAccountId = null;
   pendingExternalUpload = null;
   externalUploadImage = null;
@@ -1177,6 +1186,7 @@ async function browseSaves(forUpload = false) {
   try {
     await window.saveTransfer.download({
       ...current,
+      historyConsole: historyConsoleName(),
       metadataOnly: forUpload,
       waitForSelection: !forUpload,
       entryIds: [],
@@ -1334,6 +1344,7 @@ async function startUploadSource() {
     externalImage: externalSelected ? externalUploadImage : undefined,
     titleId: externalSelected ? titleId : undefined,
     // Transfer history (enhanced/transfer_watch.cjs): the title IDs sent.
+    historyConsole: historyConsoleName(),
     historyTitles: uploadSaves.map(save => save.title || save.titleId).filter(Boolean).slice(0, 50),
   };
   activeTransfer = 'upload';
@@ -1386,7 +1397,11 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
     const matchingUser = users.find((user) => String(user.id).toLowerCase() === owner);
     if (matchingUser) controls.userSelect.value = matchingUser.id;
     pendingUploadUserId = null;
+  } else if (pendingUploadUserName) {
+    const matchingUser = users.find(user => user.name === pendingUploadUserName);
+    if (matchingUser) controls.userSelect.value = matchingUser.id;
   }
+  pendingUploadUserName = null;
   controls.uploadSaveSelect.replaceChildren();
   const downloadedEntries = entries.filter((entry) => entry.downloaded);
   for (const entry of downloadedEntries) {
@@ -2182,6 +2197,56 @@ function continueBackupAll() {
   appendLog(uiText`Back up all saves: downloading ${ids.length} save(s).`);
   setTimeout(() => { void startDownload(ids); }, 0);
 }
+// GarlicTransfer Enhanced: History → "Download these saves again" lists the
+// saves, then ticks the ones with the same names; "Send these saves again"
+// prepares the upload with the same Library saves and PS5 user.
+let redoDownloadNames = null;
+window.redoTransfer = async (entry) => {
+  if (!entry || accountClosing) return;
+  if (transferStartLocked() || activeTransfer) {
+    status(uiText('Finish the current transfer first.'));
+    return;
+  }
+  const wanted = String(entry.consoleName || '');
+  if (wanted && historyConsoleName() !== wanted) {
+    const option = [...controls.consoleSelect.options].find(item => item.dataset.consoleName === wanted);
+    if (!option) {
+      showPage('console');
+      status(uiText`Find ${wanted} on the Console page first, then try again from History.`);
+      return;
+    }
+    controls.consoleSelect.value = option.value;
+    controls.consoleSelect.dispatchEvent(new Event('change'));
+  }
+  if (entry.kind === 'upload') {
+    const ids = Array.isArray(entry.redo?.entryIds) ? entry.redo.entryIds.map(Number) : [];
+    if (!ids.length) return;
+    showPage('upload');
+    pendingUploadUserName = entry.userName || null;
+    await startUpload({ entryIds: ids, storage: entry.redo.storage === true });
+    return;
+  }
+  redoDownloadNames = new Set((entry.names || []).map(name => String(name).trim().toLowerCase()).filter(Boolean));
+  if (!redoDownloadNames.size) { redoDownloadNames = null; return; }
+  showPage('download');
+  if (browseSessionActive) { continueRedoDownload(); return; }
+  status(uiText('Listing the saves on the PS5 to find the ones from History.'));
+  await browseSaves(false);
+  if (!activeTransfer && !browseSessionActive) redoDownloadNames = null;
+};
+function continueRedoDownload() {
+  if (!redoDownloadNames) return;
+  const names = redoDownloadNames;
+  redoDownloadNames = null;
+  const matches = availableEntries.filter(entry => entry.kind === 'save'
+    && names.has(String(entry.name || entry.title || '').trim().toLowerCase()));
+  selectedEntryIds.clear();
+  for (const entry of matches) selectedEntryIds.add(entry.id);
+  renderEntries();
+  status(matches.length
+    ? uiText`${matches.length} save(s) from History are ticked. Click Download selected.`
+    : uiText('None of the saves from History are on this PS5 now.'));
+}
 controls.downloadSelectedBtn.addEventListener('click', () => startDownload([...selectedEntryIds]));
 async function openDownloadLocation(entryId) {
   if (transferStartLocked() || activeTransfer || openingDownloadFolder) return;
@@ -2412,8 +2477,12 @@ window.saveTransfer.onEvent((event) => {
     status(transferStatus(event));
     busy(false);
     continueBackupAll();
+    continueRedoDownload();
   }
-  if (event.type === 'error' || (event.type === 'done' && !event.metadataOnly && !browseSessionActive)) backupAllPending = false;
+  if (event.type === 'error' || (event.type === 'done' && !event.metadataOnly && !browseSessionActive)) {
+    backupAllPending = false;
+    redoDownloadNames = null;
+  }
   if (event.type === 'downloaded') {
     endFileProgress();
     if (activeTransfer === 'download' || browseSessionActive) captureDownloadedAccounts(event);

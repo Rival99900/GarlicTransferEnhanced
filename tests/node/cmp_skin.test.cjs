@@ -255,6 +255,26 @@ test('a save folder or ZIP dropped on the Upload page becomes the external uploa
   } finally { dom.window.close(); }
 });
 
+test('History redo ticks the same saves for a download and preselects the Library saves for an upload', async () => {
+  const { dom, window, document, errors } = await app();
+  try {
+    await discoverConsole(document);
+    await window.redoTransfer({ kind: 'download', names: ['Racing Game', 'Missing Game'], consoleName: 'PS5 · Demo' }); await tick();
+    assert.equal(document.querySelector('.nav-item[data-page="download"]').classList.contains('active'), true);
+    assert.match(document.getElementById('status').textContent, /1 save\(s\) from History are ticked/);
+    document.getElementById('downloadSelectedBtn').click(); await tick();
+    assert.deepEqual(Array.from(window.cmpFixture.calls.downloads.at(-1)), [123]);
+    window.cmpFixture.emit({ type: 'done', message: 'Disconnect sent. The console is rebooting.' }); await tick();
+    await window.redoTransfer({ kind: 'download', names: ['Racing Game'], consoleName: 'Another PS5' }); await tick();
+    assert.match(document.getElementById('status').textContent, /Find Another PS5 on the Console page first/);
+    await window.redoTransfer({ kind: 'upload', names: ['Adventure Game'], userName: 'Taylor', redo: { entryIds: [124], storage: false } });
+    await tick(); await tick();
+    assert.equal(document.getElementById('userSelect').value, '22aabbcc');
+    assert.deepEqual([...document.getElementById('uploadSaveSelect').selectedOptions].map(option => option.value), ['124']);
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
 test('external skins reload, persist and render names as plain text', async () => {
   const { dom, window, document, errors } = await app();
   try {

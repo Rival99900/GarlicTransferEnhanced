@@ -297,11 +297,21 @@
     head.append(title, when);
     const facts = document.createElement('p');
     facts.className = 'history-facts';
-    const parts = [uiText`${Number(entry.count) || 0} save(s)`];
+    const parts = [];
+    // PS5 name and PS5 user, blurred by Privacy mode like the other names.
+    const where = [entry.consoleName, entry.userName].filter(Boolean).join(' · ');
+    parts.push(uiText`${Number(entry.count) || 0} save(s)`);
     if (Number(entry.bytes) > 0) parts.push(readableSize(entry.bytes));
     parts.push(duration(entry.seconds));
     facts.textContent = parts.join(' · ');
     item.append(head, facts);
+    if (where) {
+      const place = document.createElement('p');
+      place.className = 'history-place';
+      place.dataset.youtubePrivate = '';
+      place.textContent = where;
+      item.append(place);
+    }
     const names = Array.isArray(entry.names) ? entry.names.filter(Boolean) : [];
     if (names.length) {
       const list = document.createElement('p');
@@ -318,7 +328,32 @@
       else reason.textContent = message;
       item.append(reason);
     }
+    // Redo: download the same saves again, or send the same Library saves.
+    const redoable = item.dataset.kind === 'download' ? names.length > 0
+      : Array.isArray(entry.redo?.entryIds) && entry.redo.entryIds.length > 0;
+    if (redoable && typeof root.redoTransfer === 'function') {
+      const redo = document.createElement('button');
+      redo.type = 'button';
+      redo.className = 'history-redo';
+      redo.textContent = item.dataset.kind === 'download' ? uiText('Download these saves again') : uiText('Send these saves again');
+      redo.addEventListener('click', () => { void root.redoTransfer(entry); });
+      item.append(redo);
+    }
+    item.dataset.search = [...names, entry.consoleName, entry.userName].filter(Boolean).join(' ').toLowerCase();
     return item;
+  }
+
+  // Function = History Filter
+  // Text (game, PS5 or user name) and kind; returns how many items show.
+  function filterHistory(list, { query = '', kind = 'all' } = {}) {
+    const needle = String(query).trim().toLowerCase();
+    let shown = 0;
+    for (const item of list.children) {
+      const keep = (kind === 'all' || item.dataset.kind === kind) && (!needle || (item.dataset.search || '').includes(needle));
+      item.hidden = !keep;
+      if (keep) shown++;
+    }
+    return shown;
   }
 
   // Function = History Page
@@ -329,12 +364,22 @@
     const clear = document.getElementById('historyClearBtn');
     if (!api?.history || !list || list.dataset.wired) return false;
     list.dataset.wired = '1';
+    const search = document.getElementById('historySearch');
+    const kind = document.getElementById('historyKind');
+    const noMatch = document.getElementById('historyNoMatch');
+    const applyFilter = () => {
+      const shown = filterHistory(list, { query: search?.value || '', kind: kind?.value || 'all' });
+      if (noMatch) noMatch.hidden = shown > 0 || list.childElementCount === 0;
+    };
+    search?.addEventListener('input', applyFilter);
+    kind?.addEventListener('change', applyFilter);
     const render = entries => {
       list.replaceChildren(...entries.map(entry => historyItem(entry)));
       empty.hidden = entries.length > 0;
       clear.disabled = entries.length === 0;
       const saves = entries.filter(entry => entry.outcome === 'done').reduce((sum, entry) => sum + (Number(entry.count) || 0), 0);
       summary.textContent = entries.length ? uiText`${entries.length} transfer(s), ${saves} save(s) moved.` : '';
+      applyFilter();
     };
     const show = async () => {
       try {
@@ -453,7 +498,7 @@
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

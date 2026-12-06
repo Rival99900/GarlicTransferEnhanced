@@ -82,10 +82,15 @@ function createTransferWatch({ history, window = () => null, notify = () => {}, 
 
   // Function = Begin
   // kind: 'download' | 'upload'. names: save names already known (upload).
-  function begin(kind, { names: saveNames = [], count = 0 } = {}) {
+  // consoleName / userName: the names shown in the app (no address or ID).
+  // entryIds: Library entries sent by an upload, so History can redo it.
+  function begin(kind, { names: saveNames = [], count = 0, consoleName = '', userName = '', entryIds = [], storage = false } = {}) {
     clearProgress();
+    const redoIds = Array.isArray(entryIds)
+      ? entryIds.map(Number).filter(id => Number.isSafeInteger(id) && id >= 0).slice(0, NAME_LIMIT) : [];
     current = { kind, started: now(), count: Math.max(0, Number(count) || 0), bytes: 0,
-      names: saveNames.map(name => cleanText(name, 120)).filter(Boolean).slice(0, NAME_LIMIT), fileBytes: new Map() };
+      names: saveNames.map(name => cleanText(name, 120)).filter(Boolean).slice(0, NAME_LIMIT), fileBytes: new Map(),
+      consoleName: cleanText(consoleName, 80), userName: cleanText(userName, 80), entryIds: redoIds, storage: storage === true };
     if (kind === 'upload') setProgress(2, { mode: 'indeterminate' });
   }
 
@@ -104,6 +109,9 @@ function createTransferWatch({ history, window = () => null, notify = () => {}, 
       names: session.names,
       message: cleanText(message),
     };
+    if (session.consoleName) entry.consoleName = session.consoleName;
+    if (session.userName) entry.userName = session.userName;
+    if (session.entryIds.length) entry.redo = { entryIds: session.entryIds, storage: session.storage };
     try {
       history?.add(entry);
     } catch (error) {

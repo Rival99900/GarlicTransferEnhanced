@@ -374,7 +374,7 @@ function startDownload(options) {
   const session = { kind: 'download', completed: false, awaitingSelection: false, process: null,
     backendError: '', refusedPairing: null };
   active = session;
-  transferWatch.begin('download');
+  transferWatch.begin('download', { consoleName: options.historyConsole });
   (async () => {
     await ensureOracle(options, session);
     if (active !== session) return;
@@ -793,7 +793,9 @@ function startUpload(options) {
   active = session;
   const saveNames = (Array.isArray(options.historyTitles) ? options.historyTitles : []).slice(0, 50)
     .map(id => String(id)).map(id => (/^[A-Z]{4}\d{5}$/i.test(id) ? `${titleName(id)} (${id.toUpperCase()})` : id));
-  transferWatch.begin('upload', { names: saveNames, count: Array.isArray(options.entryIds) ? options.entryIds.length || 1 : 1 });
+  transferWatch.begin('upload', { names: saveNames, count: Array.isArray(options.entryIds) ? options.entryIds.length || 1 : 1,
+    consoleName: options.historyConsole, userName: options.userName,
+    entryIds: options.uploadKind === 'save' ? options.entryIds : [], storage: options.storage === true });
   (async () => {
     await createMetadata(options, session);
     if (active !== session) return;

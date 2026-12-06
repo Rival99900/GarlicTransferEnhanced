@@ -644,7 +644,16 @@
             <p id="historySummary" class="card-hint" aria-live="polite"></p>
             <button id="historyClearBtn" type="button">Clear history</button>
           </div>
+          <div class="history-filters">
+            <input id="historySearch" type="search" placeholder="Filter by game, PS5 or user" aria-label="Filter by game, PS5 or user" spellcheck="false">
+            <select id="historyKind" aria-label="Transfers to show">
+              <option value="all">Downloads and uploads</option>
+              <option value="download">Downloads</option>
+              <option value="upload">Uploads</option>
+            </select>
+          </div>
           <ol id="historyList" class="history-list"></ol>
+          <p id="historyNoMatch" class="card-hint history-empty" hidden>No transfer matches this filter.</p>
           <p id="historyEmpty" class="card-hint history-empty">No transfer yet. Downloads and uploads appear here when they end.</p>
         </div>
       </section>

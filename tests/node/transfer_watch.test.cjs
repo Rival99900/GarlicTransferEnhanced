@@ -87,6 +87,59 @@ test('a failed upload is recorded with its reason and shows an error progress', 
   assert.deepEqual(window.calls.at(-1), [-1]);
 });
 
+test('the history keeps the PS5 and user names and what an upload can redo, never IDs or addresses', t => {
+  const { result, history } = watch(t);
+  result.begin('upload', { names: ['ASTRO BOT (PPSA01325)'], count: 2, consoleName: 'PS5-Salon', userName: 'Alex',
+    entryIds: [12, '14', -1, 'x'], storage: true });
+  result.event('done', { message: 'Save upload completed. The client may reboot to finish.' });
+  result.begin('download', { consoleName: 'PS5-Salon' });
+  result.event('ready', {});
+  result.event('done', { message: 'Disconnect sent. The console is rebooting.' });
+  assert.equal(history.list().length, 1, 'nothing downloaded, nothing recorded');
+  const [upload] = history.list();
+  assert.equal(upload.consoleName, 'PS5-Salon');
+  assert.equal(upload.userName, 'Alex');
+  assert.deepEqual(upload.redo, { entryIds: [12, 14], storage: true });
+  const text = JSON.stringify(history.list());
+  assert.doesNotMatch(text, /\d+\.\d+\.\d+\.\d+|[0-9a-f]{12}/i);
+});
+
+test('History items show where they went, filter by game and offer a redo', () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<ol id="list"></ol>', { url: 'http://localhost/' });
+  const { window } = dom;
+  global.window = window; global.document = window.document;
+  try {
+    window.uiText = (source, ...values) => typeof source === 'string' ? source
+      : source.reduce((text, part, index) => text + part + (index < values.length ? values[index] : ''), '');
+    const redone = [];
+    window.redoTransfer = entry => redone.push(entry.kind);
+    window.eval(fs.readFileSync(path.join(__dirname, '../../electron/enhanced/ui.js'), 'utf8'));
+    const ui = window.GarlicEnhancedUi;
+    const list = window.document.getElementById('list');
+    list.append(
+      ui.historyItem({ kind: 'download', outcome: 'done', count: 2, names: ['ASTRO BOT', 'Returnal'], consoleName: 'PS5-Salon', finished: '2026-12-05T10:00:00Z' }),
+      ui.historyItem({ kind: 'upload', outcome: 'done', count: 1, names: ['Bloodborne (CUSA00900)'], userName: 'Alex', redo: { entryIds: [3] } }),
+      ui.historyItem({ kind: 'upload', outcome: 'error', count: 1, names: ['External'], message: 'Transfer stopped.' }),
+    );
+    const [first, second, third] = list.children;
+    assert.equal(first.querySelector('.history-place').textContent, 'PS5-Salon');
+    assert.ok(first.querySelector('.history-place').hasAttribute('data-youtube-private'));
+    assert.equal(third.querySelector('.history-redo'), null, 'an upload without Library saves cannot be redone');
+    first.querySelector('.history-redo').click();
+    second.querySelector('.history-redo').click();
+    assert.deepEqual(redone, ['download', 'upload']);
+    assert.equal(ui.filterHistory(list, { query: 'astro' }), 1);
+    assert.equal(first.hidden, false); assert.equal(second.hidden, true);
+    assert.equal(ui.filterHistory(list, { query: 'alex' }), 1);
+    assert.equal(ui.filterHistory(list, { kind: 'upload' }), 2);
+    assert.equal(ui.filterHistory(list, { kind: 'download', query: 'bloodborne' }), 0);
+  } finally {
+    delete global.window; delete global.document;
+    dom.window.close();
+  }
+});
+
 test('no notification when the window is in front, and a stop is recorded', t => {
   const { result, history, notes } = watch(t, { focused: true });
   result.begin('upload', { count: 2 });
