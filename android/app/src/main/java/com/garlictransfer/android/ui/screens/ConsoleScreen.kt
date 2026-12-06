@@ -15,6 +15,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.garlictransfer.core.EntryGroups
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Link
@@ -32,9 +44,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -64,6 +73,9 @@ import com.garlictransfer.core.TransferListener
 import com.garlictransfer.core.oracle.HtosDeriver
 import com.garlictransfer.core.oracle.OracleDeriver
 import com.garlictransfer.core.pair.Pairing
+import com.garlictransfer.core.DtException
+import com.garlictransfer.android.root.Ports
+import com.garlictransfer.android.root.RootHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -171,10 +183,11 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
         update { it.copy(accountId = cleaned, error = null) }
     }
 
+    // Saves only: the experimental entries are picked one by one, on purpose.
     fun selectAll() {
         update {
-            val all = it.entries.map { entry -> entry.id }.toSet()
-            it.copy(selected = if (it.selected.size == all.size) emptySet() else all)
+            val saves = EntryGroups.of(it.entries, it.users).saveIds
+            it.copy(selected = if (saves.isNotEmpty() && it.selected.containsAll(saves)) it.selected - saves else it.selected + saves)
         }
     }
 
@@ -193,6 +206,10 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
         if (ui.identity == IdentityChoice.AccountId) AccountIds.remember(getApplication(), console.hostId, ui.accountId.trim())
         val identity = ui.identity
         val settings = AppSettings.load(getApplication())
+        if (settings.useRemoteOracle && settings.workerKey.isBlank()) {
+            update { it.copy(error = getApplication<Application>().getString(R.string.garlic_key_missing)) }
+            return
+        }
         val profileDir = Profiles.dir(getApplication(), console.hostId)
         profileDir.mkdirs()
         val prefix = Profiles.pairingPrefix(getApplication(), console.hostId, console.firmware)
@@ -247,6 +264,13 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
         if (ui.pairingActive) return
         val console = ui.console ?: return
         val settings = AppSettings.load(getApplication())
+        // Volunteer workers need the GarlicSaves key: say so before listening.
+        if (settings.useRemoteOracle && settings.workerKey.isBlank()) {
+            val message = getApplication<Application>().getString(R.string.garlic_key_missing)
+            appendLog("[pair] $message")
+            update { it.copy(error = message) }
+            return
+        }
         val prefix = Profiles.pairingPrefix(getApplication(), console.hostId, console.firmware)
         val options = PairingOptions(
             ps5Ip = console.host,
@@ -259,7 +283,19 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
         update { it.copy(pairingActive = true, error = null) }
         appendLog("[pair] pairing listener starting; select “GarlicTransfer Pairing” on the PS5")
         pairingJob = viewModelScope.launch(Dispatchers.IO) {
+            var portsOpened = false
             try {
+                // The PS5 answers on UDP 1006 and TCP 1004: below 1024, so most
+                // phones need root. Open them with root when it is there; else
+                // stop with a clear message instead of "network error".
+                if (Ports.lowPortsBlocked()) {
+                    if (RootHelper.isRootAvailable() && RootHelper.allowLowPorts()) {
+                        portsOpened = true
+                        appendLog("[pair] root: ports 1004–1006 opened until pairing ends")
+                    } else {
+                        throw DtException(getApplication<Application>().getString(R.string.pair_needs_root))
+                    }
+                }
                 val deriver = if (settings.useRemoteOracle && settings.serverUrl.isNotBlank()) {
                     HtosDeriver(settings.serverUrl, settings.workerKey)
                 } else {
@@ -269,8 +305,12 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
                 appendLog("[pair] pairing saved for this PS5; return to its home screen, then browse saves")
                 update { it.copy(hasPairing = true) }
             } catch (failure: Exception) {
-                if (!failure.message.isNullOrEmpty()) appendLog("[pair] ${failure.message}")
+                val message = failure.message
+                // Pairing already wrote its own "Error: …" line: no second copy.
+                if (!message.isNullOrEmpty() && ui.log.lastOrNull()?.startsWith("Error:") != true) appendLog("[pair] $message")
+                if (!message.isNullOrEmpty()) update { it.copy(error = message) }
             } finally {
+                if (portsOpened) RootHelper.restoreDefaultPortFloor()
                 update { it.copy(pairingActive = false) }
             }
         }
@@ -476,52 +516,77 @@ private fun PowerCard() {
 @Composable
 private fun EntriesCard(ui: ConsoleUiState, vm: ConsoleViewModel) {
     val interactive = ui.phase == ConsolePhase.Browsing
+    val groups = remember(ui.entries, ui.users) { EntryGroups.of(ui.entries, ui.users) }
+    var showOther by rememberSaveable { mutableStateOf(false) }
     SectionCard {
         Text(stringResource(R.string.console_entries_title), style = MaterialTheme.typography.titleMedium)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ui.entries.forEach { entry ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = entry.id in ui.selected,
-                            enabled = interactive,
-                            onClick = { vm.toggleSelected(entry.id) },
-                        )
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(
-                        checked = entry.id in ui.selected,
-                        onCheckedChange = if (interactive) ({ vm.toggleSelected(entry.id) }) else null,
-                        enabled = interactive,
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(entry.title, style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            "${formatBytes(entry.size)} · ${ownerName(ui.users, entry.owner)}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (groups.saves.isEmpty()) {
+            Text(
+                stringResource(R.string.console_no_saves),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // Saves: one group per PS5 user, like the desktop app.
+        groups.saves.forEach { group ->
+            GroupHeader(group.name, group.entries.size)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                group.entries.forEach { entry -> EntryRow(entry, ui, vm, interactive, showKind = false) }
+            }
+        }
+        // Everything that is not a save (applications, profiles, media, the raw
+        // "00…" folders): folded away and marked experimental, as on desktop.
+        if (groups.experimental.isNotEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showOther = !showOther }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Outlined.Science, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.console_other_title, groups.experimental.size), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.console_other_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            if (showOther) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                            contentDescription = stringResource(if (showOther) R.string.console_other_hide else R.string.console_other_show),
                         )
                     }
-                    KindChip(entry.kind)
-                    if (entry.downloaded) {
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            Icons.Outlined.CheckCircle,
-                            contentDescription = stringResource(R.string.console_downloaded),
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(18.dp),
-                        )
+                    if (showOther) {
+                        for ((label, list) in listOf(
+                            R.string.console_kind_apps to groups.apps,
+                            R.string.console_kind_profiles to groups.profiles,
+                            R.string.console_kind_media to groups.media,
+                            R.string.console_kind_other to groups.other,
+                        )) {
+                            if (list.isEmpty()) continue
+                            GroupHeader(stringResource(label), list.size)
+                            list.forEach { entry -> EntryRow(entry, ui, vm, interactive, showKind = true) }
+                        }
                     }
                 }
             }
         }
         // Stacked: long translations of either label never squeeze the other.
+        val saveIds = groups.saveIds
+        val allSaves = saveIds.isNotEmpty() && ui.selected.containsAll(saveIds)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = vm::selectAll, enabled = interactive && ui.entries.isNotEmpty(), modifier = Modifier.weight(1f)) {
+            TextButton(onClick = vm::selectAll, enabled = interactive && saveIds.isNotEmpty(), modifier = Modifier.weight(1f)) {
                 Text(
-                    stringResource(if (ui.selected.size == ui.entries.size && ui.entries.isNotEmpty()) R.string.console_select_none else R.string.console_select_all),
+                    stringResource(if (allSaves) R.string.console_select_none else R.string.console_select_all_saves),
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
@@ -545,6 +610,60 @@ private fun EntriesCard(ui: ConsoleUiState, vm: ConsoleViewModel) {
             Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.console_finish))
+        }
+    }
+}
+
+@Composable
+private fun GroupHeader(title: String, count: Int) {
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Text("$count", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun EntryRow(entry: SaveEntry, ui: ConsoleUiState, vm: ConsoleViewModel, interactive: Boolean, showKind: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = entry.id in ui.selected,
+                enabled = interactive,
+                onClick = { vm.toggleSelected(entry.id) },
+            )
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = entry.id in ui.selected,
+            onCheckedChange = if (interactive) ({ vm.toggleSelected(entry.id) }) else null,
+            enabled = interactive,
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(entry.title, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                if (showKind) formatBytes(entry.size) else "${formatBytes(entry.size)} · #${entry.id}",
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (showKind) KindChip(entry.kind)
+        if (entry.downloaded) {
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                Icons.Outlined.CheckCircle,
+                contentDescription = stringResource(R.string.console_downloaded),
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }
