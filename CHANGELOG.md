@@ -6,6 +6,65 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: GarlicTransfer is at 0.4.22, so Enhanced starts at 0.4.30.
 
+## 0.4.45 (in progress, based on GarlicTransfer 0.4.22)
+
+### Additions
+
+- Back Up All Saves (Download page, `renderer.js` `continueBackupAll`): browse,
+  then download every `kind === 'save'` entry once the list is ready.
+- Drop on the Upload page (`enhanced/dropped_item.cjs`, IPC
+  `upload:dropped-item`): a folder, a save image or a save ZIP (extracted like
+  "Add save ZIP…") becomes the external upload once the upload is prepared.
+- Activity log search, filters (`gte.log.filter`) and a section row per
+  transfer (`GarlicActivityLog.section`, `applyView`).
+- History: `consoleName`, `userName` and `redo: { entryIds, storage }` per
+  entry (still no address or ID), filter by game/PS5/user and kind,
+  `window.redoTransfer` (download: browse, then tick the same names; upload:
+  `startUpload` with the same Library entries and user).
+- Upload select grouped by PS5 user (`optgroup`, "User N" in Privacy mode).
+- PS5 names and colors (`enhanced/console_labels.js`, `gte.consoleLabels`,
+  keyed by Console ID): locator pencil, PS5 list, sidebar bar, History.
+- GarlicSaves status (`enhanced/garlic_status.cjs`): `GET /api/v1/stats`
+  through the proxy, cached one minute, iOS congestion rule (no worker, or
+  `queued / workers >= 0.5`); sidebar badge and a log warning when a
+  transfer starts while busy.
+- Settings export/import (`enhanced/settings_backup.cjs`): settings, saved
+  accounts and `gte.*` choices; never the worker key, installation
+  authorization or pairings; every imported value is validated and a saves
+  folder missing on this PC is kept as it was.
+- Add any Account ID (`accounts_ui.js` `parseAccountId`): Settings and the
+  Library account list; exactly 16 characters are hexadecimal, other digit
+  strings decimal (BigInt, 1 to 2^64-1).
+- Keyboard shortcuts (`ui.js` `wireShortcuts`): Ctrl/Cmd+F, F5, Esc.
+- Monster Hunter Wilds inventory (`wilds_inventory.cjs`, `wilds_items.json`,
+  `save_inspector.js`) from earthonion/GarlicTransfer#73, without Ollama.
+- CI: `worker.yml` rebuilds `garlic-local-worker.elf` (SDK v0.50, Ubuntu
+  clang-19: identical bytes) and compares it with `BUILD-METADATA.json`;
+  `ios.yml` takes simulator screenshots for test builds; Android CI runs the
+  app unit tests.
+- Android: GarlicSaves device authorization (`DeviceAuth.kt`), Account IDs in
+  hexadecimal or decimal kept per PS5 (`AccountIds.kt`).
+
+### Modifications
+
+- `enhanced/size_text.js`: sizes and speeds through `Intl` units.
+- GarlicSaves job status reads (`save_editor.cjs` `readJobStatus`): retries on
+  network errors, timeouts, 429 and 5xx (2 to 30 s, six times); minutes spent
+  queued or running in the status; a log line every ten minutes of work.
+- `ready_file_name` / `local_pc.cjs`: any short game-chosen suffix is a save
+  name, except known non-save extensions.
+- iOS synced with GarlicTransfer-iOS 3f67731.
+- Android: one lock per screen state, disk reads off the main thread, layout
+  fixes (no overflow at 320 dp or 130 % font), atomic `config.ini`.
+
+### Fixes
+
+- Network status messages kept Electron's "Error invoking remote method"
+  prefix.
+- Android: lost state changes between threads, log auto-scroll stopping at
+  600 lines, lost upload log lines, upload not ending when the data channel
+  closes last, save files hidden in the import picker.
+
 ## 0.4.40 (based on GarlicTransfer 0.4.22)
 
 ### Additions
