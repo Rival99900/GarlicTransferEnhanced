@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.garlictransfer.core.EntryKind
 
 fun formatBytes(size: Long): String {
+    if (size < 0) return "?"
     if (size < 1024) return "$size B"
     val units = listOf("KB", "MB", "GB", "TB")
     var value = size.toDouble()
@@ -65,8 +66,14 @@ fun SectionCard(
 
 @Composable
 fun LogView(logs: List<String>, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState()) {
-    LaunchedEffect(logs.size) {
-        if (logs.isNotEmpty()) listState.animateScrollToItem(logs.lastIndex)
+    // The log keeps its last 600 lines, so its size stops changing: follow the
+    // last line itself, and only when the reader is already at the end.
+    LaunchedEffect(logs.size, logs.lastOrNull()) {
+        if (logs.isEmpty()) return@LaunchedEffect
+        val info = listState.layoutInfo
+        val atEnd = info.visibleItemsInfo.isEmpty() ||
+            (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 3
+        if (atEnd) listState.scrollToItem(logs.lastIndex)
     }
     Surface(
         modifier = modifier.fillMaxWidth().height(240.dp),
@@ -86,9 +93,9 @@ fun LogView(logs: List<String>, modifier: Modifier = Modifier, listState: LazyLi
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                items(logs) { line ->
+                items(logs.size) { index ->
                     Text(
-                        line,
+                        logs[index],
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
