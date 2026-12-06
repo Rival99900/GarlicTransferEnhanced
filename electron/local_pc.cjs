@@ -7,6 +7,11 @@ const { companionNames, ps4Companion } = require('./save_platform.cjs');
 const TITLE = /^(?:PPSA|CUSA)[0-9]{5}$/i;
 const ACCOUNT = /^[0-9a-f]{16}$/i;
 const EXTENSIONS = new Set(['', '.bin', '.img', '.save', '.dat']);
+// GarlicTransfer Enhanced: same rule as poc/dt_console_manifest.py: any short
+// suffix is a save name, except files that are clearly not a save.
+const NOT_SAVE = new Set(['.json', '.db', '.sqlite', '.sqlite3', '.log', '.txt', '.ini', '.xml', '.csv', '.md', '.html', '.htm',
+  '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.ico', '.zip', '.7z', '.rar', '.gz', '.tar', '.exe', '.dll',
+  '.lnk', '.url', '.ds_store', '.py', '.js', '.bat', '.ps1', '.sh']);
 const CLEANUP_RETRY = new Set(['EBUSY', 'EMFILE', 'ENFILE', 'ENOTEMPTY', 'EPERM', 'EACCES']);
 
 // Function = Local File Name
@@ -15,7 +20,9 @@ function saveName(name) {
   const lower = name.toLowerCase();
   if (lower.startsWith('.') || /(?:\.backup(?:[-.]|$)|\.bak(?:[-.]|$)|\.(?:part|tmp|temp)(?:[-.]|$))/.test(lower)) return false;
   if (/\.(?:json|db|sqlite3?|log|txt|ini|xml|csv)$/.test(lower)) return false;
-  return lower.startsWith('sdimg_') || EXTENSIONS.has(path.extname(lower));
+  const suffix = path.extname(lower);
+  return lower.startsWith('sdimg_') || EXTENSIONS.has(suffix)
+    || (!NOT_SAVE.has(suffix) && suffix.length <= 9 && /^\.[0-9a-z_-]+$/.test(suffix));
 }
 
 // Function = Local Path Check

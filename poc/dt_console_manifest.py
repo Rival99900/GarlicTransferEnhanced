@@ -22,6 +22,14 @@ TITLE = re.compile(r"(?:PPSA|CUSA)[0-9]{5}")
 CONSOLE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
 SAVE_PATH = re.compile(r"^/user/home/([0-9a-fA-F]{8})/(savedata_prospero|savedata)/((?:PPSA|CUSA)[0-9]{5})/(.*)$")
 SAVE_EXTENSIONS = {"", ".bin", ".img", ".save", ".dat"}
+# GarlicTransfer Enhanced: games name their PS4 save folders as they like
+# ("unsupported encrypted save filename" for an unknown suffix). Any short
+# suffix is accepted, except files that are clearly not a save.
+NOT_SAVE_EXTENSIONS = {
+    ".json", ".db", ".sqlite", ".sqlite3", ".log", ".txt", ".ini", ".xml", ".csv", ".md", ".html", ".htm", ".pdf",
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".zip", ".7z", ".rar", ".gz", ".tar", ".exe", ".dll",
+    ".lnk", ".url", ".ds_store", ".py", ".js", ".bat", ".ps1", ".sh",
+}
 
 
 # Function = Console Path
@@ -182,7 +190,9 @@ def ready_file_name(name):
         return False
     if re.search(r"\.(?:json|db|sqlite3?|log|txt|ini|xml|csv)$", lower):
         return False
-    return lower.startswith("sdimg_") or PurePosixPath(lower).suffix in SAVE_EXTENSIONS
+    suffix = PurePosixPath(lower).suffix
+    return (lower.startswith("sdimg_") or suffix in SAVE_EXTENSIONS
+            or (suffix not in NOT_SAVE_EXTENSIONS and len(suffix) <= 9 and re.fullmatch(r"\.[0-9a-z_-]+", suffix) is not None))
 
 
 # Function = Ready Saves
