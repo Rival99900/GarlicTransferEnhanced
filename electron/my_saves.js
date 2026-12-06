@@ -84,11 +84,16 @@ for (const btn of librarySteps) {
     if (target === 1 && !selectedLocalSave) return;
     if (target === 2 && !decryptedWorkspace) return;
     goToLibraryStep(target);
+    // GarlicTransfer Enhanced: Browse lists what encrypt, resign or a
+    // transfer added since the list was read.
+    if (target === 0) void refreshPublishedSaves();
   });
 }
 for (const btn of libraryBackButtons) {
   btn.addEventListener('click', () => {
-    if (!saveControlsBlocked()) goToLibraryStep(Number(btn.dataset.go));
+    if (saveControlsBlocked()) return;
+    goToLibraryStep(Number(btn.dataset.go));
+    if (Number(btn.dataset.go) === 0) void refreshPublishedSaves();
   });
 }
 
@@ -2178,7 +2183,10 @@ async function encryptWorkspace() {
 
 myControls.confirmEncryptBtn.addEventListener('click', () => runMyOperation(encryptWorkspace));
 
-myControls.closeWorkspaceBtn.addEventListener('click', () => runMyOperation(() => closeMyWorkspace()));
+// GarlicTransfer Enhanced: the Library list is read again once the files
+// are closed, so saves written by encrypt or resign show up right away.
+myControls.closeWorkspaceBtn.addEventListener('click', () => runMyOperation(() => closeMyWorkspace())
+  .then(() => { if (!decryptedWorkspace) return refreshPublishedSaves(); }));
 myControls.editorMode.addEventListener('change', () => {
   if (!selectedFileBytes) return;
   const mode = myControls.editorMode.value;

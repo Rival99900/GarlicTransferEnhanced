@@ -18,9 +18,20 @@
   color: var(--text-2);
 }
 
+/* App logo left of the Classic brand. */
+.brand-logo {
+  width: 26px;
+  height: 26px;
+  margin-right: 8px;
+  vertical-align: -8px;
+  border-radius: 6px;
+}
+
 /* Skins show "GarlicTransfer Enhanced" under their mascot instead. */
 body[data-layout="cmp"] .brand-edition,
-body[data-theme-layout] .brand-edition {
+body[data-theme-layout] .brand-edition,
+body[data-layout="cmp"] .brand-logo,
+body[data-theme-layout] .brand-logo {
   display: none;
 }
 
