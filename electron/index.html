@@ -460,13 +460,16 @@
                 <option value="id">Account ID</option>
               </select>
             </label>
+            <div class="settings-actions">
+              <button id="addAccountIdBtn" type="button">Add an Account ID…</button>
+            </div>
             <div class="table-wrap saved-account-table" role="region" aria-label="Saved account list" tabindex="0">
               <table aria-label="Saved accounts">
                 <thead><tr><th scope="col">Account ID</th><th scope="col">Name</th><th scope="col">Remove</th></tr></thead>
                 <tbody id="savedAccountRows"></tbody>
               </table>
             </div>
-            <p id="savedAccountEmpty" class="hint">No saved accounts yet. Use Add current ID in the save editor.</p>
+            <p id="savedAccountEmpty" class="hint">No saved accounts yet. Use Add an Account ID, or Add current ID in the save editor.</p>
             <p id="savedAccountStatus" class="hint" role="status" aria-live="polite"></p>
           </div>
         </details>
@@ -619,6 +622,10 @@
       <h2 id="accountNameHeading">Add account</h2>
       <p id="accountNameDescription" class="modal-hint">Choose a display name for this account.</p>
       <p class="account-name-current">Account ID: <span id="accountNameId"></span></p>
+      <label id="accountNameIdField" hidden>Account ID
+        <input id="accountNameIdInput" name="psnAccount" maxlength="24" autocomplete="off" spellcheck="false" placeholder="62ab595a5643ca0b or 7110289404124461579" aria-describedby="accountNameIdHint">
+        <span id="accountNameIdHint" class="hint">16 hexadecimal characters, or the decimal PSN account ID from an account ID lookup site.</span>
+      </label>
       <label>Name
         <input id="accountNameInput" name="accountName" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Account name" autofocus>
       </label>
