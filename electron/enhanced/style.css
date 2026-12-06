@@ -139,6 +139,42 @@ body[data-theme-layout] .brand-edition {
   position: static;
 }
 
+/* Log search and filter: shown while the log is open. */
+.log-tools .log-search,
+.log-tools .log-filter {
+  width: 150px;
+  min-width: 0;
+  height: 24px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.log-tools .log-filter {
+  width: auto;
+  max-width: 170px;
+}
+.log-dock:not(.expanded) .log-search,
+.log-dock:not(.expanded) .log-filter {
+  display: none;
+}
+.log-entry.log-filtered,
+body.log-show-details .log-entry.log-filtered[data-technical] {
+  display: none;
+}
+.log-section {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.log-section:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+.log-section .log-text,
+.log-section .log-icon {
+  font-weight: 700;
+  color: var(--primary-hover);
+}
+
 .log-details-toggle {
   display: flex;
   flex-direction: row;

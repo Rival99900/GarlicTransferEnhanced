@@ -998,6 +998,7 @@ controls.confirmImportBtn.addEventListener('click', async () => {
   pendingImport = null;
   if (controls.importModal.open) controls.importModal.close();
   activeTransfer = 'local';
+  logSection('local');
   busy(true);
   try {
     await window.saveTransfer.importLocalSave(replacement);
@@ -1166,6 +1167,7 @@ async function browseSaves(forUpload = false) {
   pendingBrowserHost = current.clientHost;
   pendingBrowserOutput = current.output;
   activeTransfer = forUpload ? 'upload-metadata' : 'browse';
+  logSection(activeTransfer);
   busy(true);
   status(uiText('Step 1/3: downloading the console save list.'));
   if (!forUpload) {
@@ -1215,6 +1217,7 @@ async function startDownload(entryIds) {
   endFileProgress();
   requestedDownloadIds = entryIds;
   activeTransfer = 'download';
+  logSection('download');
   fileProgressEnabled = true;
   busy(true);
   status(uiText`Downloading ${entryIds.length} selected save(s) on the open Data Transfer session.`);
@@ -1334,6 +1337,7 @@ async function startUploadSource() {
     historyTitles: uploadSaves.map(save => save.title || save.titleId).filter(Boolean).slice(0, 50),
   };
   activeTransfer = 'upload';
+  logSection('upload');
   showUploadModal();
   runningUpload = { current: target, userId: selectedUser.value, saves: uploadSaves };
   busy(true);
@@ -1529,6 +1533,7 @@ async function startUpload({ entryIds = null, userId = null, accountId = null, s
   pendingBrowserHost = current.clientHost;
   pendingBrowserOutput = current.output;
   activeTransfer = 'upload-metadata';
+  logSection('upload-metadata');
   busy(true);
   status(uiText('Step 1/3: fetching the client user and save list before upload.'));
   try {
@@ -2276,6 +2281,24 @@ const UPLOAD_NOTHING_SENT = new Set([
 ]);
 const UPLOAD_SKIPPED_HINT = 'If this save is already on the PS5, the PS5 skips it. Delete it on the PS5 first, with “Replace a save” on the Upload page, then send it again.';
 const DOWNLOAD_CLOSED = 'Disconnect sent. The console is rebooting.';
+// GarlicTransfer Enhanced: one heading per transfer in the log.
+const LOG_SECTIONS = {
+  'browse': () => uiText('Download: listing the saves on the PS5'),
+  'download': () => uiText('Download: sending the selected saves to this PC'),
+  'upload-metadata': () => uiText('Upload: reading the PS5 users'),
+  'upload': () => uiText('Upload: sending saves to the PS5'),
+  'local': () => uiText('Local transfer'),
+};
+const LOG_SECTION_RAW = {
+  'browse': 'Download: listing the saves on the PS5',
+  'download': 'Download: sending the selected saves to this PC',
+  'upload-metadata': 'Upload: reading the PS5 users',
+  'upload': 'Upload: sending saves to the PS5',
+  'local': 'Local transfer',
+};
+function logSection(kind) {
+  if (LOG_SECTIONS[kind]) window.GarlicActivityLog?.section?.(controls.log, { raw: LOG_SECTION_RAW[kind], text: LOG_SECTIONS[kind]() });
+}
 function logTransferStep(event) {
   const log = window.GarlicActivityLog;
   if (!log?.appendStep) return;

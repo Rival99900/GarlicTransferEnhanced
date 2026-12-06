@@ -150,6 +150,27 @@
       document.body.classList.toggle('log-show-details', details.checked);
       try { root.localStorage?.setItem('gte.log.details', details.checked ? '1' : '0'); } catch {}
     });
+    // Filter (remembered) and search.
+    const filter = document.getElementById('logFilter');
+    const search = document.getElementById('logSearch');
+    const view = () => ({ filter: filter?.value || 'all', query: search?.value || '' });
+    if (filter) {
+      let savedFilter = 'all';
+      try { savedFilter = root.localStorage?.getItem('gte.log.filter') || 'all'; } catch {}
+      if ([...filter.options].some(option => option.value === savedFilter)) filter.value = savedFilter;
+      filter.addEventListener('change', () => {
+        try { root.localStorage?.setItem('gte.log.filter', filter.value); } catch {}
+        log.applyView?.(main, view());
+      });
+    }
+    search?.addEventListener('input', () => log.applyView?.(main, view()));
+    search?.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !search.value) return;
+      event.stopPropagation();
+      search.value = '';
+      log.applyView?.(main, view());
+    });
+    log.applyView?.(main, view());
     clear?.addEventListener('click', () => {
       main.replaceChildren();
       if (latest) {
@@ -158,6 +179,7 @@
       }
     });
     log.subscribe((container, row) => {
+      if (container === main) log.applyView?.(main, view(), [row]);
       if (container !== main || row.dataset.technical) return;
       if (latest) {
         // A copy of the row's text, private spans included (Privacy mode).

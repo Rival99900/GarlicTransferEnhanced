@@ -108,3 +108,28 @@ test('paths, addresses and IDs in a line go into their own private spans', () =>
     delete globalThis.GarlicPrivateText;
   }
 });
+
+test('sections group transfers; filters and search hide the other rows', () => {
+  const { document } = new JSDOM('<div id="log"></div>').window;
+  const container = document.getElementById('log');
+  log.section(container, { raw: 'Download: listing the saves on the PS5', text: 'Download: listing the saves on the PS5' });
+  log.appendStep(container, { raw: 'Save list received.', text: 'Save list received.', level: 'success' });
+  log.append(container, '[oracle] GarlicSaves job status: HTTP 502, retrying in 1 s (1/4)');
+  log.append(container, '[error] EOFError: connection closed after 0/24 bytes');
+  log.append(container, 'Connecting to 192.168.1.20');
+  log.section(container, { raw: 'Upload: sending saves to the PS5', text: 'Upload: sending saves to the PS5' });
+  const shown = () => [...container.children].filter(row => !row.classList.contains('log-filtered')).map(row => row.dataset.level);
+  assert.match(log.rawText(container), /\[section\] Upload: sending saves/);
+  log.applyView(container, { filter: 'all' });
+  assert.deepEqual(shown(), ['section', 'success', 'warning', 'error', 'info', 'section']);
+  log.applyView(container, { filter: 'steps' });
+  assert.deepEqual(shown(), ['section', 'success', 'warning', 'error', 'section']);
+  log.applyView(container, { filter: 'problems' });
+  assert.deepEqual(shown(), ['section', 'warning', 'error', 'section']);
+  log.applyView(container, { filter: 'errors' });
+  assert.deepEqual(shown(), ['section', 'error', 'section']);
+  log.applyView(container, { filter: 'all', query: 'busy' });
+  assert.deepEqual(shown(), ['warning'], 'search hides headings that do not match');
+  log.applyView(container, { filter: 'all', query: 'EOFError' });
+  assert.deepEqual(shown(), ['error'], 'search also reads the raw line');
+});

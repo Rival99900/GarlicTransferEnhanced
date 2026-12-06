@@ -733,6 +733,13 @@
         <span id="logLatest" class="log-latest" data-i18n-skip></span>
       </button>
       <div class="log-tools">
+        <input id="logSearch" class="log-search" type="search" placeholder="Search the log" aria-label="Search the log" spellcheck="false">
+        <select id="logFilter" class="log-filter" aria-label="Show in the log">
+          <option value="all">Everything</option>
+          <option value="steps">Steps only</option>
+          <option value="problems">Warnings and errors</option>
+          <option value="errors">Errors only</option>
+        </select>
         <label class="log-details-toggle"><input id="logDetails" type="checkbox"> Show technical details</label>
         <button id="logClearBtn" class="log-copy" type="button">Clear</button>
         <button id="logCopyBtn" class="log-copy" type="button" title="Copies the full log, technical details included">Copy</button>

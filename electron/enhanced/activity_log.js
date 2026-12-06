@@ -140,7 +140,7 @@
     else element.textContent = text;
   }
 
-  const ICONS = { error: '✕', warning: '!', success: '✓', info: '•', detail: '·', progress: '↓', step: '›' };
+  const ICONS = { error: '✕', warning: '!', success: '✓', info: '•', detail: '·', progress: '↓', step: '›', section: '▸' };
 
   // Function = Make Entry
   function entry(document, raw, { now = new Date(), description } = {}) {
@@ -207,6 +207,49 @@
     return row;
   }
 
+  // Function = Section
+  // A heading row that starts each transfer (download, upload, listing), so
+  // a long log reads as one group per transfer. `raw` is kept for "Copy".
+  function section(container, { raw, text }) {
+    if (!container) return null;
+    const document = container.ownerDocument;
+    const follow = container.scrollHeight - container.scrollTop - container.clientHeight <= 8;
+    const row = entry(document, `[section] ${raw}`, { description: { level: 'section', text, technical: false } });
+    container.append(row);
+    trim(container);
+    if (follow) container.scrollTop = container.scrollHeight;
+    onEntry(container, row);
+    return row;
+  }
+
+  // Which rows each log filter keeps. Technical rows still follow "Show
+  // technical details"; the search box hides rows whose text does not match.
+  const FILTERS = {
+    all: null,
+    steps: new Set(['section', 'step', 'success', 'warning', 'error']),
+    problems: new Set(['section', 'warning', 'error']),
+    errors: new Set(['section', 'error']),
+  };
+  function matchesFilter(row, filter) {
+    const levels = FILTERS[filter];
+    return !levels || levels.has(row.dataset.level);
+  }
+  function matchesSearch(row, query) {
+    const needle = String(query || '').trim().toLowerCase();
+    if (!needle) return true;
+    const shown = row.querySelector('.log-text')?.textContent || '';
+    return shown.toLowerCase().includes(needle) || String(row.dataset.raw || '').toLowerCase().includes(needle);
+  }
+  // Function = Apply View
+  // Marks every row (or one new row) hidden or shown for the filter and search.
+  function applyView(container, { filter = 'all', query = '' } = {}, rows = container ? [...container.children] : []) {
+    for (const row of rows) {
+      const keep = row.dataset.level === 'section' ? !String(query || '').trim() || matchesSearch(row, query)
+        : matchesFilter(row, filter) && matchesSearch(row, query);
+      row.classList.toggle('log-filtered', !keep);
+    }
+  }
+
   // Function = Progress Entry
   // A row that the download progress code updates in place through
   // `node.data`. The display drops the "[progress]" tag; the raw text, kept
@@ -257,5 +300,5 @@
     return () => listeners.delete(listener);
   }
 
-  return { describe, append, appendStep, progressNode, rawText, subscribe, cleanError, setContext };
+  return { describe, append, appendStep, section, applyView, matchesFilter, progressNode, rawText, subscribe, cleanError, setContext };
 });
