@@ -339,6 +339,31 @@ test('Prepare Upload keeps the open Download list and offers the users the PS5 j
   } finally { dom.window.close(); }
 });
 
+test('the log never hides "the PS5 is back" after a "not answering" line that was shown', async () => {
+  const { window, document, dom, errors } = await app();
+  try {
+    await discoverConsole(document);
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    const found = await window.saveTransfer.discover();
+    let answer = found;
+    window.saveTransfer.discover = async () => answer;
+    const look = async () => { await window.refreshConsolePresence(); await tick(); };
+    const rows = () => [...document.querySelectorAll('#log .log-entry')]
+      .filter(row => /PS5 192\.168\.0\.125 (not found|found again)/.test(row.dataset.raw || row.textContent))
+      .map(row => `${row.dataset.level}${row.dataset.technical ? ':technical' : ''}`);
+    answer = []; await look();
+    assert.deepEqual(rows(), [], 'one missed reply says nothing');
+    await look();
+    answer = found; await look();
+    assert.deepEqual(rows(), ['warning', 'success'], 'orange then green, both shown');
+    answer = []; await look(); await look();
+    answer = found; await look();
+    assert.deepEqual(rows(), ['warning', 'success', 'warning:technical', 'success:technical'],
+      'a quick repeat goes to the technical details, both lines together');
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
 test('external skins reload, persist and render names as plain text', async () => {
   const { dom, window, document, errors } = await app();
   try {

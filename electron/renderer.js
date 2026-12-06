@@ -754,7 +754,9 @@ const PRESENCE_INTERVAL_MS = 30000;
 // reply: the PS5 counts as gone after two misses in a row. When it keeps
 // going and coming back, the repeats go to the technical details.
 const PRESENCE_MISSES = 2, PRESENCE_QUIET_MS = 10 * 60 * 1000;
-let presenceMisses = 0, presenceLoggedAt = 0;
+// A "back" line is only hidden when the "not answering" line before it was
+// hidden too: whoever saw the orange line always sees the green one.
+let presenceMisses = 0, presenceLoggedAt = 0, presenceMissingTechnical = false;
 function presenceLogTechnical(now = Date.now()) {
   const repeated = presenceLoggedAt && now - presenceLoggedAt < PRESENCE_QUIET_MS;
   presenceLoggedAt = now;
@@ -786,7 +788,8 @@ async function refreshConsolePresence() {
     updateSidebarConsole();
     if (wasMissing !== missing) {
       const repeated = presenceLogTechnical();
-      const technical = !presenceReportPending && repeated;
+      const technical = missing ? !presenceReportPending && repeated : presenceMissingTechnical;
+      if (missing) presenceMissingTechnical = technical;
       window.GarlicActivityLog?.appendStep(controls.log, missing
         ? { raw: `PS5 ${host} not found.`, text: uiText`The PS5 (${host}) is not answering: it is turned off, restarting or offline.`, level: 'warning', technical }
         : { raw: `PS5 ${host} found again.`, text: uiText`The PS5 (${host}) is back. You can pair it or start a transfer.`, level: 'success', technical });

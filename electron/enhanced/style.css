@@ -18,13 +18,32 @@
   color: var(--text-2);
 }
 
-/* App logo left of the Classic brand. */
+/* App logo left of the Classic brand, as large as the skins' mascots;
+ * the edition badge sits centered under "GarlicTransfer". */
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .brand-logo {
-  width: 26px;
-  height: 26px;
-  margin-right: 8px;
-  vertical-align: -8px;
-  border-radius: 6px;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+.brand-text {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.brand-text .classic-brand {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.brand-text .brand-edition {
+  margin-left: 0;
 }
 
 /* Skins show "GarlicTransfer Enhanced" under their mascot instead. */
