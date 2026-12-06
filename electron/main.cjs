@@ -1,7 +1,7 @@
 const { loadSkins, getSkinMascot, getSkinTheme, resolveSkinAsset, externalSkinsFolder } = require('./skins.cjs');
 const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs');
 const { PROJECT, supportLink, aboutInfo, publicSupportLinks } = require('./enhanced/project.cjs');
-const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest } = require('./download_layout.cjs');
+const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest, consoleSaveFolder } = require('./download_layout.cjs');
 const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Notification } = require('electron');
 const { spawn } = require('node:child_process');
@@ -1180,15 +1180,23 @@ ipcMain.handle('transfer:open-download-folder', (_event, { output, entryId } = {
     throw new Error('Select a downloaded save to open its location.');
   }
   const root = path.resolve(workDir, output);
-  const entry = readManifestEntry(root, entryId);
   let selected, failure;
-  for (const item of entry.files) {
-    try { selected = localSaveFile(root, entryId, item?.file); break; }
-    catch (error) { failure = error; }
+  try {
+    const entry = readManifestEntry(root, entryId);
+    for (const item of entry.files) {
+      try { selected = localSaveFile(root, entryId, item?.file); break; }
+      catch (error) { failure = error; }
+    }
+  } catch (error) { failure = error; }
+  if (selected) {
+    shell.showItemInFolder(selected);
+    return selected;
   }
-  if (!selected) throw failure || new Error('The downloaded save files no longer exist.');
-  shell.showItemInFolder(selected);
-  return selected;
+  // GarlicTransfer Enhanced: not a complete save, but its folder exists.
+  const folder = consoleSaveFolder(root, entryId);
+  if (!folder) throw failure || new Error('The downloaded save files no longer exist.');
+  void shell.openPath(folder);
+  return folder;
 });
 ipcMain.handle('transfer:pair', (_event, options) => startPairing(options));
 ipcMain.handle('transfer:pair-status', (_event, identity) => {

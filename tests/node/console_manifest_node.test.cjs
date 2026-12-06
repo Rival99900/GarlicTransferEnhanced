@@ -233,3 +233,11 @@ test('inventory accepts a separate source library and uses receiving-console use
   f.children[0].emit('close', 0);
   assert.equal((await result).users[0].accountId, '0102030405060708');
 });
+
+test('Open file location finds the account/title folder of an incomplete save', t => {
+  const f = fixture(t);
+  fs.renameSync(f.save, path.join(path.dirname(f.save), 'unknown.tmp'));
+  assert.throws(() => layout.readManifestEntry(f.handle, f.id), /incomplete or missing/);
+  assert.equal(layout.consoleSaveFolder(f.handle, f.id), path.dirname(f.save));
+  assert.equal(layout.consoleSaveFolder(f.handle, f.id + 1), null);
+});

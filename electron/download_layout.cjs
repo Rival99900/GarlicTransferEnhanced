@@ -144,6 +144,30 @@ function consoleSaveEntry(context, entryId) {
   return { ...entry, files };
 }
 
+// Function = Console Save Folder
+// GarlicTransfer Enhanced: the account/title folder of a downloaded save, even
+// when its files are not a complete save yet (a companion missing, a name the
+// strict check does not know). "Open file location" still opens something.
+function consoleSaveFolder(directory, entryId) {
+  const context = consoleManifest(directory);
+  if (!context) return null;
+  const saves = path.join(context.root, FOLDERS.saves);
+  if (!readyFolder(saves)) return null;
+  const known = new Set(Object.values(context.document.users).map(profile => String(profile?.accountId || '').toLowerCase())
+    .filter(accountId => /^[0-9a-f]{16}$/.test(accountId) && !/^0+$/.test(accountId)));
+  for (const account of fs.readdirSync(saves, { withFileTypes: true })) {
+    const accountId = account.name.toLowerCase();
+    if (!known.has(accountId) || !account.isDirectory() || account.isSymbolicLink()) continue;
+    for (const title of fs.readdirSync(path.join(saves, account.name), { withFileTypes: true })) {
+      if (!/^(?:PPSA|CUSA)[0-9]{5}$/i.test(title.name) || !title.isDirectory() || title.isSymbolicLink()) continue;
+      const titleId = title.name.toUpperCase(), saveType = titleId.startsWith('PPSA') ? 'savedata_prospero' : 'savedata';
+      const id = (createHash('sha256').update(`${accountId}:${titleId}:${saveType}`, 'ascii').digest().readUInt32LE(0) & 0x7fffffff) || 1;
+      if (id === Number(entryId)) return safeLibraryPath(context.root, path.join(saves, account.name, title.name), false);
+    }
+  }
+  return null;
+}
+
 // Find profile folder.
 function profileRoot(directory) {
   return profileRootPath(path.resolve(directory));
@@ -242,4 +266,4 @@ function localSaveFile(directory, entryId, filename) {
 }
 
 module.exports = { profileRoot, profileMetadata, resolveMetadata, localSaveFile,
-  manifestCandidates, readManifestEntry, payloadDirectory, payloadCandidates, consoleManifest };
+  manifestCandidates, readManifestEntry, payloadDirectory, payloadCandidates, consoleManifest, consoleSaveFolder };

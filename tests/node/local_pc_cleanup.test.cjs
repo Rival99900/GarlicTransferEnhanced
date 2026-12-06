@@ -123,3 +123,16 @@ test('unexpected cleanup errors warn without a retry after successful publicatio
   assert.equal(attempts(), 1);
   assert.equal(warnings.length, 1);
 });
+
+test('a FAT32/exFAT drive without hard links (EISDIR on Windows) still receives the save', async t => {
+  const f = await fixture(t, { ps4: true });
+  const links = [];
+  t.mock.method(fs, 'link', async (source, target) => {
+    links.push(target);
+    throw Object.assign(new Error(`EISDIR: illegal operation on a directory, link '${source}' -> '${target}'`), { code: 'EISDIR' });
+  });
+  const expected = [...f.files.keys()].map(name => path.join(f.folder, name));
+  assert.deepEqual(await f.store.importEncrypted(f.root, [f.file]), expected);
+  for (const [name, bytes] of f.files) assert.deepEqual(await fs.readFile(path.join(f.folder, name)), bytes);
+  assert.equal(links.length, 2);
+});

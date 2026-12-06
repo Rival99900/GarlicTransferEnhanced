@@ -1480,7 +1480,8 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
         } else {
           try { await fsPromises.link(item.source, target); }
           catch (error) {
-            if (!['EPERM', 'EXDEV', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(error.code)) throw error;
+            // EISDIR: FAT32/exFAT have no hard links (ERROR_INVALID_FUNCTION).
+            if (!['EPERM', 'EXDEV', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP', 'EISDIR'].includes(error.code)) throw error;
             await fsPromises.copyFile(item.source, target, fs.constants.COPYFILE_EXCL);
           }
           record.exportFiles.set(target, await fsPromises.lstat(target, { bigint: true }));

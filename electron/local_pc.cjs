@@ -1,6 +1,8 @@
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+// Errors that mean "this volume cannot hard-link", not "the target exists".
+const HARD_LINK_UNSUPPORTED = ['ENOTSUP', 'EOPNOTSUPP', 'EPERM', 'EXDEV', 'ENOSYS', 'EISDIR'];
 const { randomUUID, createHash } = require('node:crypto');
 const { companionNames, ps4Companion } = require('./save_platform.cjs');
 
@@ -571,8 +573,10 @@ class LocalPcStore {
           }
           try { await fsp.link(staged, target); }
           catch (error) {
-            // FAT volumes and mounted folders may require an exclusive copy.
-            if (!['ENOTSUP', 'EOPNOTSUPP', 'EPERM', 'EXDEV', 'ENOSYS'].includes(error.code)) throw error;
+            // FAT32/exFAT volumes have no hard links: Windows answers
+            // ERROR_INVALID_FUNCTION, which Node reports as EISDIR. Those and
+            // mounted folders take an exclusive copy (it still never overwrites).
+            if (!HARD_LINK_UNSUPPORTED.includes(error.code)) throw error;
             await copySynced(staged, target, true);
           }
           committed.push({ target, identity: plan.identity });
