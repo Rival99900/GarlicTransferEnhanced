@@ -14,7 +14,7 @@
 </head>
 <body data-ui-page="console">
   <aside class="sidebar">
-    <div class="brand"><span class="classic-brand">Garlic<strong>Transfer</strong></span><span class="brand-edition" title="GarlicTransfer Enhanced, a fork of earthonion/GarlicTransfer">Enhanced</span><span class="cmp-brand cmp-only"><img alt="Spicy Garlic mascot"><span>Spicy<br>Garlic<small>GarlicTransfer Enhanced</small></span></span></div>
+    <div class="brand"><img class="brand-logo" src="icon.png" alt="" width="26" height="26"><span class="classic-brand">Garlic<strong>Transfer</strong></span><span class="brand-edition" title="GarlicTransfer Enhanced, a fork of earthonion/GarlicTransfer">Enhanced</span><span class="cmp-brand cmp-only"><img alt="Spicy Garlic mascot"><span>Spicy<br>Garlic<small>GarlicTransfer Enhanced</small></span></span></div>
     <nav class="nav">
       <button class="nav-item active" data-page="console" type="button">Console</button>
       <button class="nav-item" data-page="download" type="button">Download</button>
@@ -310,7 +310,10 @@
         <section id="uploadDestination" class="card upload-dest" hidden>
           <h3>Upload destination</h3>
           <label id="userSelectLabel" hidden>Upload to user
-            <select id="userSelect"></select>
+            <span class="upload-user-row">
+              <select id="userSelect"></select>
+              <button id="refreshUploadUsersBtn" type="button" class="btn-secondary upload-users-refresh" title="Read the user list on the PS5 again (restart needed)">Refresh users</button>
+            </span>
           </label>
           <p id="cmpUploadSummary" class="cmp-only card-hint">No entries selected.</p>
           <div id="cmpUploadTree" class="cmp-only"></div>

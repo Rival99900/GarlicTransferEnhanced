@@ -292,6 +292,53 @@ test('the upload list groups saves by PS5 user and hides the names in Privacy mo
   } finally { dom.window.close(); }
 });
 
+test('Library saves keyed by Account ID join their PS5 user or an account group, also after a Privacy toggle', async () => {
+  const { dom, window, document, errors } = await app(window => {
+    window.cmpFixture.users[0].accountId = '136217b182100f2c';
+    window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
+      { id: 'a1', owner: '136217b182100f2c', accountId: '136217b182100f2c', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
+      { id: 'b1', owner: '62ab595a5643ca0b', accountId: '62ab595a5643ca0b', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
+      { id: 'c1', owner: '0000000000000abc', accountId: '0000000000000abc', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
+    ] });
+    window.saveAccounts = { getState: async () => ({ accounts: [{ id: '62ab595a5643ca0b', name: 'Main' }] }) };
+  });
+  try {
+    await discoverConsole(document);
+    document.querySelector('[data-page="upload"]').click();
+    document.getElementById('uploadBtn').click(); await tick(); await tick();
+    const labels = () => [...document.querySelectorAll('#uploadSaveSelect optgroup')].map(group => group.label);
+    assert.deepEqual(labels(), ['Alex (1)', 'Main · 62ab595a5643ca0b (1)', 'Account ID 0000000000000abc (1)']);
+    document.documentElement.classList.add('youtube-mode'); await tick();
+    assert.deepEqual(labels(), ['User 1 (1)', 'Account 1 (1)', 'Account 2 (1)']);
+    document.documentElement.classList.remove('youtube-mode'); await tick();
+    assert.deepEqual(labels(), ['Alex (1)', 'Main · 62ab595a5643ca0b (1)', 'Account ID 0000000000000abc (1)']);
+    assert.ok(labels().every(label => !label.startsWith('Other owner')));
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
+test('Prepare Upload keeps the open Download list and offers the users the PS5 just gave', async () => {
+  const { dom, window, document, errors } = await app();
+  try {
+    await discoverConsole(document);
+    document.querySelector('[data-page="download"]').click();
+    document.getElementById('downloadBtn').click(); await tick(); await tick();
+    const newUser = { id: '1d79dda6', name: 'Sam' };
+    window.cmpFixture.emit({ type: 'entries', entries: window.cmpFixture.entries, users: [...window.cmpFixture.users, newUser] }); await tick();
+    let cancelled = 0;
+    window.saveTransfer.cancel = async () => { cancelled++; };
+    document.querySelector('[data-page="upload"]').click();
+    document.getElementById('uploadBtn').click(); await tick(); await tick();
+    assert.equal(cancelled, 0, 'preparing an upload does not end the Download session');
+    assert.ok([...document.getElementById('userSelect').options].some(option => option.value === '1d79dda6'));
+    assert.ok(!document.getElementById('refreshUploadUsersBtn').hidden);
+    document.querySelector('[data-page="download"]').click(); await tick();
+    assert.ok(document.getElementById('cmpRemoteTree')?.textContent.includes('Racing Game')
+      || document.getElementById('entries').textContent.includes('PPSA54321'), 'the Download list is still there');
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
 test('external skins reload, persist and render names as plain text', async () => {
   const { dom, window, document, errors } = await app();
   try {

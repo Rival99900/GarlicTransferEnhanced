@@ -205,7 +205,8 @@ async function loadUploadInventory(current) {
   const inventory = await window.saveTransfer.inventory(current.consoleManifest
     ? current.storage ? { metadata, storage: true } : { metadata, assets: current.assets } : metadata);
   if (accountClosing || pendingUploadOptions !== current || transferStartLocked()) return false;
-  if (!inventory.users?.length) throw new Error('the console profile contains no users');
+  inventory.users = mergeBrowseUsers(current, inventory.users || []);
+  if (!inventory.users.length) throw new Error('the console profile contains no users');
   if (current.storage && inventory.root) current.storageRoot = inventory.root;
   current.metadata = metadata;
   controls.metadata.value = metadata;
@@ -749,6 +750,16 @@ function updateSidebarConsole() {
 // restarts, turns off or comes back, and pairing works again right away.
 let selectedConsoleMissing = false, presenceRunning = false, presenceReportPending = false;
 const PRESENCE_INTERVAL_MS = 30000;
+// A PS5 in rest mode, or a PC busy with a save job, can miss one discovery
+// reply: the PS5 counts as gone after two misses in a row. When it keeps
+// going and coming back, the repeats go to the technical details.
+const PRESENCE_MISSES = 2, PRESENCE_QUIET_MS = 10 * 60 * 1000;
+let presenceMisses = 0, presenceLoggedAt = 0;
+function presenceLogTechnical(now = Date.now()) {
+  const repeated = presenceLoggedAt && now - presenceLoggedAt < PRESENCE_QUIET_MS;
+  presenceLoggedAt = now;
+  return Boolean(repeated);
+}
 function consoleSignature(consoles) {
   return consoles.map(console => `${console.host}|${console.hostId}|${console.firmware}`).sort().join(',');
 }
@@ -761,17 +772,24 @@ async function refreshConsolePresence() {
     const consoles = labelConsoles(consoleInfo.normalizeConsoles(await window.saveTransfer.discover(options())));
     if (request !== consoleScanVersion || consoleSelectionLocked() || discoveryPending || manualConnectionPending) return;
     const host = controls.consoleSelect.value;
-    const missing = Boolean(host) && !consoles.some(console => console.host === host);
-    const changed = consoleSignature(consoles) !== consoleSignature(locatedConsoles);
+    const notFound = Boolean(host) && !consoles.some(console => console.host === host);
+    presenceMisses = notFound ? presenceMisses + 1 : 0;
     const wasMissing = selectedConsoleMissing;
+    const missing = notFound && (wasMissing || presenceMisses >= PRESENCE_MISSES);
+    // A single miss changes nothing yet (the list keeps the PS5 too); a
+    // pending report waits for the next look.
+    if (notFound && !missing) return;
+    const changed = consoleSignature(consoles) !== consoleSignature(locatedConsoles);
     selectedConsoleMissing = missing;
     if (changed) showLocatedConsoles(consoles);
     else if (wasMissing && !missing) void refreshLocatorPairing();
     updateSidebarConsole();
     if (wasMissing !== missing) {
+      const repeated = presenceLogTechnical();
+      const technical = !presenceReportPending && repeated;
       window.GarlicActivityLog?.appendStep(controls.log, missing
-        ? { raw: `PS5 ${host} not found.`, text: uiText`The PS5 (${host}) is not answering: it is turned off, restarting or offline.`, level: 'warning' }
-        : { raw: `PS5 ${host} found again.`, text: uiText`The PS5 (${host}) is back. You can pair it or start a transfer.`, level: 'success' });
+        ? { raw: `PS5 ${host} not found.`, text: uiText`The PS5 (${host}) is not answering: it is turned off, restarting or offline.`, level: 'warning', technical }
+        : { raw: `PS5 ${host} found again.`, text: uiText`The PS5 (${host}) is back. You can pair it or start a transfer.`, level: 'success', technical });
     } else if (presenceReportPending) {
       // After a failed transfer, always say where the PS5 stands.
       window.GarlicActivityLog?.appendStep(controls.log, missing
@@ -877,6 +895,8 @@ function busy(value, { keepDialogs = false } = {}) {
   controls.confirmImportBtn.disabled = disabled;
   controls.confirmUploadBtn.disabled = disabled || targetIdentityChanged;
   controls.userSelect.disabled = disabled;
+  const refreshUsers = byId('refreshUploadUsersBtn');
+  if (refreshUsers) refreshUsers.disabled = disabled || targetIdentityChanged;
   controls.uploadSaveSelect.disabled = disabled;
   controls.powerBtn.disabled = accountClosing;
   controls.cancelBtn.disabled = !value;
@@ -1401,6 +1421,8 @@ async function startUploadSource() {
     historyConsole: historyConsoleName(),
     historyTitles: uploadSaves.map(save => save.title || save.titleId).filter(Boolean).slice(0, 50),
   };
+  await endBrowseSessionForUpload();
+  if (transferStartLocked() || activeTransfer) return;
   activeTransfer = 'upload';
   showUploadModal();
   logSection('upload');
@@ -1459,12 +1481,20 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
   controls.uploadSaveSelect.replaceChildren();
   const downloadedEntries = entries.filter((entry) => entry.downloaded);
   // GarlicTransfer Enhanced: one group per PS5 user, in the user list order.
+  // Saves from the Library are keyed by Account ID: they join the PS5 user
+  // with that account, or a group of their own named after the account.
   const groups = new Map();
-  const groupFor = owner => {
+  const ownerUser = owner => {
     const key = String(owner ?? '').toLowerCase();
+    return users.find(user => String(user.id).toLowerCase() === key || String(user.accountId || '').toLowerCase() === key);
+  };
+  const groupFor = owner => {
+    const user = ownerUser(owner);
+    const key = user ? `user:${String(user.id).toLowerCase()}` : `account:${String(owner ?? '').toLowerCase()}`;
     if (!groups.has(key)) {
       const group = document.createElement('optgroup');
-      group.dataset.owner = String(owner ?? '');
+      group.dataset.owner = user ? String(user.id) : String(owner ?? '');
+      group.dataset.kind = user ? 'user' : 'account';
       groups.set(key, group);
     }
     return groups.get(key);
@@ -1477,7 +1507,7 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
     // GarlicTransfer Enhanced: the owner's PSN name, so two copies of the same
     // game tell their users apart (Privacy mode shows "User N" instead).
     option.dataset.privacyOwner = String(entry.owner ?? '');
-    const owner = users.find(user => String(user.id).toLowerCase() === String(entry.owner).toLowerCase());
+    const owner = ownerUser(entry.owner);
     // The group heading already names the user; "Other owner" keeps the ID.
     option.textContent = owner ? uiText`${entry.name || entry.title} (${entry.title}) — entry ${entry.id}`
       : uiText`${entry.name || entry.title} (${entry.title}) — ${entry.owner} — entry ${entry.id}`;
@@ -1485,6 +1515,7 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
   }
   for (const group of groups.values()) if (group.childElementCount) controls.uploadSaveSelect.appendChild(group);
   labelUploadGroups();
+  void loadUploadAccountNames();
   if (pendingUploadEntryIds) {
     for (const option of controls.uploadSaveSelect.options) {
       option.selected = pendingUploadEntryIds.some(id => String(id) === option.value);
@@ -1516,16 +1547,33 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
 // Function = Upload Group Labels
 // The PS5 user's name, or "User N" in Privacy mode (same number as in the
 // user list), so the group heading never shows a name while recording.
+// Saved PSN account names (Settings → Saved accounts), for Library saves of
+// an account that is not a user of this PS5.
+let uploadAccountNames = new Map();
+async function loadUploadAccountNames() {
+  try {
+    const state = await window.saveAccounts?.getState?.();
+    uploadAccountNames = new Map((state?.accounts || []).map(account => [String(account.id).toLowerCase(), account.name || '']));
+  } catch { uploadAccountNames = new Map(); }
+  labelUploadGroups();
+}
 function labelUploadGroups() {
   const privateView = document.documentElement.classList.contains('youtube-mode');
   const userOptions = [...controls.userSelect.options];
+  let accountNumber = 0;
   for (const group of controls.uploadSaveSelect.querySelectorAll('optgroup')) {
     const owner = group.dataset.owner.toLowerCase();
-    const index = userOptions.findIndex(option => option.value.toLowerCase() === owner);
     const count = group.childElementCount;
-    if (index < 0) group.label = uiText`Other owner (${count})`;
-    else if (privateView) group.label = uiText`User ${index + 1} (${count})`;
-    else group.label = `${userOptions[index].dataset.name || group.dataset.owner} (${count})`;
+    if (group.dataset.kind === 'account') {
+      accountNumber++;
+      const name = uploadAccountNames.get(owner);
+      if (privateView) group.label = uiText`Account ${accountNumber} (${count})`;
+      else group.label = name ? `${name} · ${group.dataset.owner} (${count})` : uiText`Account ID ${group.dataset.owner} (${count})`;
+      continue;
+    }
+    const index = userOptions.findIndex(option => option.value.toLowerCase() === owner);
+    if (privateView) group.label = uiText`User ${index + 1} (${count})`;
+    else group.label = `${userOptions[index]?.dataset.name || group.dataset.owner} (${count})`;
   }
 }
 new MutationObserver(labelUploadGroups).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -1566,9 +1614,32 @@ async function checkUploadSavesFolder(current) {
   return null;
 }
 
+// GarlicTransfer Enhanced: the open Download session stays open while an
+// upload is only being prepared, so going back to Download keeps the list.
+// It ends when the PS5 is really needed: the upload itself, or reading the
+// user list on the PS5 again.
+async function endBrowseSessionForUpload() {
+  if (!browseSessionActive) return;
+  await window.saveTransfer.cancel();
+  browseSessionActive = false;
+  browseSessionVersion++;
+  dataTransferArmedHost = null;
+  clearDownloadBrowser();
+}
+
+// Users of the open Download session on the same PS5: the list the PS5 just
+// gave, so a user that the saves folder does not know yet is offered too.
+function mergeBrowseUsers(current, users = []) {
+  if (!browseSessionActive || pendingBrowserHost !== current.clientHost) return users;
+  const known = new Set(users.map(user => String(user.id).toLowerCase()));
+  return [...users, ...availableUsers.filter(user => !known.has(String(user.id).toLowerCase()))];
+}
+
+let lastUploadRequest = null;
 async function startUpload({ entryIds = null, userId = null, accountId = null, sourceAssets = null, external = null,
-  storage = null, storageRoot = null } = {}) {
+  storage = null, storageRoot = null, refreshUsers = false } = {}) {
   if (transferStartLocked()) return;
+  lastUploadRequest = { entryIds, userId, accountId, sourceAssets, external, storage, storageRoot };
   pendingUploadEntryIds = entryIds;
   pendingUploadUserId = userId;
   pendingUploadAccountId = accountId;
@@ -1595,31 +1666,26 @@ async function startUpload({ entryIds = null, userId = null, accountId = null, s
     return;
   }
   byId('uploadDestination').hidden = false;
-  if (browseSessionActive) {
-    await window.saveTransfer.cancel();
-    browseSessionActive = false;
-    browseSessionVersion++;
-    dataTransferArmedHost = null;
-    clearDownloadBrowser();
-  }
   if (transferStartLocked()) return;
   current.entryIds = [];
   pendingUploadOptions = current;
-  const hasExplicitMetadata = Boolean(current.metadata) && !current.consoleManifest;
+  const hasExplicitMetadata = Boolean(current.metadata) && !current.consoleManifest && !refreshUsers;
   const previousMetadata = transferMetadata(current);
-  try {
-    await loadUploadInventory(current);
-    return;
-  } catch (error) {
-    if (transferStartLocked()) return;
-    if (hasExplicitMetadata) {
-      resetUploadUI();
-      status(uiText`Could not read metadata inventory: ${error.message}`);
+  if (!refreshUsers) {
+    try {
+      await loadUploadInventory(current);
       return;
+    } catch (error) {
+      if (transferStartLocked()) return;
+      if (hasExplicitMetadata) {
+        resetUploadUI();
+        status(uiText`Could not read metadata inventory: ${error.message}`);
+        return;
+      }
+      appendLog(`[metadata] no usable previous metadata at ${previousMetadata}; fetching from console`);
     }
-    appendLog(`[metadata] no usable previous metadata at ${previousMetadata}; fetching from console`);
   }
-  if (!hasExplicitMetadata && !external) {
+  if (!hasExplicitMetadata && !external && !refreshUsers) {
     const answer = await checkUploadSavesFolder(current);
     if (answer === 'retry') {
       resetUploadUI();
@@ -1632,6 +1698,8 @@ async function startUpload({ entryIds = null, userId = null, accountId = null, s
     }
     if (transferStartLocked()) return;
   }
+  await endBrowseSessionForUpload();
+  if (transferStartLocked() || pendingUploadOptions !== current) return;
   pendingBrowserHost = current.clientHost;
   pendingBrowserOutput = current.output;
   activeTransfer = 'upload-metadata';
@@ -2359,6 +2427,15 @@ controls.selectAllEntries.addEventListener('change', () => {
   renderEntries();
 });
 controls.uploadBtn.addEventListener('click', () => startUpload());
+// GarlicTransfer Enhanced: read the user list on the PS5 again (a user added
+// to the PS5, or one the saves folder does not know yet).
+byId('refreshUploadUsersBtn')?.addEventListener('click', () => {
+  if (transferStartLocked() || activeTransfer) return;
+  const request = lastUploadRequest || {};
+  const selected = [...controls.uploadSaveSelect.selectedOptions].filter(option => option.value !== 'external').map(uploadEntryId);
+  startUpload({ ...request, entryIds: selected.length ? selected : request.entryIds,
+    userId: controls.userSelect.value || request.userId, accountId: null, refreshUsers: true });
+});
 controls.confirmUploadBtn.addEventListener('click', startUploadSource);
 // Function = Finish Download Session
 async function finishDownloadSession() {
