@@ -157,6 +157,44 @@ jobs:
           name: ${{ steps.package.outputs.artifact }}
           path: ios/${{ steps.package.outputs.artifact }}.ipa
           if-no-files-found: error
+      # GarlicTransfer Enhanced: screenshots of the app in an iPhone simulator,
+      # to check the interface without a phone. Never blocks the IPA.
+      - name: Simulator screenshots
+        if: ${{ !inputs.release }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO build >/tmp/sim-build.log 2>&1 \
+            || { tail -40 /tmp/sim-build.log; exit 1; }
+          app=$(find build-sim/Build/Products -maxdepth 2 -name '*.app' -type d | head -n 1)
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = [d for runtime, items in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in items]
+          phones = [d for d in devices if d["name"].startswith("iPhone")]
+          print((phones or devices)[0]["udid"])')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          mkdir -p ../ios-screenshots
+          for appearance in dark light; do
+            xcrun simctl ui "$device" appearance "$appearance"
+            xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
+            xcrun simctl launch "$device" "$bundle"
+            sleep 8
+            xcrun simctl io "$device" screenshot "../ios-screenshots/launch-$appearance.png"
+          done
+          xcrun simctl shutdown "$device"
+      - name: Upload simulator screenshots
+        if: ${{ !inputs.release }}
+        continue-on-error: true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ios-screenshots
+          path: ios-screenshots/*.png
+          if-no-files-found: ignore
       - name: Name the IPA for the release and write the AltStore/SideStore source
         if: ${{ inputs.release }}
         id: release_ipa
