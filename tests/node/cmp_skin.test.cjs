@@ -276,7 +276,7 @@ test('History redo ticks the same saves for a download and preselects the Librar
 });
 
 test('the upload list groups saves by PS5 user and hides the names in Privacy mode', async () => {
-  const { dom, window, document, errors } = await app();
+  const { dom, document, errors } = await app();
   try {
     await discoverConsole(document);
     document.querySelector('[data-page="upload"]').click();
