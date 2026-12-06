@@ -188,7 +188,7 @@
         node.row.style.setProperty('--tree-depth', node.parents.length);
         node.label.textContent = node.name;
         if (!node.folder) node.icon.textContent = '▪';
-        node.size.textContent = node.folder ? '' : node.file.size < 1024 ? `${node.file.size} B` : `${(node.file.size / 1024).toFixed(1)} KiB`;
+        node.size.textContent = node.folder ? '' : globalThis.GarlicSize ? globalThis.GarlicSize.format(node.file.size) : node.file.size < 1024 ? `${node.file.size} B` : `${(node.file.size / 1024).toFixed(1)} KiB`;
         if (container.children[index] !== node.row) container.insertBefore(node.row, container.children[index] || null);
       }
       nodes = ordered;

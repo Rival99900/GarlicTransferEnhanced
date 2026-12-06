@@ -183,9 +183,9 @@ test('current-file time is estimated from measured progress and clears on termin
   const row = f.rows()[0];
   assert.match(row.data, /Estimating time…/);
   f.progress(1000, false, pkg, total, 151, 10485760);
-  assert.match(row.data, /10\.0 MiB\/s · ~2m 31s remaining\n$/);
+  assert.match(row.data, /10\.0 MB\/s · ~2m 31s remaining\n$/);
   f.progress(2000, false, pkg, total, 3723, 1536);
-  assert.match(row.data, /1\.5 KiB\/s · ~1h 2m 3s remaining\n$/);
+  assert.match(row.data, /1\.5 kB\/s · ~1h 2m 3s remaining\n$/);
   f.progress(total, false, pkg, total, 1);
   assert.match(row.data, /100\.0%\) · ~1s remaining/);
   assert.ok(!row.data.includes('Saved'));

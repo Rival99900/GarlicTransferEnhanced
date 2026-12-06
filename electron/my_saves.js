@@ -1021,7 +1021,7 @@ function renderWorkspace() {
     const name = document.createElement('td');
     name.textContent = file.path;
     const size = document.createElement('td');
-    size.textContent = file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(1)} KiB`;
+    size.textContent = window.GarlicSize ? window.GarlicSize.format(file.size) : file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(1)} KiB`;
     row.append(name, size);
     row.addEventListener('click', () => { selectedWorkspacePath = file.path; renderWorkspace(); });
     row.addEventListener('dblclick', () => runMyOperation(() => openWorkspaceFile(file)));

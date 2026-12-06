@@ -860,6 +860,7 @@ function fileRemainingTime(seconds) {
 // Function = Transfer Speed
 function fileTransferSpeed(bytesPerSecond) {
   if (bytesPerSecond < 1) return '<1 B/s';
+  if (window.GarlicSize) return window.GarlicSize.format(bytesPerSecond, { perSecond: true });
   const units = ['B/s', 'KiB/s', 'MiB/s', 'GiB/s'];
   let value = bytesPerSecond, unit = 0;
   while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }

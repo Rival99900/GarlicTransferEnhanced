@@ -73,6 +73,7 @@
 
   // Function = Readable Size
   function readableSize(bytes) {
+    if (root.GarlicSize) return root.GarlicSize.format(bytes);
     const units = ['B', 'KB', 'MB', 'GB'];
     let value = Number(bytes) || 0;
     let unit = 0;

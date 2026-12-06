@@ -1368,7 +1368,7 @@ test('the decrypted tree replaces an unopened large nested file at its exact ori
   assert.deepEqual(reads, [], 'Replacing an unopened file must not try to read it into the editor');
   assert.deepEqual([...document.querySelectorAll('#workspaceFiles tr[data-file-path]')].map(row => row.dataset.filePath).sort(),
     [path, 'DATA/slot two/save.dat', 'chives.json'].sort());
-  assert.match(workspaceLeaf(f, path).textContent, /10240/);
+  assert.match(workspaceLeaf(f, path).textContent, /10\.0 MB/);
   assert.equal(document.getElementById('fileEditorPanel').hidden, true);
   assert.match(document.getElementById('mySavesStatus').textContent, /replaced in the decrypted workspace/);
   const prompts = [];
