@@ -68,6 +68,11 @@
     [/^Pairing stopped \([A-Za-z]+\): (.+)$/s, 'Pairing stopped: {0}'],
     [/^Pairing exited with status (-?\d+)$/, 'Pairing stopped (status {0}). Return the PS5 to its home screen and try again.'],
     [/^another transfer is already running$/i, 'Another transfer is still running. Wait for it to finish, or click Cancel.'],
+    // electron/save_editor.cjs, GarlicSaves jobs
+    [/^GarlicSaves has been working on this save for (\d+) min\. Large saves can take a while; Cancel stops waiting\.$/,
+      'GarlicSaves has been working on this save for {0} min. Large saves can take a while; Cancel stops waiting.'],
+    [/^GarlicSaves stopped answering about this job \((HTTP \d+|timeout|network error)\)\. Nothing was changed on this PC; try again in a few minutes\.$/,
+      'GarlicSaves stopped answering about this job ({0}). Nothing was changed on this PC; try again in a few minutes.'],
   ]);
 
   // "Error invoking remote method 'transfer:upload': Error: …" is Electron's

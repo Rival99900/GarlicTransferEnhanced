@@ -401,6 +401,42 @@ async function apiResponse(url, options, proxyUrl) {
   return response;
 }
 
+// Function = Job Status Read
+// GarlicTransfer Enhanced: one job status read, tried again on a network
+// error, a timeout, HTTP 429 or a 5xx answer (GarlicSaves restarts, busy
+// proxy), instead of failing the whole encrypt/decrypt/resign at once.
+const STATUS_RETRY_MS = [2000, 5000, 10000, 20000, 30000, 30000];
+const STATUS_REQUEST_MS = 30000;
+async function readJobStatus(url, { headers, signal, proxyUrl, onRetry = () => {}, retryDelays = STATUS_RETRY_MS,
+  requestMs = STATUS_REQUEST_MS } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    checkCanceled(signal);
+    const controller = new AbortController();
+    const stop = () => controller.abort(signal.reason);
+    signal?.addEventListener('abort', stop, { once: true });
+    const timer = setTimeout(() => controller.abort(Object.assign(new Error('timeout'), { name: 'TimeoutError' })), requestMs);
+    try {
+      const response = await apiResponse(url, { headers, signal: controller.signal }, proxyUrl);
+      return await response.json();
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      const status = Number(/HTTP (\d{3})/.exec(error?.message || '')?.[1]) || 0;
+      const transient = !status || status === 429 || status >= 500;
+      if (!transient) throw error;
+      const reason = status ? `HTTP ${status}` : controller.signal.aborted ? 'timeout' : 'network error';
+      if (attempt >= retryDelays.length) {
+        throw new Error(`GarlicSaves stopped answering about this job (${reason}). Nothing was changed on this PC; try again in a few minutes.`);
+      }
+      const delay = retryDelays[attempt];
+      onRetry(`GarlicSaves job status: ${reason}, retrying in ${Math.round(delay / 1000)} s (${attempt + 1}/${retryDelays.length})`);
+      await wait(delay, undefined, { signal });
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
+    }
+  }
+}
+
 function apiHeaders(workerKey, jobToken = '') {
   return { 'X-Worker-Key': workerKey, 'X-Job-Token': jobToken };
 }
@@ -855,12 +891,17 @@ async function runSaveJob(options, trustedInspection) {
         let logCount = 0;
         let previousStatus = '';
         let previousQueuePosition = 0;
+        // GarlicTransfer Enhanced: how long the job has been in its state, so
+        // a long wait shows as progress, not as a frozen window.
+        const clock = options.now || Date.now;
+        let statusSince = clock();
+        let shownMinutes = 0;
         while (true) {
           checkCanceled(remoteSignal);
-          const response = await apiResponse(`${apiOrigin(serverUrl)}/api/v1/jobs/${jobId}`, {
-            headers: apiHeaders(workerKey, jobToken), signal: remoteSignal,
-          }, options.proxyUrl);
-          const job = await response.json();
+          const job = await readJobStatus(`${apiOrigin(serverUrl)}/api/v1/jobs/${jobId}`, {
+            headers: apiHeaders(workerKey, jobToken), signal: remoteSignal, proxyUrl: options.proxyUrl,
+            onRetry: message => emit('log', { message: `[oracle] ${message}` }), retryDelays: options.statusRetryDelays,
+          });
           for (const entry of (job.logs || []).slice(logCount)) {
             if (entry.msg) emit('log', { message: entry.msg });
           }
@@ -873,7 +914,17 @@ async function runSaveJob(options, trustedInspection) {
             } else {
               emit('status', { message: `${operation}: ${job.status}` });
             }
+            if (job.status !== previousStatus) { statusSince = clock(); shownMinutes = 0; }
             previousStatus = job.status;
+          } else if (['queued', 'running'].includes(job.status)) {
+            const minutes = Math.floor((clock() - statusSince) / 60000);
+            if (minutes > shownMinutes) {
+              shownMinutes = minutes;
+              emit('status', { message: `${operation}: ${job.status} for ${minutes} min` });
+              if (job.status === 'running' && minutes % 10 === 0) {
+                emit('log', { message: `GarlicSaves has been working on this save for ${minutes} min. Large saves can take a while; Cancel stops waiting.` });
+              }
+            }
           }
           if (job.status === 'failed') throw new Error(job.error || `${operation} failed`);
           if (job.status === 'done') break;
@@ -1785,6 +1836,7 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
 
 module.exports = {
   MAX_EDITOR_BYTES,
+  readJobStatus,
   accountIdFromSfo,
   createRemoteJob,
   downloadRemoteResult,
