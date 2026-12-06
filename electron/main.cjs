@@ -41,6 +41,7 @@ const { createHistoryStore, createTransferWatch } = require('./enhanced/transfer
 const { buildBugReport } = require('./enhanced/bug_report.cjs');
 const { checkSavesFolder } = require('./enhanced/saves_folder.cjs');
 const { classifyDroppedItem } = require('./enhanced/dropped_item.cjs');
+const { buildBackup, readBackup } = require('./enhanced/settings_backup.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -1368,6 +1369,44 @@ ipcMain.handle('enhanced:history-clear', () => {
   transferHistory.clear();
   return [];
 });
+// GarlicTransfer Enhanced: settings export and import (Settings page).
+ipcMain.handle('enhanced:settings-export', async (event, { preferences = {} } = {}) => {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) || window, {
+    defaultPath: path.join(app.getPath('documents'), `GarlicTransferEnhanced-settings-${stamp}.json`),
+    filters: [{ name: i18n.t('Settings file'), extensions: ['json'] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  const { accounts } = await accountStore.getState();
+  const backup = buildBackup({ settings: loadSettings(), accounts, preferences, appVersion: app.getVersion() });
+  fs.writeFileSync(result.filePath, `${JSON.stringify(backup, null, 2)}\n`, { mode: 0o600 });
+  return { file: result.filePath, accounts: backup.accounts.length };
+});
+ipcMain.handle('enhanced:settings-import', async (event) => {
+  if (active || hasActiveSaveJob() || storageOperations) throw new Error('Finish the current transfer or save operation first.');
+  const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || window, {
+    properties: ['openFile'],
+    filters: [{ name: i18n.t('Settings file'), extensions: ['json'] }],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const backup = readBackup(fs.readFileSync(result.filePaths[0], 'utf8'));
+  const previous = loadSettings();
+  saveSettings({ ...previous, ...backup.settings });
+  if (typeof backup.settings.rememberPairing === 'boolean') applyRememberPairing(backup.settings.rememberPairing);
+  let accounts = 0;
+  for (const account of backup.accounts) {
+    try { await accountStore.add(account.id, account.name); accounts++; }
+    catch { try { await accountStore.add(account.id, ''); accounts++; } catch { /* already saved */ } }
+  }
+  return { preferences: backup.preferences, accounts, skippedPaths: backup.skippedPaths,
+    language: resolvedInterfaceLanguage(loadSettings().uiLanguage) !== interfaceLanguage };
+});
+ipcMain.handle('enhanced:reload-window', async (event) => {
+  if (!window || window.isDestroyed() || event.sender !== window.webContents || active) return false;
+  await loadInterface(resolvedInterfaceLanguage(loadSettings().uiLanguage), 'settings');
+  return true;
+});
+
 ipcMain.handle('enhanced:bug-report', async (event, log) => {
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
   const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) || window, {

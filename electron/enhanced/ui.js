@@ -533,8 +533,56 @@
     return true;
   }
 
+  // Function = Settings Backup
+  // Export / import the settings file (enhanced/settings_backup.cjs). The
+  // window keeps some choices itself (gte.* keys); they travel in the file.
+  function wireSettingsBackup(api = root.garlicEnhanced, storage = root.localStorage) {
+    const exportButton = document.getElementById('settingsExportBtn');
+    const importButton = document.getElementById('settingsImportBtn');
+    const note = document.getElementById('settingsBackupStatus');
+    if (!api?.exportSettings || !exportButton || !importButton || exportButton.dataset.wired) return false;
+    exportButton.dataset.wired = '1';
+    const say = value => {
+      const message = root.GarlicBackendText?.clean ? root.GarlicBackendText.clean(value) : value;
+      if (root.GarlicPrivateText) root.GarlicPrivateText.fill(note, message); else note.textContent = message;
+    };
+    const preferences = () => {
+      const result = {};
+      try {
+        for (let index = 0; index < (storage?.length || 0); index++) {
+          const key = storage.key(index);
+          if (key?.startsWith('gte.')) result[key] = storage.getItem(key);
+        }
+      } catch { /* private storage unavailable */ }
+      return result;
+    };
+    exportButton.addEventListener('click', async () => {
+      try {
+        const result = await api.exportSettings(preferences());
+        if (result) say(uiText`Settings saved to ${result.file} (${result.accounts} PSN account(s)).`);
+      } catch (error) {
+        say(uiText`Could not export the settings: ${error.message}`);
+      }
+    });
+    importButton.addEventListener('click', async () => {
+      try {
+        const result = await api.importSettings();
+        if (!result) return;
+        try { for (const [key, value] of Object.entries(result.preferences || {})) storage?.setItem(key, value); } catch {}
+        const skipped = result.skippedPaths?.length
+          ? ` ${uiText`This PC has no folder ${result.skippedPaths.join(', ')}: the saves folder was kept.`}` : '';
+        say(uiText`Settings imported, with ${result.accounts} PSN account(s). The window reloads.` + skipped);
+        setTimeout(() => { void api.reloadWindow?.(); }, skipped ? 4000 : 1500);
+      } catch (error) {
+        say(uiText`Could not import the settings: ${error.message}`);
+      }
+    });
+    return true;
+  }
+
   function start() {
     wireShortcuts();
+    wireSettingsBackup();
     wireActivityLog();
     wireMenuPlacement();
     renderSupport().catch(() => {});
@@ -547,7 +595,7 @@
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { wireShortcuts, renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });
