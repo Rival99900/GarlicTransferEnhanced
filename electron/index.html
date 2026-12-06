@@ -794,6 +794,34 @@
   </dialog>
 
   <!-- GarlicTransfer Enhanced: shown once after an update. -->
+  <dialog id="consoleLabelDialog" class="modal console-label-dialog" aria-labelledby="consoleLabelHeading">
+    <form method="dialog">
+      <h2 id="consoleLabelHeading">Name and color</h2>
+      <p id="consoleLabelOriginal" class="card-hint"></p>
+      <label>Your name for this PS5
+        <input id="consoleLabelName" maxlength="40" spellcheck="false" autocomplete="off">
+      </label>
+      <fieldset class="console-colors">
+        <legend>Color</legend>
+        <label class="console-color console-color-none" title="No color"><input type="radio" name="consoleLabelColor" value="" aria-label="No color"><span></span></label>
+        <label class="console-color" data-swatch="#3e9df5" title="Blue"><input type="radio" name="consoleLabelColor" value="#3e9df5" aria-label="Blue"><span></span></label>
+        <label class="console-color" data-swatch="#46a758" title="Green"><input type="radio" name="consoleLabelColor" value="#46a758" aria-label="Green"><span></span></label>
+        <label class="console-color" data-swatch="#f5a524" title="Orange"><input type="radio" name="consoleLabelColor" value="#f5a524" aria-label="Orange"><span></span></label>
+        <label class="console-color" data-swatch="#e5484d" title="Red"><input type="radio" name="consoleLabelColor" value="#e5484d" aria-label="Red"><span></span></label>
+        <label class="console-color" data-swatch="#8e4ec6" title="Purple"><input type="radio" name="consoleLabelColor" value="#8e4ec6" aria-label="Purple"><span></span></label>
+        <label class="console-color" data-swatch="#e93d82" title="Pink"><input type="radio" name="consoleLabelColor" value="#e93d82" aria-label="Pink"><span></span></label>
+        <label class="console-color" data-swatch="#12a594" title="Teal"><input type="radio" name="consoleLabelColor" value="#12a594" aria-label="Teal"><span></span></label>
+        <label class="console-color" data-swatch="#8b8d98" title="Gray"><input type="radio" name="consoleLabelColor" value="#8b8d98" aria-label="Gray"><span></span></label>
+      </fieldset>
+      <p class="card-hint">The name and color show on the Console page, in the sidebar and in the History. They stay on this PC.</p>
+      <div class="modal-actions">
+        <button value="reset" type="submit">Use the PS5's name</button>
+        <button value="cancel" type="submit" formnovalidate>Cancel</button>
+        <button value="save" class="btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="whatsNewDialog" class="modal" aria-labelledby="whatsNewHeading">
     <h2 id="whatsNewHeading">What's new</h2>
     <div id="whatsNewNotes" class="update-release-notes" role="region" aria-labelledby="whatsNewHeading" tabindex="0"></div>
@@ -1032,6 +1060,7 @@
   <script src="skin_appearance.js"></script>
   <script src="download_search.js"></script>
   <script src="console_info.js"></script>
+  <script src="enhanced/console_labels.js"></script>
   <script src="console_locator.js"></script>
   <script src="enhanced/release_notes.js"></script>
   <script src="update_prompt.js"></script>

@@ -318,7 +318,9 @@ function networkMessage(message) {
   controls.networkStatus.removeAttribute('data-network-summary');
   controls.networkProfile.hidden = true;
   controls.networkProfile.textContent = '';
-  controls.networkStatus.replaceChildren(document.createTextNode(message), controls.networkProfile);
+  // GarlicTransfer Enhanced: no "Error invoking remote method …" prefix.
+  const shown = window.GarlicBackendText ? window.GarlicBackendText.clean(message) : message;
+  controls.networkStatus.replaceChildren(document.createTextNode(shown), controls.networkProfile);
   controls.networkStatus.removeAttribute('title');
 }
 
@@ -647,6 +649,7 @@ consoleLocator = controls.consoleLocatorRows && window.ConsoleLocator?.create(do
   pairingAvailable: Boolean(window.saveTransfer.pairingAvailable),
   onPair: console => { void pairLocatedConsole(console); },
   onForget: console => { void forgetLocatedConsole(console); },
+  onLabel: console => { void editConsoleLabel(console); },
   onSelect: (role, console) => {
     if (consoleSelectionLocked() || discoveryPending || manualConnectionPending) return;
     if (role === 'jb') {
@@ -663,6 +666,53 @@ controls.jbFirmwareLimit?.addEventListener('input', () => {
   firmwareLimitEditVersion++;
   renderConsoleLocator();
 });
+
+// Function = Console Labels
+// GarlicTransfer Enhanced: your own name and color for each PS5
+// (enhanced/console_labels.js).
+function labelConsoles(consoles) {
+  const labels = window.GarlicConsoleLabels;
+  if (!labels) return consoles;
+  let stored = {};
+  try { stored = labels.load(window.localStorage); } catch {}
+  return labels.apply(consoles, stored);
+}
+async function editConsoleLabel(console) {
+  const dialog = byId('consoleLabelDialog');
+  const labels = window.GarlicConsoleLabels;
+  if (!dialog || !labels || dialog.open || !console?.hostId) return;
+  const original = console.originalName || console.name;
+  const current = labels.load(window.localStorage)[String(console.hostId).toUpperCase()] || {};
+  byId('consoleLabelOriginal').textContent = uiText`Name on the PS5: ${original}`;
+  byId('consoleLabelName').value = current.name || '';
+  byId('consoleLabelName').placeholder = original;
+  for (const input of dialog.querySelectorAll('input[name="consoleLabelColor"]')) input.checked = input.value === (current.color || '');
+  dialog.returnValue = '';
+  dialog.showModal();
+  byId('consoleLabelName').focus();
+  const answer = await new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true }));
+  if (answer !== 'save' && answer !== 'reset') return;
+  const color = dialog.querySelector('input[name="consoleLabelColor"]:checked')?.value || '';
+  try {
+    labels.set(window.localStorage, console.hostId, answer === 'reset' ? {} : { name: byId('consoleLabelName').value, color });
+  } catch (error) {
+    consoleLocatorStatus(error.message);
+    return;
+  }
+  // Show the new name everywhere at once: locator, PS5 list, sidebar.
+  const relabeled = labelConsoles(locatedConsoles);
+  for (const item of relabeled) {
+    const option = [...controls.consoleSelect.options].find(candidate => candidate.value === item.host);
+    if (!option) continue;
+    const fresh = makeConsoleOption(item);
+    option.dataset.consoleName = fresh.dataset.consoleName;
+    option.textContent = fresh.textContent;
+  }
+  locatedConsoles = relabeled;
+  rememberPrivateNames(relabeled.map(item => item.name));
+  renderConsoleLocator();
+  updateSidebarConsole();
+}
 
 // Build profile path.
 function profilePath(root, child) {
@@ -681,6 +731,10 @@ function updateSidebarConsole() {
     byId('sidebarConsoleName').textContent = chosen
       ? selected.textContent.split(' — ')[0].trim()
       : targetIdentityChanged ? uiText('Choose OFW again') : uiText('Not connected');
+    const located = chosen ? locatedConsoles.find(item => item.host === selected.value) : null;
+    if (located?.color) badge.style.setProperty('--console-color', located.color);
+    else badge.style.removeProperty('--console-color');
+    badge.classList.toggle('has-console-color', Boolean(located?.color));
     byId('sidebarConsoleDetail').textContent = missing
       ? uiText('Not found: turned off or restarting')
       : connected ? selected.value
@@ -704,7 +758,7 @@ async function refreshConsolePresence() {
   presenceRunning = true;
   const request = ++consoleScanVersion;
   try {
-    const consoles = consoleInfo.normalizeConsoles(await window.saveTransfer.discover(options()));
+    const consoles = labelConsoles(consoleInfo.normalizeConsoles(await window.saveTransfer.discover(options())));
     if (request !== consoleScanVersion || consoleSelectionLocked() || discoveryPending || manualConnectionPending) return;
     const host = controls.consoleSelect.value;
     const missing = Boolean(host) && !consoles.some(console => console.host === host);
@@ -1712,7 +1766,7 @@ controls.discoverBtn.addEventListener('click', async () => {
   renderConsoleLocator();
   consoleLocatorStatus(uiText('Discovering consoles with SRCH…'));
   try {
-    const consoles = consoleInfo.normalizeConsoles(await window.saveTransfer.discover(options()));
+    const consoles = labelConsoles(consoleInfo.normalizeConsoles(await window.saveTransfer.discover(options())));
     if (request !== consoleScanVersion || consoleSelectionLocked()) return;
     const notice = showLocatedConsoles(consoles);
     consoleLocatorStatus((consoles.length
@@ -1740,7 +1794,7 @@ controls.manualConnectBtn.addEventListener('click', async () => {
   renderConsoleLocator();
   consoleLocatorStatus(uiText`Contacting PS5 at ${host}…`);
   try {
-    const consoles = consoleInfo.normalizeConsoles(await window.saveTransfer.discover({ ...options(), targetHost: host }));
+    const consoles = labelConsoles(consoleInfo.normalizeConsoles(await window.saveTransfer.discover({ ...options(), targetHost: host })));
     if (request !== consoleScanVersion || consoleSelectionLocked()) return;
     const selected = consoles.find(console => console.host === host && console.type === 'PS5');
     if (!selected) {

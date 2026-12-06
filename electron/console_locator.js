@@ -6,7 +6,7 @@
   const { DEFAULT_JB_FIRMWARE, normalizeFirmware, formatFirmware, firmwareEligible, canonicalIPv4, normalizeFirmwareLimit, normalizeConsoles, hasPairingIdentity, sameConsole } = info;
 
   // Function = Console Locator
-  function create(document, tbody, { onSelect = () => {}, onPair = () => {}, onForget = () => {}, isBusy = () => false, pairingAvailable = true } = {}) {
+  function create(document, tbody, { onSelect = () => {}, onPair = () => {}, onForget = () => {}, onLabel = null, isBusy = () => false, pairingAvailable = true } = {}) {
     const uiText = document.defaultView.GarlicI18n?.t || ((source, ...values) =>
       typeof source === 'string' ? source : String.raw({ raw: source }, ...values));
     const rows = new Map();
@@ -129,7 +129,20 @@
       pairButton.type = 'button'; pairButton.className = 'console-pair-button';
       pairButton.dataset.action = 'pair-console'; pairButton.dataset.host = host;
       pairing.appendChild(pairButton);
-      const item = { row, name, type, firmware, id, pairing, pairButton };
+      // GarlicTransfer Enhanced: your name and color for this PS5.
+      const nameText = document.createElement('span');
+      nameText.className = 'console-name-text';
+      name.className = 'console-locator-name';
+      name.appendChild(nameText);
+      let labelButton = null;
+      if (onLabel) {
+        labelButton = document.createElement('button');
+        labelButton.type = 'button'; labelButton.className = 'console-label-edit';
+        labelButton.dataset.action = 'label-console'; labelButton.dataset.host = host;
+        labelButton.textContent = '✎';
+        name.appendChild(labelButton);
+      }
+      const item = { row, name, nameText, labelButton, type, firmware, id, pairing, pairButton };
       for (const role of ['jb', 'ofw']) {
         const cell = document.createElement('td'), input = document.createElement('input');
         input.type = 'radio'; input.name = `console-locator-${role}`; input.value = host;
@@ -155,7 +168,16 @@
       for (const [index, console] of ordered.entries()) {
         let item = rows.get(console.host);
         if (!item) { item = makeRow(console.host); rows.set(console.host, item); }
-        item.name.textContent = console.name; item.name.title = console.type || uiText('Unknown console type');
+        item.nameText.textContent = console.name; item.name.title = console.originalName && console.originalName !== console.name
+          ? uiText`Name on the PS5: ${console.originalName}` : console.type || uiText('Unknown console type');
+        if (console.color) item.name.style.setProperty('--console-color', console.color);
+        else item.name.style.removeProperty('--console-color');
+        item.name.classList.toggle('has-console-color', Boolean(console.color));
+        if (item.labelButton) {
+          item.labelButton.hidden = !console.hostId;
+          item.labelButton.title = uiText`Name and color for ${console.name}`;
+          item.labelButton.setAttribute('aria-label', item.labelButton.title);
+        }
         item.type.textContent = console.type || uiText('Unknown');
         item.id.textContent = console.hostId || uiText('Unknown'); item.id.title = console.hostId || uiText('Unknown');
         item.firmware.textContent = formatFirmware(console.firmware);
@@ -184,6 +206,13 @@
       update(); closeMenu(); onSelect(role, { ...console });
     });
 
+    // Function = Label Action
+    tbody.addEventListener('click', event => {
+      const button = event.target.closest('button[data-action="label-console"]');
+      if (!button || !tbody.contains(button) || !onLabel) return;
+      const console = consoles.get(button.dataset.host);
+      if (console) { closeMenu(); onLabel({ ...console }); }
+    });
     // Function = Pairing Action
     tbody.addEventListener('click', event => {
       const button = event.target.closest('button[data-action="pair-console"]');

@@ -16,7 +16,8 @@ const SETTINGS = [
 ];
 const PATHS = ['output', 'assets'];
 // Window choices (localStorage); everything else in localStorage stays.
-const PREFERENCE = /^gte\.(?:autoDiscover|log\.details|log\.filter|guide\.[a-z0-9.-]+)$/i;
+const PREFERENCE = /^gte\.(?:autoDiscover|log\.details|log\.filter|consoleLabels|guide\.[a-z0-9.-]+)$/i;
+const preferenceLimit = key => (key === 'gte.consoleLabels' ? 8000 : 200);
 const MAX_FILE = 256 * 1024;
 // A value from the file is used only when it has the expected shape.
 const port = value => Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) < 65536;
@@ -54,7 +55,7 @@ function buildBackup({ settings = {}, accounts = [], preferences = {}, appVersio
       .filter(account => /^[0-9a-f]{16}$/i.test(String(account?.id || '')))
       .map(account => ({ id: String(account.id).toLowerCase(), name: String(account.name || '').slice(0, 64) })),
     preferences: Object.fromEntries(Object.entries(preferences || {})
-      .filter(([key, value]) => PREFERENCE.test(key) && typeof value === 'string' && value.length <= 200)),
+      .filter(([key, value]) => PREFERENCE.test(key) && typeof value === 'string' && value.length <= preferenceLimit(key))),
   };
 }
 
@@ -85,7 +86,7 @@ function readBackup(text, { exists = folder => { try { return fs.statSync(folder
     .filter(account => /^[0-9a-f]{16}$/i.test(String(account?.id || '')))
     .map(account => ({ id: String(account.id).toLowerCase(), name: String(account.name || '').replace(/[\x00-\x1f\x7f-\x9f]/g, '').trim().slice(0, 64) }));
   const preferences = Object.fromEntries(Object.entries(data.preferences && typeof data.preferences === 'object' ? data.preferences : {})
-    .filter(([key, value]) => PREFERENCE.test(key) && typeof value === 'string' && value.length <= 200));
+    .filter(([key, value]) => PREFERENCE.test(key) && typeof value === 'string' && value.length <= preferenceLimit(key)));
   return { settings, accounts, preferences, skippedPaths: [...new Set(skippedPaths)] };
 }
 
