@@ -187,3 +187,35 @@ test('a saved pairing cannot skip pairing for a different console or firmware', 
     session.quit();
   }
 });
+
+test('a saved pairing the PS5 refuses is set aside, the real error is shown and pairing starts again', async t => {
+  const f = fixture(t);
+  const saved = putPairing(f.root);
+  const session = f.launch();
+  const events = [];
+  vm.runInContext('send = (type, detail = {}) => recordSent(type, detail);', Object.assign(session.context, {
+    recordSent: (type, detail) => events.push({ type, ...detail }),
+  }));
+  session.context.startDownload({ ...session.options });
+  await tick();
+  const backend = session.children[0];
+  assert.equal(backend.args.includes('poc.dt_backend'), true);
+  backend.stdout.emit('data', Buffer.from([
+    '{"type":"pairingRejected","result":17,"message":"The PS5 refused the saved pairing."}',
+    '{"type":"error","message":"RuntimeError: client rejected Data Transfer with result 0x11. Stored pairing may be for a different PSN user; pair this PS5 again."}',
+    '',
+  ].join('\n')));
+  backend.emit('close', 1);
+  await tick();
+  assert.equal(fs.existsSync(saved), false, 'the refused pairing is no longer used');
+  const kept = fs.readdirSync(path.dirname(saved));
+  assert.equal(kept.length, 1);
+  assert.match(kept[0], /^pairing-prefix\.refused-.+\.bin$/);
+  const errors = events.filter(event => event.type === 'error').map(event => event.message);
+  assert.deepEqual(errors, ['RuntimeError: client rejected Data Transfer with result 0x11. Stored pairing may be for a different PSN user; pair this PS5 again.']);
+  assert.equal(errors.some(message => /exited with status/.test(message)), false);
+  assert.equal(session.children.length, 2);
+  assert.equal(session.children[1].args.some(arg => arg.includes('poc.dt_pair')), true, 'pairing starts again');
+  assert.equal(session.call('transfer:pair-status', identity), false);
+  session.quit();
+});

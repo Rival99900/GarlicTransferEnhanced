@@ -206,7 +206,7 @@
     'Configure paths, oracle, and network settings.': '配置语言、路径、密钥服务和网络。',
     'Transfer paths': '传输路径',
     'Remember PS5 pairing': '记住 PS5 配对',
-    'Skip repeated pairing the next time you open GarlicTransfer. Enabling this option may cause "download backend exited with status 1" on the next launch.': '下次启动自动复用已保存的配对，无需重复操作。开启此功能下次打开可能会出现“download backend exited with status 1”。',
+    'Skip repeated pairing the next time you open GarlicTransfer. If the PS5 refuses a saved pairing, it is forgotten and pairing starts again.': '下次启动自动复用已保存的配对，无需重复操作。如果 PS5 拒绝已保存的配对，会自动忘记该配对并重新开始配对。',
     'Auto-save · Applies after restart': '自动保存 · 重启后生效',
     'Saved · Applies after restart': '已保存 · 重启后生效',
     'Open file location': '打开所在位置',
@@ -828,5 +828,13 @@
     'net::ERR_NAME_NOT_RESOLVED': '无法解析服务器地址，请检查代理和网络。',
     'net::ERR_TIMED_OUT': '连接超时，请检查代理后重试。',
     'The operation was aborted due to timeout': '连接超时，请检查代理后重试。',
+    'Decrypt all & edit': '解密全部并编辑',
+    'Decrypt all and export': '解密全部并导出',
+    'Resign all': '全部重新签名',
+    'Export all': '全部导出',
+    'Upload all to PS5': '全部上传到 PS5',
+    'This game contains a missing save companion or an unrecognized save format.': '此游戏缺少存档配套文件，或包含无法识别的存档格式。',
+    'Only recognized saves in an Account ID folder can be uploaded together.': '只有账号 ID 文件夹中可识别的存档才能一起上传。',
+    'The game files changed. Refresh the library and choose the action again.': '游戏文件已更改。请刷新存档库，然后重新选择操作。',
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

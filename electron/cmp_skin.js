@@ -162,10 +162,10 @@
         trigger.setAttribute('aria-expanded', 'true'); trigger.setAttribute('aria-controls', menu.id);
       }
       actions.forEach((action) => {
-        const button = node('button', '', action.label);
+        const button = node('button', '', uiText(action.label));
         button.type = 'button'; button.setAttribute('role', 'menuitem');
         button.disabled = Boolean(current.busy || action.disabled);
-        if (action.title) button.title = action.title;
+        if (action.title) button.title = uiText(action.title);
         button.addEventListener('click', () => {
           if (menu !== openedMenu || !openedMenu.isConnected) return;
           const selected = getActions().find(item => action.id !== undefined ? item.id === action.id : item.label === action.label);
