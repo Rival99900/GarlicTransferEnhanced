@@ -1348,8 +1348,8 @@ async function startUploadSource() {
     historyTitles: uploadSaves.map(save => save.title || save.titleId).filter(Boolean).slice(0, 50),
   };
   activeTransfer = 'upload';
-  logSection('upload');
   showUploadModal();
+  logSection('upload');
   runningUpload = { current: target, userId: selectedUser.value, saves: uploadSaves };
   busy(true);
   controls.confirmUploadBtn.hidden = true;
