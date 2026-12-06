@@ -142,6 +142,11 @@ class UploadViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onStartClicked() {
         val settings = AppSettings.load(getApplication())
+        // Volunteer workers need the GarlicSaves key: say so before anything.
+        if (settings.useRemoteOracle && settings.workerKey.isBlank()) {
+            update { it.copy(message = getApplication<Application>().getString(R.string.garlic_key_missing)) }
+            return
+        }
         val blocked = Ports.lowPortsBlocked()
         update { it.copy(lowPortsBlocked = blocked) }
         if (blocked || !settings.rootNoticeHidden) {
