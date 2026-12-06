@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-[!NOTE]
+> [!NOTE]
 > THIS ONLY WORKS ON LATEST FIRMWARE 
 > Do not use Sony blocking DNS for this too
 
