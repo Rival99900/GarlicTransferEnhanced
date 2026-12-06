@@ -1132,3 +1132,254 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
   top: 0;
   background: var(--bg-card, #151a22);
 }
+
+/* GarlicSaves statistics panel (sidebar badge → GarlicTransfer-iOS dashboard). */
+.garlic-stats-dialog {
+  width: min(700px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 22px 24px 18px;
+}
+.gs-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gs-title h2 {
+  margin: 0;
+}
+.garlic-stats-dialog .gs-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+}
+.garlic-stats-dialog .gs-intro {
+  margin: 6px 0 14px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.gs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.gs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--bg-input);
+}
+.gs-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.gs-ok .gs-dot {
+  background: var(--success);
+  box-shadow: 0 0 0 3px rgba(85, 217, 141, .18);
+}
+.gs-busy .gs-dot {
+  background: var(--gold);
+  box-shadow: 0 0 0 3px rgba(207, 150, 62, .2);
+}
+.gs-down .gs-dot {
+  background: #e5484d;
+  box-shadow: 0 0 0 3px rgba(229, 72, 77, .2);
+}
+.gs-updated {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.gs-hero,
+.gs-grid {
+  display: grid;
+  gap: 8px;
+}
+.gs-hero {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gs-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin-top: 8px;
+}
+.gs-tile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+  min-width: 0;
+}
+.gs-tile .gs-icon {
+  grid-row: 1 / span 2;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gs-value {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gs-label {
+  font-size: 11px;
+  color: var(--text-2);
+  line-height: 1.3;
+}
+.gs-tile-hero {
+  padding: 14px;
+}
+.gs-tile-hero .gs-icon {
+  width: 26px;
+  height: 26px;
+}
+.gs-tile-hero .gs-value {
+  font-size: 24px;
+}
+.gs-tile-hero.gs-warn {
+  border-color: var(--gold);
+}
+.gs-tile-hero.gs-bad {
+  border-color: #e5484d;
+}
+.garlic-stats-dialog .gs-load,
+.garlic-stats-dialog .gs-warning,
+.garlic-stats-dialog .gs-empty {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.garlic-stats-dialog .gs-warning {
+  color: var(--gold);
+}
+.gs-section {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+}
+.gs-section h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+.gs-split {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+.gs-split-ok,
+.gs-split-bad {
+  width: var(--share, 0%);
+}
+.gs-split-ok {
+  background: var(--success);
+}
+.gs-split-bad {
+  background: #e5484d;
+}
+.gs-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.garlic-stats-dialog .gs-ops {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gs-op-top,
+.gs-op-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gs-op-name {
+  font-size: 13px;
+  color: var(--text);
+}
+.gs-op-total {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.gs-op-track {
+  height: 7px;
+  margin: 5px 0 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+.gs-op-fill {
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+}
+.gs-op-foot {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.gs-op-rate {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.gs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.garlic-stats-dialog .gs-actions button {
+  margin: 0;
+}
+.garlic-stats-dialog .gs-note {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-3);
+}
+@media (max-width: 560px) {
+  .gs-hero {
+    grid-template-columns: 1fr;
+  }
+}
