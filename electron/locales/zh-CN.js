@@ -206,7 +206,7 @@
     'Configure paths, oracle, and network settings.': '配置语言、路径、密钥服务和网络。',
     'Transfer paths': '传输路径',
     'Remember PS5 pairing': '记住 PS5 配对',
-    'Skip repeated pairing the next time you open GarlicTransfer. Enabling this option may cause "download backend exited with status 1" on the next launch.': '下次启动自动复用已保存的配对，无需重复操作。开启此功能下次打开可能会出现“download backend exited with status 1”。',
+    'Skip repeated pairing the next time you open GarlicTransfer. If the PS5 refuses a saved pairing, it is forgotten and pairing starts again.': '下次启动自动复用已保存的配对，无需重复操作。如果 PS5 拒绝已保存的配对，会自动忘记该配对并重新开始配对。',
     'Auto-save · Applies after restart': '自动保存 · 重启后生效',
     'Saved · Applies after restart': '已保存 · 重启后生效',
     'Open file location': '打开所在位置',

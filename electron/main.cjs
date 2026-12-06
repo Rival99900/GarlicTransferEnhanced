@@ -17,7 +17,7 @@ const { checkForUpdates, isUpdateUrl } = require('./updates.cjs');
 const { normalizeProxyUrl, testProxy } = require('./proxy.cjs');
 const i18n = require('./i18n.js');
 const { titleName } = require('./titles.cjs');
-const { pairingPrefixPath, existingPairingPrefix, pairingInfo, pairingInfos, forgetPairings } = require('./pairing_store.cjs');
+const { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings } = require('./pairing_store.cjs');
 const { registerSaveEditor, stopSaveJobs, hasActiveSaveJob } = require('./save_editor.cjs');
 const { LocalPcStore } = require('./local_pc.cjs');
 const { LocalFolderStore } = require('./local_folder.cjs');
@@ -289,7 +289,10 @@ function startDownload(options) {
     startPairing(options);
     return;
   }
-  const session = { kind: 'download', completed: false, awaitingSelection: false, process: null };
+  const pairingOptions = { ...options };
+  delete pairingOptions.approvalPrefixPath;
+  const session = { kind: 'download', completed: false, awaitingSelection: false, process: null,
+    backendError: '', refusedPairing: null };
   active = session;
   (async () => {
     await ensureOracle(options, session);
@@ -314,6 +317,19 @@ function startDownload(options) {
           const event = JSON.parse(line);
           if (event.type === 'done') session.completed = true;
           if (event.type === 'ready') session.awaitingSelection = true;
+          // Keep the backend's own error for the end of the session instead
+          // of a bare "download backend exited with status 1".
+          if (event.type === 'error') {
+            session.backendError = String(event.message || '');
+            continue;
+          }
+          // The PS5 refused the saved pairing (a new PS5 user, a reset, a
+          // firmware update): stop using it, so the next attempt pairs again.
+          if (event.type === 'pairingRejected') {
+            session.refusedPairing = setAsideRefusedPairing(options.approvalPrefixPath);
+            send('log', { message: '[pairing] The PS5 refused the saved pairing. It has been forgotten.' });
+            continue;
+          }
           send(event.type, event);
         } catch {
           send('log', { message: line });
@@ -325,7 +341,15 @@ function startDownload(options) {
     child.on('close', (code) => {
       releaseDownloadSession(session);
       if (active === session && !session.completed && code !== 0) {
-        finish(new Error(`download backend exited with status ${code}`), session);
+        finish(new Error(session.backendError || `download backend exited with status ${code}`), session);
+        // A refused saved pairing: pair this PS5 again right away.
+        if (session.refusedPairing && !active) {
+          try {
+            startPairing(pairingOptions);
+          } catch (error) {
+            send('log', { message: `[pairing] Pair this PS5 again: ${error.message}` });
+          }
+        }
       } else {
         finish(undefined, session);
       }
