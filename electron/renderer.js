@@ -1404,6 +1404,18 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
   pendingUploadUserName = null;
   controls.uploadSaveSelect.replaceChildren();
   const downloadedEntries = entries.filter((entry) => entry.downloaded);
+  // GarlicTransfer Enhanced: one group per PS5 user, in the user list order.
+  const groups = new Map();
+  const groupFor = owner => {
+    const key = String(owner ?? '').toLowerCase();
+    if (!groups.has(key)) {
+      const group = document.createElement('optgroup');
+      group.dataset.owner = String(owner ?? '');
+      groups.set(key, group);
+    }
+    return groups.get(key);
+  };
+  for (const user of users) groupFor(user.id);
   for (const entry of downloadedEntries) {
     const option = document.createElement('option');
     option.value = entry.id;
@@ -1412,9 +1424,13 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
     // game tell their users apart (Privacy mode shows "User N" instead).
     option.dataset.privacyOwner = String(entry.owner ?? '');
     const owner = users.find(user => String(user.id).toLowerCase() === String(entry.owner).toLowerCase());
-    option.textContent = uiText`${entry.name || entry.title} (${entry.title}) — ${owner?.name ? `${owner.name} (${entry.owner})` : entry.owner} — entry ${entry.id}`;
-    controls.uploadSaveSelect.appendChild(option);
+    // The group heading already names the user; "Other owner" keeps the ID.
+    option.textContent = owner ? uiText`${entry.name || entry.title} (${entry.title}) — entry ${entry.id}`
+      : uiText`${entry.name || entry.title} (${entry.title}) — ${entry.owner} — entry ${entry.id}`;
+    groupFor(entry.owner).appendChild(option);
   }
+  for (const group of groups.values()) if (group.childElementCount) controls.uploadSaveSelect.appendChild(group);
+  labelUploadGroups();
   if (pendingUploadEntryIds) {
     for (const option of controls.uploadSaveSelect.options) {
       option.selected = pendingUploadEntryIds.some(id => String(id) === option.value);
@@ -1442,6 +1458,23 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
   renderCmpUpload();
   status(uiText('Select downloaded entries, or add an external encrypted save.'));
 }
+
+// Function = Upload Group Labels
+// The PS5 user's name, or "User N" in Privacy mode (same number as in the
+// user list), so the group heading never shows a name while recording.
+function labelUploadGroups() {
+  const privateView = document.documentElement.classList.contains('youtube-mode');
+  const userOptions = [...controls.userSelect.options];
+  for (const group of controls.uploadSaveSelect.querySelectorAll('optgroup')) {
+    const owner = group.dataset.owner.toLowerCase();
+    const index = userOptions.findIndex(option => option.value.toLowerCase() === owner);
+    const count = group.childElementCount;
+    if (index < 0) group.label = uiText`Other owner (${count})`;
+    else if (privateView) group.label = uiText`User ${index + 1} (${count})`;
+    else group.label = `${userOptions[index].dataset.name || group.dataset.owner} (${count})`;
+  }
+}
+new MutationObserver(labelUploadGroups).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 // Function = Upload Selection
 // Function = Check Upload Saves Folder

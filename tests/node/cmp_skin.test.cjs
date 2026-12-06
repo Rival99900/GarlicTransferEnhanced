@@ -275,6 +275,23 @@ test('History redo ticks the same saves for a download and preselects the Librar
   } finally { dom.window.close(); }
 });
 
+test('the upload list groups saves by PS5 user and hides the names in Privacy mode', async () => {
+  const { dom, window, document, errors } = await app();
+  try {
+    await discoverConsole(document);
+    document.querySelector('[data-page="upload"]').click();
+    document.getElementById('uploadBtn').click(); await tick();
+    const labels = () => [...document.querySelectorAll('#uploadSaveSelect optgroup')].map(group => group.label);
+    assert.deepEqual(labels(), ['Alex (2)', 'Taylor (1)']);
+    assert.deepEqual([...document.querySelectorAll('#uploadSaveSelect optgroup')[1].children].map(option => option.value), ['124']);
+    document.documentElement.classList.add('youtube-mode'); await tick();
+    assert.deepEqual(labels(), ['User 1 (2)', 'User 2 (1)']);
+    document.documentElement.classList.remove('youtube-mode'); await tick();
+    assert.deepEqual(labels(), ['Alex (2)', 'Taylor (1)']);
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
 test('external skins reload, persist and render names as plain text', async () => {
   const { dom, window, document, errors } = await app();
   try {
