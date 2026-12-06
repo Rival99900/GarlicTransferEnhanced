@@ -220,7 +220,10 @@
         <section id="uploadDestination" class="card upload-dest" hidden>
           <h3>Upload destination</h3>
           <label id="userSelectLabel" hidden>Upload to user
-            <select id="userSelect"></select>
+            <span class="upload-user-row">
+              <select id="userSelect"></select>
+              <button id="refreshUploadUsersBtn" type="button" class="btn-secondary upload-users-refresh" title="Read the user list on the PS5 again (restart needed)">Refresh users</button>
+            </span>
           </label>
           <p id="cmpUploadSummary" class="cmp-only card-hint">No entries selected.</p>
           <div id="cmpUploadTree" class="cmp-only"></div>
