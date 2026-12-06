@@ -18,10 +18,45 @@ function parseStats(data, now = Date.now()) {
     queued: data.queued,
     workersOnline: data.workers_online,
     onlineNow: count(data.online_now) ? data.online_now : null,
-    successRate: typeof data.stats?.rate === 'string' && /^\d{1,3}(?:\.\d+)?%$/.test(data.stats.rate) ? data.stats.rate : '',
+    successRate: rate(data.stats?.rate),
     updated: new Date(updated).toISOString(),
     fresh: age >= -60000 && age <= FRESH_MS,
     level: level(data.queued, data.workers_online),
+    details: parseDetails(data),
+  };
+}
+
+// A "97.5%" rate between 0 and 100 %, or ''.
+function rate(value) {
+  if (typeof value !== 'string' || !/^\d{1,3}(?:\.\d+)?%$/.test(value)) return '';
+  return Number.parseFloat(value) <= 100 ? value : '';
+}
+
+// Function = Parse Details
+// The rest of GET /api/v1/stats, as the iOS dashboard shows it. Every field is
+// optional: a value the app does not understand becomes null instead of
+// hiding the queue and the workers.
+function parseDetails(data) {
+  const count = value => (Number.isSafeInteger(value) && value >= 0 ? value : null);
+  const number = value => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
+  const text = value => (typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : count(value));
+  const stats = data.stats && typeof data.stats === 'object' ? data.stats : {};
+  const totals = { done: count(stats.done), failed: count(stats.failed), total: count(stats.total), perMinute: number(stats.spm), rate: rate(stats.rate) };
+  if (totals.total !== null && ((totals.done ?? 0) > totals.total || (totals.failed ?? 0) > totals.total)) {
+    totals.done = null; totals.failed = null;
+  }
+  const seen = new Set();
+  const operations = (Array.isArray(data.op_stats) ? data.op_stats : []).slice(0, 100).flatMap(item => {
+    const name = typeof item?.operation === 'string' ? item.operation.trim() : '';
+    const done = text(item?.done), failed = text(item?.failed), total = text(item?.total);
+    if (!name || name.length > 80 || seen.has(name) || total === null || done === null || failed === null
+      || done > total || failed > total) return [];
+    seen.add(name);
+    return [{ operation: name, done, failed, total, rate: rate(item.rate) }];
+  }).sort((a, b) => b.total - a.total);
+  return {
+    totalUsers: count(data.total_users), usersPerDay: number(data.users_per_day), weeklyActive: count(data.wau),
+    weeklyJobs: count(data.weekly_jobs), totals, operations,
   };
 }
 
@@ -65,4 +100,4 @@ function createStatusReader({ fetchImpl, serverUrl = () => 'https://garlicsaves.
   return { read };
 }
 
-module.exports = { parseStats, level, createStatusReader };
+module.exports = { parseStats, parseDetails, level, createStatusReader };

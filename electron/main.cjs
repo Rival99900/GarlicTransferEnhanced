@@ -1066,6 +1066,7 @@ const garlicStatus = createStatusReader({
   fetchImpl: (url, options) => fetchRemote(url, options, loadSettings().proxyUrl),
   serverUrl: () => loadSettings().serverUrl,
 });
+ipcMain.handle('garlic:open-stats', () => shell.openExternal('https://garlicsaves.com/stats'));
 ipcMain.handle('garlic:status', async (_event, { force = false } = {}) => {
   try { return await garlicStatus.read({ force: force === true }); }
   catch (error) { return { error: error.name === 'AbortError' ? 'GarlicSaves did not answer in time.' : error.message }; }

@@ -36,7 +36,35 @@
       paint();
       return last;
     };
-    badge.addEventListener('click', () => { void refresh(true); });
+    // Click: the statistics panel (like the GarlicTransfer-iOS dashboard),
+    // read again every 30 seconds while it is open.
+    const dialog = document.getElementById('garlicStatsDialog');
+    const body = document.getElementById('garlicStatsBody');
+    let good = null, panelTimer = null, panelLoading = false;
+    const drawPanel = () => {
+      if (!body || !root.GarlicStatsView) return;
+      if (last && !last.error) good = last;
+      root.GarlicStatsView.render(body, last, { t: uiText, language: document.documentElement.lang || 'en', previous: good, loading: panelLoading });
+    };
+    const refreshPanel = async () => {
+      panelLoading = true; drawPanel();
+      try { last = await api.garlicStatus(true); } catch (error) { last = { error: error.message }; }
+      panelLoading = false;
+      paint(); drawPanel();
+    };
+    const openPanel = () => {
+      if (!dialog || typeof dialog.showModal !== 'function' || !body) { void refresh(true); return; }
+      if (!dialog.open) dialog.showModal();
+      drawPanel();
+      void refreshPanel();
+      clearInterval(panelTimer);
+      panelTimer = setInterval(() => { if (dialog.open && !document.hidden) void refreshPanel(); }, 30000);
+    };
+    dialog?.addEventListener('close', () => { clearInterval(panelTimer); panelTimer = null; });
+    document.getElementById('garlicStatsClose')?.addEventListener('click', () => dialog.close());
+    document.getElementById('garlicStatsRefresh')?.addEventListener('click', () => { void refreshPanel(); });
+    document.getElementById('garlicStatsSite')?.addEventListener('click', () => { void api.openGarlicStats?.(); });
+    badge.addEventListener('click', openPanel);
     workers?.addEventListener('change', () => { void refresh(); });
     setTimer(() => { void refresh(); }, every);
     return { refresh };

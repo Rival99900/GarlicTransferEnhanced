@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('saveTransfer', {
   appearanceReady: () => ipcRenderer.send('app:appearance-ready'),
   confirm: (message) => ipcRenderer.invoke('app:confirm', message),
   garlicStatus: (force = false) => ipcRenderer.invoke('garlic:status', { force }),
+  openGarlicStats: () => ipcRenderer.invoke('garlic:open-stats'),
   getSkins: () => ipcRenderer.invoke('skins:list'),
   getSkinMascot: (id) => ipcRenderer.invoke('skins:mascot', id),
   getSkinTheme: (id) => ipcRenderer.invoke('skins:theme', id),
