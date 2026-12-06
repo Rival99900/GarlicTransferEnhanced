@@ -61,7 +61,7 @@ import Foundation
                 }
                 self.applyContinuedProgress()
                 self.endShort()
-                self.onStatus?("iOS continued processing active")
+                self.onStatus?("Background processing active")
             }
         }
         guard registered else {onStatus?("Continued processing registration unavailable");return}

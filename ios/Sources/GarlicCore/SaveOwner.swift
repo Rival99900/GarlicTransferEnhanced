@@ -599,12 +599,18 @@ extension SaveOwner {
         guard !metadata.isEmpty,metadata.count<=512 else{throw WorkerError.invalid("No valid decrypted save slots found.")}
         if metadata.count==1,size<=limit,files.allSatisfy({$0.size<=limit}) {
             guard try fromZIP(at:source) != nil else{throw invalid()}
+            let originalName=source.lastPathComponent
+            let name=source.pathExtension.lowercased()=="zip" ? originalName : originalName+".zip"
+            guard !name.isEmpty,name != ".",name != "..",name.utf8.count<=255,
+                  !name.contains("/"),!name.contains("\\"),!name.utf8.contains(where:{$0<32 || $0==127}) else {
+                throw WorkerError.invalid("Invalid save filename")
+            }
             if files.count != allFiles.count {
                 let cleaned=staging.appendingPathComponent("cleaned.zip")
                 try DiskSaveIO.storedZIP(files.map{(name:$0.name,url:extracted.appendingPathComponent($0.name))},to:cleaned,limit:limit)
-                return [("workspace.zip",cleaned)]
+                return [(name,cleaned)]
             }
-            return [("workspace.zip",source)]
+            return [(name,source)]
         }
         let roots=metadata.map{String($0.name.dropLast("sce_sys/param.sfo".count))}.sorted()
         for (i,root) in roots.enumerated() {
@@ -638,6 +644,17 @@ extension SaveOwner {
               entry.size>0,entry.size<=limit else{throw WorkerError.invalid("Expected exactly one encrypted image within the supported size limit.")}
         try extractArchive(at:source,to:directory)
         return (entry.name,directory.appendingPathComponent(entry.name))
+    }
+    /// Inspect the actual TITLE_ID in a single decrypted ZIP, not its filename.
+    public static func archiveTitle(at url:URL)throws->String {
+        let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+        guard size>0,size<=128*1024*1024 else{throw invalid()}
+        let bytes=try Data(contentsOf:url,options:.alwaysMapped)
+        let (entries,offset)=try handoffEntries(bytes)
+        let metadata=entries.filter{!$0.directory && $0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
+        guard metadata.count==1,let entry=metadata.first else{throw invalid()}
+        let sfo=try entryBytes(Array(bytes),entry,offset:offset,limit:32768)
+        return try patchRegionSFO(sfo,target:"PPSA00000").1
     }
     public static func fromZIP(at url:URL)throws->String? {
         let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0

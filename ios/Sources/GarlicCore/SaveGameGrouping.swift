@@ -6,6 +6,11 @@ public struct SaveGameGroup<Entry>:Identifiable {
     public let entries:[Entry]
 }
 public enum SaveGameGrouping {
+    public static func sessionKey(id:UUID,importSession:UUID?,batch:UUID?,originalSelection:String?)->String {
+        if let importSession {return "import:"+importSession.uuidString}
+        if let batch {return batch.uuidString+":"+(originalSelection ?? "imported")}
+        return originalSelection ?? id.uuidString
+    }
     public static func titleID(_ raw:String?)->String? {
         guard let raw else{return nil}
         let normalized=raw.uppercased()

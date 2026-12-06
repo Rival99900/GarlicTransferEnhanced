@@ -103,7 +103,9 @@ struct DiagnosticCheckRow:View {
     private var report: String {
         var lines=["GarlicTransfer iOS diagnostics", "Build: "+AppBuild.display,"iOS "+UIDevice.current.systemVersion,
                    "Checked: "+(checkedAt?.formatted(date:.abbreviated,time:.standard) ?? "Not run"),
-                   "Local bind checks do not prove inbound reachability."]
+                   "Local bind checks do not prove inbound reachability.",
+                   "Save processing: "+(model.useLocalWorker ? "Local JB Worker" : "GarlicSaves"),
+                   "Transfer Oracle: "+(model.useLocalTransferOracle ? "Local JB Worker" : "GarlicSaves")]
         lines += extra.map{"\($0.title): \($0.state) — \($0.detail)"}
         lines += results.map{"\($0.id): \($0.passed ? "PASS" : "FAIL") — \($0.detail)"}
         if includeLogs && !privacyMode {lines += ["Recent activity (review before sharing)",model.reportText]}
@@ -119,6 +121,7 @@ struct DiagnosticCheckRow:View {
                 LabeledContent("App build",value:AppBuild.display)
                 LabeledContent("iOS",value:UIDevice.current.systemVersion)
                 LabeledContent("Backend",value:model.useLocalWorker ? "Local JB Worker" : "GarlicSaves")
+                LabeledContent("Transfer Oracle",value:model.useLocalTransferOracle ? "Local JB Worker" : "GarlicSaves")
                 LabeledContent("Work state",value:model.busy ? "Busy" : "Idle")
                 LabeledContent("Queued items",value:String(model.items.filter{$0.phase != "done"}.count))
                 LabeledContent("Remote authorization",value:model.credentials == nil ? "Not configured" : "Configured (not tested)")
@@ -178,6 +181,7 @@ struct DiagnosticCheckRow:View {
     private func runAll(){
         let ip=consoleIP.trimmingCharacters(in:.whitespacesAndNewlines)
         let backend=model.useLocalWorker
+        let transferBackend=model.useLocalTransferOracle
         let configured=model.localConfig != nil
         let authorized=model.credentials != nil
         let started=Date()
@@ -210,6 +214,7 @@ struct DiagnosticCheckRow:View {
                     }else{rows.append(.init(title:"Available storage",state:"Not tested",detail:"Capacity unavailable."))}
                 }catch{rows.append(.init(title:"Available storage",state:"Not tested",detail:"Capacity unavailable."))}
                 rows.append(.init(title:"Selected backend configuration",state:(backend ? configured : authorized) ? "Pass" : "Warning",detail:backend ? (configured ? "Local configuration saved; use JB diagnostics to verify." : "No eligible local configuration.") : (authorized ? "Remote credentials present; server authentication not tested." : "Remote credentials not configured.")))
+                rows.append(.init(title:"Transfer Oracle configuration",state:TransferOraclePolicy.ready(local:transferBackend,localConfigured:configured,remoteAuthorized:authorized) ? "Pass" : "Warning",detail:transferBackend ? "Local transfer Oracle selected; live key derivation not tested." : "GarlicSaves transfer Oracle selected; server authentication not tested."))
                 return (ports,rows)
             }.value
             results=result.0;extra=result.1

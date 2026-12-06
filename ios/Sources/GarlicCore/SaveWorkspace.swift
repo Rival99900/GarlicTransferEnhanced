@@ -111,7 +111,7 @@ public enum SaveWorkspace {
         var expected:[UUID:EncryptionBatchImage]=[:]
         var entries:[(name:String,url:URL)]=[]
         var title:String?,names=Set<String>(),inputBytes=0,outputBytes=0
-        for (index,candidate) in candidates.prefix(BatchDecryptPolicy.maxCount).enumerated() {
+        for (index,candidate) in candidates.prefix(EncryptionQueueGrouping.experimentalMaxCount).enumerated() {
             try Task.checkCancellation()
             let root=staging.appendingPathComponent(candidate.id.uuidString,isDirectory:true)
             do {

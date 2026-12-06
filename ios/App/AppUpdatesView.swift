@@ -329,7 +329,7 @@ private enum UpdateTokenStore {
                 guard !build.isActionsArtifact || self.developerAccessGranted else{return}
                 self.downloadedIPA=file
                 self.downloadedRunID=build.runID;self.downloadedArtifactID=build.artifactID
-                self.downloadMessage="IPA saved to Files → On My iPhone → GarlicTransfer → Updates."
+                self.downloadMessage=DeviceCopy.text("IPA saved to Files → GarlicTransfer → Updates.")
                 if !Task.isCancelled {onReady?(file)}
             } catch {
                 self.downloadMessage=Task.isCancelled ? "Download cancelled." : (error is WorkerError ? error.localizedDescription : "Unable to download IPA. Check your connection or browse GitHub builds.")
@@ -682,7 +682,7 @@ private enum UpdateTokenStore {
         .alert("No signing app available",isPresented:$handoffError) {
             Button("OK",role:.cancel){}
         } message:{
-            Text("Use Share IPA or import the downloaded file directly inside your signing app from Files → GarlicTransfer → Updates.")
+            Text(LocalizedStringKey(DeviceCopy.text("Use Share IPA or import the downloaded file directly inside your signing app from Files → GarlicTransfer → Updates.")))
         }
     }
 }

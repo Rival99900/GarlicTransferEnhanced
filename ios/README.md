@@ -73,7 +73,7 @@ The in-app updater and [manual IPA downloads](https://github.com/jxz4y/GarlicTra
 
 ## Configuration
 
-Open **Settings → Oracle** to select the processing backend:
+Open **Settings → Oracle** to select save processing and the transfer Oracle independently. Existing installations retain their previous choice for both paths until changed explicitly:
 
 - **GarlicSaves:** authorize the installation with your GarlicSaves account.
 - **Local JB Worker — Experimental:** configure a compatible jailbroken PS5 with a reachable payload listener. The local helper is based on upstream GarlicTransfer's [local worker](https://github.com/earthonion/GarlicTransfer/blob/main/LOCAL-WORKER.md).
@@ -88,6 +88,8 @@ The [GarlicSaves server worker](https://github.com/earthonion/garlic-worker) (`g
 4. Run JB diagnostics again. A valid local worker greeting on TCP 9023 verifies the protocol, while TCP 9022 and 9024 check Oracle and shutdown reachability.
 
 If TCP 9021 (or your configured loader port) is reachable but 9023 is not verified, the loader is responding but the correct local helper has not been verified. Diagnostics alone never send a payload. Export the diagnostic report including the startup result if the helper does not respond. Firmware eligibility alone does not establish compatibility.
+
+The **Local save processing** switch controls decrypt, encrypt and resign. **Local transfer Oracle** controls pairing and the session-key derivation used by Download Saves and Upload Saves. Turning the transfer switch off uses authorized GarlicSaves for transfer keys only; local save jobs remain local. Firmware 5.50 testing confirmed local decrypt/resign and an OFW upload using GarlicSaves transfer keys. Local transfer key derivation and CoW encryption on this firmware still need investigation. No automatic remote fallback occurs.
 
 Use **Settings → PSN Accounts** to manage named target accounts. Enter the correct 16-character hexadecimal Account ID for encryption and resigning. Account IDs are not PSN passwords.
 

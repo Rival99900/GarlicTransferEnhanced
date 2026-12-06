@@ -44,6 +44,8 @@ struct Item: Codable, Identifiable {
     // Explicit retry after a confirmed batch failure must not repeat the same archive.
     var retryEncryptIndividually: Bool?
     var completedAt: Date?
+    var importSessionID: UUID?
+    var importedAt: Date?
 }
 @MainActor final class Model: ObservableObject {
     @Published var credentials = Keychain.load(origin:OnlineNetworkSettings.savedOrigin)
@@ -92,25 +94,14 @@ struct Item: Codable, Identifiable {
         Task { [weak self] in await self?.refreshAccountStatus(force:force) }
     }
     @Published private(set) var useLocalWorker=UserDefaults.standard.bool(forKey:"useLocalJBWorker")
+    @Published private(set) var useLocalTransferOracle=TransferOraclePolicy.initialChoice(saved:UserDefaults.standard.object(forKey:"useLocalTransferOracle") as? Bool,legacyLocal:UserDefaults.standard.bool(forKey:"useLocalJBWorker"))
     @Published private(set) var experimentalBatchEncrypt=false
     var batchEncryptEnabled:Bool {
         experimentalBatchEncrypt && UpdateMonitor.shared.developerAccessGranted && usesOfficialLoadPolicy
     }
-    @Published private(set) var experimentalDecryptFolders=false
-    private var experimentalFolderEnabledAt:Date?
-    var decryptFolderExperimentEnabled:Bool {
-        experimentalDecryptFolders && UpdateMonitor.shared.developerAccessGranted
-    }
-    var folderImportEnabled:Bool {batchEncryptEnabled || decryptFolderExperimentEnabled}
-    func setExperimentalDecryptFolders(_ enabled:Bool) {
-        guard !busy,!publishingFiles else{return}
-        experimentalDecryptFolders=enabled && UpdateMonitor.shared.developerAccessGranted
-        experimentalFolderEnabledAt=experimentalDecryptFolders ? Date() : nil
-    }
+    var folderImportEnabled:Bool {batchEncryptEnabled}
     func resetDeveloperExperiments(){
         experimentalBatchEncrypt=false
-        experimentalDecryptFolders=false
-        experimentalFolderEnabledAt=nil
     }
     func setExperimentalBatchEncrypt(_ enabled:Bool) {
         guard !busy else{return}
@@ -145,6 +136,9 @@ struct Item: Codable, Identifiable {
     // clearing interrupted remote jobs. Keep the active local queue protected.
     var canInspectLocalWorker:Bool {!busy && !searching && !pairing}
     var canConfigureLocalWorker:Bool {canInspectLocalWorker && (!useLocalWorker || (backendSwitchIdle && !hasBackendBoundJobs))}
+    var canStartLocalHelper:Bool {canInspectLocalWorker && queueAvailable && (!useLocalWorker || !items.contains{item in
+        item.phase != "done" && (item.job != nil || item.phase != "pending") && !isRestartableLocalItem(item)
+    })}
     var localWorkerConfigurationBlockReason:String? {
         if busy || pairing {return "Active work is running. Wait for it to finish or cancel it in Activity."}
         if searching {return "Console discovery is running. Try again when it finishes."}
@@ -154,7 +148,24 @@ struct Item: Codable, Identifiable {
     }
     var localConfig:LocalJBConfiguration? {LocalJBConfiguration.saved}
     var backendReady:Bool {useLocalWorker ? localConfig != nil : credentials != nil}
-    private var transferKey:String? {useLocalWorker ? (localConfig == nil ? nil : "") : credentials?.worker_key}
+    var transferBackendReady:Bool {TransferOraclePolicy.ready(local:useLocalTransferOracle,localConfigured:localConfig != nil,remoteAuthorized:credentials != nil)}
+    var canSwitchTransferOracle:Bool {!busy && !searching && !pairing && !uploadReviewActive}
+    private var transferKey:String? {useLocalTransferOracle ? (localConfig == nil ? nil : "") : credentials?.worker_key}
+    func selectTransferOracle(local:Bool)throws {
+        guard local != useLocalTransferOracle else{return}
+        guard canSwitchTransferOracle else{throw WorkerError.invalid("Finish active transfers before changing the transfer Oracle.")}
+        if local && localConfig==nil {throw WorkerError.invalid("Select an eligible JB PS5 first.")}
+        useLocalTransferOracle=local
+        UserDefaults.standard.set(local,forKey:"useLocalTransferOracle")
+        recordLog("Transfer",local ? "Local transfer Oracle selected." : "GarlicSaves transfer Oracle selected.")
+    }
+    private func prepareTransferOracle()async throws {
+        guard useLocalTransferOracle else{return}
+        let session=try sessionForLocal()
+        do{try await session.prepare()}
+        catch is CancellationError {throw CancellationError()}
+        catch{throw WorkerError.invalid("Local transfer Oracle is not ready. Check the JB PS5 and helper before retrying: "+error.localizedDescription)}
+    }
     func selectBackend(local:Bool,requeueInterruptedLocal:Bool=false)throws {
         guard local != useLocalWorker else{return}
         guard canSwitchBackend else{throw WorkerError.invalid(backendSwitchBlockReason ?? "Resolve active or interrupted jobs before changing the Oracle backend.")}
@@ -184,14 +195,14 @@ struct Item: Codable, Identifiable {
         let session=LocalJBSession(configuration:config);localSession=session;return session
     }
     private func transferAPI()throws->WorkerClient {
-        guard useLocalWorker else{return api}
+        guard useLocalTransferOracle else{return api}
         let session=try sessionForLocal()
         return WorkerClient(origin:workerOrigin,localDeriver:{client,server,deadline in
             try await session.derive(client:client,server:server,deadline:deadline)
         })
     }
     func startLocalHelper() {
-        guard canConfigureLocalWorker else{status=localWorkerConfigurationBlockReason ?? "Local helper control is unavailable.";return}
+        guard canStartLocalHelper else{status=localWorkerConfigurationBlockReason ?? "Local helper control is unavailable.";return}
         launch(localHelperControl:true) { [self] in
             let started=Date()
             TesterDiagnosticsStore.shared.capture("Local helper startup",rows:[.init(title:"Helper startup",state:"Info",detail:"Checking selected console and local worker. Deployment is conditional.")],started:started)
@@ -217,7 +228,7 @@ struct Item: Codable, Identifiable {
         }
     }
     private func finishLocalWork()async {
-        guard useLocalWorker,let session=localSession,UserDefaults.standard.bool(forKey:"localJBStopAfterWork") else{return}
+        guard let session=localSession,UserDefaults.standard.bool(forKey:"localJBStopAfterWork") else{return}
         do {try await session.stop(explicit:false)}
         catch {recordLog("Local worker","Automatic shutdown: "+error.localizedDescription)}
     }
@@ -305,7 +316,7 @@ struct Item: Codable, Identifiable {
     private var downloadsRoot:URL {directory.appendingPathComponent("Downloads",isDirectory:true)}
     var canDownload:Bool {
         guard let console=selectedConsole else {return false}
-        return !busy && !searching && backendReady && ConsoleApprovalStore.exists(console.info.hostID)
+        return !busy && !searching && transferBackendReady && ConsoleApprovalStore.exists(console.info.hostID)
     }
     func chooseDownloads(_ ids:[UInt32]) {
         guard downloading,downloadPhase=="select",!ids.isEmpty else {return}
@@ -386,11 +397,12 @@ struct Item: Codable, Identifiable {
     }
     func startDownload() {
         guard canDownload,let selected=selectedConsole,let approval=ConsoleApprovalStore.load(selected.info.hostID),let key=transferKey else {return}
-        launch { [self] in
+        launch(usesLocalHelper:useLocalTransferOracle) { [self] in
             downloading=true;downloadPhase="connecting";downloadEntries=[];downloadProfiles=[];chosenEntries=nil;finishDownload=nil
             defer{downloading=false;downloadPhase="idle";downloadEntries=[];downloadProfiles=[]}
             do {
                 try FileManager.default.createDirectory(at:downloadsRoot,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
+                try await prepareTransferOracle()
                 let hw=transferHardware
                 try await NativeDownload.run(console:selected,approval:approval,hardware:hw,root:downloadsRoot,api:try transferAPI(),key:key,report:{[weak self] message in
                     await MainActor.run {self?.downloadStatus=message;self?.workLease.subtitle(message)}
@@ -435,11 +447,11 @@ struct Item: Codable, Identifiable {
         uploadStatus="Ready to start a prepared transfer."
     }
     var uploadHistoryReport:String {
-        "GarlicTransfer iOS \(AppBuild.display) | iOS \(UIDevice.current.systemVersion)\n"+uploadHistory.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
+        "GarlicTransfer iOS \(AppBuild.display) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+uploadHistory.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     var uploadReport:String {
         let version=AppBuild.display
-        return "GarlicTransfers IOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+uploadLogs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
+        return "GarlicTransfers IOS \(version) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+uploadLogs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     func noteUploadConsoleError(_ value:String) {
         let code=String(value.trimmingCharacters(in:.whitespacesAndNewlines).prefix(100))
@@ -458,12 +470,20 @@ struct Item: Codable, Identifiable {
     }
     func uploadBlockers(_ ids:Set<UUID>)->[String] {
         var reasons:[String]=[]
-        if ids.isEmpty {reasons.append("Select at least one encrypted or resigned save.")}
+        if ids.isEmpty {reasons.append("Select at least one save.")}
+        let originals=downloadedFiles.filter{ids.contains($0.id)}
+        if !originals.isEmpty {
+            if originals.count != ids.count {reasons.append("Transfer original and processed saves separately.")}
+            if Set(originals.map{downloadedURL($0).deletingLastPathComponent()}).count>1 {reasons.append("Select saves from the same original download session")}
+            if let host=selectedConsole?.info.hostID.lowercased(),originals.contains(where:{$0.sourceHostID.map{$0.lowercased() != host} ?? false}) {
+                reasons.append("Original saves must be restored to their source PS5.")
+            }
+        }
 
         if searching {reasons.append("PS5 discovery is running.")}
         if selectedConsole==nil {reasons.append("Locate and select your PS5.")}
         else if !uploadConsolePaired {reasons.append("Pair the selected PS5 first.")}
-        if !backendReady {reasons.append(useLocalWorker ? "Select a JB PS5 in Oracle settings." : "Authorize GarlicSaves in Settings.")}
+        if !transferBackendReady {reasons.append(useLocalTransferOracle ? "Select a JB PS5 in Oracle settings." : "Authorize GarlicSaves in Settings.")}
         if busy {reasons.append("Another operation is running.")}
         return reasons
     }
@@ -491,7 +511,47 @@ struct Item: Codable, Identifiable {
             recordLog("Upload","[Command] Automatic source power confirmation after 1 second.")
         }
     }
+    /// Inspect retained encryption inputs first. A re-region input already
+    /// contains the destination SFO. Encrypted-only imports have no readable
+    /// SFO here; original download ancestry is the only safe local fallback.
+    func detectedUploadTitles(_ ids:Set<UUID>) async ->[UUID:String] {
+        let jobs=Dictionary(items.map{($0.id,$0)},uniquingKeysWith:{first,_ in first})
+        let originals=Dictionary(downloadedFiles.map{($0.id,$0.title)},uniquingKeysWith:{first,_ in first})
+        let dir=directory
+        let sources=ids.compactMap { id -> (UUID,[URL],String?)? in
+            if let original=originals[id] {return (id,[],original)}
+            guard let item=jobs[id],item.phase=="done",item.operation != .decrypt else{return nil}
+            var cursor:UUID?=id,seen=Set<UUID>(),archives:[URL]=[]
+            while let current=cursor,seen.insert(current).inserted,let job=jobs[current] {
+                if job.operation == .encrypt {
+                    archives.append(dir.appendingPathComponent(job.localPath))
+                    break
+                }
+                if job.operation == .decrypt {
+                    if let output=job.output {archives.append(dir.appendingPathComponent(output))}
+                    break
+                }
+                cursor=job.sourceResultID
+            }
+            let fallback=SaveGameGrouping.resolve(id,target:{jobs[$0]?.targetTitleID},parent:{jobs[$0]?.sourceResultID},original:{originals[$0]})
+            return (id,archives,fallback)
+        }
+        let work=Task.detached(priority:.utility){() -> [UUID:String] in
+            var titles:[UUID:String]=[:]
+            for (id,archives,fallback) in sources {
+                if Task.isCancelled {break}
+                let found=archives.lazy.compactMap{try? SaveOwner.archiveTitle(at:$0)}.first
+                if let title=found ?? fallback,SaveOwner.validTitle(title){titles[id]=title}
+            }
+            return titles
+        }
+        return await withTaskCancellationHandler(operation:{await work.value},onCancel:{work.cancel()})
+    }
     func existingUploadTitles(_ ids:Set<UUID>,destinationTitle:String)->[String] {
+        // Older downloads may not record the account. Always show the
+        // existing-save warning for a raw restore, even with a stale cache.
+        let raw=downloadedFiles.filter{ids.contains($0.id)}
+        if !raw.isEmpty {return Array(Set(raw.map(\.title))).sorted()}
         guard let host=selectedConsole?.info.hostID,
               let folder=try? ConsoleUploadContext.folder(root:downloadsRoot,host:host) else{return []}
         let file=folder.appendingPathComponent("destination-accounts.json")
@@ -507,19 +567,23 @@ struct Item: Codable, Identifiable {
             return title
         })).sorted()
     }
-    func startUpload(_ ids:Set<UUID>,destinationTitle:String="") {
+    func startUpload(_ ids:Set<UUID>,destinationTitle:String="",allowTitleOverride:Bool=false,confirmOriginalAccount:Bool=false) {
         guard canStartUpload(ids),let console=selectedConsole,let approval=ConsoleApprovalStore.load(console.info.hostID),let key=transferKey else{return}
         lastUploadSelection=ids
         resetUploadDisplay()
-        launch { [self] in
+        launch(usesLocalHelper:useLocalTransferOracle) { [self] in
             uploading=true;uploadStatus="Preparing and validating selected saves…"
             recordLog("Upload","--- New upload attempt: \(ids.count) selected results ---")
             defer{uploading=false;uploadNeedsPower=false;uploadPowerConfirmed=false}
+            var transferStarted=false
             do {
-                let package=try await prepareUploadLibrary(ids,destinationTitle:destinationTitle)
+                let package=try await prepareUploadLibrary(ids,destinationTitle:destinationTitle,allowTitleOverride:allowTitleOverride,confirmOriginalAccount:confirmOriginalAccount)
                 defer{try? FileManager.default.removeItem(at:package.root)}
                 try Task.checkCancellation()
                 recordLog("Upload","Prepared \(package.count) images, \(package.bytes) bytes, catalogue integrity check passed.")
+                recordLog("Upload",useLocalTransferOracle ? "Transfer Oracle: Local JB Worker" : "Transfer Oracle: GarlicSaves")
+                try await prepareTransferOracle()
+                transferStarted=true
                 try await NativeUpload.run(package:package,console:console,approval:approval,api:try transferAPI(),key:key,report:{[weak self] message in
                     await MainActor.run {self?.uploadStatus=message;self?.recordLog("Upload",message);self?.workLease.subtitle(message)}
                 },waitPower:{[weak self] in
@@ -530,7 +594,10 @@ struct Item: Codable, Identifiable {
             } catch {
                 uploadStatus=error is CancellationError ? "Upload stopped. Console may contain partial changes. Check PS5 before trying again." : error.localizedDescription
                 recordLog("Upload",uploadStatus)
-                if !(error is CancellationError) && !Task.isCancelled {
+                if !transferStarted && !(error is CancellationError) && !Task.isCancelled {
+                    recordLog("Upload","Upload stopped during preparation; no transfer session was started. Completed saves are kept.")
+                }
+                if transferStarted && !(error is CancellationError) && !Task.isCancelled {
                     // NativeUpload has closed its listeners before reaching here.
                     // Check once immediately, then at 20-second intervals while absent.
                     for attempt in 0..<6 {
@@ -550,13 +617,41 @@ struct Item: Codable, Identifiable {
             }
         }
     }
-    private func prepareUploadLibrary(_ ids:Set<UUID>,destinationTitle:String) async throws ->PreparedUpload {
+    private func prepareUploadLibrary(_ ids:Set<UUID>,destinationTitle:String,allowTitleOverride:Bool,confirmOriginalAccount:Bool) async throws ->PreparedUpload {
         let selected=items.filter{ids.contains($0.id)}
-        guard !selected.isEmpty,selected.count==ids.count,selected.allSatisfy({$0.phase=="done" && $0.operation != .decrypt}) else{throw WorkerError.invalid("Select completed encrypted results")}
+        let raw=downloadedFiles.filter{ids.contains($0.id)}
+        guard !ids.isEmpty,raw.count+selected.count==ids.count,selected.allSatisfy({$0.phase=="done" && $0.operation != .decrypt}) else{throw WorkerError.invalid("Select completed encrypted results")}
+        guard raw.isEmpty || selected.isEmpty else{throw WorkerError.invalid("Transfer original and processed saves separately.")}
         guard let console=selectedConsole else{throw WorkerError.invalid("Locate the paired PS5 first")}
-        let context=try ConsoleUploadContext.load(root:downloadsRoot,host:console.info.hostID)
-        let title=destinationTitle.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()
+        recordLog("Upload","Checking saved metadata for the selected transfer PS5…")
+        let context=try ConsoleUploadContext.load(root:downloadsRoot,host:console.info.hostID,deviceName:DeviceCopy.name)
+        recordLog("Upload","Saved PS5 catalogue loaded.")
+        let explicit=destinationTitle.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()
+        let detected=await detectedUploadTitles(ids)
+        try Task.checkCancellation()
+        let known=Set(detected.values)
+        guard known.count<=1 else{throw WorkerError.invalid("Select saves for one game at a time.")}
+        let automatic=detected.count==ids.count ? known.first : nil
+        let title=explicit.isEmpty ? (automatic ?? "") : explicit
+        guard SaveOwner.validTitle(title) else{throw WorkerError.invalid("Enter the destination PS5 title ID (PPSA followed by five digits) for imported or re-signed saves.")}
+        guard !known.contains(where:{$0 != title}) || allowTitleOverride else{throw WorkerError.invalid("Confirm the manual destination title before transferring.")}
+        if known.contains(where:{$0 != title}) {recordLog("Upload","Manual destination title override: "+title)}
         let root=directory.appendingPathComponent("UploadStaging",isDirectory:true)
+        if !raw.isEmpty {
+            guard confirmOriginalAccount,let first=raw.first,raw.allSatisfy({$0.title==title && $0.owner.lowercased()==first.owner.lowercased() && ($0.sourceHostID?.lowercased()==console.info.hostID.lowercased() || $0.sourceHostID==nil)}) else {
+                throw WorkerError.invalid("Confirm the original PS5 account and title before restoring.")
+            }
+            let accounts=Set(raw.compactMap{$0.sourceAccountID?.lowercased()})
+            guard accounts.count<=1 else{throw WorkerError.invalid("Original save account does not match the destination console user.")}
+            let inputs=raw.map{file in
+                let url=downloadedURL(file)
+                return UploadPreparationInput(original:file,result:url,originalManifest:url.deletingLastPathComponent().appendingPathComponent("manifest.json"),unchangedOriginal:true)
+            }
+            recordLog("Upload","Restoring unchanged downloaded originals.")
+            let expectedAccount=accounts.first
+            let work=Task.detached(priority:.utility){try UploadLibrary.prepare(inputs,root:root,context:context,expectedAccount:expectedAccount)}
+            return try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
+        }
         var inputs:[UploadPreparationInput]=[]
         var external:[ExternalUploadInput]=[]
         for item in selected {
@@ -576,14 +671,12 @@ struct Item: Codable, Identifiable {
         }
         uploadStatus="Preparing transfer catalogue and images…"
         recordLog("Upload",uploadStatus)
-        let useOriginal=title.isEmpty && inputs.count==selected.count && inputs.first.map{first in inputs.allSatisfy{$0.originalManifest==first.originalManifest && $0.original.owner==first.original.owner && $0.original.title==first.original.title}}==true
+        let useOriginal=inputs.count==selected.count && inputs.first.map{first in first.original.title==title && inputs.allSatisfy{$0.originalManifest==first.originalManifest && $0.original.owner==first.original.owner && $0.original.title==first.original.title}}==true
         if useOriginal {
             let originals=inputs
             let work=Task.detached(priority:.utility){try UploadLibrary.prepare(originals,root:root,context:context)}
             return try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
         }
-        guard SaveOwner.validTitle(title) else{throw WorkerError.invalid("Enter the destination PS5 title ID (PPSA followed by five digits) for imported or re-signed saves.")}
-        guard selected.allSatisfy({$0.targetTitleID==nil || $0.targetTitleID==title}) else{throw WorkerError.invalid("The selected re-region result has a different destination title.")}
         let results=external
         let work=Task.detached(priority:.utility){try UploadLibrary.prepareExternal(results,title:title,root:root,context:context)}
         return try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
@@ -786,7 +879,7 @@ struct Item: Codable, Identifiable {
         do {
             let urls=try LocalSkins.inboxFiles()
             guard !urls.isEmpty else {
-                reportSkinEvent("No ZIP or JSON files found in Files → On My iPhone → GarlicTransfer → Skins.")
+                reportSkinEvent(DeviceCopy.text("No ZIP or JSON files found in Files → GarlicTransfer → Skins."))
                 return
             }
             importSkinBatch(urls,removeStaged:false)
@@ -972,7 +1065,7 @@ struct Item: Codable, Identifiable {
     }
     var reportText:String {
         let version=AppBuild.display
-        return "GarlicTransfer iOS \(version) | iOS \(UIDevice.current.systemVersion)\n"+logs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
+        return "GarlicTransfer iOS \(version) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+logs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     func currentBatch(_ op:GarlicCore.Operation)->[Item] {
         let matching=items.filter{$0.operation==op}
@@ -1060,7 +1153,7 @@ struct Item: Codable, Identifiable {
     func queueRemovalDescription(_ ids:Set<UUID>)->String {
         let selected=items.filter{ids.contains($0.id)}
         let warning=selected.contains{ $0.job != nil || $0.phase != "pending" }
-        return localized("Remove \(selected.count) save(s) from this device's queue? Original files and completed results are kept.")+(warning ? " "+localized("A server job may already exist. This does not cancel it or recover its result.") : "")
+        return localized(DeviceCopy.text("Remove \(selected.count) save(s) from this device's queue? Original files and completed results are kept."))+(warning ? " "+localized("A server job may already exist. This does not cancel it or recover its result.") : "")
     }
     func removeQueueItems(_ ids:Set<UUID>) {
         guard !busy,queueAvailable,!ids.isEmpty else{return}
@@ -1133,7 +1226,7 @@ struct Item: Codable, Identifiable {
                 try Task.checkCancellation()
                 let exported=try await publicLibrary.writeWorkspaceExport(zip,name:op.rawValue.capitalized+" Batch")
                 completedBatchExport=exported
-                completedBatchExportStatus="Exported \(chosen.count) saves to Files → GarlicTransfer → Exports."
+                completedBatchExportStatus=DeviceCopy.text("Exported \(chosen.count) saves to Files → GarlicTransfer → Exports.")
                 status=completedBatchExportStatus
             }catch{
                 completedBatchExportStatus=error is CancellationError ? "Batch export cancelled." : "Batch export failed: "+error.localizedDescription
@@ -1158,6 +1251,38 @@ struct Item: Codable, Identifiable {
         return nil
     }
     private var nextProbe = Date.distantPast
+    private var pairedProbeActive=false
+    private var pairedProbeMisses=0
+    private func probePairedConsole(_ selected:LocatedConsole) {
+        guard !pairedProbeActive else{return}
+        pairedProbeActive=true
+        let generation=probeGeneration
+        let host=selected.info.hostID.lowercased(),ip=selected.ip
+        Task { [weak self] in
+            let match=await Task.detached(priority:.utility) {
+                (try? LANDiscovery.scan(manualIP:ip,cachedIP:nil,responseWindow:2.5))?.first(where:{$0.info.hostID.lowercased()==host})
+            }.value
+            guard let self else{return}
+            self.pairedProbeActive=false
+            guard self.foreground,self.autoReconnect,!self.busy,!self.searching,!self.pairing,!self.uploadReviewActive,
+                  self.probeGeneration==generation,self.selectedConsole?.info.hostID.lowercased()==host,
+                  self.selectedConsole?.ip==ip,ConsoleApprovalStore.exists(host) else{return}
+            if let match {
+                self.pairedProbeMisses=0
+                self.selectedConsole=match
+                self.console="\(match.info.name) · Paired"
+                self.nextProbe=Date().addingTimeInterval(15)
+            } else {
+                self.pairedProbeMisses+=1
+                self.nextProbe=Date().addingTimeInterval(5)
+                if self.pairedProbeMisses>=2 {
+                    self.pairedProbeMisses=0
+                    self.selectedConsole=nil
+                    self.discover(automatic:true)
+                }
+            }
+        }
+    }
     private var lastFullScan = Date.distantPast
     func setAutoReconnect(_ enabled:Bool) {
         autoReconnect=enabled
@@ -1172,12 +1297,15 @@ struct Item: Codable, Identifiable {
         reconnectLoop?.cancel()
         reconnectLoop=nil
         guard active,autoReconnect else { return }
-        nextProbe = .distantPast
+        pairedProbeMisses=0
+        nextProbe = selectedConsole == nil ? .distantPast : Date().addingTimeInterval(15)
         reconnectLoop=Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
                 if !self.uploadReviewActive && !self.busy && !self.searching && !self.pairing && Date() >= self.nextProbe {
-                    self.discover(automatic:true)
+                    if let selected=self.selectedConsole,ConsoleApprovalStore.exists(selected.info.hostID) {
+                        self.probePairedConsole(selected)
+                    } else {self.discover(automatic:true)}
                 }
                 do { try await Task.sleep(for:.seconds(2)) } catch { return }
             }
@@ -1227,7 +1355,7 @@ struct Item: Codable, Identifiable {
     private lazy var publicLibrary=PublicSaveLibrary(privateRoot:directory)
     private var didPublishExisting=false
     @Published private(set) var publishingFiles=false
-    @Published private(set) var filesStatus="Completed saves are copied to Files → On My iPhone → GarlicTransfer. Decrypted console saves are grouped by game."
+    @Published private(set) var filesStatus=DeviceCopy.text("Completed saves are copied to Files → GarlicTransfer. Decrypted console saves are grouped by game.")
     func publishExistingFiles(once:Bool=false) {
         guard !publishingFiles, !once || !didPublishExisting else{return}
         didPublishExisting=true
@@ -1269,18 +1397,6 @@ struct Item: Codable, Identifiable {
             if item.operation == .decrypt,let group=decryptedGroup(item) {
                 let slot=downloadedFiles.first(where:{$0.id==item.sourceResultID})?.name ?? item.filename
                 try await publicLibrary.publishWorkspace(id:item.id,source:url,label:item.filename,gameGroup:group,slot:slot)
-                if decryptFolderExperimentEnabled,
-                   let started=experimentalFolderEnabledAt,let completed=item.completedAt,completed>=started {
-                    do {
-                        if try await publicLibrary.publishExperimentalDecryptFolder(id:item.id,source:url,gameGroup:group,slot:slot) {
-                            recordLog("Files","Experimental decrypted folder exported.")
-                        }
-                    } catch {
-                        // A test export failure must never fail the decrypt or
-                        // replace its normal editable copy or original archive.
-                        recordLog("Files","Experimental folder export failed: "+error.localizedDescription)
-                    }
-                }
                 return true
             }
             if let warning=try await publicLibrary.publishResult(id:item.id,source:url,operation:item.operation.rawValue,label:item.filename,gameGroup:decryptedGroup(item)) {
@@ -1297,6 +1413,9 @@ struct Item: Codable, Identifiable {
     private var checkpoint: URL { directory.appendingPathComponent("queue.json") }
     private var accountsFile: URL { directory.appendingPathComponent("psn-accounts.json") }
     init() {
+        if UserDefaults.standard.object(forKey:"useLocalTransferOracle")==nil {
+            UserDefaults.standard.set(useLocalTransferOracle,forKey:"useLocalTransferOracle")
+        }
         do {
             try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
             if FileManager.default.fileExists(atPath:checkpoint.path) { items = try JSONDecoder().decode([Item].self,from:Data(contentsOf:checkpoint)) }
@@ -1378,7 +1497,7 @@ struct Item: Codable, Identifiable {
     }
     private var queueAvailable = true
     private func persist() throws { guard queueAvailable else { throw WorkerError.invalid("Queue could not be opened") }; try JSONEncoder().encode(items).write(to:checkpoint,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication]) }
-    private func launch(localImport:Bool=false,localHelperControl:Bool=false,_ work: @escaping @MainActor () async throws -> Void) {
+    private func launch(localImport:Bool=false,localHelperControl:Bool=false,usesLocalHelper:Bool=false,_ work: @escaping @MainActor () async throws -> Void) {
         guard !busy else { return }
         busy=true;expiredWork=false
         UIApplication.shared.isIdleTimerDisabled=foreground && keepAwake
@@ -1417,7 +1536,7 @@ struct Item: Codable, Identifiable {
                 self.status=localImport ? "Import failed: "+error.localizedDescription : error.localizedDescription
                 if localImport {self.recordLog("Import",self.status)}
             }
-            if !localImport && !localHelperControl {await self.finishLocalWork()}
+            if usesLocalHelper && !localImport && !localHelperControl {await self.finishLocalWork()}
         }
     }
     func diagnosticsQueueCheck()->DiagnosticCheck {
@@ -1468,7 +1587,12 @@ struct Item: Codable, Identifiable {
     }
     func authorize() {
         launch { [self] in
-            guard !items.contains(where: { $0.phase != "done" }) else { throw WorkerError.invalid("Finish the existing queue before changing authorization.") }
+            // A local queue has no hosted job tokens. Permit obtaining remote
+            // authorization for transfers without requiring its deletion.
+            let remoteBound=items.contains{item in
+                item.phase != "done" && (item.job != nil || item.remoteBatchID != nil || item.remoteEncryptImage != nil || item.phase=="submitting" || item.phase=="known" || item.phase=="failed")
+            }
+            guard !remoteBound && (useLocalWorker || !items.contains(where:{$0.phase != "done"})) else {throw WorkerError.invalid("Finish the existing queue before changing authorization.")}
             status = "Requesting authorization"; authorization = try await api.authorize()
             guard let authorization else { return }; status = "Approve the displayed code in Safari"
             let c = try await api.waitForAuthorization(authorization); try Keychain.save(c,origin:workerOrigin)
@@ -1497,6 +1621,7 @@ struct Item: Codable, Identifiable {
         launch(localImport:true) { [self] in
             defer{scoped.forEach{$0.stopAccessingSecurityScopedResource()}}
             recordLog("Import","Selected \(urls.count) file(s) for "+op.rawValue)
+            let importSession=UUID(),importDate=Date()
             var added=0
             do {
                 for url in urls {
@@ -1505,7 +1630,15 @@ struct Item: Codable, Identifiable {
                     let inputLimit=saveInputLimit
                     let staging=try makeSaveIOStaging()
                     defer{try? FileManager.default.removeItem(at:staging)}
-                    let work=Task.detached(priority:.utility){try SaveOwner.importToDisk(url,operation:op,limit:inputLimit,staging:staging)}
+                    let work=Task.detached(priority:.utility){
+                        let snapshot:URL
+                        do {snapshot=try SaveImportSnapshot.copy(url,into:staging)}
+                        catch is CancellationError {throw CancellationError()}
+                        catch {throw WorkerError.invalid("Could not copy selected file: "+error.localizedDescription)}
+                        do {return try SaveOwner.importToDisk(snapshot,operation:op,limit:inputLimit,staging:staging)}
+                        catch is CancellationError {throw CancellationError()}
+                        catch {throw WorkerError.invalid("Could not validate selected save: "+error.localizedDescription)}
+                    }
                     let entries=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
                     for entry in entries {
                         try Task.checkCancellation()
@@ -1518,7 +1651,9 @@ struct Item: Codable, Identifiable {
                             let local=folder.appendingPathComponent(name)
                             try FileManager.default.copyItem(at:entry.url,to:local)
                             try FileManager.default.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:local.path)
-                            appendToQueue(Item(id:id,filename:name,localPath:"\(id.uuidString)/\(name)",operation:op,account:target))
+                            var item=Item(id:id,filename:name,localPath:"\(id.uuidString)/\(name)",operation:op,account:target)
+                            item.importSessionID=importSession;item.importedAt=importDate
+                            appendToQueue(item)
                             try persist()
                             added+=1
                         } catch {items=old;try? FileManager.default.removeItem(at:folder);throw error}
@@ -1569,7 +1704,7 @@ struct Item: Codable, Identifiable {
                         let converted=staging.appendingPathComponent("converted.zip")
                         let rewrite=Task.detached(priority:.utility){
                             let size=try staged.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-                            guard SaveInputBudget.canBuffer(size,ceiling:inputLimit) else{throw WorkerError.invalid("Not enough available iOS memory for ReRegion.")}
+                            guard SaveInputBudget.canBuffer(size,ceiling:inputLimit) else{throw WorkerError.invalid("Not enough available device memory for ReRegion.")}
                             let original=try Data(contentsOf:staged,options:.mappedIfSafe)
                             let sourceTitle=try SaveOwner.regionSample(original).titleID
                             let match=GameTitles.regionMatch(region,source:sourceTitle)
@@ -1632,7 +1767,7 @@ struct Item: Codable, Identifiable {
         try Task.checkCancellation()
         let target=try await publicLibrary.writeWorkspaceExport(staged,name:url.lastPathComponent)
         workspaceExport=target
-        workspaceStatus="ZIP saved in Files → On My iPhone → GarlicTransfer → Exports → "+target.lastPathComponent
+        workspaceStatus=DeviceCopy.text("ZIP saved in Files → GarlicTransfer → Exports → ")+target.lastPathComponent
         status=workspaceStatus
     }
     private func exportWorkspace(resolve:@escaping @MainActor () async throws ->URL) {
@@ -1668,7 +1803,7 @@ struct Item: Codable, Identifiable {
                 try Task.checkCancellation()
                 let target=try await publicLibrary.writeWorkspaceExport(staged,name:name)
                 workspaceExport=target
-                workspaceStatus="ZIP saved in Files → GarlicTransfer → Exports → "+target.lastPathComponent
+                workspaceStatus=DeviceCopy.text("ZIP saved in Files → GarlicTransfer → Exports → ")+target.lastPathComponent
                 status=workspaceStatus
             } catch {
                 workspaceStatus=error is CancellationError ? "Save export cancelled." : "Save export failed: "+error.localizedDescription
@@ -1685,40 +1820,25 @@ struct Item: Codable, Identifiable {
     func workspacePickerError(_ error:Error) {
         workspaceStatus=error.localizedDescription
     }
-    func experimentalExportFolders() async throws -> [URL] {
-        try await Task.detached(priority:.utility){try ExperimentalExportFolders.list()}.value
-    }
-    func importExperimentalFolders(_ urls:[URL],target:String) {
-        importWorkspaceFolders(urls,target:target,experimental:true)
-    }
     func importWorkspace(_ url:URL,export:Bool=false,target:String="") {
         if export {exportWorkspace {url};return}
-        importWorkspaceFolders([url],target:target,experimental:false)
+        importWorkspaceFolders([url],target:target)
     }
-    private func importWorkspaceFolders(_ urls:[URL],target:String,experimental:Bool) {
+    private func importWorkspaceFolders(_ urls:[URL],target:String) {
         guard folderImportEnabled else{status="Experimental folder import is disabled.";return}
         guard !busy,queueAvailable,!urls.isEmpty else{status="Cannot import saves while work is active or the queue is unavailable.";return}
         guard AccountID.valid(target) else{status="Choose a saved account or enter a valid 16-character hexadecimal Account ID.";return}
         operation = .encrypt
         status="Preparing selected saves…"
-        let scoped=experimental ? [] : urls.filter{$0.startAccessingSecurityScopedResource()}
+        let scoped=urls.filter{$0.startAccessingSecurityScopedResource()}
         launch(localImport:true) { [self] in
             defer{scoped.forEach{$0.stopAccessingSecurityScopedResource()}}
-            if experimental {
-                let available=try await experimentalExportFolders()
-                let paths=Set(available.map{$0.standardizedFileURL.path})
-                guard urls.allSatisfy({paths.contains($0.standardizedFileURL.path)}) else {
-                    throw WorkerError.invalid("An experimental save folder was moved or removed. Refresh the selection.")
-                }
-            }
+            let importSession=UUID(),importDate=Date()
             var count=0
             for url in urls {
                 try Task.checkCancellation()
                 let roots=try await Task.detached(priority:.utility){
-                    if experimental {try ExperimentalExportFolders.validate(url)}
-                    let found=try SaveWorkspace.roots(url)
-                    guard !experimental || found.count==1 else{throw WorkerError.invalid("Expected one complete save in each experimental folder.")}
-                    return found
+                    try SaveWorkspace.roots(url)
                 }.value
                 for root in roots {
                 try Task.checkCancellation()
@@ -1732,7 +1852,9 @@ struct Item: Codable, Identifiable {
                     try Task.checkCancellation()
                     try FileManager.default.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:local.path)
                     let old=items
-                    appendToQueue(Item(id:id,filename:experimental ? url.lastPathComponent : root.lastPathComponent,localPath:"\(id.uuidString)/workspace.zip",operation:.encrypt,account:target))
+                    var item=Item(id:id,filename:root.lastPathComponent,localPath:"\(id.uuidString)/workspace.zip",operation:.encrypt,account:target)
+                    item.importSessionID=importSession;item.importedAt=importDate
+                    appendToQueue(item)
                     do{try persist()}catch{items=old;throw error}
                     count+=1
                 } catch {try? FileManager.default.removeItem(at:folder);throw error}
@@ -1856,7 +1978,7 @@ struct Item: Codable, Identifiable {
                 let folder=try makeSaveIOStaging()
                 encryptStaging=folder
                 let staged=folder.appendingPathComponent("encrypt-batch.zip")
-                let candidates=([item]+Array(peers.prefix(BatchDecryptPolicy.maxCount-1))).map{(id:$0.id,url:directory.appendingPathComponent($0.localPath))}
+                let candidates=([item]+Array(peers.prefix(EncryptionQueueGrouping.experimentalMaxCount-1))).map{(id:$0.id,url:directory.appendingPathComponent($0.localPath))}
                 let limit=saveInputLimit
                 let work=Task.detached(priority:.utility){try SaveWorkspace.prepareEncryptionBatch(candidates,in:folder,to:staged,limit:limit)}
                 encryptImages=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
@@ -2123,6 +2245,20 @@ struct Item: Codable, Identifiable {
         defer{runningOperation=nil;queueMessages=[:]}
         try prepareWorkingFiles(batch)
         let total=batch.count
+        if batch.contains(where:{$0.phase != "done"}) {
+            status="Checking local helper…"
+            let started=Date()
+            do {
+                try await session.prepare()
+                recordLog("Local worker","Compatible local helper verified before processing.")
+            } catch is CancellationError {throw CancellationError()}
+            catch {
+                let detail=PrivacyText.redact(error.localizedDescription)
+                recordLog("Local worker","Helper readiness check failed before sending a save. Queue and original files kept.")
+                TesterDiagnosticsStore.shared.capture("Local helper startup",rows:[.init(title:"Helper startup",state:"Fail",detail:detail)],started:started)
+                throw WorkerError.invalid("Local helper is not ready. Check the JB PS5 or use Start local helper, then resume: "+error.localizedDescription)
+            }
+        }
         for item in batch where item.phase != "done" {
             try Task.checkCancellation()
             guard let i=items.firstIndex(where:{$0.id==item.id}) else{throw WorkerError.invalid("Missing queue item.")}
@@ -2133,7 +2269,16 @@ struct Item: Codable, Identifiable {
             let file=directory.appendingPathComponent(item.localPath)
             let started=Date()
             do{
-                let result=try await session.process(operation:op,account:item.account,file:file,targetTitle:item.targetTitleID,report:{[weak self] message in
+                var reuseOriginal:URL?
+                if op == .encrypt && UserDefaults.standard.bool(forKey:"localJBReuseOriginalCow") {
+                    guard item.targetTitleID==nil,let sourceID=item.sourceResultID,
+                          let source=items.first(where:{$0.id==sourceID && $0.operation == .decrypt && $0.phase=="done"}) else {
+                        throw WorkerError.invalid("Original CoW reuse requires Encrypt queued from a completed decrypt with its original encrypted input retained.")
+                    }
+                    reuseOriginal=directory.appendingPathComponent(source.localPath)
+                    recordLog("Local worker","Experimental original CoW reuse selected. Original image retained; only same-size game-file edits are supported.")
+                }
+                let result=try await session.process(operation:op,account:item.account,file:file,targetTitle:item.targetTitleID,reuseOriginal:reuseOriginal,report:{[weak self] message in
                     Task{@MainActor in self?.recordLog("Local worker",message)}
                 })
                 try await completeQueueItem(item.id,result:result,op:op,total:total)
@@ -2152,7 +2297,7 @@ struct Item: Codable, Identifiable {
     }
     func runQueue(_ requested:GarlicCore.Operation? = nil) {
         let op=requested ?? operation
-        launch { [self] in
+        launch(usesLocalHelper:useLocalWorker) { [self] in
             if useLocalWorker {try await runLocalQueue(op);return}
             guard !currentBatch(op).contains(where:{$0.phase=="local-interrupted"}) else{throw WorkerError.invalid("Resume or remove the interrupted local job using the local backend.")}
             guard queueAvailable,let key=credentials?.worker_key else{throw WorkerError.invalid("Authorize GarlicSaves first")}
@@ -2389,11 +2534,12 @@ struct Item: Codable, Identifiable {
     }
     func pairConsole() {
         guard canManageConsoles,let selected=selectedConsole,let key=transferKey else {return}
-        launch { [self] in
+        launch(usesLocalHelper:useLocalTransferOracle) { [self] in
             pairing=true
             defer {pairing=false}
             pairingStatus="Opening pairing listener…"
             do {
+                try await prepareTransferOracle()
                 let result=try await NativePairing.pair(console:selected,api:try transferAPI(),key:key) { [weak self] message in
                     await MainActor.run { self?.pairingStatus=message }
                 }
@@ -2420,7 +2566,7 @@ struct Item: Codable, Identifiable {
         applyConsoleSelection(current)
     }
     func pairDiscoveredConsole(_ result:LocatedConsole) {
-        guard canManageConsoles,backendReady else{return}
+        guard canManageConsoles,transferBackendReady else{return}
         selectConsole(result)
         guard isSelectedConsole(result) else{return}
         pairConsole()
@@ -2449,7 +2595,7 @@ struct Item: Codable, Identifiable {
             // Refresh all approval-dependent UI even when forgetting an
             // unselected console; Keychain itself is not observable.
             located=Array(located)
-            pairingStatus="PS5 pairing forgotten on this device."
+            pairingStatus=DeviceCopy.text("PS5 pairing forgotten on this device.")
             nextProbe=Date().addingTimeInterval(15)
         } catch {pairingStatus=error.localizedDescription}
     }
@@ -2458,6 +2604,7 @@ struct Item: Codable, Identifiable {
             console="That device is a GarlicTransfer source, not a PS5."
             return
         }
+        pairedProbeMisses=0
         selectedConsole = result
         consoleIP = result.ip
         console = "\(result.info.name) · \(ConsoleApprovalStore.exists(result.info.hostID) ? "Paired" : "Discovered, not paired")"
@@ -2471,6 +2618,7 @@ struct Item: Codable, Identifiable {
     }
     func discover(manual: Bool = false, automatic: Bool = false) {
         guard canManageConsoles else { return }
+        pairedProbeMisses=0
         let manualIP = manual ? consoleIP.trimmingCharacters(in:.whitespacesAndNewlines) : nil
         let cached = UserDefaults.standard.string(forKey:"lastPS5IPv4") ?? selectedConsole?.ip
         let preferred = preferredHost ?? selectedConsole?.info.hostID.lowercased()
@@ -2597,7 +2745,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @State private var showDownload=false
     @State private var showRegion=false
     @State private var showUpload=false
-    private enum ImportMode {case files,workspace,export,experimental}
+    private enum ImportMode {case files,workspace,export}
     private struct ImportRequest:Identifiable {
         let id=UUID()
         let mode:ImportMode
@@ -2704,7 +2852,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Button("Forget PS5",role:.destructive){model.forgetConsole(result);consoleToForget=nil}
             Button("Cancel",role:.cancel){consoleToForget=nil}
         } message:{_ in
-            Text("Removes the saved pairing from this device. Downloaded saves, accounts and results are kept.")
+            Text(LocalizedStringKey(DeviceCopy.text("Removes the saved pairing from this device. Downloaded saves, accounts and results are kept.")))
         }
         .sheet(item:$accountEditor) { draft in AccountEditorView(draft:draft,model:model) }
         .sheet(item:$handoff) { draft in
@@ -2725,21 +2873,14 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             },onCancel:{
                 filePickRequest=nil
                 model.reportImportEvent("File selection cancelled.")
-            })
+            }).id(request.id)
         }
         .sheet(item:$localPickRequest) {request in
-            if request.mode == .experimental {
-                AnyView(ExperimentalFolderPicker(model:model,onPick:{urls in
-                    model.importExperimentalFolders(urls,target:request.target)
-                    localPickRequest=nil
-                },onCancel:{localPickRequest=nil}))
-            } else {
-                AnyView(LocalSaveZIPPicker(operation:request.operation,onPick:{urls in
-                    model.reportImportEvent("Selected \(urls.count) local ZIP(s). Preparing…")
-                    model.importFiles(urls,operation:request.operation,target:request.target)
-                    localPickRequest=nil
-                },onCancel:{localPickRequest=nil}))
-            }
+            LocalSaveZIPPicker(operation:request.operation,onPick:{urls in
+                model.reportImportEvent("Selected \(urls.count) local ZIP(s). Preparing…")
+                model.importFiles(urls,operation:request.operation,target:request.target)
+                localPickRequest=nil
+            },onCancel:{localPickRequest=nil})
         }
         .fileImporter(isPresented:$importing,
                       allowedContentTypes:[.folder],
@@ -2786,17 +2927,6 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             model.reportImportEvent("Choose "+(mode == .files ? "save files" : "a folder")+" for "+(mode == .export ? "export" : op.rawValue)+".")
             if mode == .files {filePickRequest=request}
             else {importRequest=request;importing=true}
-        } catch {
-            model.reportImportEvent(error.localizedDescription)
-            importAlert=error.localizedDescription
-        }
-    }
-    private func openExperimentalFolders() {
-        guard !importing,filePickRequest==nil,localPickRequest==nil,model.folderImportEnabled else{return}
-        do {
-            let target=try model.importTarget(for:.encrypt)
-            accountFocused=false
-            localPickRequest=ImportRequest(mode:.experimental,operation:.encrypt,target:target)
         } catch {
             model.reportImportEvent(error.localizedDescription)
             importAlert=error.localizedDescription
@@ -2857,7 +2987,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         }
         Button {model.pairDiscoveredConsole(result)} label:{
             Label(LocalizedStringKey(paired ? "Re-Pair PS5" : "Pair PS5"),systemImage:paired ? "arrow.clockwise" : "link")
-        }.disabled(!model.canManageConsoles || !model.backendReady)
+        }.disabled(!model.canManageConsoles || !model.transferBackendReady)
         if paired {
             Button(role:.destructive){consoleToForget=result} label:{Label("Forget PS5",systemImage:"trash")}
                 .disabled(!model.canManageConsoles)
@@ -2951,20 +3081,23 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     if model.selectedConsole != nil {
                         Button { model.pairConsole() } label: {
                             Label(LocalizedStringKey(model.pairing ? "Pairing…" : (model.uploadConsolePaired ? "Re-Pair PS5" : "Pair PS5")),systemImage:"link").frame(maxWidth:.infinity)
-                        }.buttonStyle(.bordered).tint(buttonColor).disabled(!model.canManageConsoles || !model.backendReady)
+                        }.buttonStyle(.bordered).tint(buttonColor).disabled(!model.canManageConsoles || !model.transferBackendReady)
                     }
                     if !model.pairingStatus.isEmpty { Text(model.displayStatus(model.pairingStatus,privateMode:privacyMode)).garlicFont(.caption).textSelection(.enabled) }
                     if model.pairing { Button("Cancel pairing",role:.cancel) {model.cancel()} }
                     Divider()
                     HStack {
-                        Image(systemName:model.backendReady ? "checkmark.shield.fill" : "exclamationmark.circle")
-                            .foregroundStyle(model.backendReady ? Color.green : Color.orange)
-                        Text(model.localized(model.useLocalWorker ? (model.backendReady ? "Local JB Worker selected" : "Select a JB PS5") : (model.credentials == nil ? "GarlicSaves not authorized" : "GarlicSaves authorized"))).garlicFont(.subheadline)
+                        Image(systemName:model.transferBackendReady ? "checkmark.shield.fill" : "exclamationmark.circle")
+                            .foregroundStyle(model.transferBackendReady ? Color.green : Color.orange)
+                        VStack(alignment:.leading,spacing:3) {
+                            Text("Transfer Oracle").garlicFont(.caption).foregroundStyle(.secondary)
+                            Text(model.localized(model.useLocalTransferOracle ? (model.transferBackendReady ? "Local JB Worker selected" : "Select a JB PS5") : (model.credentials == nil ? "GarlicSaves not authorized" : "GarlicSaves authorized"))).garlicFont(.subheadline)
+                        }
                         Spacer()
-                        if !model.backendReady { Button("Configure") { openSettings(model.useLocalWorker ? .localWorker : .garlicSaves) } }
+                        if !model.transferBackendReady { Button("Configure") { openSettings(.garlicSaves) } }
                     }
                 }
-                if model.useLocalWorker {
+                if model.useLocalWorker || model.useLocalTransferOracle {
                     panel {
                         HStack {
                             Image(systemName:"gamecontroller").foregroundStyle(accent)
@@ -3012,7 +3145,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     }
                 }
                 if usesEBT { EBTGuide() }
-                Text("Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves.")
+                Text("Original downloads are preserved on this device.")
                     .garlicFont(.caption).foregroundStyle(.secondary)
             }.padding(16)
         }
@@ -3283,13 +3416,11 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             let selection=original.map{file in
                 file.downloadSelectionID?.uuidString ?? model.downloadedURL(file).deletingLastPathComponent().lastPathComponent
             }
-            // Keep a decryption queue's related results together, but never
-            // mix different original download selections from the same day.
-            if let batch=item.batchID {return batch.uuidString+":"+(selection ?? "imported")}
-            return selection ?? item.id.uuidString
+            let session=SaveGameGrouping.sessionKey(id:item.id,importSession:item.importSessionID,batch:item.batchID,originalSelection:selection)
+            return item.operation == .decrypt ? session : session+":"+item.account.lowercased()
         }
         return grouped.map{id,items in
-            let date=items.compactMap{$0.completedAt ?? localDate(model.resultURL($0))}.min()
+            let date=items.compactMap{$0.importedAt ?? $0.completedAt ?? localDate(model.resultURL($0))}.min()
             return ResultDateGroup(id:id,date:date,entries:items)
         }.sorted{lhs,rhs in
             let a=lhs.date ?? .distantPast,b=rhs.date ?? .distantPast
@@ -3351,6 +3482,26 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
         }
     }
+    private func processedDateKey(_ game:String,_ session:String)->String {
+        "result:"+model.operation.rawValue+":"+game+":date:"+session
+    }
+    @ViewBuilder private func datedProcessedRows(_ group:SaveGameGroup<Item>,all:[Item])->some View {
+        let visible=Set(group.entries.map(\.id))
+        ForEach(resultDateGroups(all)){session in
+            let matching=session.entries.filter{visible.contains($0.id)}
+            if !matching.isEmpty {
+                DisclosureGroup(isExpanded:groupExpansion(processedDateKey(group.id,session.id))) {
+                    ForEach(matching){item in completedSaveRow(item)}
+                } label:{
+                    VStack(alignment:.leading,spacing:3) {
+                        if let date=session.date {Text(date.formatted(date:.abbreviated,time:.standard)).garlicFont(.subheadline,weight:.semibold)}
+                        else {Text("Save date unavailable").garlicFont(.subheadline,weight:.semibold)}
+                        (session.entries.count==1 ? Text("1 save") : Text("\(session.entries.count) saves")).garlicFont(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
     @ViewBuilder private var completedGameGroups:some View {
         let groups=resultGameGroups(search:saveGameSearch)
         let scope=model.operation.rawValue.capitalized+" results"
@@ -3360,12 +3511,12 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         }
         let all=Dictionary(uniqueKeysWithValues:resultGameGroups(search:"").map{($0.id,$0.entries)})
         if !groups.isEmpty {groupControls(groups.flatMap{group in
-            [prefix+group.id]+(model.operation == .decrypt ? resultExpansionKeys(group.id,entries:all[group.id] ?? group.entries) : [])
+            [prefix+group.id]+(model.operation == .decrypt ? resultExpansionKeys(group.id,entries:all[group.id] ?? group.entries) : resultDateGroups(all[group.id] ?? group.entries).map{processedDateKey(group.id,$0.id)})
         })}
         ForEach(groups){group in
             DisclosureGroup(isExpanded:groupExpansion(prefix+group.id)) {
                 if model.operation == .decrypt {datedDecryptedRows(group,all:all[group.id] ?? group.entries)}
-                else {ForEach(group.entries){item in completedSaveRow(item)}}
+                else {datedProcessedRows(group,all:all[group.id] ?? group.entries)}
             } label:{
                 gameGroupLabel(group.title,id:group.id,count:group.entries.count)
                     .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
@@ -3440,7 +3591,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         Button("Choose folder in Files"){openImport(.export)}
                     } label: {Label("Export Decrypted Game ZIP",systemImage:"archivebox")}
                     .disabled(model.busy || model.publishingFiles)
-                    Text("Exports all decrypted slots to Files → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB.").garlicFont(.caption).foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(DeviceCopy.text("Exports all decrypted slots to Files → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB."))).garlicFont(.caption).foregroundStyle(.secondary)
                     if model.exportingWorkspace {ProgressView("Creating ZIP…")}
                     if !model.workspaceStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.workspaceStatus)).garlicFont(.caption).textSelection(.enabled)}
                     if let url=model.workspaceExport {ShareLink(item:url){Label("Share Save ZIP",systemImage:"square.and.arrow.up")}}
@@ -3449,8 +3600,6 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Section("Import") {
                 Button {openImport(.files)} label: { Label("Import files",systemImage:"folder.badge.plus") }.disabled(model.busy)
                 if model.operation == .encrypt && model.folderImportEnabled {
-                    Button {openExperimentalFolders()} label:{Label("Experimental decrypted saves",systemImage:"checkmark.square")}
-                        .disabled(model.busy || model.publishingFiles)
                     Button {openImport(.workspace)} label:{Label("Import save folder",systemImage:"folder")}
                         .disabled(model.busy)
                 }
@@ -3659,18 +3808,19 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 NavigationLink("View full activity log") {ReportLogView(model:model)}
                 if model.busy { Button("Pause",role:.cancel) { model.cancel() } }
             }
-            Section(LocalizedStringKey(model.batchProgress(model.operation).isComplete && model.runningOperation != model.operation ? "Last completed batch" : "Files")) {
-                if model.currentBatch(model.operation).isEmpty { Text("Import files from the Saves tab.").foregroundStyle(.secondary) }
-                queueClearButton
-                if model.operation != .decrypt {completedImageExportControls}
-                if model.operation == .encrypt && model.groupEncryptionDisplay {
-                    ForEach(model.encryptionDisplayGroups(model.currentBatch(.encrypt))) {group in
-                        if group.members.count>1 {encryptionBatchRow(group)}
-                        else {activityFileRow(group.leader)}
-                    }
-                } else {
-                    ForEach(model.currentBatch(model.operation)) {item in
-                        activityFileRow(item)
+            if !model.currentBatch(model.operation).isEmpty {
+                Section(LocalizedStringKey(model.batchProgress(model.operation).isComplete && model.runningOperation != model.operation ? "Last completed batch" : "Files")) {
+                    queueClearButton
+                    if model.operation != .decrypt && (model.currentBatch(model.operation).contains{$0.phase == "done" && model.resultURL($0) != nil} || !model.completedBatchExportStatus.isEmpty || model.completedBatchExport != nil) {completedImageExportControls}
+                    if model.operation == .encrypt && model.groupEncryptionDisplay {
+                        ForEach(model.encryptionDisplayGroups(model.currentBatch(.encrypt))) {group in
+                            if group.members.count>1 {encryptionBatchRow(group)}
+                            else {activityFileRow(group.leader)}
+                        }
+                    } else {
+                        ForEach(model.currentBatch(model.operation)) {item in
+                            activityFileRow(item)
+                        }
                     }
                 }
             }
@@ -3880,7 +4030,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Section {
                 NavigationLink(value:SettingsPage.garlicSaves) {
-                    settingsRow("Oracle / GarlicSaves",symbol:"checkmark.shield",detail:model.localized(model.useLocalWorker ? "Local" : (model.credentials == nil ? "Not authorized" : "Remote")),detailColor:model.backendReady ? .green : .orange)
+                    settingsRow("Oracle / GarlicSaves",symbol:"checkmark.shield",detail:model.localized(model.useLocalWorker == model.useLocalTransferOracle ? (model.useLocalWorker ? "Local" : (model.credentials == nil ? "Not authorized" : "Remote")) : "Mixed"),detailColor:model.backendReady && model.transferBackendReady ? .green : .orange)
                 }.listRowBackground(usesCustomSurfaces ? surface : nil)
                 NavigationLink(value:SettingsPage.accounts) {
                     settingsRow("PSN Accounts",symbol:"person.crop.circle")
@@ -3968,21 +4118,25 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 }
             }
             Section("Local JB Worker - Experimental") {
-                Toggle("Local JB PS5 oracle",isOn:Binding(get:{model.useLocalWorker},set:{local in
+                Toggle("Local save processing",isOn:Binding(get:{model.useLocalWorker},set:{local in
                     if !local && model.interruptedLocalSwitchCount>0 {
                         confirmLocalBackendSwitch=true
                     } else {
                         do{try model.selectBackend(local:local);oracleMessage=""}catch{oracleMessage=error.localizedDescription}
                     }
                 })).disabled(!model.canSwitchBackend)
-                Text("Turn off to use GarlicSaves.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text("Decrypt, encrypt and resign locally. Turn off to process saves through GarlicSaves.").garlicFont(.caption).foregroundStyle(.secondary)
                 if let reason=model.backendSwitchBlockReason {
                     Text(model.localized(reason)).garlicFont(.caption).foregroundStyle(.orange)
                 }
                 NavigationLink(value:SettingsPage.localWorker) {
                     settingsRow("Configure JB worker",symbol:"gamecontroller",detail:privacyMode ? (model.localConfig == nil ? nil : "Hidden") : model.localConfig?.ip)
                 }
-                Text("Uses your selected jailbroken PS5 for pairing and save processing, one job at a time.").garlicFont(.caption).foregroundStyle(.secondary)
+                Toggle("Local transfer Oracle",isOn:Binding(get:{model.useLocalTransferOracle},set:{local in
+                    do{try model.selectTransferOracle(local:local);oracleMessage=""}catch{oracleMessage=error.localizedDescription}
+                })).disabled(!model.canSwitchTransferOracle)
+                Text("Use the JB PS5 for pairing and transfer session keys. Turn off to use GarlicSaves for transfers without changing save processing.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text("Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off.").garlicFont(.caption).foregroundStyle(.secondary)
                 if !oracleMessage.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : oracleMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
@@ -4056,7 +4210,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         List {
             Section("Game artwork") {
                 Toggle("Game cover thumbnails",isOn:$downloadGameCovers)
-                Text("Downloads artwork from PlayStation's image CDN and caches it on this device.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text(LocalizedStringKey(DeviceCopy.text("Downloads artwork from PlayStation's image CDN and caches it on this device."))).garlicFont(.caption).foregroundStyle(.secondary)
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
             Section {
                 Picker("Appearance",selection:Binding(get:{model.appearanceMode},set:{model.setAppearanceMode($0)})) {
@@ -4090,7 +4244,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Button("Reset text size"){ipadTextScale=0}
                         .disabled(ipadTextScale==0)
                 } footer:{
-                    Text("Adjust the app's text size relative to your iPad's system setting.")
+                    Text(LocalizedStringKey(DeviceCopy.text("Adjust the app's text size relative to your system setting.")))
                 }
                 .listRowBackground(usesCustomSurfaces ? surface : nil)
             }
@@ -4210,7 +4364,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Section("Local network") {
                 Toggle("Automatically reconnect PS5",isOn:Binding(get:{model.autoReconnect},set:{model.setAutoReconnect($0)}))
                 Text("Restore your saved console when the app opens or returns to the foreground. Retry while the app is active if the console is offline. No transfer is started automatically.").garlicFont(.caption).foregroundStyle(.secondary)
-                Button("Open iOS app settings") {
+                Button("Open app settings") {
                     if let url = URL(string:UIApplication.openSettingsURLString) { openURL(url) }
                 }
                 Text("Allow Local Network access. Automatic discovery checks the saved address first, then up to 1,022 addresses on the current private Wi-Fi subnet. Enter the IP manually if your console is outside that search range.").garlicFont(.caption).foregroundStyle(.secondary)
@@ -4233,7 +4387,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Section("Background work") {
                 Toggle("Keep screen awake during work",isOn:Binding(get:{model.keepAwake},set:{model.setKeepAwake($0)}))
                 Toggle("Continue work in background",isOn:Binding(get:{model.backgroundWork},set:{model.setBackgroundWork($0)})).disabled(model.busy)
-                Text("iOS grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text("The system grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain.").garlicFont(.caption).foregroundStyle(.secondary)
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Background Work")
@@ -4271,19 +4425,19 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         List {
             Group {
                 Section("Credits") {
-                    Link(destination:URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS")!) {
-                        VStack(alignment:.leading,spacing:4) {
-                            Text("GarlicTransfer iOS · jxz4y")
-                            Text("Standalone iOS development").garlicFont(.caption).foregroundStyle(.secondary)
-                        }
-                    }
+                    Link("GarlicSaves",destination:URL(string:"https://garlicsaves.com")!)
                     Link(destination:URL(string:"https://github.com/earthonion/GarlicTransfer")!) {
                         VStack(alignment:.leading,spacing:4) {
                             Text("GarlicTransfer · earthonion")
                             Text("Original project and contributors").garlicFont(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    Link("GarlicSaves",destination:URL(string:"https://garlicsaves.com")!)
+                    Link(destination:URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS")!) {
+                        VStack(alignment:.leading,spacing:4) {
+                            Text("GarlicTransfer iOS · jxz4y")
+                            Text("Standalone iOS development").garlicFont(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                     Link(destination:URL(string:"https://github.com/Rival99900/GarlicTransferEnhanced")!) {
                         VStack(alignment:.leading,spacing:4) {
                             Text("GarlicTransfer Enhanced · Rival99900")
@@ -4293,7 +4447,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Link("ReRegion · m2k7m",destination:URL(string:"https://github.com/m2k7m/re-region-web")!)
                     VStack(alignment:.leading,spacing:4) {
                         Text(verbatim:"nobunaga_ita")
-                        Text("JB Tester").garlicFont(.caption).foregroundStyle(.secondary)
+                        Text("PS5 Jailbreak & Compatibility Testing").garlicFont(.caption).foregroundStyle(.secondary)
+                        Text("Firmware 5.50").garlicFont(.caption2).foregroundStyle(.secondary)
                     }
                 }
                 Section("Artwork & Attribution") {
@@ -4330,13 +4485,16 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 } header:{settingsHeader("Original project")}
                 Section {
                     Link(destination:URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS")!) {
-                        settingsRow("GarlicTransfer iOS GitHub",symbol:"iphone",external:true)
+                        settingsRow("GarlicTransfer iOS GitHub",symbol:UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone",external:true)
                     }
                     Link(destination:URL(string:"https://github.com/Rival99900/GarlicTransferEnhanced")!) {
                         settingsRow("GarlicTransfer Enhanced",symbol:"arrow.up.right",external:true)
                     }
                     Link(destination:URL(string:"https://ko-fi.com/rival960")!) {
                         settingsRow("Rival960 on Ko-fi",symbol:"heart",external:true)
+                    }
+                    NavigationLink(value:SettingsPage.credits) {
+                        settingsRow("Credits",symbol:"person.2")
                     }
                 } footer:{
                     VStack(spacing:4) {
@@ -4346,11 +4504,6 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         .frame(maxWidth:.infinity)
                         .padding(.vertical,6)
                         .textCase(nil)
-                }
-                Section {
-                    NavigationLink(value:SettingsPage.credits) {
-                        settingsRow("Credits",symbol:"person.2")
-                    }
                 }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Support the project")
@@ -4433,123 +4586,6 @@ private struct FindingAccountIDView: View {
     }
 }
 
-
-// List actual exports, including folders created by older builds.
-private enum ExperimentalExportFolders {
-    private static var documents:URL {FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0]}
-    private static var exports:URL {documents.appendingPathComponent("Exports",isDirectory:true)}
-    private static var root:URL {exports.appendingPathComponent("Experimental Decrypted",isDirectory:true)}
-    private static func isDirectory(_ url:URL)throws->Bool {
-        let values=try url.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
-        return values.isDirectory==true && values.isSymbolicLink != true
-    }
-    static func validate(_ url:URL)throws {
-        let group=url.deletingLastPathComponent()
-        guard group.deletingLastPathComponent().standardizedFileURL.path==root.standardizedFileURL.path,
-              try isDirectory(exports),try isDirectory(root),try isDirectory(group),try isDirectory(url) else {
-            throw WorkerError.invalid("Experimental save folder is unavailable or invalid.")
-        }
-    }
-    static func list()throws->[URL] {
-        let fm=FileManager.default
-        guard fm.fileExists(atPath:exports.path) else{return []}
-        guard try isDirectory(exports) else{throw WorkerError.invalid("Invalid Exports folder.")}
-        guard fm.fileExists(atPath:root.path) else{return []}
-        guard try isDirectory(root) else{throw WorkerError.invalid("Invalid experimental exports folder.")}
-        let keys:[URLResourceKey]=[.isDirectoryKey,.isSymbolicLinkKey]
-        var slots:[URL]=[]
-        for group in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:keys,options:[.skipsHiddenFiles]) {
-            try Task.checkCancellation()
-            guard try isDirectory(group) else{continue}
-            for slot in try fm.contentsOfDirectory(at:group,includingPropertiesForKeys:keys,options:[.skipsHiddenFiles]) {
-                try Task.checkCancellation()
-                if try isDirectory(slot) {slots.append(slot)}
-            }
-        }
-        return slots.sorted{$0.path.localizedStandardCompare($1.path) == .orderedAscending}
-    }
-}
-
-@MainActor private struct ExperimentalFolderPicker:View {
-    @ObservedObject var model:Model
-    let onPick:([URL])->Void
-    let onCancel:()->Void
-    @State private var folders:[URL]=[]
-    @State private var selected:Set<URL>=[]
-    @State private var loading=true
-    @State private var failure:String?
-    @AppStorage("privacyMode") private var privacyMode=false
-    private var groups:[String:[URL]] {
-        Dictionary(grouping:folders){$0.deletingLastPathComponent().lastPathComponent}
-    }
-    private func toggle(_ urls:[URL]) {
-        let ids=Set(urls)
-        if ids.isSubset(of:selected) {selected.subtract(ids)} else {selected.formUnion(ids)}
-    }
-    private func symbol(_ urls:[URL])->String {
-        let count=selected.intersection(Set(urls)).count
-        return count==0 ? "square" : (count==urls.count ? "checkmark.square.fill" : "minus.square.fill")
-    }
-    private func reload()async {
-        loading=true
-        defer{loading=false}
-        do {
-            folders=try await model.experimentalExportFolders()
-            selected.formIntersection(Set(folders))
-            failure=nil
-        } catch {
-            folders=[];selected=[]
-            failure=error.localizedDescription
-        }
-    }
-    var body:some View {
-        NavigationStack {
-            List {
-                Section {
-                    Text("Choose experimental folders to encrypt. Edits in these folders are included. Original files stay unchanged.")
-                        .garlicFont(.caption).foregroundStyle(.secondary)
-                    HStack {
-                        Text("\(selected.count) of \(folders.count) selected").garlicFont(.subheadline)
-                        Spacer()
-                        Button(LocalizedStringKey(!folders.isEmpty && Set(folders).isSubset(of:selected) ? "Deselect all" : "Select all")){toggle(folders)}
-                            .disabled(folders.isEmpty || loading)
-                    }
-                    if loading {ProgressView("Loading…")}
-                    else if let failure {Text(privacyMode ? model.localized("Import could not be completed. Turn off Privacy Mode to view details.") : failure).foregroundStyle(.orange)}
-                    else if folders.isEmpty {Label("No experimental decrypted saves found",systemImage:"tray").foregroundStyle(.secondary)}
-                }
-                ForEach(groups.keys.sorted(),id:\.self){group in
-                    let slots=groups[group] ?? []
-                    Section {
-                        Button {toggle(slots)} label:{
-                            Label("Select batch",systemImage:symbol(slots))
-                        }.disabled(loading)
-                        ForEach(slots,id:\.self){slot in
-                            Button {toggle([slot])} label:{
-                                HStack {
-                                    Text(slot.lastPathComponent).foregroundStyle(.primary)
-                                    Spacer()
-                                    Image(systemName:symbol([slot]))
-                                }.contentShape(Rectangle())
-                            }.disabled(loading).accessibilityAddTraits(selected.contains(slot) ? .isSelected : [])
-                        }
-                    } header:{Text(group)}
-                }
-            }
-            .navigationTitle("Experimental decrypted saves")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement:.cancellationAction){Button("Cancel",action:onCancel)}
-                ToolbarItem(placement:.confirmationAction){
-                    Button("Queue \(selected.count)"){onPick(folders.filter{selected.contains($0)})}
-                        .disabled(loading || selected.isEmpty || model.busy || !model.folderImportEnabled)
-                }
-            }
-            .task{await reload()}
-            .refreshable{await reload()}
-        }
-    }
-}
 
 private struct HandoffDraft: Identifiable {
     let id = UUID()

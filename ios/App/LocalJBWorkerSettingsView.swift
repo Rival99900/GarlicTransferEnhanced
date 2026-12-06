@@ -14,6 +14,7 @@ import GarlicCore
     @AppStorage("localJBWorkerManual") private var savedManual=false
     @AppStorage("localJBWorkerReportedFirmware") private var savedReportedFirmware=""
     @AppStorage("localJBExperimentalHelper") private var experimentalHelper=true
+    @AppStorage("localJBReuseOriginalCow") private var reuseOriginalCow=false
     @State private var detectedFirmwares:[String:String]=[:]
     @State private var manualFirmware=""
     @State private var checks:[LocalJBPortResult]=[]
@@ -168,7 +169,7 @@ import GarlicCore
                         Text("Enable automatic deployment under Local worker controls or start the correct local helper manually.").garlicFont(.caption).foregroundStyle(.secondary)
                     }else{
                         Button{confirmStart=true}label:{Label("Start local helper",systemImage:"play.circle.fill")}
-                            .disabled(blocked)
+                            .disabled(running || !model.canStartLocalHelper)
                     }
                     Text("After startup completes, run diagnostics again. A successful connection to the loader does not prove that the helper started.").garlicFont(.caption).foregroundStyle(.secondary)
                 }
@@ -201,13 +202,15 @@ import GarlicCore
             Section("Local worker controls") {
                 if LocalJBSession.experimentalAvailable {
                     Toggle("Experimental helper v1.7.5",isOn:$experimentalHelper).disabled(blocked)
+                    Toggle("Experimental original CoW reuse",isOn:$reuseOriginalCow).disabled(blocked || !experimentalHelper)
+                    Text("For local encryption tests only. Requires a linked original encrypted save and matching workspace. Only same-size game-file edits are supported. Keep backups; hardware validation is pending.").garlicFont(.caption).foregroundStyle(.secondary)
                     Text("Off keeps the proven helper. Changing this option does not replace an already running worker. Stop the current helper, then start it again to deploy the selected version.").garlicFont(.caption).foregroundStyle(.secondary)
                 }
 
                 Toggle("Automatically deploy helper",isOn:$autoDeploy).disabled(blocked)
                 Stepper("Payload port: \(String(loaderPort))",value:$loaderPort,in:1...65535).disabled(blocked)
                 Toggle("Stop app-started helper after work",isOn:$autoStop).disabled(blocked)
-                Button("Start local helper"){confirmStart=true}.disabled(blocked || model.localConfig==nil)
+                Button("Start local helper"){confirmStart=true}.disabled(running || !model.canStartLocalHelper || model.localConfig==nil)
                 Button("Stop local helper",role:.destructive){invalidatePortChecks();model.stopLocalHelper()}.disabled(blocked || model.localConfig==nil)
                 Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.status)).garlicFont(.caption).foregroundStyle(.secondary)
                 Text("The PS5 must already be jailbroken with a compatible ELF listener. Local save processing is experimental. Only helpers started by the app are stopped automatically.").garlicFont(.caption).foregroundStyle(.secondary)

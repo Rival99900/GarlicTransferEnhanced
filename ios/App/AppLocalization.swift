@@ -1,4 +1,26 @@
 import Foundation
+import UIKit
+
+// Choose wording from the device family, not its screen size or orientation.
+enum DeviceCopy {
+    @MainActor static var name: String {
+        switch UIDevice.current.userInterfaceIdiom {
+        case .pad: return "iPad"
+        case .phone: return "iPhone"
+        default: return "device"
+        }
+    }
+    static func text(_ value: String, device: String) -> String {
+        guard device == "iPhone" || device == "iPad" else { return value }
+        return value
+            .replacingOccurrences(of: "this device", with: "your " + device)
+            .replacingOccurrences(of: "your system setting", with: "your " + device + "'s system setting")
+            .replacingOccurrences(of: "Files → GarlicTransfer", with: "Files → On My " + device + " → GarlicTransfer")
+    }
+    @MainActor static func text(_ value: String) -> String {
+        text(value, device: name)
+    }
+}
 
 // Translate at display time. Persisted diagnostic text and protocol values remain unchanged.
 enum AppLocalization {
@@ -19,6 +41,8 @@ enum AppLocalization {
         "Queued {0} downloaded saves for decryption.",
         "Failed adding {0} saves",
         "Remove {0} save(s) from this device's queue? Original files and completed results are kept.",
+        "Remove {0} save(s) from your iPhone's queue? Original files and completed results are kept.",
+        "Remove {0} save(s) from your iPad's queue? Original files and completed results are kept.",
         "Remove {0} downloaded original(s) and {1} result(s) or queue entries from GarlicTransfer.",
         "Includes {0} additional linked result(s) or jobs.",
         "Cannot read queue: {0}",

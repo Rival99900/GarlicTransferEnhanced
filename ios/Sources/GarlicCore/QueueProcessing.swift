@@ -135,6 +135,8 @@ public enum BatchDecryptPolicy {
 /// Client-side groups only: encryption continues to submit exactly one
 /// complete save root per job. Never combine roots into a shared image.
 public enum EncryptionQueueGrouping {
+    /// Experimental encryption only; decrypt/resign retain their existing ceiling.
+    public static let experimentalMaxCount=9
     public struct Entry:Sendable {
         public let id:UUID
         public let account:String
@@ -154,5 +156,13 @@ public enum EncryptionQueueGrouping {
             }
         }
         return groups
+    }
+}
+
+// Preserve the legacy selection at migration; never silently fall back to the other backend.
+public enum TransferOraclePolicy {
+    public static func initialChoice(saved:Bool?,legacyLocal:Bool)->Bool {saved ?? legacyLocal}
+    public static func ready(local:Bool,localConfigured:Bool,remoteAuthorized:Bool)->Bool {
+        local ? localConfigured : remoteAuthorized
     }
 }

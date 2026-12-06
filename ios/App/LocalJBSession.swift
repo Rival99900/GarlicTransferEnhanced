@@ -25,8 +25,16 @@ struct LocalJBConfiguration:Equatable,Sendable {
     }
 }
 private enum LocalConnectError:LocalizedError {
-    case refused(UInt16)
-    var errorDescription:String? {switch self {case .refused(let port):return "Local PS5 port \(port) is not listening."}}
+    case refused(UInt16), transient(UInt16,Int32)
+    var errorDescription:String? {switch self {
+    case .refused(let port):return "Local PS5 port \(port) is not listening."
+    case .transient(let port,let code):return "Local PS5 port \(port): \(String(cString:strerror(code))) (errno \(code))."
+    }}
+    static func transport(_ port:UInt16,_ code:Int32)->Error {
+        if code==ECONNREFUSED {return Self.refused(port)}
+        if [EHOSTDOWN,EHOSTUNREACH,ENETUNREACH,ETIMEDOUT].contains(code) {return Self.transient(port,code)}
+        return NativePairing.error("Local connect port \(port)",code)
+    }
 }
 struct LocalJBPortResult:Identifiable,Sendable {
     let port:UInt16
@@ -50,7 +58,7 @@ final class LocalJBSession:@unchecked Sendable {
         let manifest=try JSONDecoder().decode(ExperimentalManifest.self,from:Data(contentsOf:manifestURL))
         let bytes=try Data(contentsOf:url)
         let hash=SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()
-        guard manifest.version=="v1.7.5-local-ios1",bytes.count==manifest.bytes,(4096...2*1024*1024).contains(bytes.count),bytes.starts(with:[0x7f,0x45,0x4c,0x46]),hash==manifest.sha256 else{throw WorkerError.invalid("Experimental helper integrity check failed.")}
+        guard manifest.version=="v1.7.5-local-ios2",bytes.count==manifest.bytes,(4096...2*1024*1024).contains(bytes.count),bytes.starts(with:[0x7f,0x45,0x4c,0x46]),hash==manifest.sha256 else{throw WorkerError.invalid("Experimental helper integrity check failed.")}
         return bytes
     }
     private static func reportedFirmware(_ hello:[String:Any])->String? {
@@ -162,10 +170,10 @@ final class LocalJBSession:@unchecked Sendable {
             if rc != 0 {
                 let error=errno
                 if error==ECONNREFUSED{throw LocalConnectError.refused(port)}
-                guard error==EINPROGRESS else{throw NativePairing.error("Local connect",error)}
+                guard error==EINPROGRESS else{throw LocalConnectError.transport(port,error)}
                 while true {
                     try Task.checkCancellation()
-                    guard Date()<deadline else{throw WorkerError.invalid("Local connection timed out.")}
+                    guard Date()<deadline else{throw LocalConnectError.transient(port,ETIMEDOUT)}
                     var p=pollfd(fd:fd,events:Int16(POLLOUT),revents:0)
                     let n=Darwin.poll(&p,1,100)
                     if n<0 {if errno==EINTR{continue};throw NativePairing.error("Local poll")}
@@ -173,7 +181,7 @@ final class LocalJBSession:@unchecked Sendable {
                     var failure:Int32=0,size=socklen_t(MemoryLayout<Int32>.size)
                     guard getsockopt(fd,SOL_SOCKET,SO_ERROR,&failure,&size)==0 else{throw NativePairing.error("Local socket status")}
                     if failure==ECONNREFUSED{throw LocalConnectError.refused(port)}
-                    guard failure==0 else{throw NativePairing.error("Local connect",failure)}
+                    guard failure==0 else{throw LocalConnectError.transport(port,failure)}
                     break
                 }
             }
@@ -228,7 +236,15 @@ final class LocalJBSession:@unchecked Sendable {
             }
             catch{Darwin.close(fd);throw error}
         }
-        do{return try open()}
+        do{
+            do{return try open()}
+            catch LocalConnectError.transient(_,_) {
+                // Retry only a fresh connection, before sending any payload.
+                try Task.checkCancellation()
+                Thread.sleep(forTimeInterval:0.5)
+                return try open()
+            }
+        }
         catch LocalConnectError.refused(_) {
             try deploy()
             let until=min(deadline,Date().addingTimeInterval(45))
@@ -256,22 +272,38 @@ final class LocalJBSession:@unchecked Sendable {
         try await background{[self] in try synchronized{
             guard client.count==16,server.count==16,Date()<deadline else{throw WorkerError.invalid("Invalid local Oracle handshake.")}
             try verifyConsole()
-            let (worker,_)=try openWorker(deadline:deadline);Darwin.close(worker)
-            let fd=try connect(9022,deadline:min(deadline,Date().addingTimeInterval(5)))
-            defer{Darwin.close(fd)}
-            try NativePairing.send(fd,data:client+server,deadline:deadline)
-            let bytes=try NativePairing.read(fd,count:40,deadline:deadline)
-            return WorkerClient.DerivedKeys(receiveKey:Data(bytes[0..<16]),sendKey:Data(bytes[16..<32]),receiveNonce:Data(bytes[32..<36]),sendNonce:Data(bytes[36..<40]))
+            var stage="worker greeting (9023)"
+            do {
+                let (worker,_)=try openWorker(deadline:deadline);Darwin.close(worker)
+                stage="Oracle connection (9022)"
+                let fd=try connect(9022,deadline:min(deadline,Date().addingTimeInterval(5)))
+                defer{Darwin.close(fd)}
+                stage="Oracle request"
+                try NativePairing.send(fd,data:client+server,deadline:deadline)
+                stage="Oracle response"
+                let bytes=try NativePairing.read(fd,count:40,deadline:deadline)
+                return WorkerClient.DerivedKeys(receiveKey:Data(bytes[0..<16]),sendKey:Data(bytes[16..<32]),receiveNonce:Data(bytes[32..<36]),sendNonce:Data(bytes[36..<40]))
+            } catch is CancellationError {throw CancellationError()}
+            catch {throw WorkerError.invalid("Local transfer key derivation failed at "+stage+": "+error.localizedDescription)}
         }}
     }
-    func process(operation:GarlicCore.Operation,account:String,file:URL,targetTitle:String?,report:@escaping @Sendable (String)->Void = {_ in})async throws->Data {
+    func process(operation:GarlicCore.Operation,account:String,file:URL,targetTitle:String?,reuseOriginal:URL?=nil,report:@escaping @Sendable (String)->Void = {_ in})async throws->Data {
         try await background{[self] in try synchronized{
-            let input=try LocalWorkerArchive.input(file:file,operation:operation)
-            let params=try LocalWorkerArchive.parameters(operation:operation,account:account,targetTitle:targetTitle)
+            var originalInput:LocalWorkerArchive.OriginalReuseInput?
+            if let reuseOriginal {
+                guard configuration.experimental,operation == .encrypt,targetTitle==nil else{throw WorkerError.invalid("Original CoW reuse requires the experimental local helper and ordinary encryption.")}
+                originalInput=try LocalWorkerArchive.originalReuseInput(file:file,original:reuseOriginal)
+            }
+            let input=try originalInput?.archive ?? LocalWorkerArchive.input(file:file,operation:operation)
+            var params=try LocalWorkerArchive.parameters(operation:operation,account:account,targetTitle:targetTitle)
+            if originalInput != nil {params["reuse_original_cow"]=true}
             try verifyConsole()
             let deadline=Date().addingTimeInterval(3600)
             let (fd,hello)=try openWorker(deadline:deadline)
             defer{Darwin.close(fd)}
+            if originalInput != nil,!(hello["capabilities"] as? [String] ?? []).contains("original_cow_reuse"){
+                throw WorkerError.invalid("Running local helper lacks original CoW reuse. Stop the old helper and start the new experimental helper.")
+            }
             if targetTitle != nil,!(hello["capabilities"] as? [String] ?? []).contains("target_title_id"){throw WorkerError.invalid("The local helper does not support target title IDs.")}
             let id=UUID().uuidString.lowercased()
             try send(fd,["type":"job","id":id,"operation":operation.rawValue,"platform":"ps5","params":params],deadline:deadline)
@@ -298,6 +330,7 @@ final class LocalJBSession:@unchecked Sendable {
                     var data=Data();data.reserveCapacity(count)
                     while data.count<count {data.append(try NativePairing.read(fd,count:min(65536,count-data.count),deadline:deadline))}
                     guard data.starts(with:[80,75,3,4]) else{throw WorkerError.invalid("Local result is not a ZIP.")}
+                    try originalInput?.validateResult(data)
                     result=data
                     try send(fd,["type":"result_ok","job_id":id],deadline:deadline)
                 case "status":

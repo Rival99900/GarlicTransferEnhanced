@@ -16,6 +16,13 @@ final class SaveGameGroupingTests:XCTestCase {
         XCTAssertEqual(group("PPSA00002").first?.entries.map(\.name),["other"])
         XCTAssertEqual(group("example new").first?.entries.map(\.name),["new"])
     }
+    func testImportSessionsDoNotMergeWithQueueBatch() {
+        let first=UUID(),second=UUID(),batch=UUID(),id=UUID()
+        XCTAssertEqual(SaveGameGrouping.sessionKey(id:id,importSession:first,batch:batch,originalSelection:nil),SaveGameGrouping.sessionKey(id:UUID(),importSession:first,batch:batch,originalSelection:nil))
+        XCTAssertNotEqual(SaveGameGrouping.sessionKey(id:id,importSession:first,batch:batch,originalSelection:nil),SaveGameGrouping.sessionKey(id:id,importSession:second,batch:batch,originalSelection:nil))
+        XCTAssertEqual(SaveGameGrouping.sessionKey(id:id,importSession:nil,batch:batch,originalSelection:nil),batch.uuidString+":imported")
+        XCTAssertNotEqual(SaveGameGrouping.sessionKey(id:id,importSession:nil,batch:batch,originalSelection:"a"),SaveGameGrouping.sessionKey(id:id,importSession:nil,batch:batch,originalSelection:"b"))
+    }
     func testTitleLineage() {
         let parent=[3:2,2:1,4:3,5:6,6:5]
         let original=[1:"ppsa00001"]

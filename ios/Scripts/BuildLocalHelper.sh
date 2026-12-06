@@ -23,6 +23,7 @@ export LLVM_CONFIG="$(command -v llvm-config-19)"
 test -x "$LLVM_CONFIG"
 "$LLVM_CONFIG" --version
 clang-19 --version
+python3 "$root/NativeHelper/TestOriginalCowTree.py"
 python3 -m unittest discover -s "$src/tests" -p 'test_native.py'
 make -C "$src" -B PS5_PAYLOAD_SDK="$sdk"
 file "$src/garlic-local-worker.elf"
@@ -37,7 +38,7 @@ p=root/"garlic-local-worker-experimental.elf"
 data=p.read_bytes()
 assert data[:4]==b"\x7fELF" and 4096<len(data)<2*1024*1024
 (root/"garlic-local-worker-experimental.json").write_text(json.dumps({
-    "version":"v1.7.5-local-ios1","bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()
+    "version":"v1.7.5-local-ios2","bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()
 },indent=2)+"\n")
 PY
 rm "$src/garlic-local-worker.elf"

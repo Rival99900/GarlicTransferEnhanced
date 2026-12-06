@@ -141,7 +141,7 @@
 "Reading PS5 save catalogue…" = "Reading PS5 save catalogue…";
 "PS5 preparing save catalogue…" = "PS5 preparing save catalogue…";
 "Select PS5 saves to download." = "Select PS5 saves to download.";
-"Closing download session. Originals are stored on your iPhone." = "Closing download session. Originals are stored on your iPhone.";
+"Closing download session. Originals are stored on this device." = "Closing download session. Originals are stored on this device.";
 "Ending Data Transfer mode, PS5 will reboot." = "Ending Data Transfer mode, PS5 will reboot.";
 "Account ID found." = "Account ID found.";
 "Account ID unavailable in this decrypted result." = "Account ID unavailable in this decrypted result.";
@@ -212,7 +212,7 @@
 "Keep a backup before transferring saves." = "Keep a backup before transferring saves.";
 "EBT · PS5 SAVE MANAGEMENT" = "EBT · PS5 SAVE MANAGEMENT";
 "Based on GarlicTransfer · GPL-3.0" = "Based on GarlicTransfer · GPL-3.0";
-"Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves." = "Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves.";
+"Original downloads are preserved on this device." = "Original downloads are preserved on this device.";
 "Changing the selection does not change the queued jobs." = "Changing the selection does not change the queued jobs.";
 "Account {0}" = "Account {0}";
 "Hidden" = "Hidden";
@@ -221,7 +221,7 @@
 "Local network" = "Local network";
 "Automatically reconnect PS5" = "Automatically reconnect PS5";
 "Restore your saved console when the app opens or returns to the foreground. Retry while the app is active if the console is offline. No transfer is started automatically." = "Restore your saved console when the app opens or returns to the foreground. Retry while the app is active if the console is offline. No transfer is started automatically.";
-"Open iOS app settings" = "Open iOS app settings";
+"Open app settings" = "Open app settings";
 "Allow Local Network access. Automatic discovery checks the saved address first, then up to 1,022 addresses on the current private Wi-Fi subnet. Enter the IP manually if your console is outside that search range." = "Allow Local Network access. Automatic discovery checks the saved address first, then up to 1,022 addresses on the current private Wi-Fi subnet. Enter the IP manually if your console is outside that search range.";
 "Optional HTTP, HTTPS or SOCKS5 proxy for in-app authorization requests, online save tools and update checks. PS5 transfers stay on the local network. Blank uses iOS networking defaults." = "Optional HTTP, HTTPS or SOCKS5 proxy for in-app authorization requests, online save tools and update checks. PS5 transfers stay on the local network. Blank uses iOS networking defaults.";
 "Only unauthenticated proxies are supported. External Safari and signing apps use their own network settings." = "Only unauthenticated proxies are supported. External Safari and signing apps use their own network settings.";
@@ -344,7 +344,7 @@
 "Background work" = "Background work";
 "Keep screen awake during work" = "Keep screen awake during work";
 "Continue work in background" = "Continue work in background";
-"iOS grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "iOS grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain.";
+"The system grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "The system grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain.";
 "Experimental" = "Experimental";
 "Mode" = "Mode";
 "Use account default" = "Use account default";
@@ -659,7 +659,7 @@
 "System default" = "System default";
 "Preview: GarlicTransfer" = "Preview: GarlicTransfer";
 "Reset text size" = "Reset text size";
-"Adjust the app's text size relative to your iPad's system setting." = "Adjust the app's text size relative to your iPad's system setting.";
+"Adjust the app's text size relative to your system setting." = "Adjust the app's text size relative to your system setting.";
 "Support is always optional." = "Support is always optional.";
 "Priority access is managed by GarlicSaves." = "Priority access is managed by GarlicSaves.";
 "Theme accent" = "Theme accent";
@@ -856,7 +856,7 @@
 "Batch resigning" = "Batch resigning";
 "Batch resigning (Experimental)" = "Batch resigning (Experimental)";
 "Combine up to 8 compatible PS5 images for the same target account, up to 128 MiB per job. Incomplete results retain the accepted job." = "Combine up to 8 compatible PS5 images for the same target account, up to 128 MiB per job. Incomplete results retain the accepted job.";
-"Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports." = "Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports.";
+"Place a ZIP in Files → GarlicTransfer → Imports or Exports." = "Place a ZIP in Files → GarlicTransfer → Imports or Exports.";
 "Import (%lld)" = "Import (%lld)";
 "Title ID (PPSA12345)" = "Title ID (PPSA12345)";
 "Use PPSA followed by five digits." = "Use PPSA followed by five digits.";
@@ -865,7 +865,7 @@
 "Downloaded PS5 originals" = "Downloaded PS5 originals";
 "This is a saved list of games with PS5 saves, not a live list of installed games. Verify the destination region and account before transferring." = "This is a saved list of games with PS5 saves, not a live list of installed games. Verify the destination region and account before transferring.";
 "Destination game" = "Destination game";
-"Browse PS5 to iPhone once to populate this list, or enter a Title ID manually." = "Browse PS5 to iPhone once to populate this list, or enter a Title ID manually.";
+"Browse saves on your PS5 once to populate this list, or enter a Title ID manually." = "Browse saves on your PS5 once to populate this list, or enter a Title ID manually.";
 "No matching games." = "No matching games.";
 "PS5 firmware (e.g. 5.50)" = "PS5 firmware (e.g. 5.50)";
 "Connect directly by IP" = "Connect directly by IP";
@@ -1074,3 +1074,68 @@
 "The queue could not be opened. Check Diagnostics before switching." = "The queue could not be opened. Check Diagnostics before switching.";
 "Resolve active or interrupted jobs before changing the Oracle backend." = "Resolve active or interrupted jobs before changing the Oracle backend.";
 "Confirm restarting interrupted local saves before switching." = "Confirm restarting interrupted local saves before switching.";
+"Local save processing" = "Local save processing";
+"Local transfer Oracle" = "Local transfer Oracle";
+"Transfer Oracle" = "Transfer Oracle";
+"Mixed" = "Mixed";
+"Decrypt, encrypt and resign locally. Turn off to process saves through GarlicSaves." = "Decrypt, encrypt and resign locally. Turn off to process saves through GarlicSaves.";
+"Use the JB PS5 for pairing and transfer session keys. Turn off to use GarlicSaves for transfers without changing save processing." = "Use the JB PS5 for pairing and transfer session keys. Turn off to use GarlicSaves for transfers without changing save processing.";
+"Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off." = "Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off.";
+
+// Device-specific wording
+"Closing download session. Originals are stored on your iPhone." = "Closing download session. Originals are stored on your iPhone.";
+"Closing download session. Originals are stored on your iPad." = "Closing download session. Originals are stored on your iPad.";
+"Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves." = "Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves.";
+"Original downloads are preserved on your iPad. PS5 uploads are experimental and may overwrite saves." = "Original downloads are preserved on your iPad. PS5 uploads are experimental and may overwrite saves.";
+"Downloads artwork from PlayStation's image CDN and caches it on your iPhone." = "Downloads artwork from PlayStation's image CDN and caches it on your iPhone.";
+"Downloads artwork from PlayStation's image CDN and caches it on your iPad." = "Downloads artwork from PlayStation's image CDN and caches it on your iPad.";
+"Exports all decrypted slots to Files → On My iPhone → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB." = "Exports all decrypted slots to Files → On My iPhone → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB.";
+"Exports all decrypted slots to Files → On My iPad → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB." = "Exports all decrypted slots to Files → On My iPad → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB.";
+"Adjust the app's text size relative to your iPhone's system setting." = "Adjust the app's text size relative to your iPhone's system setting.";
+"Adjust the app's text size relative to your iPad's system setting." = "Adjust the app's text size relative to your iPad's system setting.";
+"Use Share IPA or import the downloaded file directly inside your signing app from Files → On My iPhone → GarlicTransfer → Updates." = "Use Share IPA or import the downloaded file directly inside your signing app from Files → On My iPhone → GarlicTransfer → Updates.";
+"Use Share IPA or import the downloaded file directly inside your signing app from Files → On My iPad → GarlicTransfer → Updates." = "Use Share IPA or import the downloaded file directly inside your signing app from Files → On My iPad → GarlicTransfer → Updates.";
+"Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports." = "Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports.";
+"Place a ZIP in Files → On My iPad → GarlicTransfer → Imports or Exports." = "Place a ZIP in Files → On My iPad → GarlicTransfer → Imports or Exports.";
+"Remove {0} save(s) from your iPhone's queue? Original files and completed results are kept." = "Remove {0} save(s) from your iPhone's queue? Original files and completed results are kept.";
+"Remove {0} save(s) from your iPad's queue? Original files and completed results are kept." = "Remove {0} save(s) from your iPad's queue? Original files and completed results are kept.";
+"Removes the saved pairing from your iPhone. Downloaded saves, accounts and results are kept." = "Removes the saved pairing from your iPhone. Downloaded saves, accounts and results are kept.";
+"Removes the saved pairing from your iPad. Downloaded saves, accounts and results are kept." = "Removes the saved pairing from your iPad. Downloaded saves, accounts and results are kept.";
+"PS5 pairing forgotten on your iPhone." = "PS5 pairing forgotten on your iPhone.";
+"PS5 pairing forgotten on your iPad." = "PS5 pairing forgotten on your iPad.";
+
+// ReRegion regional catalogue
+"Available destination regions" = "Available destination regions";
+"North America" = "North America";
+"Europe" = "Europe";
+"Japan" = "Japan";
+"Asia" = "Asia";
+"Korea" = "Korea";
+"No regional variants found." = "No regional variants found.";
+"Manual title entry" = "Manual title entry";
+"Catalogue regions are suggestions, not proof of save compatibility." = "Catalogue regions are suggestions, not proof of save compatibility.";
+
+// Upload destination detection
+"Select saves for one game at a time." = "Select saves for one game at a time.";
+"Automatically detected" = "Automatically detected";
+"Use detected title ID" = "Use detected title ID";
+"Some save title IDs could not be detected. Enter the destination manually." = "Some save title IDs could not be detected. Enter the destination manually.";
+"The destination differs from the detected title. This changes the transfer location, not the save metadata." = "The destination differs from the detected title. This changes the transfer location, not the save metadata.";
+"Confirm manual destination" = "Confirm manual destination";
+"Confirm the manual destination title before transferring." = "Confirm the manual destination title before transferring.";
+
+// Shared PPSA storefronts
+"Verified storefronts" = "Verified storefronts";
+"Catalogue region (not exclusive)" = "Catalogue region (not exclusive)";
+"Same PPSA across storefronts; no ReRegion needed for that ID." = "Same PPSA across storefronts; no ReRegion needed for that ID.";
+
+"Save date unavailable" = "Save date unavailable";
+
+// Direct original restore
+"Select at least one save." = "Select at least one save.";
+"Transfer original and processed saves separately." = "Transfer original and processed saves separately.";
+"Original saves must be restored to their source PS5." = "Original saves must be restored to their source PS5.";
+"Confirm the original PS5 account and title before restoring." = "Confirm the original PS5 account and title before restoring.";
+"Original save account does not match the destination console user." = "Original save account does not match the destination console user.";
+"Confirm original PS5 account and console" = "Confirm original PS5 account and console";
+"Original saves are restored unchanged. For a different account or region, resign or convert first." = "Original saves are restored unchanged. For a different account or region, resign or convert first.";

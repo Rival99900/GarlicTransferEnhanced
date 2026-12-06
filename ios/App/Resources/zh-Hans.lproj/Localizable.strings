@@ -141,7 +141,7 @@
 "Reading PS5 save catalogue…" = "正在读取 PS5 存档目录…";
 "PS5 preparing save catalogue…" = "PS5 正在准备存档目录…";
 "Select PS5 saves to download." = "选择要下载的 PS5 存档。";
-"Closing download session. Originals are stored on your iPhone." = "正在关闭下载会话。原始文件已存入 iPhone。";
+"Closing download session. Originals are stored on this device." = "正在关闭下载会话。原始文件已存入此设备。";
 "Ending Data Transfer mode, PS5 will reboot." = "正在退出数据传输模式，PS5 将重启。";
 "Account ID found." = "已找到账户 ID。";
 "Account ID unavailable in this decrypted result." = "此解密结果中没有账户 ID。";
@@ -212,7 +212,7 @@
 "Keep a backup before transferring saves." = "传输存档前请保留备份。";
 "EBT · PS5 SAVE MANAGEMENT" = "EBT · PS5 存档管理";
 "Based on GarlicTransfer · GPL-3.0" = "基于 GarlicTransfer · GPL-3.0";
-"Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves." = "原始下载文件保存在 iPhone 上。PS5 上传为实验性功能，可能覆盖存档。";
+"Original downloads are preserved on this device." = "原始下载文件保存在此设备上。";
 "Changing the selection does not change the queued jobs." = "更改选择不会影响已排队的任务。";
 "Account {0}" = "账户 {0}";
 "Hidden" = "已隐藏";
@@ -221,7 +221,7 @@
 "Local network" = "本地网络";
 "Automatically reconnect PS5" = "自动重新连接 PS5";
 "Restore your saved console when the app opens or returns to the foreground. Retry while the app is active if the console is offline. No transfer is started automatically." = "应用打开或返回前台时恢复已保存的主机连接。主机离线时在应用运行期间重试。不会自动启动传输。";
-"Open iOS app settings" = "打开 iOS 应用设置";
+"Open app settings" = "打开应用设置";
 "Allow Local Network access. Automatic discovery checks the saved address first, then up to 1,022 addresses on the current private Wi-Fi subnet. Enter the IP manually if your console is outside that search range." = "允许访问本地网络。自动发现先检查已保存的地址，再检查当前私有 Wi-Fi 子网中最多 1,022 个地址。如果主机不在搜索范围内，请手动输入 IP。";
 "Optional HTTP, HTTPS or SOCKS5 proxy for in-app authorization requests, online save tools and update checks. PS5 transfers stay on the local network. Blank uses iOS networking defaults." = "可选 HTTP、HTTPS 或 SOCKS5 代理，用于应用授权、在线存档工具和更新检查。PS5 传输仍在本地网络进行。留空则使用 iOS 默认网络设置。";
 "Only unauthenticated proxies are supported. External Safari and signing apps use their own network settings." = "仅支持无需身份验证的代理。Safari 和签名应用使用各自的网络设置。";
@@ -344,7 +344,7 @@
 "Background work" = "后台任务";
 "Keep screen awake during work" = "任务期间保持屏幕常亮";
 "Continue work in background" = "在后台继续任务";
-"iOS grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "iOS 自行决定后台运行时间。长时间 PS5 传输时请保持应用打开。已知工作任务可以恢复，但中断的 PS5 传输可能需要重新建立会话。首次解锁后，活动存档数据在重启前仍可访问。凭据始终由钥匙串保护。";
+"The system grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "系统 自行决定后台运行时间。长时间 PS5 传输时请保持应用打开。已知工作任务可以恢复，但中断的 PS5 传输可能需要重新建立会话。首次解锁后，活动存档数据在重启前仍可访问。凭据始终由钥匙串保护。";
 "Experimental" = "实验性功能";
 "Mode" = "模式";
 "Use account default" = "使用账户默认设置";
@@ -659,7 +659,7 @@
 "System default" = "系统默认";
 "Preview: GarlicTransfer" = "预览：GarlicTransfer";
 "Reset text size" = "重置文字大小";
-"Adjust the app's text size relative to your iPad's system setting." = "相对于 iPad 的系统设置调整应用的文字大小。";
+"Adjust the app's text size relative to your system setting." = "相对于系统设置调整应用的文字大小。";
 "Support is always optional." = "支持始终是自愿的。";
 "Priority access is managed by GarlicSaves." = "优先访问权限由 GarlicSaves 管理。";
 "Theme accent" = "主题强调色";
@@ -856,7 +856,7 @@
 "Batch resigning" = "批量重签名";
 "Batch resigning (Experimental)" = "批量重签名（实验性）";
 "Combine up to 8 compatible PS5 images for the same target account, up to 128 MiB per job. Incomplete results retain the accepted job." = "最多将 8 个兼容的 PS5 镜像合并为同一目标账户的任务，每个任务最多 128 MiB。结果不完整时保留已接受的任务。";
-"Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports." = "将 ZIP 放入“文件 → 我的 iPhone → GarlicTransfer → Imports 或 Exports”。";
+"Place a ZIP in Files → GarlicTransfer → Imports or Exports." = "将 ZIP 放入“文件 → GarlicTransfer → Imports 或 Exports”。";
 "Import (%lld)" = "导入（%lld）";
 "Title ID (PPSA12345)" = "游戏 ID（PPSA12345）";
 "Use PPSA followed by five digits." = "使用 PPSA 后接五位数字。";
@@ -865,7 +865,7 @@
 "Downloaded PS5 originals" = "已下载的 PS5 原始存档";
 "This is a saved list of games with PS5 saves, not a live list of installed games. Verify the destination region and account before transferring." = "这是含 PS5 存档的已保存游戏列表，并非实时安装列表。传输前请确认目标地区和账户。";
 "Destination game" = "目标游戏";
-"Browse PS5 to iPhone once to populate this list, or enter a Title ID manually." = "从 iPhone 浏览一次 PS5 以填充此列表，或手动输入游戏 ID。";
+"Browse saves on your PS5 once to populate this list, or enter a Title ID manually." = "浏览一次 PS5 上的存档以填充此列表，或手动输入游戏 ID。";
 "No matching games." = "没有匹配的游戏。";
 "PS5 firmware (e.g. 5.50)" = "PS5 固件（例如 5.50）";
 "Connect directly by IP" = "通过 IP 直接连接";
@@ -1074,3 +1074,68 @@
 "The queue could not be opened. Check Diagnostics before switching." = "无法打开队列。请在切换前检查诊断。";
 "Resolve active or interrupted jobs before changing the Oracle backend." = "请先处理正在运行或已中断的任务，再切换 Oracle 后端。";
 "Confirm restarting interrupted local saves before switching." = "请先确认重新处理已中断的本地存档，再切换。";
+"Local save processing" = "本地存档处理";
+"Local transfer Oracle" = "本地传输 Oracle";
+"Transfer Oracle" = "传输 Oracle";
+"Mixed" = "混合";
+"Decrypt, encrypt and resign locally. Turn off to process saves through GarlicSaves." = "在本地解密、加密和重签存档。关闭后使用 GarlicSaves 处理存档。";
+"Use the JB PS5 for pairing and transfer session keys. Turn off to use GarlicSaves for transfers without changing save processing." = "使用越狱 PS5 进行配对和生成传输会话密钥。关闭后使用 GarlicSaves 传输，不改变存档处理方式。";
+"Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off." = "在调查 5.50 本地传输密钥生成问题期间，建议开启本地存档处理，关闭本地传输 Oracle。";
+
+// Device-specific wording
+"Closing download session. Originals are stored on your iPhone." = "正在关闭下载会话。原始文件已存入你的 iPhone。";
+"Closing download session. Originals are stored on your iPad." = "正在关闭下载会话。原始文件已存入你的 iPad。";
+"Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves." = "原始下载文件保存在你的 iPhone上。PS5 上传为实验性功能，可能覆盖存档。";
+"Original downloads are preserved on your iPad. PS5 uploads are experimental and may overwrite saves." = "原始下载文件保存在你的 iPad上。PS5 上传为实验性功能，可能覆盖存档。";
+"Downloads artwork from PlayStation's image CDN and caches it on your iPhone." = "从 PlayStation 图片 CDN 下载游戏图片并缓存在你的 iPhone上。";
+"Downloads artwork from PlayStation's image CDN and caches it on your iPad." = "从 PlayStation 图片 CDN 下载游戏图片并缓存在你的 iPad上。";
+"Exports all decrypted slots to Files → On My iPhone → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB." = "将所有已解密存档槽位导出到“文件”→ 我的 iPhone → GarlicTransfer → Exports。请在“加密”中导入此 ZIP，而不是在“解密”中导入。上限为 128 MiB。";
+"Exports all decrypted slots to Files → On My iPad → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB." = "将所有已解密存档槽位导出到“文件”→ 我的 iPad → GarlicTransfer → Exports。请在“加密”中导入此 ZIP，而不是在“解密”中导入。上限为 128 MiB。";
+"Adjust the app's text size relative to your iPhone's system setting." = "相对于你的 iPhone 系统设置调整应用的文字大小。";
+"Adjust the app's text size relative to your iPad's system setting." = "相对于你的 iPad 系统设置调整应用的文字大小。";
+"Use Share IPA or import the downloaded file directly inside your signing app from Files → On My iPhone → GarlicTransfer → Updates." = "使用分享 IPA，或在签名应用中从“文件 → 我的 iPhone → GarlicTransfer → Updates”导入下载的文件。";
+"Use Share IPA or import the downloaded file directly inside your signing app from Files → On My iPad → GarlicTransfer → Updates." = "使用分享 IPA，或在签名应用中从“文件 → 我的 iPad → GarlicTransfer → Updates”导入下载的文件。";
+"Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports." = "将 ZIP 放入“文件 → 我的 iPhone → GarlicTransfer → Imports 或 Exports”。";
+"Place a ZIP in Files → On My iPad → GarlicTransfer → Imports or Exports." = "将 ZIP 放入“文件 → 我的 iPad → GarlicTransfer → Imports 或 Exports”。";
+"Remove {0} save(s) from your iPhone's queue? Original files and completed results are kept." = "从你的 iPhone队列移除 {0} 个存档？原始文件和已完成结果将保留。";
+"Remove {0} save(s) from your iPad's queue? Original files and completed results are kept." = "从你的 iPad队列移除 {0} 个存档？原始文件和已完成结果将保留。";
+"Removes the saved pairing from your iPhone. Downloaded saves, accounts and results are kept." = "移除你的 iPhone保存的配对。已下载的存档、账户和结果将保留。";
+"Removes the saved pairing from your iPad. Downloaded saves, accounts and results are kept." = "移除你的 iPad保存的配对。已下载的存档、账户和结果将保留。";
+"PS5 pairing forgotten on your iPhone." = "你的 iPhone已忘记 PS5 配对。";
+"PS5 pairing forgotten on your iPad." = "你的 iPad已忘记 PS5 配对。";
+
+// ReRegion regional catalogue
+"Available destination regions" = "可用目标地区";
+"North America" = "北美";
+"Europe" = "欧洲";
+"Japan" = "日本";
+"Asia" = "亚洲";
+"Korea" = "韩国";
+"No regional variants found." = "未找到地区版本。";
+"Manual title entry" = "手动输入游戏 ID";
+"Catalogue regions are suggestions, not proof of save compatibility." = "目录中的地区仅供参考，不保证存档兼容性。";
+
+// Upload destination detection
+"Select saves for one game at a time." = "每次请选择同一游戏的存档。";
+"Automatically detected" = "已自动检测";
+"Use detected title ID" = "使用检测到的游戏 ID";
+"Some save title IDs could not be detected. Enter the destination manually." = "部分存档的游戏 ID 无法检测。请手动输入目标。";
+"The destination differs from the detected title. This changes the transfer location, not the save metadata." = "目标与检测到的游戏不同。这会更改传输位置，而不会更改存档元数据。";
+"Confirm manual destination" = "确认手动目标";
+"Confirm the manual destination title before transferring." = "传输前请确认手动输入的目标游戏 ID。";
+
+// Shared PPSA storefronts
+"Verified storefronts" = "已验证的商店";
+"Catalogue region (not exclusive)" = "目录地区（非独占）";
+"Same PPSA across storefronts; no ReRegion needed for that ID." = "多个商店共用同一 PPSA；此 ID 无需跨区转换。";
+
+"Save date unavailable" = "存档日期不可用";
+
+// Direct original restore
+"Select at least one save." = "请至少选择一个存档。";
+"Transfer original and processed saves separately." = "请分别传输原始存档和已处理的存档。";
+"Original saves must be restored to their source PS5." = "原始存档必须恢复到来源 PS5。";
+"Confirm the original PS5 account and title before restoring." = "恢复前请确认原始 PS5 账户和游戏。";
+"Original save account does not match the destination console user." = "原始存档账户与目标 PS5 用户不匹配。";
+"Confirm original PS5 account and console" = "确认原始 PS5 账户和主机";
+"Original saves are restored unchanged. For a different account or region, resign or convert first." = "原始存档将原样恢复。若要使用其他账户或地区，请先重新签名或转换。";

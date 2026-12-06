@@ -18,19 +18,35 @@ enum ConsoleUploadContext {
         // A single atomically replaced context prevents mixing catalogue and
         // registry data from two different browse sessions.
         let context=Context(metadata:bytes,regions:regions)
-        try JSONEncoder().encode(context).write(to:folder.appendingPathComponent("context.json"),options:[.atomic,.completeFileProtection])
+        let encoded=try JSONEncoder().encode(context)
+        guard encoded.count<=90*1024*1024 else{throw WorkerError.invalid("PS5 catalogue exceeds the local metadata storage limit.")}
+        try encoded.write(to:folder.appendingPathComponent("context.json"),options:[.atomic,.completeFileProtection])
     }
     struct Context:Codable,Sendable {
         let metadata:Data
         let regions:[String:Data]
     }
-    static func load(root:URL,host:String)throws->Context {
+    static func load(root:URL,host:String,deviceName:String="device")throws->Context {
         let url=try folder(root:root,host:host).appendingPathComponent("context.json")
-        guard let size=try? url.resourceValues(forKeys:[.fileSizeKey]).fileSize,size>0,size<=90*1024*1024 else {
-            throw WorkerError.invalid("Refresh PS5 metadata first: open PS5 to iPhone, wait for the save list and finish the session. Existing encrypted saves do not need to be processed again.")
+        let size:Int
+        let data:Data
+        do {
+            size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+            guard size>0,size<=90*1024*1024 else{throw WorkerError.invalid("Saved PS5 metadata is empty or oversized. Refresh the selected PS5 catalogue before uploading.")}
+            data=try Data(contentsOf:url,options:.mappedIfSafe)
+        } catch let error as WorkerError {throw error}
+        catch {
+            let e=error as NSError
+            if e.domain==NSCocoaErrorDomain && [NSFileNoSuchFileError,NSFileReadNoSuchFileError].contains(e.code) {
+                throw WorkerError.invalid("No saved catalogue for the selected PS5. Check the destination console or browse its save list and finish the session. Existing encrypted saves are kept.")
+            }
+            throw WorkerError.invalid(DeviceCopy.text("Saved PS5 metadata is inaccessible. Unlock this device and retry. If it remains unavailable, refresh the selected PS5 catalogue.",device:deviceName))
         }
-        let value=try JSONDecoder().decode(Context.self,from:Data(contentsOf:url))
-        guard value.metadata.count<=64*1024*1024,value.metadata.starts(with:Data("SQLite format 3\0".utf8)) else{throw WorkerError.invalid("Cached console catalogue is invalid")}
+        guard data.count==size else{throw WorkerError.invalid("Saved PS5 metadata changed while reading. Refresh the selected PS5 catalogue.")}
+        let value:Context
+        do {value=try JSONDecoder().decode(Context.self,from:data)}
+        catch {throw WorkerError.invalid("Saved PS5 metadata could not be decoded. Refresh the selected PS5 catalogue.")}
+        guard value.metadata.count<=64*1024*1024,value.metadata.starts(with:Data("SQLite format 3\0".utf8)) else{throw WorkerError.invalid("Cached console catalogue is invalid. Refresh the selected PS5 catalogue.")}
         return value
     }
 }

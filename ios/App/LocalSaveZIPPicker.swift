@@ -23,7 +23,7 @@ struct LocalSaveZIPPicker:View {
             List {
                 if let error {Text((privacyMode ? "Hidden in Privacy mode" : error)).foregroundStyle(.secondary)}
                 if entries.isEmpty && error==nil {
-                    ContentUnavailableView("No local ZIPs",systemImage:"archivebox",description:Text("Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports."))
+                    ContentUnavailableView("No local ZIPs",systemImage:"archivebox",description:Text(LocalizedStringKey(DeviceCopy.text("Place a ZIP in Files → GarlicTransfer → Imports or Exports."))))
                 }
                 ForEach(["Exports","Imports"],id:\.self){folder in
                     let files=entries.filter{$0.folder==folder}
@@ -59,6 +59,9 @@ struct LocalSaveZIPPicker:View {
                 ToolbarItem(placement:.confirmationAction){
                     Button("Import (\(selection.count))") {
                         guard !finished else{return}
+                        let requested=selection
+                        load()
+                        guard error==nil,selection==requested else{return}
                         finished=true
                         onPick(entries.map(\.url).filter{selection.contains($0)})
                     }.disabled(selection.isEmpty || finished)

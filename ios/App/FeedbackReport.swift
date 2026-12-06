@@ -116,7 +116,7 @@ import Darwin
             body = """
             ### Device Information
             - Device: \(hardwareModel)
-            - iOS Version: \(UIDevice.current.systemVersion)
+            - OS Version: \(UIDevice.current.systemVersion)
             - App Version: \(version)
             - Build: \(build)
 

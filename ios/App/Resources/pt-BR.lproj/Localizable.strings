@@ -139,7 +139,7 @@
 "Reading PS5 save catalogue…" = "Lendo catálogo de dados salvos do PS5…";
 "PS5 preparing save catalogue…" = "PS5 preparando catálogo…";
 "Select PS5 saves to download." = "Selecione os dados salvos do PS5 para baixar.";
-"Closing download session. Originals are stored on your iPhone." = "Encerrando download. Os originais estão no iPhone.";
+"Closing download session. Originals are stored on this device." = "Encerrando download. Os originais estão neste dispositivo.";
 "Ending Data Transfer mode, PS5 will reboot." = "Encerrando modo de transferência. O PS5 reiniciará.";
 "Account ID found." = "ID da conta encontrado.";
 "Account ID unavailable in this decrypted result." = "ID da conta indisponível neste resultado descriptografado.";
@@ -212,7 +212,7 @@
 "Keep a backup before transferring saves." = "Faça um backup antes de transferir dados salvos.";
 "EBT · PS5 SAVE MANAGEMENT" = "EBT · GERENCIAMENTO DE DADOS DO PS5";
 "Based on GarlicTransfer · GPL-3.0" = "Baseado no GarlicTransfer · GPL-3.0";
-"Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves." = "Os originais são mantidos no iPhone. Envios ao PS5 são experimentais e podem sobrescrever dados salvos.";
+"Original downloads are preserved on this device." = "Os originais são mantidos neste dispositivo.";
 "Changing the selection does not change the queued jobs." = "Alterar a seleção não muda as tarefas na fila.";
 "Account {0}" = "Conta {0}";
 "Hidden" = "Oculto";
@@ -221,7 +221,7 @@
 "Local network" = "Rede local";
 "Automatically reconnect PS5" = "Reconectar PS5 automaticamente";
 "Restore your saved console when the app opens or returns to the foreground. Retry while the app is active if the console is offline. No transfer is started automatically." = "Reconecta o console salvo ao abrir o app ou voltar ao primeiro plano. Tenta novamente enquanto o app estiver ativo se o console estiver offline. Nenhuma transferência é iniciada automaticamente.";
-"Open iOS app settings" = "Abrir ajustes do iOS";
+"Open app settings" = "Abrir ajustes do app";
 "Allow Local Network access. Automatic discovery checks the saved address first, then up to 1,022 addresses on the current private Wi-Fi subnet. Enter the IP manually if your console is outside that search range." = "Permita acesso à rede local. A descoberta verifica o endereço salvo e até 1.022 endereços na sub-rede Wi-Fi privada atual. Insira o IP manualmente se o console estiver fora desse intervalo.";
 "Optional HTTP, HTTPS or SOCKS5 proxy for in-app authorization requests, online save tools and update checks. PS5 transfers stay on the local network. Blank uses iOS networking defaults." = "Proxy HTTP, HTTPS ou SOCKS5 opcional para autorização, ferramentas online e atualizações. Transferências PS5 ficam na rede local. Em branco usa os padrões do iOS.";
 "Only unauthenticated proxies are supported. External Safari and signing apps use their own network settings." = "Apenas proxies sem autenticação são aceitos. Safari e apps de assinatura usam suas próprias configurações de rede.";
@@ -344,7 +344,7 @@
 "Background work" = "Tarefas em segundo plano";
 "Keep screen awake during work" = "Manter a tela ativa durante o trabalho";
 "Continue work in background" = "Continuar em segundo plano";
-"iOS grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "O iOS concede tempo em segundo plano a seu critério. Mantenha o app aberto durante transferências longas do PS5. Tarefas conhecidas podem ser retomadas, mas transferências interrompidas podem precisar de outra sessão. Os dados ativos continuam acessíveis após o primeiro desbloqueio até reiniciar. As credenciais permanecem protegidas pelas Chaves.";
+"The system grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "O O sistema concede tempo em segundo plano a seu critério. Mantenha o app aberto durante transferências longas do PS5. Tarefas conhecidas podem ser retomadas, mas transferências interrompidas podem precisar de outra sessão. Os dados ativos continuam acessíveis após o primeiro desbloqueio até reiniciar. As credenciais permanecem protegidas pelas Chaves.";
 "Experimental" = "Experimental";
 "Mode" = "Modo";
 "Use account default" = "Usar padrão da conta";
@@ -659,7 +659,7 @@
 "System default" = "Padrão do sistema";
 "Preview: GarlicTransfer" = "Prévia: GarlicTransfer";
 "Reset text size" = "Redefinir tamanho do texto";
-"Adjust the app's text size relative to your iPad's system setting." = "Ajuste o tamanho do texto do app em relação à configuração do sistema do iPad.";
+"Adjust the app's text size relative to your system setting." = "Ajuste o tamanho do texto do app em relação à configuração do sistema.";
 "Support is always optional." = "O apoio é sempre opcional.";
 "Priority access is managed by GarlicSaves." = "O acesso prioritário é gerenciado pelo GarlicSaves.";
 "Theme accent" = "Cor de destaque do tema";
@@ -856,7 +856,7 @@
 "Batch resigning" = "Reassinatura em lote";
 "Batch resigning (Experimental)" = "Reassinatura em lote (experimental)";
 "Combine up to 8 compatible PS5 images for the same target account, up to 128 MiB per job. Incomplete results retain the accepted job." = "Combine até 8 imagens PS5 compatíveis para a mesma conta de destino, até 128 MiB por tarefa. Resultados incompletos mantêm a tarefa aceita.";
-"Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports." = "Coloque um ZIP em Arquivos → No Meu iPhone → GarlicTransfer → Imports ou Exports.";
+"Place a ZIP in Files → GarlicTransfer → Imports or Exports." = "Coloque um ZIP em Arquivos → GarlicTransfer → Imports ou Exports.";
 "Import (%lld)" = "Importar (%lld)";
 "Title ID (PPSA12345)" = "ID do título (PPSA12345)";
 "Use PPSA followed by five digits." = "Use PPSA seguido de cinco dígitos.";
@@ -865,7 +865,7 @@
 "Downloaded PS5 originals" = "Originais PS5 baixados";
 "This is a saved list of games with PS5 saves, not a live list of installed games. Verify the destination region and account before transferring." = "Esta é uma lista salva de jogos com saves do PS5, não uma lista ao vivo de jogos instalados. Verifique a região e a conta de destino antes de transferir.";
 "Destination game" = "Jogo de destino";
-"Browse PS5 to iPhone once to populate this list, or enter a Title ID manually." = "Navegue no PS5 pelo iPhone uma vez para preencher a lista ou insira um ID de título manualmente.";
+"Browse saves on your PS5 once to populate this list, or enter a Title ID manually." = "Navegue pelos dados salvos do PS5 uma vez para preencher a lista ou insira um ID de título manualmente.";
 "No matching games." = "Nenhum jogo correspondente.";
 "PS5 firmware (e.g. 5.50)" = "Firmware do PS5 (ex.: 5.50)";
 "Connect directly by IP" = "Conectar diretamente por IP";
@@ -1074,3 +1074,68 @@
 "The queue could not be opened. Check Diagnostics before switching." = "Não foi possível abrir a fila. Consulte Diagnósticos antes de mudar.";
 "Resolve active or interrupted jobs before changing the Oracle backend." = "Resolva os trabalhos ativos ou interrompidos antes de mudar o backend do Oracle.";
 "Confirm restarting interrupted local saves before switching." = "Confirme o reinício dos saves locais interrompidos antes de mudar.";
+"Local save processing" = "Processamento local de saves";
+"Local transfer Oracle" = "Oracle de transferência local";
+"Transfer Oracle" = "Oracle de transferência";
+"Mixed" = "Misto";
+"Decrypt, encrypt and resign locally. Turn off to process saves through GarlicSaves." = "Descriptografe, criptografe e reassine saves localmente. Desative para processar pelo GarlicSaves.";
+"Use the JB PS5 for pairing and transfer session keys. Turn off to use GarlicSaves for transfers without changing save processing." = "Use o PS5 com jailbreak para pareamento e chaves de sessão. Desative para usar GarlicSaves nas transferências sem alterar o processamento.";
+"Recommended on 5.50 while local transfer key derivation is under investigation: local save processing on, local transfer Oracle off." = "Recomendado no 5.50 durante a investigação das chaves locais: processamento local ativado, Oracle de transferência local desativado.";
+
+// Device-specific wording
+"Closing download session. Originals are stored on your iPhone." = "Encerrando download. Os originais estão no seu iPhone.";
+"Closing download session. Originals are stored on your iPad." = "Encerrando download. Os originais estão no seu iPad.";
+"Original downloads are preserved on your iPhone. PS5 uploads are experimental and may overwrite saves." = "Os originais são mantidos no seu iPhone. Envios ao PS5 são experimentais e podem sobrescrever dados salvos.";
+"Original downloads are preserved on your iPad. PS5 uploads are experimental and may overwrite saves." = "Os originais são mantidos no seu iPad. Envios ao PS5 são experimentais e podem sobrescrever dados salvos.";
+"Downloads artwork from PlayStation's image CDN and caches it on your iPhone." = "Baixa imagens da CDN da PlayStation e as armazena em cache no seu iPhone.";
+"Downloads artwork from PlayStation's image CDN and caches it on your iPad." = "Baixa imagens da CDN da PlayStation e as armazena em cache no seu iPad.";
+"Exports all decrypted slots to Files → On My iPhone → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB." = "Exporta todos os slots descriptografados para Arquivos → No Meu iPhone → GarlicTransfer → Exports. Importe este ZIP em Criptografar, não em Descriptografar. Limite: 128 MiB.";
+"Exports all decrypted slots to Files → On My iPad → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB." = "Exporta todos os slots descriptografados para Arquivos → No Meu iPad → GarlicTransfer → Exports. Importe este ZIP em Criptografar, não em Descriptografar. Limite: 128 MiB.";
+"Adjust the app's text size relative to your iPhone's system setting." = "Ajuste o tamanho do texto do app em relação à configuração do sistema do seu iPhone.";
+"Adjust the app's text size relative to your iPad's system setting." = "Ajuste o tamanho do texto do app em relação à configuração do sistema do seu iPad.";
+"Use Share IPA or import the downloaded file directly inside your signing app from Files → On My iPhone → GarlicTransfer → Updates." = "Use Compartilhar IPA ou importe o arquivo baixado de Arquivos → No Meu iPhone → GarlicTransfer → Updates no app de assinatura.";
+"Use Share IPA or import the downloaded file directly inside your signing app from Files → On My iPad → GarlicTransfer → Updates." = "Use Compartilhar IPA ou importe o arquivo baixado de Arquivos → No Meu iPad → GarlicTransfer → Updates no app de assinatura.";
+"Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports." = "Coloque um ZIP em Arquivos → No Meu iPhone → GarlicTransfer → Imports ou Exports.";
+"Place a ZIP in Files → On My iPad → GarlicTransfer → Imports or Exports." = "Coloque um ZIP em Arquivos → No Meu iPad → GarlicTransfer → Imports ou Exports.";
+"Remove {0} save(s) from your iPhone's queue? Original files and completed results are kept." = "Remover {0} saves da fila do seu iPhone? Os originais e resultados concluídos são mantidos.";
+"Remove {0} save(s) from your iPad's queue? Original files and completed results are kept." = "Remover {0} saves da fila do seu iPad? Os originais e resultados concluídos são mantidos.";
+"Removes the saved pairing from your iPhone. Downloaded saves, accounts and results are kept." = "Remove o pareamento salvo do seu iPhone. Saves baixados, contas e resultados são mantidos.";
+"Removes the saved pairing from your iPad. Downloaded saves, accounts and results are kept." = "Remove o pareamento salvo do seu iPad. Saves baixados, contas e resultados são mantidos.";
+"PS5 pairing forgotten on your iPhone." = "Pareamento do PS5 removido do seu iPhone.";
+"PS5 pairing forgotten on your iPad." = "Pareamento do PS5 removido do seu iPad.";
+
+// ReRegion regional catalogue
+"Available destination regions" = "Regiões de destino disponíveis";
+"North America" = "América do Norte";
+"Europe" = "Europa";
+"Japan" = "Japão";
+"Asia" = "Ásia";
+"Korea" = "Coreia";
+"No regional variants found." = "Nenhuma variante regional encontrada.";
+"Manual title entry" = "Inserção manual do ID";
+"Catalogue regions are suggestions, not proof of save compatibility." = "As regiões do catálogo são sugestões, não garantem a compatibilidade dos saves.";
+
+// Upload destination detection
+"Select saves for one game at a time." = "Selecione saves de um jogo por vez.";
+"Automatically detected" = "Detectado automaticamente";
+"Use detected title ID" = "Usar o ID detectado";
+"Some save title IDs could not be detected. Enter the destination manually." = "Alguns IDs de jogo não foram detectados. Insira o destino manualmente.";
+"The destination differs from the detected title. This changes the transfer location, not the save metadata." = "O destino é diferente do título detectado. Isso altera o local da transferência, não os metadados do save.";
+"Confirm manual destination" = "Confirmar destino manual";
+"Confirm the manual destination title before transferring." = "Confirme o ID de destino manual antes de transferir.";
+
+// Shared PPSA storefronts
+"Verified storefronts" = "Lojas verificadas";
+"Catalogue region (not exclusive)" = "Região do catálogo (não exclusiva)";
+"Same PPSA across storefronts; no ReRegion needed for that ID." = "Mesmo PPSA em várias lojas; não é necessário alterar a região para esse ID.";
+
+"Save date unavailable" = "Data do save indisponível";
+
+// Direct original restore
+"Select at least one save." = "Selecione pelo menos um save.";
+"Transfer original and processed saves separately." = "Transfira saves originais e processados separadamente.";
+"Original saves must be restored to their source PS5." = "Restaure os saves originais no PS5 de origem.";
+"Confirm the original PS5 account and title before restoring." = "Confirme a conta e o título originais do PS5 antes de restaurar.";
+"Original save account does not match the destination console user." = "A conta original não corresponde ao usuário do PS5 de destino.";
+"Confirm original PS5 account and console" = "Confirmar conta e console PS5 originais";
+"Original saves are restored unchanged. For a different account or region, resign or convert first." = "Os saves originais são restaurados sem alterações. Para outra conta ou região, resigne ou converta primeiro.";

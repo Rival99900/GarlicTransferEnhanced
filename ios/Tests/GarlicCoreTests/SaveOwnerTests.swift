@@ -98,6 +98,18 @@ final class SaveOwnerTests:XCTestCase {
         b.append(contentsOf:title.utf8);b.append(0)
         return b
     }
+    func testArchiveTitleUsesMetadataNotFilename()throws {
+        let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        defer{try? FileManager.default.removeItem(at:folder)}
+        let file=folder.appendingPathComponent("PPSA99999.zip")
+        try zip([("slot/sce_sys/param.sfo",encryptionBatchSFO("PPSA01284"))]).write(to:file)
+        XCTAssertEqual(try SaveOwner.archiveTitle(at:file),"PPSA01284")
+        try zip([("a/sce_sys/param.sfo",encryptionBatchSFO("PPSA01284")),("b/sce_sys/param.sfo",encryptionBatchSFO("PPSA01285"))]).write(to:file)
+        XCTAssertThrowsError(try SaveOwner.archiveTitle(at:file))
+        try zip([("sdimg_slot",Data([1,2,3]))]).write(to:file)
+        XCTAssertThrowsError(try SaveOwner.archiveTitle(at:file))
+    }
     func testEncryptionBatchPreservesNamedRootsAndRejectsIncompatiblePeers()throws {
         let fm=FileManager.default
         let folder=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
@@ -134,8 +146,41 @@ final class SaveOwnerTests:XCTestCase {
         XCTAssertEqual(try Data(contentsOf:result.appendingPathComponent("sdimg_slotB/save.dat")),Data([2]))
         XCTAssertThrowsError(try BatchDecryptPolicy.validateReturnedNames(expected:expected.values.map(\.name),actual:["sdimg_slotA"]))
         XCTAssertNoThrow(try BatchDecryptPolicy.validateReturnedNames(expected:expected.values.map(\.name),actual:["sdimg_slotB","sdimg_slotA"]))
+        let nineStage=folder.appendingPathComponent("nine-stage",isDirectory:true)
+        try fm.createDirectory(at:nineStage,withIntermediateDirectories:true)
+        let nineTarget=folder.appendingPathComponent("nine.zip")
+        let ten=try (0..<10).map { index in
+            try source("sdimg_test"+String(index),title:"PPSA01547",byte:UInt8(index))
+        }
+        let nine=try SaveWorkspace.prepareEncryptionBatch(ten,in:nineStage,to:nineTarget,limit:128*1024*1024)
+        XCTAssertEqual(Set(nine.keys),Set(ten.prefix(9).map{$0.id}))
+        XCTAssertEqual(BatchDecryptPolicy.maxCount,8)
+        XCTAssertEqual(EncryptionQueueGrouping.experimentalMaxCount,9)
     }
 
+    func testDiskImportPreservesSingleZIPNameAndContents()throws {
+        let fm=FileManager.default
+        let folder=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:folder,withIntermediateDirectories:true)
+        defer{try? fm.removeItem(at:folder)}
+        let metadata=sfo([1,2,3,4,5,6,7,8])
+        let entries:[(String,Data)]=[("SaveSlot/sce_sys/param.sfo",metadata),("SaveSlot/game.dat",Data([7,8,9]))]
+        let sidecar=Data([0,5,22,7]+Array(repeating:UInt8(0),count:22))
+        for (index,withSidecar) in [false,true].enumerated() {
+            let input=folder.appendingPathComponent(index==0 ? "My Original Save.ZIP" : "Another Save.zip")
+            let archive=zip(withSidecar ? entries+[("__MACOSX/SaveSlot/sce_sys/._param.sfo",sidecar)] : entries)
+            try archive.write(to:input)
+            let stage=folder.appendingPathComponent("stage-"+String(index),isDirectory:true)
+            try fm.createDirectory(at:stage,withIntermediateDirectories:false)
+            let imported=try SaveOwner.importToDisk(input,operation:.encrypt,limit:65536,staging:stage)
+            XCTAssertEqual(imported.map(\.name),[input.lastPathComponent])
+            let output=try Data(contentsOf:XCTUnwrap(imported.first).url)
+            if !withSidecar {XCTAssertEqual(output,archive)}
+            var files:[String:Data]=[:]
+            try SaveOwner.visitArchiveFiles(output){files[$0]=$1}
+            XCTAssertEqual(files,Dictionary(uniqueKeysWithValues:entries))
+        }
+    }
     func testCombinedDecryptedWorkspaceImport()throws {
         let metadata=sfo([1,2,3,4,5,6,7,8])
         var entries:[SaveOwner.HandoffEntry]=[]

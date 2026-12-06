@@ -69,7 +69,7 @@ import GarlicCore
             }
             if visibleConsole.isEmpty && visibleDownloaded.isEmpty {
                 Section {
-                    Text(LocalizedStringKey(console.isEmpty && downloaded.isEmpty ? "Browse PS5 to iPhone once to populate this list, or enter a Title ID manually." : "No matching games.")).foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(console.isEmpty && downloaded.isEmpty ? "Browse saves on your PS5 once to populate this list, or enter a Title ID manually." : "No matching games.")).foregroundStyle(.secondary)
                 }
             }
             Section {
