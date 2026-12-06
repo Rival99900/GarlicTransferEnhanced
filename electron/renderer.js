@@ -2485,6 +2485,9 @@ async function addExternalUpload(folder = false) {
   if (accountClosing) return;
   const image = folder ? await window.saveTransfer.chooseExternalFolder() : await window.saveTransfer.chooseExternalSave();
   if (accountClosing || !image) return;
+  useExternalImage(image);
+}
+function useExternalImage(image) {
   pendingExternalUpload = null;
   externalUploadImage = image;
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
@@ -2508,6 +2511,10 @@ controls.addExternalFolderBtn.addEventListener('click', () => addExternalUpload(
 async function addExternalZip() {
   const result = await window.saveTransfer.chooseExternalZip(options().output);
   if (!result) return;
+  useExternalZip(result);
+}
+function useExternalZip(result) {
+  pendingExternalUpload = null;
   externalUploadImage = result.folder;
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
   if (!option) {
@@ -2526,6 +2533,60 @@ async function addExternalZip() {
     : uiText('ZIP extracted and added. Enter the PPSA title ID and destination user, then click Upload.'));
 }
 controls.addExternalZipBtn.addEventListener('click', () => addExternalZip());
+
+// GarlicTransfer Enhanced: drop a save file, save folder or save ZIP anywhere
+// on the Upload page once the upload is prepared.
+{
+  const page = document.getElementById('uploadPage');
+  const fileDrag = event => Array.from(event.dataTransfer?.types || []).includes('Files');
+  const uploadReady = () => !controls.externalUploadControls.hidden && !activeTransfer && !accountClosing;
+  let depth = 0;
+  const clear = () => { depth = 0; page?.classList.remove('upload-drop-active'); };
+  page?.addEventListener('dragenter', event => {
+    if (!fileDrag(event)) return;
+    event.preventDefault();
+    depth++;
+    page.dataset.dropHint = uiText('Drop the save file, save folder or save ZIP to add it');
+    page.dataset.dropBlockedHint = uiText('Click Prepare Upload first, then drop the save here.');
+    page.classList.add('upload-drop-active');
+    page.classList.toggle('upload-drop-blocked', !uploadReady());
+  });
+  page?.addEventListener('dragover', event => {
+    if (!fileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = uploadReady() ? 'copy' : 'none';
+  });
+  page?.addEventListener('dragleave', event => {
+    if (!fileDrag(event)) return;
+    if (--depth <= 0) clear();
+  });
+  page?.addEventListener('drop', async event => {
+    clear();
+    if (!fileDrag(event)) return;
+    event.preventDefault();
+    if (!uploadReady()) {
+      status(uiText('Click Prepare Upload first, then drop the save here.'));
+      return;
+    }
+    const files = Array.from(event.dataTransfer.files || []);
+    if (files.length !== 1) { status(uiText('Drop one save file, save folder or save ZIP at a time.')); return; }
+    if (typeof files[0].path !== 'string' || !files[0].path.trim()) {
+      status(uiText('This item has no local file path. Drop it from your file manager.'));
+      return;
+    }
+    try {
+      if (/\.zip$/i.test(files[0].name)) status(uiText('Extracting the dropped ZIP…'));
+      const item = await window.saveTransfer.useDroppedUploadItem(files[0].path, options().output);
+      if (accountClosing || !item) return;
+      if (item.kind === 'zip') useExternalZip(item);
+      else useExternalImage(item.path);
+    } catch (error) {
+      status(uiText`Could not add the dropped item: ${error.message}`);
+    }
+  });
+  window.addEventListener('blur', clear);
+  document.addEventListener('dragend', clear);
+}
 
 async function exportSelectedZip() {
   const selected = [...controls.uploadSaveSelect.selectedOptions].filter((option) => option.value !== 'external');

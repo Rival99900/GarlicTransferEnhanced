@@ -825,3 +825,33 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
 #downloadPage .action-card .btn-large {
   flex: 1 1 260px;
 }
+
+/* Upload page: drop a save file, folder or ZIP (GarlicTransfer Enhanced). */
+#uploadPage {
+  position: relative;
+}
+#uploadPage.upload-drop-active::after {
+  content: attr(data-drop-hint);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-weight: 600;
+  border: 2px dashed var(--primary, #6aa9ff);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-card, #111) 85%, transparent);
+  pointer-events: none;
+  z-index: 20;
+}
+#uploadPage.upload-drop-active.upload-drop-blocked::after {
+  content: attr(data-drop-blocked-hint);
+  border-color: var(--gold, #d9a441);
+}
+.upload-drop-note {
+  margin: 6px 0 0;
+  font-size: 0.85em;
+  opacity: 0.8;
+}

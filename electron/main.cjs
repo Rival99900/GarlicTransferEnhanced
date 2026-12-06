@@ -40,6 +40,7 @@ const { setTemporaryRoot, childEnv } = require('./enhanced/child_env.cjs');
 const { createHistoryStore, createTransferWatch } = require('./enhanced/transfer_watch.cjs');
 const { buildBugReport } = require('./enhanced/bug_report.cjs');
 const { checkSavesFolder } = require('./enhanced/saves_folder.cjs');
+const { classifyDroppedItem } = require('./enhanced/dropped_item.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -1155,6 +1156,17 @@ ipcMain.handle('dialog:external-zip', async (_event, { output }) => {
   const workspace = otherDataPath(output, `external-zip-${Date.now()}`);
   const { title_id: titleId } = await runExportZip(['extract', '--archive', archive, '--out', workspace]);
   return { folder: workspace, titleId };
+});
+
+// GarlicTransfer Enhanced: a save file, save folder or save ZIP dropped on
+// the Upload page. Same checks as the three Add buttons, without a dialog.
+ipcMain.handle('upload:dropped-item', async (_event, { droppedPath, output } = {}) => {
+  const item = classifyDroppedItem(droppedPath);
+  if (item.kind !== 'zip') return item;
+  if (typeof output !== 'string' || !output.trim()) throw new Error('Choose a saves folder in Settings first.');
+  const workspace = otherDataPath(output, `external-zip-${Date.now()}`);
+  const { title_id: titleId } = await runExportZip(['extract', '--archive', item.path, '--out', workspace]);
+  return { kind: 'zip', folder: workspace, titleId };
 });
 
 ipcMain.handle('transfer:download', (_event, options) => startDownload(options));

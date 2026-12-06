@@ -221,6 +221,40 @@ test('local tree opens Garlic actions and external-folder upload stays supported
   } finally { dom.window.close(); }
 });
 
+test('a save folder or ZIP dropped on the Upload page becomes the external upload', async () => {
+  const { dom, window, document, errors } = await app();
+  try {
+    const dropped = [];
+    window.saveTransfer.useDroppedUploadItem = async (droppedPath) => {
+      dropped.push(droppedPath);
+      return droppedPath.endsWith('.zip') ? { kind: 'zip', folder: '/saves/external-zip-1', titleId: 'PPSA77777' }
+        : { kind: 'folder', path: droppedPath };
+    };
+    const drop = (name, filePath) => {
+      const event = new window.Event('drop', { bubbles: true, cancelable: true });
+      event.dataTransfer = { types: ['Files'], files: [{ name, path: filePath }] };
+      document.getElementById('uploadPage').dispatchEvent(event);
+      return event;
+    };
+    await discoverConsole(document);
+    document.querySelector('[data-page="upload"]').click();
+    const early = drop('PPSA99999', '/external/PPSA99999'); await tick();
+    assert.equal(early.defaultPrevented, true);
+    assert.equal(dropped.length, 0, 'nothing is added before Prepare Upload');
+    assert.match(document.getElementById('status').textContent, /Prepare Upload first/);
+    document.getElementById('uploadBtn').click(); await tick();
+    drop('PPSA99999', '/external/PPSA99999'); await tick(); await tick();
+    assert.ok(document.getElementById('cmpUploadTree').textContent.includes('PPSA99999'));
+    drop('backup.zip', '/downloads/backup.zip'); await tick(); await tick();
+    assert.equal(document.getElementById('externalTitleId').value, 'PPSA77777');
+    document.getElementById('confirmUploadBtn').click(); await tick();
+    const upload = window.cmpFixture.calls.uploads[0];
+    assert.equal(upload.uploadKind, 'external'); assert.equal(upload.externalImage, '/saves/external-zip-1');
+    assert.deepEqual(dropped, ['/external/PPSA99999', '/downloads/backup.zip']);
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
 test('external skins reload, persist and render names as plain text', async () => {
   const { dom, window, document, errors } = await app();
   try {
