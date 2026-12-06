@@ -815,3 +815,13 @@ body[data-layout="cmp"] .nav-item[data-page="history"] {
 body[data-layout="cmp"] .nav-item[data-page="help"] {
   order: 6;
 }
+
+/* Download page: Browse and Back Up All side by side. */
+#downloadPage .action-card {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#downloadPage .action-card .btn-large {
+  flex: 1 1 260px;
+}

@@ -804,6 +804,8 @@ function busy(value, { keepDialogs = false } = {}) {
   cmpLayout.setBusy(disabled);
   updateCmpConnection();
   controls.downloadBtn.disabled = disabled || targetIdentityChanged;
+  const backupAll = document.getElementById('backupAllBtn');
+  if (backupAll) backupAll.disabled = disabled || targetIdentityChanged;
   controls.uploadBtn.disabled = disabled || targetIdentityChanged;
   controls.addExternalSaveBtn.disabled = disabled;
   controls.addExternalFolderBtn.disabled = disabled;
@@ -2154,6 +2156,27 @@ controls.pairingCancelBtn.addEventListener('click', cancelPairing);
 controls.uploadModalCloseBtn.addEventListener('click', hideUploadModal);
 
 controls.downloadBtn.addEventListener('click', () => browseSaves(false));
+// GarlicTransfer Enhanced: Back Up All Saves = browse, then download every
+// save the PS5 lists as soon as the list is ready.
+let backupAllPending = false;
+document.getElementById('backupAllBtn')?.addEventListener('click', async () => {
+  if (transferStartLocked() || activeTransfer) return;
+  backupAllPending = true;
+  status(uiText('Back up all saves: listing the saves on the PS5 first.'));
+  await browseSaves(false);
+  if (!activeTransfer && !browseSessionActive) backupAllPending = false;
+});
+function continueBackupAll() {
+  if (!backupAllPending) return;
+  backupAllPending = false;
+  const ids = availableEntries.filter(entry => entry.kind === 'save').map(entry => entry.id);
+  if (!ids.length) {
+    status(uiText('The PS5 has no saves to back up.'));
+    return;
+  }
+  appendLog(uiText`Back up all saves: downloading ${ids.length} save(s).`);
+  setTimeout(() => { void startDownload(ids); }, 0);
+}
 controls.downloadSelectedBtn.addEventListener('click', () => startDownload([...selectedEntryIds]));
 async function openDownloadLocation(entryId) {
   if (transferStartLocked() || activeTransfer || openingDownloadFolder) return;
@@ -2365,7 +2388,9 @@ window.saveTransfer.onEvent((event) => {
     controls.metadata.value = transferMetadata();
     status(transferStatus(event));
     busy(false);
+    continueBackupAll();
   }
+  if (event.type === 'error' || (event.type === 'done' && !event.metadataOnly && !browseSessionActive)) backupAllPending = false;
   if (event.type === 'downloaded') {
     endFileProgress();
     if (activeTransfer === 'download' || browseSessionActive) captureDownloadedAccounts(event);
