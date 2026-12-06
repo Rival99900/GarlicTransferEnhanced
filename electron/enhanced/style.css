@@ -1065,3 +1065,40 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
 .garlic-status[data-level="down"] .status-dot {
   background: var(--danger, #e5484d);
 }
+
+/* Monster Hunter Wilds inventory (save_inspector.js, upstream PR #73). */
+.save-inspector {
+  padding: 8px 0;
+}
+.save-inspector[hidden] {
+  display: none;
+}
+.save-inspector summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.save-inspector p {
+  margin: 6px 0;
+}
+.save-inventory-table {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.save-inventory-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.save-inventory-table th,
+.save-inventory-table td {
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+.save-inventory-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-card, #151a22);
+}

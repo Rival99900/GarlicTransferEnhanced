@@ -860,6 +860,20 @@
                     <div id="editorScroll" aria-hidden="true" hidden><div id="editorScrollTrack"></div></div>
                   </div>
                   <p id="editorHint" class="hint">Select a file to edit. Metadata and sce_sys files are protected from deletion.</p>
+                  <details id="wildsInventoryPanel" class="save-inspector" hidden>
+                    <summary>Monster Hunter Wilds inventory</summary>
+                    <p class="hint">Read-only list of the items in the Item Box, the pouches and the loadouts of each hunter. Item names come from RE Engine Save Editor.</p>
+                    <label>Filter by item name, ID or location
+                      <input id="wildsInventorySearch" type="search" spellcheck="false">
+                    </label>
+                    <p id="wildsInventoryStatus" role="status" aria-live="polite"></p>
+                    <div class="save-inventory-table">
+                      <table>
+                        <thead><tr><th>Item</th><th>Amount</th><th>Location</th><th>Hunter</th><th>Slot</th><th>Item ID</th></tr></thead>
+                        <tbody id="wildsInventoryRows"></tbody>
+                      </table>
+                    </div>
+                  </details>
                   <div class="editor-actions">
                     <button id="saveEncryptFileBtn" class="btn-primary editor-btn" type="button">Save &amp; encrypt</button>
                     <button id="saveFileBtn" class="editor-btn" type="button">Save file</button>
@@ -1080,6 +1094,7 @@
   <script src="paged_editor.js"></script>
   <script src="editor_text_scroll.js"></script>
   <script src="editor_scroll.js"></script>
+  <script src="save_inspector.js"></script>
   <script src="my_saves.js"></script>
   <script src="enhanced/ui.js"></script>
   <script src="enhanced/guide.js"></script>

@@ -120,6 +120,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   Русский, Svenska, Türkçe, Українська, 简体中文 and 繁體中文.
 - Offline PS4/PS5 game names from
   [PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles).
+- Monster Hunter Wilds: a read-only list of the items in each hunter's Item
+  Box, pouches and loadouts, when you open `data001Slot.bin` in the save editor
+  ([#73](https://github.com/earthonion/GarlicTransfer/pull/73), without the
+  Ollama assistant).
 
 ## Download
 
@@ -258,7 +262,9 @@ Every release lists them too.
   owendswang, and everyone who reported issues or sent logs on Discord.
 - Pull requests merged in Enhanced: Gregory Grande ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), Aaron Pinto ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
   meek72911 ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), XingChenWa ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
-  Skiller ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)).
+  Skiller ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), the Wilds inventory reader from
+  [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
+- Monster Hunter Wilds item names: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) (MIT).
 
 ## License

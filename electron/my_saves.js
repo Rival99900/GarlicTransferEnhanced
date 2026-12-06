@@ -1214,6 +1214,8 @@ function goToEditorOffset() {
 
 // Function = Show Draft
 function renderEditor(draft, mode, dirty) {
+  // Upstream PR #73: Monster Hunter Wilds inventory for data001Slot.bin.
+  window.SaveInspector?.setFile({ root: decryptedWorkspace, path: selectedWorkspaceFile.path });
   myControls.fileEditorPanel.hidden = false;
   openSaveDialog(myControls.fileEditorDialog);
   myControls.editorFileName.textContent = selectedWorkspaceFile.path;
@@ -1299,6 +1301,7 @@ async function scrollEditorTo(offset) {
 
 // Function = Editor Closing
 function hideEditorWindow() {
+  window.SaveInspector?.setFile(null);
   resetEditorDraft();
   editorScroller?.reset();
   closeSaveDialog(myControls.fileEditorDialog);
