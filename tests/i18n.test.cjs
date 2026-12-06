@@ -31,6 +31,42 @@ test('translation preserves interpolation values and falls back per message', ()
   }
 });
 
+test('Chinese game right-click menu localizes dynamic actions and tooltips', () => {
+  const dom = new JSDOM('<div id="tree"></div>', { url: 'https://garlic.test/' });
+  const { createTree } = require('../electron/cmp_skin.js');
+  const tree = createTree(dom.window.document.getElementById('tree'));
+  i18n.setLanguage('zh-CN');
+  try {
+    const entries = [{ id: '1', owner: '0123456789abcdef', title: 'PPSA12345' }];
+    const labels = ['Decrypt all & edit', 'Decrypt all and export', 'Resign all', 'Export all', 'Upload all to PS5'];
+    tree.render({
+      entries,
+      users: [],
+      files: () => [],
+      gameActions: () => labels.map(label => ({
+        label,
+        title: label === 'Upload all to PS5' ? 'Only recognized saves in an Account ID folder can be uploaded together.' : '',
+        run() {},
+      })),
+      emptyText: '',
+    });
+    dom.window.document.querySelector('.cmp-game-actions').click();
+    const menu = dom.window.document.querySelector('.cmp-context');
+    assert.ok(menu);
+    const text = menu.textContent;
+    for (const expected of ['解密全部并编辑', '解密全部并导出', '全部重新签名', '全部导出', '全部上传到 PS5']) {
+      assert.match(text, new RegExp(expected));
+    }
+    assert.equal(
+      menu.querySelector('[title]').title,
+      '只有账号 ID 文件夹中可识别的存档才能一起上传。',
+    );
+  } finally {
+    i18n.setLanguage('en');
+    dom.window.close();
+  }
+});
+
 test('config.ini preserves valid selections and uses Automatic for missing or invalid values', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-i18n-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
