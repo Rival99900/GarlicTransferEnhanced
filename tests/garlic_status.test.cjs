@@ -1,0 +1,69 @@
+// GarlicSaves queue and workers online.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+const { parseStats, level, createStatusReader } = require('../electron/garlic_status.cjs');
+
+const NOW = Date.UTC(2026, 11, 6, 12, 0, 0);
+const sample = (queued, workers) => ({ queued, workers_online: workers, online_now: 40, stats: { rate: '97.5%', done: 10, failed: 1, total: 11, spm: 2 },
+  timestamp: NOW / 1000 - 30 });
+
+test('the load rule matches the iOS port', () => {
+  assert.equal(level(0, 0), 'down');
+  assert.equal(level(1, 4), 'ok');
+  assert.equal(level(2, 4), 'busy');
+  const parsed = parseStats(sample(3, 12), NOW);
+  assert.deepEqual({ ...parsed, updated: undefined }, { queued: 3, workersOnline: 12, onlineNow: 40, successRate: '97.5%', updated: undefined, fresh: true, level: 'ok' });
+  assert.equal(parseStats({ ...sample(3, 12), timestamp: NOW / 1000 - 3600 }, NOW).fresh, false);
+  assert.throws(() => parseStats({ queued: -1, workers_online: 2 }, NOW), /does not understand/);
+  assert.throws(() => parseStats(null, NOW), /does not understand/);
+});
+
+test('the reader asks the configured HTTPS server once a minute at most', async () => {
+  const urls = [];
+  let clock = NOW;
+  const reader = createStatusReader({
+    fetchImpl: async url => { urls.push(url); return { ok: true, status: 200, text: async () => JSON.stringify(sample(5, 2)) }; },
+    serverUrl: () => 'https://garlicsaves.com/some/path', now: () => clock,
+  });
+  assert.equal((await reader.read()).level, 'busy');
+  await reader.read();
+  assert.deepEqual(urls, ['https://garlicsaves.com/api/v1/stats']);
+  clock += 61000;
+  await reader.read();
+  await reader.read({ force: true });
+  assert.equal(urls.length, 3);
+  const plain = createStatusReader({ fetchImpl: async url => { urls.push(url); return { ok: false, status: 503, text: async () => '' }; },
+    serverUrl: () => 'http://example.test', now: () => clock });
+  await assert.rejects(plain.read(), /HTTP 503/);
+  assert.equal(urls.at(-1), 'https://garlicsaves.com/api/v1/stats', 'never plain HTTP');
+});
+
+test('the sidebar shows the load and hides it while a jailbroken PS5 makes the keys', async () => {
+  const dom = new JSDOM(`<input id="useRemoteOracle" type="checkbox" checked>
+    <button id="garlicStatus" hidden><span id="garlicStatusDetail"></span></button>`, { url: 'http://localhost/', runScripts: 'outside-only' });
+  const { window } = dom;
+  try {
+    window.eval(fs.readFileSync(path.join(__dirname, '../electron/garlic_status_ui.js'), 'utf8'));
+    let status = { queued: 9, workersOnline: 3, level: 'busy' };
+    const api = { garlicStatus: async () => status };
+    const ui = window.GarlicStatusUi;
+    ui.wireGarlicStatus(api, { setTimer: () => 0 });
+    const badge = window.document.getElementById('garlicStatus');
+    badge.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(badge.hidden, false);
+    assert.equal(badge.dataset.level, 'busy');
+    assert.equal(window.document.getElementById('garlicStatusDetail').textContent, 'Busy: 9 waiting, 3 workers');
+    status = { error: 'offline' };
+    window.document.getElementById('useRemoteOracle').checked = false;
+    window.document.getElementById('useRemoteOracle').dispatchEvent(new window.Event('change'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(badge.hidden, true, 'hidden while a jailbroken PS5 makes the keys');
+    assert.deepEqual(ui.garlicStatusText({ error: 'x' }).level, 'unknown');
+  } finally {
+    dom.window.close();
+  }
+});

@@ -14,7 +14,8 @@ const { startRemoteOracle, stopRemoteOracle } = require('./remote_oracle.cjs');
 const { loadSettings, saveSettings } = require('./config.cjs');
 const { authorizeDevice } = require('./device_auth.cjs');
 const { checkForUpdates, isUpdateUrl } = require('./updates.cjs');
-const { normalizeProxyUrl, testProxy } = require('./proxy.cjs');
+const { normalizeProxyUrl, testProxy, fetchRemote } = require('./proxy.cjs');
+const { createStatusReader } = require('./garlic_status.cjs');
 const i18n = require('./i18n.js');
 const { titleName } = require('./titles.cjs');
 const { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings } = require('./pairing_store.cjs');
@@ -1060,6 +1061,15 @@ ipcMain.handle('local:import', (_event, { assets, entryId, filename, source, loc
   return runLocalSaveOperation('import', [assets, String(entryId), filename, source]);
 });
 ipcMain.handle('app:version', () => app.getVersion());
+// GarlicSaves queue and workers online (sidebar), from its public statistics.
+const garlicStatus = createStatusReader({
+  fetchImpl: (url, options) => fetchRemote(url, options, loadSettings().proxyUrl),
+  serverUrl: () => loadSettings().serverUrl,
+});
+ipcMain.handle('garlic:status', async (_event, { force = false } = {}) => {
+  try { return await garlicStatus.read({ force: force === true }); }
+  catch (error) { return { error: error.name === 'AbortError' ? 'GarlicSaves did not answer in time.' : error.message }; }
+});
 ipcMain.handle('updates:check', () => checkForUpdates(app.getVersion(), { proxyUrl: loadSettings().proxyUrl }));
 ipcMain.handle('updates:open', (_event, downloadUrl) => {
   if (!isUpdateUrl(downloadUrl)) {
