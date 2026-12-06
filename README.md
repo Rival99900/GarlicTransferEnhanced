@@ -87,7 +87,8 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **History** of every download and upload (PS5, user, saves, time, reason
   of a failure) with **Download / Send these saves again**.
 - **Your PS5, your names**: a name and a color for each PS5, and the
-  **GarlicSaves status** (jobs waiting, workers online) in the sidebar.
+  **GarlicSaves status** (jobs waiting, workers online) in the sidebar, with a
+  full statistics panel one click away.
 - **Settings to another PC** (export and import, never the GarlicSaves key or
   the pairings), any **Account ID added by hand**, keyboard shortcuts, and a
   log with search and filters.

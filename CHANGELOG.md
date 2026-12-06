@@ -47,7 +47,19 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - Upload: **Refresh users** (`refreshUploadUsersBtn`, `startUpload({ refreshUsers })`)
   reads the user list on the PS5 again; the users of an open Download session
   on the same PS5 are offered too (`mergeBrowseUsers`).
-- Sidebar: the app logo left of the Classic title (`.brand-logo`).
+- Sidebar: the app logo (56 px) left of the Classic title, Enhanced centered
+  under it (`.brand-row`, `.brand-text`).
+- GarlicSaves statistics panel (`enhanced/garlic_stats_view.js`,
+  `#garlicStatsDialog`): opened from the sidebar badge, every field of
+  `/api/v1/stats` (`garlic_status.parseDetails`: users, weekly jobs, totals,
+  jobs by operation; invalid values become null), refresh every 30 s while
+  open, last values kept on failure, `Intl` numbers and percentages.
+- Android: save list groups (`core/EntryGroups.kt`): saves per PS5 user, then
+  apps, profiles, media and other entries under "Other content
+  (experimental)"; Select all picks saves only.
+- `poc/dt_port_probe.py`: advertises a high `host-request-port`, logs the PS5
+  search source ports and the TCP ports it connects to; `--unsolicited`
+  answers without listening on UDP 1006.
 
 ### Modifications
 
@@ -66,7 +78,8 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - Prepare Upload no longer ends the open Download session; it ends when the
   upload starts or the user list is read on the PS5 (`endBrowseSessionForUpload`).
 - PS5 presence: two missed discovery replies in a row before the PS5 counts as
-  gone; repeats within ten minutes go to the technical details.
+  gone; repeats within ten minutes go to the technical details, and a "back"
+  line is hidden only when its "not answering" line was.
 - Library: Browse and Close files read the Library again (`refreshPublishedSaves`).
 - Android: one lock per screen state, disk reads off the main thread, layout
   fixes (no overflow at 320 dp or 130 % font), atomic `config.ini`.
@@ -80,6 +93,11 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   `save_editor.cjs`); "Open save location" opens the save's folder even when
   the save is incomplete (`download_layout.consoleSaveFolder`).
 - Upload list after a Privacy toggle: "Other owner" groups for Library saves.
+- Android pairing without root: `Pairing.bindOrExplain` names the blocked port
+  (EACCES below 1024) and the app checks `Ports.lowPortsBlocked()` first,
+  opening the ports with root when available; other failures keep their cause.
+- Android without a GarlicSaves key: `HtosDeriver` stops before the request
+  (`MISSING_KEY`), and HTTP 401/403 becomes `REFUSED_KEY`.
 - Android: lost state changes between threads, log auto-scroll stopping at
   600 lines, lost upload log lines, upload not ending when the data channel
   closes last, save files hidden in the import picker.
