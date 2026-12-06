@@ -580,8 +580,61 @@
     return true;
   }
 
+  // Function = GarlicSaves Status
+  // Queue and volunteer workers online, in the sidebar, while GarlicSaves
+  // workers are in use. A transfer that starts while GarlicSaves is busy
+  // says so in the log, so a long wait is not a surprise.
+  const STATUS_EVERY_MS = 3 * 60 * 1000;
+  function garlicStatusText(status) {
+    if (!status || status.error) return { level: 'unknown', text: uiText('Status unavailable') };
+    if (status.level === 'down') return { level: 'down', text: uiText('No worker online right now') };
+    if (status.level === 'busy') return { level: 'busy', text: uiText`Busy: ${status.queued} waiting, ${status.workersOnline} workers` };
+    return { level: 'ok', text: uiText`${status.workersOnline} workers online, ${status.queued} waiting` };
+  }
+  function wireGarlicStatus(api = root.garlicEnhanced, { every = STATUS_EVERY_MS, setTimer = setInterval, log = root.GarlicActivityLog } = {}) {
+    const badge = document.getElementById('garlicStatus');
+    const detail = document.getElementById('garlicStatusDetail');
+    const workers = document.getElementById('useRemoteOracle');
+    if (!api?.garlicStatus || !badge || !detail || badge.dataset.wired) return false;
+    badge.dataset.wired = '1';
+    let last = null, warnedFor = null;
+    const paint = () => {
+      const { level, text } = garlicStatusText(last);
+      badge.dataset.level = level;
+      detail.textContent = text;
+      badge.classList.toggle('connected', level === 'ok');
+    };
+    const refresh = async (force = false) => {
+      badge.hidden = workers ? !workers.checked : false;
+      if (badge.hidden || (document.hidden && !force)) return last;
+      try { last = await api.garlicStatus(force); } catch (error) { last = { error: error.message }; }
+      paint();
+      return last;
+    };
+    badge.addEventListener('click', () => { void refresh(true); });
+    workers?.addEventListener('change', () => { void refresh(); });
+    setTimer(() => { void refresh(); }, every);
+    log?.subscribe?.((container, row) => {
+      if (row.dataset.level !== 'section' || container.id !== 'log' || !workers?.checked) return;
+      if (warnedFor === row) return;
+      warnedFor = row;
+      void refresh().then(status => {
+        if (!status || status.error || status.level === 'ok') return;
+        const raw = status.level === 'down' ? 'GarlicSaves has no worker online right now.'
+          : `GarlicSaves is busy: ${status.queued} job(s) waiting for ${status.workersOnline} worker(s).`;
+        const text = status.level === 'down'
+          ? uiText('GarlicSaves has no worker online right now. Steps that need keys wait until a worker comes back.')
+          : uiText`GarlicSaves is busy: ${status.queued} job(s) waiting for ${status.workersOnline} worker(s). Steps that need keys may take longer than usual.`;
+        log.appendStep(container, { raw, text, level: 'warning' });
+      });
+    });
+    setTimeout(() => { void refresh(); }, 1500);
+    return true;
+  }
+
   function start() {
     wireShortcuts();
+    wireGarlicStatus();
     wireSettingsBackup();
     wireActivityLog();
     wireMenuPlacement();
@@ -595,7 +648,7 @@
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

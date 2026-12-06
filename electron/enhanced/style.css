@@ -923,8 +923,7 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
 .console-locator-name {
   white-space: nowrap;
 }
-.console-locator-name.has-console-color .console-name-text::before,
-#sidebarConsole.has-console-color #sidebarConsoleName::before {
+.console-locator-name.has-console-color .console-name-text::before {
   content: '';
   display: inline-block;
   width: 9px;
@@ -1026,4 +1025,43 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
 .console-color input:focus-visible + span {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+#sidebarConsole.has-console-color {
+  box-shadow: inset 3px 0 0 var(--console-color);
+}
+
+/* GarlicSaves queue and workers (sidebar). */
+.garlic-status {
+  width: 100%;
+  margin-top: 6px;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+.garlic-status[hidden] {
+  display: none;
+}
+.garlic-status:hover {
+  background: rgba(255, 255, 255, .05);
+}
+#garlicStatusName {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+#garlicStatusDetail {
+  font-size: 10px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.garlic-status[data-level="busy"] .status-dot {
+  background: var(--gold);
+}
+.garlic-status[data-level="down"] .status-dot {
+  background: var(--danger, #e5484d);
 }

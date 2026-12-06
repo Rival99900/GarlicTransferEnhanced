@@ -42,6 +42,7 @@ const { buildBugReport } = require('./enhanced/bug_report.cjs');
 const { checkSavesFolder } = require('./enhanced/saves_folder.cjs');
 const { classifyDroppedItem } = require('./enhanced/dropped_item.cjs');
 const { buildBackup, readBackup } = require('./enhanced/settings_backup.cjs');
+const { createStatusReader } = require('./enhanced/garlic_status.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -1369,6 +1370,16 @@ ipcMain.handle('enhanced:history-clear', () => {
   transferHistory.clear();
   return [];
 });
+// GarlicTransfer Enhanced: GarlicSaves queue and workers online (sidebar).
+const garlicStatus = createStatusReader({
+  fetchImpl: (url, options) => fetchRemote(url, options, loadSettings().proxyUrl),
+  serverUrl: () => loadSettings().serverUrl,
+});
+ipcMain.handle('enhanced:garlic-status', async (_event, { force = false } = {}) => {
+  try { return await garlicStatus.read({ force: force === true }); }
+  catch (error) { return { error: error.name === 'AbortError' ? 'GarlicSaves did not answer in time.' : error.message }; }
+});
+
 // GarlicTransfer Enhanced: settings export and import (Settings page).
 ipcMain.handle('enhanced:settings-export', async (event, { preferences = {} } = {}) => {
   const stamp = new Date().toISOString().slice(0, 10);

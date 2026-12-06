@@ -164,6 +164,7 @@ contextBridge.exposeInMainWorld('garlicEnhanced', {
   exportSettings: preferences => ipcRenderer.invoke('enhanced:settings-export', { preferences }),
   importSettings: () => ipcRenderer.invoke('enhanced:settings-import'),
   reloadWindow: () => ipcRenderer.invoke('enhanced:reload-window'),
+  garlicStatus: (force = false) => ipcRenderer.invoke('enhanced:garlic-status', { force }),
   forgetPairings: () => ipcRenderer.invoke('enhanced:forget-pairings'),
   libraryMigration: () => ipcRenderer.invoke('enhanced:library-migration'),
   copyLegacyLibrary: () => ipcRenderer.invoke('enhanced:library-migration-copy'),
