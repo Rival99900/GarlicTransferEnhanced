@@ -720,7 +720,17 @@ function profilePath(root, child) {
   return folderPaths.joinProfilePath(root, child);
 }
 
+// GarlicTransfer Enhanced: Browse and Back Up All need a PS5. Without one
+// they stay disabled and the "No PS5 selected yet" note says where to go.
+function syncDownloadButtons(disabled = Boolean(activeTransfer) || transferStartLocked()) {
+  const off = disabled || targetIdentityChanged || !controls.consoleSelect.value;
+  controls.downloadBtn.disabled = off;
+  const backupAll = document.getElementById('backupAllBtn');
+  if (backupAll) backupAll.disabled = off;
+}
+
 function updateSidebarConsole() {
+  syncDownloadButtons();
   const selected = controls.consoleSelect.selectedOptions[0];
   const chosen = Boolean(selected?.value) && !targetIdentityChanged;
   const missing = chosen && selectedConsoleMissing;
@@ -886,9 +896,7 @@ function busy(value, { keepDialogs = false } = {}) {
   if (disabled) consoleScanVersion++;
   cmpLayout.setBusy(disabled);
   updateCmpConnection();
-  controls.downloadBtn.disabled = disabled || targetIdentityChanged;
-  const backupAll = document.getElementById('backupAllBtn');
-  if (backupAll) backupAll.disabled = disabled || targetIdentityChanged;
+  syncDownloadButtons(disabled);
   controls.uploadBtn.disabled = disabled || targetIdentityChanged;
   controls.addExternalSaveBtn.disabled = disabled;
   controls.addExternalFolderBtn.disabled = disabled;
@@ -1510,10 +1518,8 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
     // GarlicTransfer Enhanced: the owner's PSN name, so two copies of the same
     // game tell their users apart (Privacy mode shows "User N" instead).
     option.dataset.privacyOwner = String(entry.owner ?? '');
-    const owner = ownerUser(entry.owner);
-    // The group heading already names the user; "Other owner" keeps the ID.
-    option.textContent = owner ? uiText`${entry.name || entry.title} (${entry.title}) — entry ${entry.id}`
-      : uiText`${entry.name || entry.title} (${entry.title}) — ${entry.owner} — entry ${entry.id}`;
+    // The group heading already names the user or the account: no ID twice.
+    option.textContent = uiText`${entry.name || entry.title} (${entry.title}) — entry ${entry.id}`;
     groupFor(entry.owner).appendChild(option);
   }
   for (const group of groups.values()) if (group.childElementCount) controls.uploadSaveSelect.appendChild(group);

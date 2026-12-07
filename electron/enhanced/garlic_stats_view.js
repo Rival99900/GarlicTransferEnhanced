@@ -143,12 +143,14 @@
       ['users', t('Weekly active users'), details.weeklyActive, number],
       ['day', t('New users per day'), details.usersPerDay, decimal],
     ]) {
+      // A figure the server did not send is left out instead of a row of "—".
+      if (amount === null || amount === undefined || amount === '') continue;
       const tile = el(document, 'div', 'gs-tile');
       const shownValue = format ? value(amount, format) : (amount || '—');
       tile.append(icon(document, name), el(document, 'strong', 'gs-value', shownValue), el(document, 'span', 'gs-label', label));
       grid.append(tile);
     }
-    nodes.push(grid);
+    if (grid.childElementCount) nodes.push(grid);
 
     if (totals.total) {
       const done = totals.done ?? 0, failed = totals.failed ?? 0;

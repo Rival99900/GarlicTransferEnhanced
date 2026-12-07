@@ -1383,3 +1383,8 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* A note after the steps of a guide card keeps some air above it. */
+.guide-card .guide-steps + .card-hint {
+  margin: 10px 0 0;
+}
