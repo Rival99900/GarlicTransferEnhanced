@@ -405,5 +405,12 @@
     "Failed {0}": "失败 {0}",
     "Jobs by operation": "按操作分类的任务",
     "Completed {0} · failed {1}": "完成 {0} · 失败 {1}",
+    "ReRegion a batch with the local worker, or encrypt the saves one at a time.": "批量 ReRegion 请使用本地 worker，或逐个加密存档。",
+    "Save storage already has a save with this name.": "存档存储中已有同名存档。",
+    "Save already in Save storage": "存档已在存档存储中",
+    "Replace it with your edited save? The previous file is kept in the backup folder.": "用你编辑后的存档替换它？之前的文件会保留在备份文件夹中。",
+    "Nothing was encrypted. The save in Save storage was kept.": "没有加密任何内容。存档存储中的存档已保留。",
+    "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "请从 LocalFolder 发布这些 PS4 存档，或逐个加密。",
+    "Encrypting {0} saves, one GarlicSaves job each…": "正在加密 {0} 个存档，每个存档一个 GarlicSaves 任务…",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
