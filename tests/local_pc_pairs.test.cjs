@@ -29,7 +29,16 @@ for (const filename of ['SAVE', 'sdimg_SAVE']) test(`canonical import publishes 
   const { entries } = await f.store.inventory();
   assert.equal(entries.length, 1); assert.equal(entries[0].files.length, 1); assert.equal(entries[0].files[0].file, filename);
   assert.deepEqual(await f.store.inputs(entries[0].id, filename), paths);
+  // The same pair again is already in place; a different one needs the replace option.
+  assert.deepEqual(await f.store.importEncrypted(f.saves, [descriptor]), paths);
+  await fs.writeFile(main, 'another image');
   await assert.rejects(f.store.importEncrypted(f.saves, [descriptor]), /already exists/);
+  const replaced = await f.store.importEncrypted(f.saves, [descriptor], undefined, { replace: true });
+  assert.deepEqual(replaced, paths);
+  assert.equal(await fs.readFile(paths[0], 'utf8'), 'another image');
+  const backups = await fs.readdir(f.store.backupRoot);
+  assert.equal(backups.length, 1);
+  assert.equal(await fs.readFile(path.join(f.store.backupRoot, backups[0], filename), 'utf8'), 'encrypted-image');
 });
 
 test('companion validation prevents unrelated names and a missing key leaves no partial image', async t => {

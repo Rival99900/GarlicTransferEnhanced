@@ -227,8 +227,10 @@ document.addEventListener('transfer-state-changed', () => {
 // Function = Title Selection
 function updateTitleControls() {
   const remote = controls.useRemoteOracle.checked;
-  const remoteBatch = remote && workspaceSaves().length > 0;
-  const batchHint = uiText('Use the local worker to encrypt a batch of decrypted saves.');
+  // GarlicSaves workers encrypt a batch one save at a time; only ReRegion of
+  // a whole batch still needs the local worker.
+  const remoteBatch = remote && workspaceSaves().length > 1;
+  const batchHint = uiText('ReRegion a batch with the local worker, or encrypt the saves one at a time.');
   const blocked = saveControlsBlocked();
   const disabled = blocked || regionKeystoneLoading;
   for (const button of [myControls.uploadSaveBtn, myControls.uploadEncryptedBtn]) {
@@ -272,8 +274,8 @@ function resetRegionSelection() {
 // Function = Region Dialog
 function openReRegion(opener = document.activeElement) {
   const workspace = opener !== myControls.saveMoreBtn;
-  if (workspace && controls.useRemoteOracle.checked && workspaceSaves().length) {
-    myStatus(uiText('Use the local worker to encrypt a batch of decrypted saves.'));
+  if (workspace && controls.useRemoteOracle.checked && workspaceSaves().length > 1) {
+    myStatus(uiText('ReRegion a batch with the local worker, or encrypt the saves one at a time.'));
     return;
   }
   if (myControls.targetTitleId.disabled || (!decryptedWorkspace && !selectedLocalSave) || reRegionDraft) return;
@@ -450,9 +452,9 @@ function workspaceAccountId() {
 
 for (const control of [controls.useRemoteOracle, document.getElementById('cmpWorker')]) {
   control?.addEventListener('change', () => {
-    if (reRegionDraft?.workspace && controls.useRemoteOracle.checked && workspaceSaves().length) {
+    if (reRegionDraft?.workspace && controls.useRemoteOracle.checked && workspaceSaves().length > 1) {
       closeReRegion();
-      myStatus(uiText('Use the local worker to encrypt a batch of decrypted saves.'));
+      myStatus(uiText('ReRegion a batch with the local worker, or encrypt the saves one at a time.'));
     }
     updateTitleControls();
   });
@@ -514,6 +516,16 @@ async function confirmSaveAction(message) {
   const cancellation = myCancellationSequence;
   const confirmed = await confirmAction(message);
   return confirmed && saveRequestCurrent(cancellation);
+}
+
+// Function = Replace Choice
+// Asks whether to replace a save that already exists. Uses the in-app dialog
+// when there is one, otherwise the normal confirmation (OK = replace).
+// Returns undefined when no question can be shown.
+async function chooseReplace(message, title, detail, choices) {
+  if (window.GarlicDialog?.supported?.()) return window.GarlicDialog.choose(message, { title, detail, choices });
+  if (typeof window.saveTransfer?.confirm !== 'function' || typeof confirmAction !== 'function') return undefined;
+  return await confirmSaveAction(`${message} ${detail}`) ? 'replace' : null;
 }
 
 // Function = Save Cancellation
@@ -1931,7 +1943,16 @@ async function prepareResign(event) {
 }
 
 // Function = Finish Resign
-async function finishResign(action) {
+const SAVE_EXISTS = /An encrypted save with this name already exists/i;
+
+// Function = Readable Error
+// Without "Error invoking remote method …" and with the catalog translation.
+function readableSaveError(error) {
+  const message = window.GarlicBackendText?.clean?.(error?.message || '') ?? error?.message ?? '';
+  return uiText(message);
+}
+
+async function finishResign(action, { replace = false } = {}) {
   const ready = resignResult;
   if (!ready || mySaveOperation || resignReleasing || accountClosing) return;
   resignResult = null;
@@ -1939,7 +1960,8 @@ async function finishResign(action) {
   let failure;
   const result = await runMyOperation(async () => {
     try {
-      const finished = await window.saveEditor.finishResign({ temporaryId: ready.temporaryId, action, storageRoot: ready.storageRoot });
+      const finished = await window.saveEditor.finishResign({ temporaryId: ready.temporaryId, action, storageRoot: ready.storageRoot,
+        replace });
       if (finished && !finished.canceled && action === 'move') {
         try { await refreshMySaves(); }
         catch (error) { myLog(`Could not refresh Save storage: ${error.message}`); }
@@ -1948,8 +1970,34 @@ async function finishResign(action) {
     } catch (error) { failure = error; throw error; }
   });
   if (accountClosing) return;
+  // The account folder already has a different save
+  // with this name. Asking again showed the same error in a loop: ask once
+  // whether to replace it (the old file is kept as a backup).
+  if (action === 'move' && !replace && failure && SAVE_EXISTS.test(failure.message)) {
+    resignResult = ready;
+    const inApp = Boolean(window.GarlicDialog?.supported?.());
+    const choice = await chooseReplace(uiText('The account folder already has a save with this name.'),
+      uiText('Save already in the account folder'),
+      uiText('Replace it with the resigned copy? The previous file is kept in the backup folder. You can also export the resigned copy as a ZIP instead.'),
+      [
+        { value: 'replace', primary: true, label: uiText('Replace it (keep a backup)') },
+        { value: 'export', label: uiText('Export as ZIP instead') },
+      ]);
+    if (choice === 'replace' || choice === 'export') {
+      await finishResign(choice === 'replace' ? 'move' : 'export', { replace: choice === 'replace' });
+      return;
+    }
+    if (inApp) {
+      myStatus(uiText('The resigned copy was not moved. The original save was kept.'));
+      await discardResignResult();
+      return;
+    }
+    // Without the in-app dialog, keep the result open so Export stays available.
+    showResignResult(ready, readableSaveError(failure));
+    return;
+  }
   if (!result || result.canceled) {
-    showResignResult(ready, failure ? uiText(failure.message) : '');
+    showResignResult(ready, failure ? readableSaveError(failure) : '');
     return;
   }
   if (action === 'move') {
@@ -2010,7 +2058,23 @@ async function encryptExternalToStorage(accountOptions) {
   const { root } = await window.saveTransfer.storageState();
   if (!root || cancellation !== myCancellationSequence || accountClosing) return null;
   myStatus(uiText('Encrypting to Save storage…'));
-  const result = await window.saveEditor.encryptExternal({ ...job, localRoot: root });
+  let result;
+  try {
+    result = await window.saveEditor.encryptExternal({ ...job, localRoot: root, replace: accountOptions.replace === true });
+  } catch (error) {
+    // Save storage already has a save with this name. Ask once to replace it (the old file goes to the backup folder).
+    if (accountOptions.replace || !SAVE_EXISTS.test(error?.message || '')) throw error;
+    const choice = await chooseReplace(uiText('Save storage already has a save with this name.'),
+      uiText('Save already in Save storage'),
+      uiText('Replace it with your edited save? The previous file is kept in the backup folder.'),
+      [{ value: 'replace', primary: true, label: uiText('Replace it (keep a backup)') }]);
+    if (choice === undefined) throw error;
+    if (choice !== 'replace' || cancellation !== myCancellationSequence || accountClosing) {
+      myStatus(uiText('Nothing was encrypted. The save in Save storage was kept.'));
+      return null;
+    }
+    return encryptExternalToStorage({ ...accountOptions, replace: true });
+  }
   if (!result || cancellation !== myCancellationSequence || accountClosing) return null;
   if (result.needsLocalFolder) throw new Error('Save storage changed or is unavailable. Choose Save storage again and retry.');
   workspaceModified = false;
@@ -2041,8 +2105,10 @@ async function encryptWorkspace() {
   await savedAccounts?.waitForChanges();
   const saves = workspaceSaves();
   const batch = saves.length > 1;
-  if (batch && controls.useRemoteOracle.checked && !localFolderSave()) {
-    myStatus(uiText('Use the local worker to encrypt a batch of decrypted saves.'));
+  // GarlicSaves workers: a batch is encrypted one save per job. PS4 batches
+  // still go through LocalFolder.
+  if (batch && controls.useRemoteOracle.checked && !localFolderSave() && workspacePlatform() === 'ps4') {
+    myStatus(uiText('Publish these PS4 saves from LocalFolder or encrypt them one at a time.'));
     return null;
   }
   const targetTitleId = selectedTargetTitleId(workspaceDetails?.titleId || selectedLocalSave?.entry.title, saves);
@@ -2056,7 +2122,8 @@ async function encryptWorkspace() {
   if (encryptToSaveStorage) return encryptExternalToStorage({ accountId, useCurrentAccount, targetTitleId, ...(replacementKeystone ? { replacementKeystone } : {}) });
   if (localFolderSave()) return publishLocalFolderSave('encrypt', { accountId, useCurrentAccount, targetTitleId,
     ...(replacementKeystone ? { replacementKeystone } : {}) });
-  myStatus(batch ? uiText`Encrypting ${saves.length} saves…` : uiText('Encrypting your edited save…'));
+  myStatus(batch && controls.useRemoteOracle.checked ? uiText`Encrypting ${saves.length} saves, one GarlicSaves job each…`
+    : batch ? uiText`Encrypting ${saves.length} saves…` : uiText('Encrypting your edited save…'));
   let result;
   const declaredAccount = selectedLocalSave?.entry.accountId || (selectedLocalSave?.entry.localSource === 'pc' ? selectedLocalSave.entry.owner : '');
   const sameOwner = !/^[0-9a-f]{16}$/i.test(declaredAccount) || useCurrentAccount

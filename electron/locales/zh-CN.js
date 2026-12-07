@@ -889,5 +889,18 @@
     "Failed {0}": "失败 {0}",
     "Jobs by operation": "按操作分类的任务",
     "Completed {0} · failed {1}": "完成 {0} · 失败 {1}",
+    "ReRegion a batch with the local worker, or encrypt the saves one at a time.": "批量 ReRegion 请使用本地工作端，或逐个加密存档。",
+    "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "请从 LocalFolder 发布这些 PS4 存档，或逐个加密。",
+    "Encrypting {0} saves, one GarlicSaves job each…": "正在加密 {0} 个存档，每个存档一个 GarlicSaves 任务…",
+    "Save storage already has a save with this name.": "存档存储中已有同名存档。",
+    "Save already in Save storage": "存档已在存档存储中",
+    "Replace it with your edited save? The previous file is kept in the backup folder.": "要用编辑后的存档替换它吗？原文件会保留在备份文件夹中。",
+    "Nothing was encrypted. The save in Save storage was kept.": "未加密任何内容。存档存储中的存档已保留。",
+    "The account folder already has a save with this name.": "账户文件夹中已有同名存档。",
+    "Save already in the account folder": "存档已在账户文件夹中",
+    "Replace it with the resigned copy? The previous file is kept in the backup folder. You can also export the resigned copy as a ZIP instead.": "要用重新签名的副本替换它吗？原文件会保留在备份文件夹中。你也可以改为将重新签名的副本导出为 ZIP。",
+    "Replace it (keep a backup)": "替换（保留备份）",
+    "Export as ZIP instead": "改为导出 ZIP",
+    "The resigned copy was not moved. The original save was kept.": "重新签名的副本未移动。原存档已保留。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
