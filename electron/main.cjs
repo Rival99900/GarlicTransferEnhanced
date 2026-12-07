@@ -42,7 +42,7 @@ const { buildBugReport } = require('./enhanced/bug_report.cjs');
 const { checkSavesFolder } = require('./enhanced/saves_folder.cjs');
 const { classifyDroppedItem } = require('./enhanced/dropped_item.cjs');
 const { buildBackup, readBackup } = require('./enhanced/settings_backup.cjs');
-const { createStatusReader } = require('./enhanced/garlic_status.cjs');
+const { createStatusReader, createStatusWatch } = require('./enhanced/garlic_status.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -1384,9 +1384,16 @@ const garlicStatus = createStatusReader({
   serverUrl: () => loadSettings().serverUrl,
 });
 ipcMain.handle('enhanced:garlic-status', async (_event, { force = false } = {}) => {
-  try { return await garlicStatus.read({ force: force === true }); }
+  if (force === true) return garlicStatusWatch.refresh();
+  try { return await garlicStatus.read(); }
   catch (error) { return { error: error.name === 'AbortError' ? 'GarlicSaves did not answer in time.' : error.message }; }
 });
+// Every 5 seconds while the window asks for it, also in the background.
+const garlicStatusWatch = createStatusWatch({
+  reader: garlicStatus,
+  send: update => { if (window && !window.isDestroyed()) window.webContents.send('enhanced:garlic-status-update', update); },
+});
+ipcMain.handle('enhanced:garlic-status-watch', (_event, { on = false } = {}) => garlicStatusWatch.watch(on === true));
 
 // GarlicTransfer Enhanced: settings export and import (Settings page).
 ipcMain.handle('enhanced:settings-export', async (event, { preferences = {} } = {}) => {

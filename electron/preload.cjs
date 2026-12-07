@@ -167,6 +167,12 @@ contextBridge.exposeInMainWorld('garlicEnhanced', {
   reloadWindow: () => ipcRenderer.invoke('enhanced:reload-window'),
   garlicStatus: (force = false) => ipcRenderer.invoke('enhanced:garlic-status', { force }),
   forgetPairings: () => ipcRenderer.invoke('enhanced:forget-pairings'),
+  watchGarlicStatus: on => ipcRenderer.invoke('enhanced:garlic-status-watch', { on: on === true }),
+  onGarlicStatus: callback => {
+    const listener = (_event, update) => callback(update);
+    ipcRenderer.on('enhanced:garlic-status-update', listener);
+    return () => ipcRenderer.removeListener('enhanced:garlic-status-update', listener);
+  },
   libraryMigration: () => ipcRenderer.invoke('enhanced:library-migration'),
   copyLegacyLibrary: () => ipcRenderer.invoke('enhanced:library-migration-copy'),
   useLegacyLibrary: () => ipcRenderer.invoke('enhanced:library-migration-use-legacy'),

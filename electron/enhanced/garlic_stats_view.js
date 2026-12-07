@@ -123,6 +123,8 @@
       ['workers', t('Workers online'), shown.workersOnline, shown.workersOnline ? '' : 'gs-bad'],
       ['online', t('Users online now'), shown.onlineNow, ''],
     ]) {
+      // "Users online now" is left out when the server does not send it.
+      if (name === 'online' && (amount === null || amount === undefined)) continue;
       const tile = el(document, 'div', `gs-tile gs-tile-hero ${tone}`.trim());
       tile.append(icon(document, name), el(document, 'strong', 'gs-value', value(amount)), el(document, 'span', 'gs-label', label));
       hero.append(tile);
