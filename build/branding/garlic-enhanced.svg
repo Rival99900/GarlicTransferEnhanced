@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="1024" height="1024">
+  <!-- GarlicTransfer Enhanced icon: the GarlicSaves garlic (earthonion/garlic-save-companion,
+       assets/branding/garlic-logo.png), redrawn flat, with no outline, on a rounded tile. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2e44"/>
+      <stop offset="1" stop-color="#0d1621"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="16" cy="17.5" r="13" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#f3c25a" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#f3c25a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bulb" cx="13.6" cy="15.2" r="12.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fffdf7"/>
+      <stop offset="0.45" stop-color="#f2ebdf"/>
+      <stop offset="0.85" stop-color="#d9ccb6"/>
+      <stop offset="1" stop-color="#c7b79d"/>
+    </radialGradient>
+    <linearGradient id="clove" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b9a78a" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#b9a78a" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#b9a78a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="leafA" x1="0" y1="1" x2="0.4" y2="0">
+      <stop offset="0" stop-color="#4c8a3f"/>
+      <stop offset="1" stop-color="#9ccc6a"/>
+    </linearGradient>
+    <linearGradient id="leafB" x1="1" y1="1" x2="0.6" y2="0">
+      <stop offset="0" stop-color="#3f7a35"/>
+      <stop offset="1" stop-color="#86bd5c"/>
+    </linearGradient>
+    <linearGradient id="halo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f7c948"/>
+      <stop offset="0.5" stop-color="#ffe7a0"/>
+      <stop offset="1" stop-color="#f0b429"/>
+    </linearGradient>
+    <radialGradient id="eye" cx="0.38" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#fffbe6"/>
+      <stop offset="0.35" stop-color="#ffd84d"/>
+      <stop offset="1" stop-color="#d99a1e"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="0.45"/>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="0.6"/>
+    </filter>
+    <clipPath id="bulbClip">
+      <path id="bulbShape" d="M16 28.2C10.9 28.2 7.2 24.2 6.8 19.1 6.4 14.1 8.9 10.4 12 9.9c.5-.1 1 0 1.2.2.3-1.2 1.4-2.2 2.8-2.2s2.5 1 2.8 2.2c.2-.2.7-.3 1.2-.2 3.1.5 5.6 4.2 5.2 9.2-.4 5.1-4.1 9.1-9.2 9.1z"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="url(#tile)"/>
+  <circle cx="16" cy="17.5" r="13" fill="url(#aura)"/>
+
+  <!-- halo, back half behind the sprout -->
+  <path d="M9.6 6.2a6.4 1.9 0 0 1 12.8 0" fill="none" stroke="#f7c948" stroke-opacity="0.35" stroke-width="1.6" filter="url(#soft)"/>
+  <path d="M9.6 6.2a6.4 1.9 0 0 1 12.8 0" fill="none" stroke="url(#halo)" stroke-width="0.85" stroke-linecap="round"/>
+
+  <!-- sprout -->
+  <path d="M15.4 9.3C15 6.8 13.8 4.8 11.8 3.1c-.4-.4 0-1 .6-.7 2.8 1.4 4.4 3.8 4.6 6.9z" fill="url(#leafA)"/>
+  <path d="M16.1 9.4c.2-3 1.4-5.3 3.7-6.9.5-.3 1 .2.7.6-1.5 1.8-2.3 3.9-2.6 6.4z" fill="url(#leafB)"/>
+
+  <!-- shadow under the bulb -->
+  <ellipse cx="16" cy="28.4" rx="6" ry="0.9" fill="#05090e" opacity="0.55" filter="url(#shadow)"/>
+
+  <!-- roots -->
+  <g fill="none" stroke="#d9ccb6" stroke-width="0.42" stroke-linecap="round" opacity="0.8">
+    <path d="M14.6 27.9c-.2.9-.1 1.6-.5 2.3"/>
+    <path d="M16 28.2v2.2"/>
+    <path d="M17.4 27.9c.2.9.1 1.6.5 2.3"/>
+  </g>
+
+  <!-- bulb -->
+  <use href="#bulbShape" fill="url(#bulb)"/>
+  <g clip-path="url(#bulbClip)">
+    <!-- clove folds: soft bands, no lines -->
+    <path d="M12 10.2c-.7 5.6-.6 11.6 1 17.8l1.3.2c-1.2-6-1.4-12-.9-17.9z" fill="url(#clove)"/>
+    <path d="M20 10.2c.7 5.6.6 11.6-1 17.8l-1.3.2c1.2-6 1.4-12 .9-17.9z" fill="url(#clove)"/>
+    <path d="M15.4 8.4c-.3 6.5-.3 13 .1 19.8h1c.4-6.8.4-13.3.1-19.8z" fill="url(#clove)" opacity="0.7"/>
+    <path d="M8.4 14c-.2 4.4.6 9 3 13" fill="none" stroke="#b9a78a" stroke-opacity="0.18" stroke-width="0.9"/>
+    <path d="M23.6 14c.2 4.4-.6 9-3 13" fill="none" stroke="#b9a78a" stroke-opacity="0.18" stroke-width="0.9"/>
+    <!-- light from the top left, shade at the bottom -->
+    <ellipse cx="12.2" cy="14.6" rx="3.4" ry="4.6" fill="#ffffff" opacity="0.38" filter="url(#soft)"/>
+    <ellipse cx="16" cy="29.4" rx="10" ry="3.4" fill="#a8977c" opacity="0.35" filter="url(#soft)"/>
+  </g>
+
+  <!-- halo, front half over the sprout -->
+  <path d="M22.4 6.2a6.4 1.9 0 0 1-12.8 0" fill="none" stroke="url(#halo)" stroke-width="0.85" stroke-linecap="round"/>
+
+  <!-- face -->
+  <ellipse cx="12.9" cy="17.2" rx="1.35" ry="1.15" fill="#ffd84d" opacity="0.45" filter="url(#soft)"/>
+  <ellipse cx="19.1" cy="17.2" rx="1.35" ry="1.15" fill="#ffd84d" opacity="0.45" filter="url(#soft)"/>
+  <circle cx="12.9" cy="17.3" r="1.05" fill="url(#eye)"/>
+  <circle cx="19.1" cy="17.3" r="1.05" fill="url(#eye)"/>
+  <!-- relaxed, half-closed lids (as in garlic-logo.png) -->
+  <path d="M11.7 17.15a1.2 1.2 0 0 1 2.4 0z" fill="#efe7da"/>
+  <path d="M17.9 17.15a1.2 1.2 0 0 1 2.4 0z" fill="#ece4d6"/>
+  <path d="M11.55 17.1c.8-.35 1.9-.35 2.7 0" fill="none" stroke="#8c7b66" stroke-width="0.42" stroke-linecap="round"/>
+  <path d="M17.75 17.1c.8-.35 1.9-.35 2.7 0" fill="none" stroke="#8c7b66" stroke-width="0.42" stroke-linecap="round"/>
+  <path d="M13.9 21.1c1.3.8 2.9.8 4.2 0" fill="none" stroke="#7d6c58" stroke-width="0.62" stroke-linecap="round"/>
+</svg>
