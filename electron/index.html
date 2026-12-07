@@ -238,9 +238,10 @@
               <button id="exportZipBtn" type="button">Export selected as ZIP…</button>
             </div>
             <label>Game title ID (for external save)
-              <input id="externalTitleId" placeholder="PPSA12345" spellcheck="false" maxlength="9">
+              <input id="externalTitleId" placeholder="PPSA12345 / CUSA12345" spellcheck="false" maxlength="9" autocomplete="off" aria-describedby="externalTitleHint">
             </label>
           </div>
+            <p id="externalTitleHint" class="card-hint external-title-hint" role="status" aria-live="polite"></p>
           <button id="confirmUploadBtn" class="btn-primary upload-confirm" hidden type="button">Upload</button>
         </section>
       </section>

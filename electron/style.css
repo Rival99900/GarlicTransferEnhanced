@@ -1037,3 +1037,9 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
     grid-template-columns: 1fr;
   }
 }
+
+/* Game ID of an external save: PS5 (PPSA) or PS4 (CUSA). */
+.external-title-hint { margin: 6px 0 0; min-height: 1.2em; }
+.external-title-hint:empty { display: none; }
+.external-title-hint[data-state="ok"] { color: var(--success); }
+.external-title-hint[data-state="bad"] { color: var(--danger); }
