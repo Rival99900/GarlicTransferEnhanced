@@ -15,7 +15,7 @@ const { loadSettings, saveSettings } = require('./config.cjs');
 const { authorizeDevice } = require('./device_auth.cjs');
 const { checkForUpdates, isUpdateUrl } = require('./updates.cjs');
 const { normalizeProxyUrl, testProxy, fetchRemote } = require('./proxy.cjs');
-const { createStatusReader } = require('./garlic_status.cjs');
+const { createStatusReader, createStatusWatch } = require('./garlic_status.cjs');
 const i18n = require('./i18n.js');
 const { titleName } = require('./titles.cjs');
 const { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings } = require('./pairing_store.cjs');
@@ -1068,9 +1068,16 @@ const garlicStatus = createStatusReader({
 });
 ipcMain.handle('garlic:open-stats', () => shell.openExternal('https://garlicsaves.com/stats'));
 ipcMain.handle('garlic:status', async (_event, { force = false } = {}) => {
-  try { return await garlicStatus.read({ force: force === true }); }
+  if (force === true) return garlicStatusWatch.refresh();
+  try { return await garlicStatus.read(); }
   catch (error) { return { error: error.name === 'AbortError' ? 'GarlicSaves did not answer in time.' : error.message }; }
 });
+// Every 5 seconds while the window asks for it, also in the background.
+const garlicStatusWatch = createStatusWatch({
+  reader: garlicStatus,
+  send: update => { if (window && !window.isDestroyed()) window.webContents.send('garlic:status-update', update); },
+});
+ipcMain.handle('garlic:status-watch', (_event, { on = false } = {}) => garlicStatusWatch.watch(on === true));
 ipcMain.handle('updates:check', () => checkForUpdates(app.getVersion(), { proxyUrl: loadSettings().proxyUrl }));
 ipcMain.handle('updates:open', (_event, downloadUrl) => {
   if (!isUpdateUrl(downloadUrl)) {

@@ -2,7 +2,10 @@
 // from its public statistics, as the GarlicTransfer-iOS port shows them
 // (GarlicSavesStatsDashboard.swift: GET /api/v1/stats). Read-only, no account.
 const MAX_BYTES = 2 * 1024 * 1024;
-const CACHE_MS = 60 * 1000;
+const CACHE_MS = 4 * 1000;
+// The sidebar and the statistics panel follow GarlicSaves every 5 seconds.
+const WATCH_MS = 5 * 1000;
+const WATCH_ERROR_MS = 15 * 1000;
 const FRESH_MS = 10 * 60 * 1000;
 
 // Function = Parse Stats
@@ -100,4 +103,53 @@ function createStatusReader({ fetchImpl, serverUrl = () => 'https://garlicsaves.
   return { read };
 }
 
-module.exports = { parseStats, parseDetails, level, createStatusReader };
+// Function = Status Watch
+// Reads the statistics in the main process every 5 seconds while the window
+// asks for them (GarlicSaves workers in use, or the panel open) and sends each
+// result to it. Timers of the main process keep running when the window is
+// minimized or behind another application, unlike the page's own timers.
+// One request at a time; a failing server is asked every 15 seconds.
+function createStatusWatch({ reader, send, every = WATCH_MS, errorEvery = WATCH_ERROR_MS,
+  setTimer = setTimeout, clearTimer = clearTimeout, now = () => Date.now() }) {
+  let active = false, timer = null, running = null;
+  const errorText = error => (error?.name === 'AbortError' ? 'GarlicSaves did not answer in time.' : error?.message || String(error));
+  async function check() {
+    if (running) return running;
+    running = (async () => {
+      let status;
+      try { status = await reader.read({ force: true }); } catch (error) { status = { error: errorText(error) }; }
+      try { send({ status, checkedAt: new Date(now()).toISOString() }); } catch {}
+      return status;
+    })();
+    try { return await running; } finally { running = null; }
+  }
+  function schedule(delay) {
+    clearTimer(timer);
+    timer = active ? setTimer(() => { void tick(); }, delay) : null;
+  }
+  async function tick() {
+    timer = null;
+    if (!active) return;
+    const status = await check();
+    schedule(status?.error ? errorEvery : every);
+  }
+  return {
+    // on = true starts at once; false stops the timer.
+    watch(on) {
+      const next = on === true;
+      if (next === active) return active;
+      active = next;
+      if (active) void tick(); else schedule(0);
+      return active;
+    },
+    // "Refresh": read now and restart the 5-second count from here.
+    async refresh() {
+      const status = await check();
+      if (active) schedule(status?.error ? errorEvery : every);
+      return status;
+    },
+    get active() { return active; },
+  };
+}
+
+module.exports = { parseStats, parseDetails, level, createStatusReader, createStatusWatch, WATCH_MS };

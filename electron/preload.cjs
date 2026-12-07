@@ -35,6 +35,12 @@ contextBridge.exposeInMainWorld('saveTransfer', {
   appearanceReady: () => ipcRenderer.send('app:appearance-ready'),
   confirm: (message) => ipcRenderer.invoke('app:confirm', message),
   garlicStatus: (force = false) => ipcRenderer.invoke('garlic:status', { force }),
+  watchGarlicStatus: on => ipcRenderer.invoke('garlic:status-watch', { on: on === true }),
+  onGarlicStatus: callback => {
+    const listener = (_event, update) => callback(update);
+    ipcRenderer.on('garlic:status-update', listener);
+    return () => ipcRenderer.removeListener('garlic:status-update', listener);
+  },
   openGarlicStats: () => ipcRenderer.invoke('garlic:open-stats'),
   getSkins: () => ipcRenderer.invoke('skins:list'),
   getSkinMascot: (id) => ipcRenderer.invoke('skins:mascot', id),

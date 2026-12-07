@@ -119,3 +119,72 @@ test('the statistics panel draws the load, the tiles and the jobs by operation, 
   assert.match(panel.textContent, /12\s840/, 'numbers in the interface language');
   dom.window.close();
 });
+
+test('the watch reads GarlicSaves every 5 seconds in the main process, one request at a time', async () => {
+  const { createStatusWatch } = require('../electron/garlic_status.cjs');
+  const timers = [];
+  const sent = [];
+  let reads = 0, fail = false;
+  const reader = { read: async ({ force }) => { assert.equal(force, true); reads++; if (fail) throw new Error('offline'); return { queued: reads, workersOnline: 2, level: 'ok' }; } };
+  const watch = createStatusWatch({ reader, send: update => sent.push(update), setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: () => {}, now: () => 0 });
+  assert.equal(watch.watch(true), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(reads, 1);
+  assert.equal(sent[0].status.queued, 1);
+  assert.equal(sent[0].checkedAt, new Date(0).toISOString());
+  assert.equal(timers.at(-1).ms, 5000);
+  const flush = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setImmediate(resolve)); };
+  timers.at(-1).fn(); await flush();
+  assert.equal(reads, 2);
+  fail = true;
+  timers.at(-1).fn(); await flush();
+  assert.equal(sent.at(-1).status.error, 'offline');
+  assert.equal(timers.at(-1).ms, 15000, 'a failing server is asked less often');
+  fail = false;
+  const both = await Promise.all([watch.refresh(), watch.refresh()]);
+  assert.equal(both[0], both[1], 'two Refresh clicks share one request');
+  watch.watch(false);
+  const before = reads;
+  timers.at(-1).fn(); await flush();
+  assert.equal(reads, before, 'nothing is read once the window stops watching');
+});
+
+test('pushed updates repaint the sidebar and the open panel only when GarlicSaves changed', async () => {
+  const dom = new JSDOM(`<input id="useRemoteOracle" type="checkbox" checked>
+    <button id="garlicStatus" hidden><span id="garlicStatusDetail"></span></button><div id="log"></div>
+    <dialog id="garlicStatsDialog"><div id="garlicStatsBody"></div><button id="garlicStatsRefresh"></button><span id="garlicStatsChecked"></span></dialog>`, { url: 'http://localhost/', pretendToBeVisual: true, runScripts: 'outside-only' });
+  const { window } = dom;
+  try {
+    window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event('close')); };
+    window.eval(fs.readFileSync(path.join(__dirname, '../electron/garlic_stats_view.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, '../electron/garlic_status_ui.js'), 'utf8'));
+    let listener = null;
+    const watches = [];
+    let renders = 0;
+    const realRender = window.GarlicStatsView.render;
+    window.GarlicStatsView.render = (...args) => { renders++; return realRender(...args); };
+    const status = { queued: 4, workersOnline: 8, level: 'ok', details: {} };
+    const api = { garlicStatus: async () => status, watchGarlicStatus: on => watches.push(on), onGarlicStatus: fn => { listener = fn; } };
+    window.GarlicStatusUi.wireGarlicStatus(api, { setTimer: () => { throw new Error('no page timer when the main process pushes'); } });
+    window.document.getElementById('garlicStatus').click();
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(watches, [true]);
+    const detail = window.document.getElementById('garlicStatusDetail');
+    assert.equal(detail.textContent, '8 workers online, 4 waiting');
+    const after = renders;
+    listener({ status: { ...status }, checkedAt: '2026-12-07T20:00:05.000Z' });
+    assert.equal(renders, after, 'same figures: the panel is not drawn again');
+    assert.match(window.document.getElementById('garlicStatsChecked').textContent, /Checked at/);
+    listener({ status: { ...status, queued: 30, level: 'busy' }, checkedAt: '2026-12-07T20:00:10.000Z' });
+    assert.equal(renders, after + 1);
+    assert.equal(detail.textContent, 'Busy: 30 waiting, 8 workers');
+    window.document.getElementById('useRemoteOracle').checked = false;
+    window.document.getElementById('useRemoteOracle').dispatchEvent(new window.Event('change'));
+    window.document.getElementById('garlicStatsDialog').close();
+    assert.deepEqual(watches, [true, false], 'the main process stops once nothing shows the status');
+  } finally {
+    dom.window.close();
+  }
+});
