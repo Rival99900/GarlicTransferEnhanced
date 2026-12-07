@@ -161,18 +161,19 @@ contextBridge.exposeInMainWorld('garlicEnhanced', {
   savesFolderCheck: request => ipcRenderer.invoke('enhanced:saves-folder-check', request),
   history: () => ipcRenderer.invoke('enhanced:history'),
   clearHistory: () => ipcRenderer.invoke('enhanced:history-clear'),
-  bugReport: log => ipcRenderer.invoke('enhanced:bug-report', log),
+  bugReport: (log, problem) => ipcRenderer.invoke('enhanced:bug-report', log, problem),
+  bugSummary: problem => ipcRenderer.invoke('enhanced:bug-summary', problem),
   exportSettings: preferences => ipcRenderer.invoke('enhanced:settings-export', { preferences }),
   importSettings: () => ipcRenderer.invoke('enhanced:settings-import'),
   reloadWindow: () => ipcRenderer.invoke('enhanced:reload-window'),
   garlicStatus: (force = false) => ipcRenderer.invoke('enhanced:garlic-status', { force }),
-  forgetPairings: () => ipcRenderer.invoke('enhanced:forget-pairings'),
   watchGarlicStatus: on => ipcRenderer.invoke('enhanced:garlic-status-watch', { on: on === true }),
   onGarlicStatus: callback => {
     const listener = (_event, update) => callback(update);
     ipcRenderer.on('enhanced:garlic-status-update', listener);
     return () => ipcRenderer.removeListener('enhanced:garlic-status-update', listener);
   },
+  forgetPairings: () => ipcRenderer.invoke('enhanced:forget-pairings'),
   libraryMigration: () => ipcRenderer.invoke('enhanced:library-migration'),
   copyLegacyLibrary: () => ipcRenderer.invoke('enhanced:library-migration-copy'),
   useLegacyLibrary: () => ipcRenderer.invoke('enhanced:library-migration-use-legacy'),

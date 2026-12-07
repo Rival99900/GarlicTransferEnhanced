@@ -35,6 +35,7 @@
     console: () => show('console'),
     help: () => show('help'),
     report: () => root.garlicEnhanced?.openSupport('repository'),
+    issues: () => root.garlicEnhanced?.openSupport('issues'),
     'show-start': () => {
       storage.remove('gte.guide.start.hidden');
       const guide = byId('startGuide');

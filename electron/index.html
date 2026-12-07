@@ -683,9 +683,15 @@
       <section id="helpPage" class="page help-page" hidden>
         <div class="page-header">
           <h2>Help</h2>
-          <p class="page-desc">Plain answers to the questions people ask most. Click a question to open it.</p>
+          <p class="page-desc">Plain answers to the questions people ask most. Search, or click a question to open it.</p>
         </div>
 
+        <div class="help-search">
+          <input id="helpSearch" type="search" placeholder="Search the help" aria-label="Search the help" spellcheck="false" autocomplete="off">
+          <p id="helpNoResult" class="card-hint" role="status" hidden>No answer matches your search. Try other words, or report the problem below.</p>
+        </div>
+
+        <h3 class="help-group">Getting started</h3>
         <details class="card faq" open>
           <summary>What do I need?</summary>
           <ul>
@@ -693,6 +699,19 @@
             <li>A free GarlicSaves account, or a jailbroken PS5 that replaces it.</li>
             <li>Nothing to install on the PS5. It stays on its normal system software.</li>
           </ul>
+        </details>
+
+        <details class="card faq">
+          <summary>How do I make my first transfer?</summary>
+          <ol>
+            <li>Settings → Oracle: authorize this installation with your GarlicSaves account.</li>
+            <li>Console: click “Find PlayStations”, choose your PS5 and pair it if the app asks.</li>
+            <li>Download: browse the saves of the PS5 and download the ones you want. They go to the Library.</li>
+            <li>Upload: choose the PS5 user and the saves, then click “Upload”.</li>
+          </ol>
+          <div class="settings-actions">
+            <button data-guide-action="show-start" type="button">Show the getting started guide again</button>
+          </div>
         </details>
 
         <details class="card faq">
@@ -705,6 +724,7 @@
           <summary>What is GarlicSaves and why must I authorize the app?</summary>
           <p>A transfer needs keys that only a PS5 can create. GarlicSaves is a free service where volunteer consoles create them for you. Authorizing links this installation to your GarlicSaves account.</p>
           <p>For a transfer, only a small key request is sent. To decrypt, encrypt or resign a save, the save itself is processed by a volunteer console.</p>
+          <p>The GarlicSaves badge at the bottom of the sidebar shows the jobs waiting and the workers online. Click it for the statistics: they refresh every 5 seconds.</p>
         </details>
 
         <details class="card faq">
@@ -712,6 +732,7 @@
           <p>“OFW” (official firmware) is a normal PS5: the console you copy saves from or to. “JB” (jailbroken) is a modified PS5 that can create the keys itself instead of GarlicSaves. A JB console is optional.</p>
         </details>
 
+        <h3 class="help-group">Transfers</h3>
         <details class="card faq">
           <summary>The app asks me to press the PS5 power button</summary>
           <p>Press the power button briefly, until the PS5 beeps once, then let go. Do not hold it down: holding it turns the PS5 off. The PS5 must be on its home screen.</p>
@@ -723,10 +744,40 @@
         </details>
 
         <details class="card faq">
+          <summary>Can I upload a PS4 save?</summary>
+          <p>Yes. On the Upload page, click “Add external save…”, choose the save, then enter its game ID: CUSA and five digits, for example CUSA12345. The PS5 keeps it as a PS4 save, for the PS4 version of the game. PS5 games use PPSA.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>Which user gets the uploaded save?</summary>
+          <p>The one chosen in “Upload to user”. The saves are grouped by the account they belong to. If a user of the PS5 is missing, click “Refresh users”.</p>
+        </details>
+
+        <h3 class="help-group">Library and save editing</h3>
+        <details class="card faq">
           <summary>Where are my saves on this PC?</summary>
           <p>In “Documents\GarlicTransferEnhanced” by default. You can choose another folder in “Settings → Save storage”. Saves from the official GarlicTransfer can be copied from the Library page.</p>
         </details>
 
+        <details class="card faq">
+          <summary>What do Decrypt, Encrypt and Resign do?</summary>
+          <dl class="faq-errors">
+            <dt>Decrypt</dt>
+            <dd>Opens a save so you can edit its files.</dd>
+            <dt>Encrypt</dt>
+            <dd>Turns an edited save back into a save the PS5 accepts. If the Library already has a save with this name, the app asks before replacing it and keeps the old file in the backup folder.</dd>
+            <dt>Resign</dt>
+            <dd>Makes a copy of a save for another account, given by its Account ID.</dd>
+          </dl>
+          <p>They use GarlicSaves, or your jailbroken PS5 when “Use remote oracle” is off.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>What is an Account ID?</summary>
+          <p>Sixteen characters (0–9 and a–f) that identify a PSN account on the PS5. Each save belongs to one. Add one by hand in “Settings → Saved accounts”: the hexadecimal ID and the decimal PSN number both work.</p>
+        </details>
+
+        <h3 class="help-group">When something goes wrong</h3>
         <details class="card faq">
           <summary>Common messages and what to do</summary>
           <dl class="faq-errors">
@@ -738,9 +789,33 @@
             <dd>Press the PS5 power button briefly when the app asks. On Windows, use “Check network” on the Console page to allow the app through the firewall.</dd>
             <dt>GarlicSaves is busy</dt>
             <dd>All volunteer consoles are working. The app tries again by itself; if it keeps failing, try later.</dd>
+            <dt>Unsupported encrypted save filename</dt>
+            <dd>Some games give their saves unusual names, such as “.txt”. This version accepts them. If the message still appears, report the problem with the game's name.</dd>
+            <dt>An encrypted save with this name already exists</dt>
+            <dd>The Library already has a save with this name. Choose “Replace it (keep a backup)” when the app asks.</dd>
+            <dt>The save is not on the PS5 after an upload</dt>
+            <dd>The PS5 already had this save and skipped it. Delete it on the PS5, then upload again.</dd>
             <dt>CE-112069-9 on the PS5 after an upload</dt>
             <dd>Some native PS5 saves are refused after a round trip. Keep your backup and report the game on the project page.</dd>
+            <dt>Windows SmartScreen warns about the app</dt>
+            <dd>Click “More info”, then “Run anyway”. Download the app only from the project's GitHub releases.</dd>
           </dl>
+        </details>
+
+        <h3 class="help-group">The app</h3>
+        <details class="card faq">
+          <summary>What does Privacy do?</summary>
+          <p>It hides file paths, network addresses, account and console IDs, e-mail addresses and the names the app knows, on screen and in what you copy. Turn it on before a screenshot or a video.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>How do updates work?</summary>
+          <p>The app checks the project's releases when it starts. The setup, the portable app and the AppImage update themselves after checking the downloaded file. On a Mac and with the .deb package, the release page opens.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>Is there a phone version?</summary>
+          <p>Yes: each release has an Android app (APK) and an iOS app (IPA, installed with AltStore, SideStore or Sideloadly). On Android, uploading needs root, because the PS5 connects to ports below 1024.</p>
         </details>
 
         <details class="card faq">
@@ -755,16 +830,33 @@
           </dl>
         </details>
 
-        <details class="card faq">
-          <summary>How do I report a problem?</summary>
-          <p>Click “Export a bug report”. It saves a ZIP with the app version, your system, the activity log and your last transfers. Names, IDs, network addresses and file paths are replaced by [hidden]. Attach the ZIP to an issue on the project page.</p>
+        <div id="reportCard" class="card report-card">
+          <h3>Report a problem</h3>
+          <p class="card-hint">Say what happened, then export the report and attach it to an issue. Names, IDs, network addresses and file paths are replaced by [hidden].</p>
+          <div class="report-grid">
+            <label>What were you doing?
+              <select id="reportArea">
+                <option value="download">Download</option>
+                <option value="upload">Upload</option>
+                <option value="pairing">Finding or pairing the PS5</option>
+                <option value="library">Library: decrypt, encrypt, resign</option>
+                <option value="garlicsaves">GarlicSaves</option>
+                <option value="other" selected>Something else</option>
+              </select>
+            </label>
+            <label class="report-text">What happened?
+              <textarea id="reportText" rows="4" maxlength="4000" spellcheck="true" placeholder="What did you expect, and what did the app do instead?"></textarea>
+            </label>
+          </div>
+          <label class="checkbox"><input id="reportIncludeLog" type="checkbox" checked> Include the activity log</label>
+          <label class="checkbox"><input id="reportIncludeHistory" type="checkbox" checked> Include the last transfers</label>
           <div class="settings-actions">
             <button id="bugReportBtn" class="btn-primary" type="button">Export a bug report</button>
-            <button data-guide-action="report" type="button">Open the project page</button>
-            <button data-guide-action="show-start" type="button">Show the getting started guide again</button>
+            <button id="bugSummaryBtn" type="button">Copy a short summary</button>
+            <button data-guide-action="issues" type="button">Open a new issue</button>
           </div>
           <p id="bugReportStatus" class="card-hint" role="status" aria-live="polite"></p>
-        </details>
+        </div>
       </section>
     </div>
 

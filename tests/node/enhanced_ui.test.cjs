@@ -149,3 +149,61 @@ test('the app looks for PS5s at start, except the first time and when turned off
     delete global.window;
   }
 });
+
+test('the Help search shows matching questions, hides empty groups and says when nothing matches', () => {
+  const dom = new JSDOM(`<section id="helpPage"><input id="helpSearch" type="search"><p id="helpNoResult" hidden></p>
+    <h3 class="help-group">Start</h3><details class="faq" open><summary>What do I need?</summary><p>A PS5.</p></details>
+    <h3 class="help-group">Transfers</h3><details class="faq"><summary>Can I upload a PS4 save?</summary><p>Use CUSA.</p></details>
+    <details class="faq"><summary>Which user?</summary><p>Refresh users.</p></details></section>`);
+  global.window = dom.window;
+  try {
+    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
+    const ui = require('../../electron/enhanced/ui.js');
+    const { document } = dom.window;
+    assert.equal(ui.wireHelpSearch(), true);
+    const input = document.getElementById('helpSearch');
+    const items = [...document.querySelectorAll('details')];
+    const groups = [...document.querySelectorAll('.help-group')];
+    input.value = 'cusa'; input.dispatchEvent(new dom.window.Event('input'));
+    assert.deepEqual(items.map(item => item.hidden), [true, false, true]);
+    assert.equal(items[1].open, true, 'a match opens');
+    assert.deepEqual(groups.map(group => group.hidden), [true, false]);
+    assert.equal(document.getElementById('helpNoResult').hidden, true);
+    input.value = 'nothing here'; input.dispatchEvent(new dom.window.Event('input'));
+    assert.equal(document.getElementById('helpNoResult').hidden, false);
+    input.value = ''; input.dispatchEvent(new dom.window.Event('input'));
+    assert.deepEqual(items.map(item => [item.hidden, item.open]), [[false, true], [false, false], [false, false]], 'back as it was');
+  } finally {
+    delete global.window;
+  }
+});
+
+test('Report a problem sends what happened and leaves out the log when asked', async () => {
+  const dom = new JSDOM(`<select id="reportArea"><option value="upload" selected>Upload</option></select>
+    <textarea id="reportText">Stuck at MyPS5Name</textarea><input id="reportIncludeLog" type="checkbox">
+    <input id="reportIncludeHistory" type="checkbox" checked><button id="bugReportBtn"></button><button id="bugSummaryBtn"></button>
+    <p id="bugReportStatus"></p><div id="log"><div data-level="error">Upload failed at 192.168.1.20</div></div>`);
+  global.window = dom.window;
+  dom.window.GarlicPrivateText = require('../../electron/enhanced/private_text.js');
+  dom.window.GarlicPrivateText.addNames(['MyPS5Name']);
+  const copied = [];
+  Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async text => copied.push(text) } });
+  try {
+    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
+    const ui = require('../../electron/enhanced/ui.js');
+    const sent = [];
+    ui.wireBugReport({ bugReport: async (log, details) => { sent.push([log, details]); return { name: 'r.zip', bytes: 10 }; },
+      bugSummary: async details => `summary ${details.area}` });
+    dom.window.document.getElementById('bugReportBtn').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(sent[0][0], '', 'no log when unchecked');
+    assert.deepEqual(sent[0][1], { area: 'upload', text: 'Stuck at [hidden]', includeLog: false, includeHistory: true,
+      errors: ['Upload failed at [hidden]'] });
+    dom.window.document.getElementById('bugSummaryBtn').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(copied, ['summary upload']);
+    assert.match(dom.window.document.getElementById('bugReportStatus').textContent, /Summary copied/);
+  } finally {
+    delete global.window;
+  }
+});

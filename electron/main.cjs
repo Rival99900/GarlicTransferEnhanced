@@ -38,7 +38,7 @@ const { installPrivateDialogs } = require('./enhanced/private_dialogs.cjs');
 const { createTempSession } = require('./enhanced/temp_session.cjs');
 const { setTemporaryRoot, childEnv } = require('./enhanced/child_env.cjs');
 const { createHistoryStore, createTransferWatch } = require('./enhanced/transfer_watch.cjs');
-const { buildBugReport } = require('./enhanced/bug_report.cjs');
+const { buildBugReport, summaryText } = require('./enhanced/bug_report.cjs');
 const { checkSavesFolder } = require('./enhanced/saves_folder.cjs');
 const { classifyDroppedItem } = require('./enhanced/dropped_item.cjs');
 const { buildBackup, readBackup } = require('./enhanced/settings_backup.cjs');
@@ -1433,7 +1433,18 @@ ipcMain.handle('enhanced:reload-window', async (event) => {
   return true;
 });
 
-ipcMain.handle('enhanced:bug-report', async (event, log) => {
+// GarlicSaves status for a bug report: the last value, or a short wait.
+async function bugReportGarlic() {
+  try {
+    return await Promise.race([garlicStatus.read(), new Promise(resolve => setTimeout(() => resolve(null), 2500))]);
+  } catch (error) { return { error: error.message }; }
+}
+function bugReportApp() {
+  return { version: app.getVersion(), packaged: app.isPackaged, portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+    language: interfaceLanguage, systemLanguages: app.getPreferredSystemLanguages() };
+}
+ipcMain.handle('enhanced:bug-summary', (_event, problem) => summaryText({ app: bugReportApp(), problem }));
+ipcMain.handle('enhanced:bug-report', async (event, log, problem) => {
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
   const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) || window, {
     defaultPath: path.join(app.getPath('downloads'), `GarlicTransferEnhanced-bug-report-${stamp}.zip`),
@@ -1442,11 +1453,12 @@ ipcMain.handle('enhanced:bug-report', async (event, log) => {
   if (result.canceled || !result.filePath) return null;
   const settings = loadSettings();
   const data = buildBugReport({
-    app: { version: app.getVersion(), packaged: app.isPackaged, portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
-      language: interfaceLanguage, systemLanguages: app.getPreferredSystemLanguages() },
+    app: bugReportApp(),
     settings,
     history: transferHistory.list(),
     log: typeof log === 'string' ? log.slice(-2_000_000) : '',
+    problem,
+    garlic: settings.useRemoteOracle === false ? null : await bugReportGarlic(),
   });
   fs.writeFileSync(result.filePath, data);
   shell.showItemInFolder(result.filePath);

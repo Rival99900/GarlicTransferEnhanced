@@ -403,27 +403,103 @@
   }
 
   // Function = Bug Report
+  // Help → Report a problem: what the player was doing and what happened, the
+  // activity log and the last transfers (each can be left out). Names the
+  // interface knows are hidden here; the main process hides paths, addresses
+  // and IDs again.
+  const REPORT_AREAS = new Set(['download', 'upload', 'pairing', 'library', 'garlicsaves', 'other']);
+  function reportDetails() {
+    const value = id => document.getElementById(id);
+    const area = value('reportArea')?.value;
+    const hide = text => (root.GarlicPrivateText ? root.GarlicPrivateText.redact(text) : text);
+    const container = value('log');
+    // The last error lines of the log, so they are at the top of report.txt.
+    const errors = container ? [...container.querySelectorAll('[data-level="error"]')].slice(-10)
+      .map(row => hide((row.textContent || '').replace(/\s+/g, ' ').trim()).slice(0, 400)).filter(Boolean) : [];
+    return {
+      area: REPORT_AREAS.has(area) ? area : 'other',
+      text: hide(String(value('reportText')?.value || '').trim()).slice(0, 4000),
+      includeLog: value('reportIncludeLog') ? value('reportIncludeLog').checked : true,
+      includeHistory: value('reportIncludeHistory') ? value('reportIncludeHistory').checked : true,
+      errors,
+    };
+  }
   function wireBugReport(api = root.garlicEnhanced) {
     const button = document.getElementById('bugReportBtn');
     const status = document.getElementById('bugReportStatus');
     if (!api?.bugReport || !button || button.dataset.wired) return false;
     button.dataset.wired = '1';
+    const failed = error => uiText`Could not save the bug report: ${root.GarlicBackendText?.clean(error.message) || error.message}`;
     button.addEventListener('click', async () => {
+      const details = reportDetails();
       const container = document.getElementById('log');
-      const raw = root.GarlicActivityLog && container ? root.GarlicActivityLog.rawText(container) : container?.textContent || '';
-      // Names the interface knows (accounts, consoles) are hidden here; the
-      // main process hides paths, addresses and IDs again.
+      const raw = !details.includeLog ? '' : root.GarlicActivityLog && container ? root.GarlicActivityLog.rawText(container) : container?.textContent || '';
       const log = root.GarlicPrivateText ? root.GarlicPrivateText.redact(raw) : raw;
       button.disabled = true;
       status.textContent = uiText('Preparing the bug report…');
       try {
-        const result = await api.bugReport(log);
+        const result = await api.bugReport(log, details);
         status.textContent = result ? uiText`Bug report saved: ${result.name} (${readableSize(result.bytes)}). Attach it to an issue on the project page.` : '';
       } catch (error) {
-        status.textContent = uiText`Could not save the bug report: ${root.GarlicBackendText?.clean(error.message) || error.message}`;
+        status.textContent = failed(error);
       } finally {
         button.disabled = false;
       }
+    });
+    // A few lines to paste in the issue: version, system, what happened.
+    const summary = document.getElementById('bugSummaryBtn');
+    if (summary && api.bugSummary) {
+      summary.addEventListener('click', async () => {
+        try {
+          const text = await api.bugSummary(reportDetails());
+          await root.navigator.clipboard.writeText(text);
+          status.textContent = uiText('Summary copied. Paste it in the issue.');
+        } catch (error) {
+          status.textContent = uiText`Could not copy the summary: ${root.GarlicBackendText?.clean(error.message) || error.message}`;
+        }
+      });
+    }
+    return true;
+  }
+
+  // Function = Help Search
+  // Filters the questions of the Help page as you type and opens the ones
+  // that match; clearing the search folds them back.
+  function wireHelpSearch() {
+    const input = document.getElementById('helpSearch');
+    const page = document.getElementById('helpPage');
+    const empty = document.getElementById('helpNoResult');
+    if (!input || !page || input.dataset.wired) return false;
+    input.dataset.wired = '1';
+    const fold = text => text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const opened = new Map();
+    const apply = () => {
+      const words = fold(input.value).split(/\s+/).filter(Boolean);
+      const items = [...page.querySelectorAll('details.faq')];
+      let shown = 0;
+      for (const item of items) {
+        if (!opened.has(item)) opened.set(item, item.open);
+        const text = fold(item.textContent || '');
+        const match = words.every(word => text.includes(word));
+        item.hidden = !match;
+        if (match) shown++;
+        item.open = words.length ? match : opened.get(item);
+      }
+      if (!words.length) opened.clear();
+      // A group title stays only when one of its questions is shown.
+      for (const heading of page.querySelectorAll('.help-group')) {
+        let next = heading.nextElementSibling, visible = false;
+        while (next && !next.classList.contains('help-group') && next.matches('details.faq')) {
+          if (!next.hidden) visible = true;
+          next = next.nextElementSibling;
+        }
+        heading.hidden = !visible;
+      }
+      if (empty) empty.hidden = !words.length || shown > 0;
+    };
+    input.addEventListener('input', apply);
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && input.value) { input.value = ''; apply(); event.stopPropagation(); }
     });
     return true;
   }
@@ -724,12 +800,13 @@
     wireTempFiles();
     wireHistory();
     wireBugReport();
+    wireHelpSearch();
     if (/\bElectron\//.test(root.navigator?.userAgent || '')) wireAutoDiscover();
     wireWhatsNew().catch(() => {});
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

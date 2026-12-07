@@ -1395,6 +1395,51 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
 .external-title-hint[data-state="ok"] { color: var(--success); }
 .external-title-hint[data-state="bad"] { color: var(--danger); }
 
+/* Help page: search, groups and the problem report. */
+.help-search { margin: 0 0 14px; }
+.help-search input { width: 100%; }
+.help-search .card-hint { margin: 8px 0 0; }
+.help-group {
+  margin: 22px 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3, var(--text-2));
+}
+.help-group:first-of-type { margin-top: 4px; }
+.faq ol { margin: 0; padding-left: 20px; }
+.faq ol li + li { margin-top: 4px; }
+.faq .settings-actions { margin-top: 10px; }
+.report-card { margin-top: 22px; }
+.report-card h3 { margin-top: 0; }
+.report-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  gap: 12px;
+  margin: 10px 0 8px;
+}
+.report-grid label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.report-grid textarea { width: 100%; min-height: 92px; resize: vertical; box-sizing: border-box; font: inherit; }
+.report-card .checkbox { margin-top: 4px; }
+@media (max-width: 760px) {
+  .report-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.report-grid textarea {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  padding: 9px 10px;
+  outline: none;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.report-grid textarea:focus { border-color: var(--border-focus); box-shadow: 0 0 0 2px rgba(74,144,217,.14); }
+.report-card .settings-actions,
+.help-page .faq .settings-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.report-card .settings-actions button { width: auto; }
+
 #garlicStatsChecked:not(:empty)::after { content: " ·"; }
 
 /* Two or three hero tiles share the width. */

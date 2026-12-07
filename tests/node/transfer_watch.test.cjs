@@ -209,3 +209,35 @@ test('the bug report ZIP holds the report, the log and the history, without pers
   assert.match(files['activity-log.txt'], /using \[hidden\]/);
   assert.doesNotMatch(files['activity-log.txt'] + files['transfer-history.json'] + files['report.txt'], /192\.168\.1\.20|Someone/);
 });
+
+test('a problem report says what happened, can leave out the log and the history, and makes a short summary', () => {
+  const { summaryText } = require('../../electron/enhanced/bug_report.cjs');
+  const osModule = {
+    type: () => 'Windows_NT', release: () => '10.0.26100', platform: () => 'win32', arch: () => 'x64',
+    totalmem: () => 16 * 1024 ** 3, cpus: () => [{}], networkInterfaces: () => ({}),
+  };
+  const problem = { area: 'upload', text: 'Upload stops at 0 %\nfrom C:\\Users\\Someone\\Saves', includeLog: false, includeHistory: false,
+    errors: ['10:02 Upload failed: 192.168.1.20 closed the connection'] };
+  const data = buildBugReport({
+    app: { version: '0.4.50' }, settings: { useRemoteOracle: true },
+    history: [{ kind: 'upload', outcome: 'error', count: 1, seconds: 3, message: 'x' }],
+    log: 'never written', osModule, problem,
+    garlic: { level: 'busy', queued: 12, workersOnline: 4 },
+  });
+  const files = readZip(data);
+  assert.deepEqual(Object.keys(files), ['report.txt'], 'log and history left out');
+  const report = files['report.txt'];
+  assert.match(report, /While: Upload/);
+  assert.match(report, /  Upload stops at 0 %/);
+  assert.match(report, /closed the connection/);
+  assert.match(report, /busy: 12 job\(s\) waiting, 4 worker\(s\) online/);
+  assert.match(report, /\[Last transfers\]\nnot included/);
+  assert.doesNotMatch(report, /Someone|192\.168\.1\.20/);
+  const unknown = readZip(buildBugReport({ app: {}, settings: {}, osModule, problem: { area: 'bogus' } }))['report.txt'];
+  assert.match(unknown, /While: Something else/);
+  assert.match(unknown, /\(not described\)/);
+  const summary = summaryText({ app: { version: '0.4.50', portable: true }, osModule, problem });
+  assert.match(summary, /^GarlicTransfer Enhanced 0\.4\.50 \(portable\)\nSystem: Windows_NT 10\.0\.26100 \(x64\)\nWhile: Upload/);
+  assert.match(summary, /Last error in the log:/);
+  assert.doesNotMatch(summary, /Someone|192\.168\.1\.20/);
+});

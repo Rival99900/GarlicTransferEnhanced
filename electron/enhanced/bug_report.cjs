@@ -91,12 +91,51 @@ function zip(files, now = new Date()) {
   return Buffer.concat([...locals, directory, end]);
 }
 
+// What the player was doing (Help → Report a problem).
+const AREAS = Object.freeze({
+  download: 'Download', upload: 'Upload', pairing: 'Finding or pairing the PS5',
+  library: 'Library: decrypt, encrypt, resign', garlicsaves: 'GarlicSaves', other: 'Something else',
+});
+
+// Function = Problem
+// Cleans what the renderer sent: known area, text cut to 4000 characters,
+// at most 10 error lines.
+function cleanProblem(problem = {}) {
+  const value = problem && typeof problem === 'object' ? problem : {};
+  const text = typeof value.text === 'string' ? value.text.replace(/\r\n?/g, '\n').trim().slice(0, 4000) : '';
+  const errors = Array.isArray(value.errors)
+    ? value.errors.filter(line => typeof line === 'string' && line.trim()).slice(-10).map(line => line.trim().slice(0, 400)) : [];
+  return {
+    area: Object.hasOwn(AREAS, value.area) ? value.area : 'other',
+    text,
+    errors,
+    includeLog: value.includeLog !== false,
+    includeHistory: value.includeHistory !== false,
+  };
+}
+
+// Function = GarlicSaves Line
+function garlicLine(garlic) {
+  if (!garlic) return 'Not checked';
+  if (garlic.error) return `Not available (${garlic.error})`;
+  return `${garlic.level || 'unknown'}: ${garlic.queued} job(s) waiting, ${garlic.workersOnline} worker(s) online`;
+}
+
 // Function = Report Text
 function reportText({ app = {}, versions = process.versions, settings = {}, history = [], osModule = os,
-  now = new Date() } = {}) {
+  now = new Date(), problem = {}, garlic = null } = {}) {
+  const asked = cleanProblem(problem);
   const lines = [
     'GarlicTransfer Enhanced bug report',
     `Created: ${now.toISOString()}`,
+    '',
+    '[Problem]',
+    `While: ${AREAS[asked.area]}`,
+    'What happened:',
+    ...(asked.text ? asked.text.split('\n').map(line => `  ${line}`) : ['  (not described)']),
+    '',
+    '[Last errors in the activity log]',
+    ...(asked.errors.length ? asked.errors : ['none']),
     '',
     '[App]',
     `Version: ${app.version || 'unknown'}`,
@@ -117,8 +156,12 @@ function reportText({ app = {}, versions = process.versions, settings = {}, hist
     '[Settings]',
     ...SETTING_KEYS.filter(key => settings[key] !== undefined).map(key => `${key}: ${JSON.stringify(settings[key])}`),
     '',
+    '[GarlicSaves]',
+    `Uses GarlicSaves workers: ${settings.useRemoteOracle === false ? 'no (local worker)' : 'yes'}`,
+    `Status: ${garlicLine(garlic)}`,
+    '',
     '[Last transfers]',
-    ...(history.length ? history.slice(0, 10).map(entry =>
+    ...(!asked.includeHistory ? ['not included'] : history.length ? history.slice(0, 10).map(entry =>
       `${entry.finished || '-'} ${entry.kind} ${entry.outcome} (${entry.count} save(s), ${entry.seconds} s)${entry.message ? `: ${entry.message}` : ''}`)
       : ['none']),
   ];
@@ -140,13 +183,29 @@ function networkLines(osModule) {
 
 // Function = Build Bug Report
 // Returns the ZIP as a Buffer.
-function buildBugReport({ app, settings, history = [], log = '', versions, osModule, now = new Date() } = {}) {
+// The activity log and the transfer history can be left out (Help page).
+function buildBugReport({ app, settings, history = [], log = '', versions, osModule, now = new Date(), problem = {}, garlic = null } = {}) {
+  const asked = cleanProblem(problem);
   const cleanHistory = history.map(entry => ({ ...entry, message: redact(entry.message || '') }));
-  return zip([
-    { name: 'report.txt', data: reportText({ app, versions, settings, history, osModule, now }) },
-    { name: 'activity-log.txt', data: `${redact(log).trimEnd()}\n` },
-    { name: 'transfer-history.json', data: `${JSON.stringify(cleanHistory, null, 2)}\n` },
-  ], now);
+  const files = [{ name: 'report.txt', data: reportText({ app, versions, settings, history, osModule, now, problem, garlic }) }];
+  if (asked.includeLog) files.push({ name: 'activity-log.txt', data: `${redact(log).trimEnd()}\n` });
+  if (asked.includeHistory) files.push({ name: 'transfer-history.json', data: `${JSON.stringify(cleanHistory, null, 2)}\n` });
+  return zip(files, now);
 }
 
-module.exports = { buildBugReport, reportText, zip, crc32, SETTING_KEYS };
+// Function = Summary
+// A few lines to paste in a GitHub issue, without personal details.
+function summaryText({ app = {}, osModule = os, problem = {} } = {}) {
+  const asked = cleanProblem(problem);
+  const lines = [
+    `GarlicTransfer Enhanced ${app.version || 'unknown'}${app.portable ? ' (portable)' : ''}`,
+    `System: ${osModule.type()} ${osModule.release()} (${osModule.arch()})`,
+    `While: ${AREAS[asked.area]}`,
+    '',
+    asked.text || '(Describe what happened here.)',
+  ];
+  if (asked.errors.length) lines.push('', 'Last error in the log:', asked.errors.at(-1));
+  return `${redact(lines.join('\n'))}\n`;
+}
+
+module.exports = { buildBugReport, reportText, summaryText, cleanProblem, zip, crc32, SETTING_KEYS, AREAS };

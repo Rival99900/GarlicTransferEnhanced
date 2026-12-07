@@ -46,8 +46,13 @@ const SUPPORT_LINKS = Object.freeze([
   }),
 ]);
 
+// Links that are not in the support list (Help page).
+const OTHER_LINKS = Object.freeze([
+  Object.freeze({ id: 'issues', url: `https://github.com/${PROJECT.updateRepository}/issues/new` }),
+]);
+
 function supportLink(id) {
-  return SUPPORT_LINKS.find(link => link.id === id) || null;
+  return SUPPORT_LINKS.find(link => link.id === id) || OTHER_LINKS.find(link => link.id === id) || null;
 }
 
 // Function = About Information
