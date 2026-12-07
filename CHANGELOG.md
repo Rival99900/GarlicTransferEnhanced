@@ -11,9 +11,21 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 ### Additions
 
 - App icon redrawn from the GarlicSaves garlic of earthonion/garlic-save-companion
-  (`build/branding/garlic-enhanced.svg`, flat, no outline): `electron/icon.png`,
-  `build/icon.png`, `build/icons/*`, the portable splash, and
+  (`build/branding/garlic-enhanced.svg`, gradients, no outline): `electron/icon.png`,
+  `build/icon.png`, `build/icons/*`, the portable splash, Android
+  `drawable-nodpi/ic_launcher.png`, and
   `build/ios-overrides/Branding/WindowsIcon.png` (iOS app icon).
+- External upload: the game ID accepts `CUSA` (PS4) as well as `PPSA`
+  (`EXTERNAL_TITLE`, `#externalTitleHint`), cleaned to capitals while typing.
+- Help page: search (`wireHelpSearch`), topic groups, new answers; Report a
+  problem form (`#reportArea`, `#reportText`, log/history checkboxes), short
+  summary (`enhanced:bug-summary`, `summaryText`), new issue link (`issues`).
+  `bug_report.cjs` writes the description, the last log errors and the
+  GarlicSaves status, and leaves out the log or history when asked.
+- GarlicSaves status watch in the main process (`createStatusWatch`, every 5 s,
+  15 s after an error, `enhanced:garlic-status-watch` /
+  `enhanced:garlic-status-update`): runs while the badge or the panel is shown,
+  also in the background.
 - Encrypt into Save storage (`save-editor:encrypt-external`): `planImport`
   runs before the job; on `GARLIC_SAVE_EXISTS` the Library asks once and runs
   again with `replace: true` (`importEncrypted(..., { replace })`, backup kept).
@@ -26,7 +38,9 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - Download page: `syncDownloadButtons` disables Browse and Back Up All without
   a selected PS5.
 - Upload options under an account group no longer repeat the Account ID.
-- `garlic_stats_view.js`: tiles without a value are left out.
+- `garlic_stats_view.js`: tiles without a value are left out (also "Users
+  online now"); the panel and the badge are redrawn only when the figures
+  change; "Checked at …" under the panel; Refresh is disabled while it runs.
 - Merged upstream `a5dc57f` (README note: latest firmware, no Sony-blocking
   DNS); the note is in our README too.
 
