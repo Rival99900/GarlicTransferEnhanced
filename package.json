@@ -1,6 +1,6 @@
 {
   "name": "garlic-transfer-enhanced",
-  "version": "0.4.45",
+  "version": "0.4.50",
   "private": true,
   "description": "GarlicTransfer Enhanced: guided PS5 save download and upload (fork of earthonion/GarlicTransfer)",
   "license": "GPL-3.0",

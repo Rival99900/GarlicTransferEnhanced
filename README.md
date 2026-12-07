@@ -24,6 +24,10 @@ download save containers to a PC, edit them, and send them back to a console on
 the latest firmware. The PPR keys come from GarlicSaves volunteer workers or
 from your own jailbroken PS5.
 
+> [!NOTE]
+> **The PS5 has to be on the latest firmware.** Do not use a DNS that blocks
+> Sony's servers with this tool (same note as GarlicTransfer).
+
 > [!IMPORTANT]
 > This is research software. **Back up your saves before uploading.** An upload
 > can overwrite or remove save data on the console, and the workflow asks you to
@@ -262,7 +266,9 @@ GarlicTransfer Enhanced exists thanks to GarlicTransfer and the people below.
 Every release lists them too.
 
 - **earthonion**: GarlicTransfer, GarlicSaves and the volunteer worker network
-  ([Ko-fi](https://ko-fi.com/earthonion)).
+  ([Ko-fi](https://ko-fi.com/earthonion)). The app icon is a modernized redraw of the
+  GarlicSaves garlic from [garlic-save-companion](https://github.com/earthonion/garlic-save-companion)
+  (`build/branding/garlic-enhanced.svg`).
 - **Skiller (SkillerCMP)**: skins, the CMP
   layout, the save editor and much more upstream, plus
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) in Enhanced

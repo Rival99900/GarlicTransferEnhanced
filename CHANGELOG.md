@@ -6,6 +6,39 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.4.50 (based on GarlicTransfer 0.4.23)
+
+### Additions
+
+- App icon redrawn from the GarlicSaves garlic of earthonion/garlic-save-companion
+  (`build/branding/garlic-enhanced.svg`, flat, no outline): `electron/icon.png`,
+  `build/icon.png`, `build/icons/*`, the portable splash, and
+  `build/ios-overrides/Branding/WindowsIcon.png` (iOS app icon).
+- Encrypt into Save storage (`save-editor:encrypt-external`): `planImport`
+  runs before the job; on `GARLIC_SAVE_EXISTS` the Library asks once and runs
+  again with `replace: true` (`importEncrypted(..., { replace })`, backup kept).
+
+### Modifications
+
+- `runSaveJob`: hosted (GarlicSaves) batches go through `runBatchSaveJob`, one
+  job per save; hosted ReRegion of a batch and hosted PS4 batches are refused
+  before any job.
+- Download page: `syncDownloadButtons` disables Browse and Back Up All without
+  a selected PS5.
+- Upload options under an account group no longer repeat the Account ID.
+- `garlic_stats_view.js`: tiles without a value are left out.
+- Merged upstream `a5dc57f` (README note: latest firmware, no Sony-blocking
+  DNS); the note is in our README too.
+
+### Fixes
+
+- Save names ending in `.txt`: `ready_file_name` / `save_names.cjs`
+  (`saveFileName`) accept them; `stray_note` / `strayNote` keep a `.txt` out of
+  a save folder unless it is `sdimg_….txt` or has its `<name>.bin` sealed key.
+  Used by the download publish, `dt_storage`, `local_pc.cjs`,
+  `local_folder.cjs` and `download_layout.cjs` (which also gets the short
+  game-chosen suffix rule it was missing).
+
 ## 0.4.45 (based on GarlicTransfer 0.4.23)
 
 ### Additions

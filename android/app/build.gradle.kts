@@ -11,8 +11,8 @@ android {
         applicationId = "com.garlictransfer.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 445
-        versionName = "0.4.45"
+        versionCode = 450
+        versionName = "0.4.50"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
