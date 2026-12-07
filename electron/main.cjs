@@ -16,6 +16,7 @@ const { authorizeDevice } = require('./device_auth.cjs');
 const { checkForUpdates, isUpdateUrl } = require('./updates.cjs');
 const { normalizeProxyUrl, testProxy, fetchRemote } = require('./proxy.cjs');
 const { createStatusReader, createStatusWatch } = require('./garlic_status.cjs');
+const { buildBugReport, summaryText } = require('./bug_report.cjs');
 const i18n = require('./i18n.js');
 const { titleName } = require('./titles.cjs');
 const { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings } = require('./pairing_store.cjs');
@@ -1078,6 +1079,38 @@ const garlicStatusWatch = createStatusWatch({
   send: update => { if (window && !window.isDestroyed()) window.webContents.send('garlic:status-update', update); },
 });
 ipcMain.handle('garlic:status-watch', (_event, { on = false } = {}) => garlicStatusWatch.watch(on === true));
+// Help → Report a problem: a ZIP to attach to a GitHub issue, without
+// personal details (bug_report.cjs), and a short summary to paste in it.
+function bugReportApp() {
+  return { version: app.getVersion(), packaged: app.isPackaged, portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+    language: interfaceLanguage, systemLanguages: app.getPreferredSystemLanguages() };
+}
+async function bugReportGarlic() {
+  try {
+    return await Promise.race([garlicStatus.read(), new Promise(resolve => setTimeout(() => resolve(null), 2500))]);
+  } catch (error) { return { error: error.message }; }
+}
+ipcMain.handle('help:bug-summary', (_event, problem) => summaryText({ app: bugReportApp(), problem }));
+ipcMain.handle('help:bug-report', async (event, log, problem) => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) || window, {
+    defaultPath: path.join(app.getPath('downloads'), `GarlicTransfer-bug-report-${stamp}.zip`),
+    filters: [{ name: 'ZIP', extensions: ['zip'] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  const settings = loadSettings();
+  const data = buildBugReport({
+    app: bugReportApp(),
+    settings,
+    log: typeof log === 'string' ? log.slice(-2_000_000) : '',
+    problem,
+    garlic: settings.useRemoteOracle === false ? null : await bugReportGarlic(),
+  });
+  fs.writeFileSync(result.filePath, data);
+  shell.showItemInFolder(result.filePath);
+  return { name: path.basename(result.filePath), bytes: data.length };
+});
+ipcMain.handle('help:open-issues', () => shell.openExternal('https://github.com/earthonion/GarlicTransfer/issues/new'));
 ipcMain.handle('updates:check', () => checkForUpdates(app.getVersion(), { proxyUrl: loadSettings().proxyUrl }));
 ipcMain.handle('updates:open', (_event, downloadUrl) => {
   if (!isUpdateUrl(downloadUrl)) {

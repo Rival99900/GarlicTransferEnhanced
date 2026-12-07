@@ -42,6 +42,9 @@ contextBridge.exposeInMainWorld('saveTransfer', {
     return () => ipcRenderer.removeListener('garlic:status-update', listener);
   },
   openGarlicStats: () => ipcRenderer.invoke('garlic:open-stats'),
+  bugReport: (log, problem) => ipcRenderer.invoke('help:bug-report', log, problem),
+  bugSummary: problem => ipcRenderer.invoke('help:bug-summary', problem),
+  openIssues: () => ipcRenderer.invoke('help:open-issues'),
   getSkins: () => ipcRenderer.invoke('skins:list'),
   getSkinMascot: (id) => ipcRenderer.invoke('skins:mascot', id),
   getSkinTheme: (id) => ipcRenderer.invoke('skins:theme', id),
