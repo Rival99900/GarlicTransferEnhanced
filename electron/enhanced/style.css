@@ -1388,3 +1388,9 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
 .guide-card .guide-steps + .card-hint {
   margin: 10px 0 0;
 }
+
+/* Game ID of an external save: PS5 (PPSA) or PS4 (CUSA). */
+.external-title-hint { margin: 6px 0 0; min-height: 1.2em; }
+.external-title-hint:empty { display: none; }
+.external-title-hint[data-state="ok"] { color: var(--success); }
+.external-title-hint[data-state="bad"] { color: var(--danger); }

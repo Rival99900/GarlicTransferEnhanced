@@ -965,6 +965,33 @@ test('manual external selection replaces a storage selection only after a file i
   } finally { await pause(); dom.window.close(); }
 });
 
+test('an external PS4 save is uploaded with its CUSA game ID', async () => {
+  const context = await app({ profiles: false });
+  const { document, window, pc, dom } = context;
+  try {
+    await discoverConsole(document); await openLibrary(context); await selectFirstFile(context);
+    document.getElementById('uploadSaveBtn').click();
+    await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Storage selection did not open');
+    window.saveTransfer.chooseExternalSave = async () => '/user/CUSA12345/sdimg_SAVEDATA00';
+    document.getElementById('addExternalSaveBtn').click();
+    await until(() => [...document.getElementById('uploadSaveSelect').selectedOptions].some(option => option.value === 'external'), 'External save was not added');
+    const field = document.getElementById('externalTitleId');
+    assert.equal(field.value, 'CUSA12345', 'read from the path');
+    field.value = 'cusa-5432'; field.dispatchEvent(new window.Event('input'));
+    assert.equal(field.value, 'CUSA5432', 'capitals, letters and digits only');
+    assert.equal(document.getElementById('externalTitleHint').dataset.state, 'bad');
+    field.value = 'cusa54321'; field.dispatchEvent(new window.Event('input'));
+    assert.equal(field.value, 'CUSA54321');
+    assert.equal(document.getElementById('externalTitleHint').dataset.state, 'ok');
+    assert.match(document.getElementById('externalTitleHint').textContent, /PS4 game/);
+    document.getElementById('confirmUploadBtn').click();
+    await until(() => window.cmpFixture.calls.uploads.length === 1, 'External PS4 upload did not start');
+    assert.equal(window.cmpFixture.calls.uploads[0].titleId, 'CUSA54321');
+    assert.deepEqual(pc.calls.prepare, []);
+    assert.deepEqual(context.errors, []);
+  } finally { await pause(); dom.window.close(); }
+});
+
 test('the shared root is scanned even if an old independent source was inactive', async () => {
   const context = await app({ active: false });
   const { document, pc, dom } = context;
