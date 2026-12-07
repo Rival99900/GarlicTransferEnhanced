@@ -26,7 +26,7 @@ SAVE_EXTENSIONS = {"", ".bin", ".img", ".save", ".dat"}
 # ("unsupported encrypted save filename" for an unknown suffix). Any short
 # suffix is accepted, except files that are clearly not a save.
 NOT_SAVE_EXTENSIONS = {
-    ".json", ".db", ".sqlite", ".sqlite3", ".log", ".txt", ".ini", ".xml", ".csv", ".md", ".html", ".htm", ".pdf",
+    ".json", ".db", ".sqlite", ".sqlite3", ".log", ".ini", ".xml", ".csv", ".md", ".html", ".htm", ".pdf",
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".zip", ".7z", ".rar", ".gz", ".tar", ".exe", ".dll",
     ".lnk", ".url", ".ds_store", ".py", ".js", ".bat", ".ps1", ".sh",
 }
@@ -188,11 +188,24 @@ def ready_file_name(name):
     lower = name.lower()
     if lower.startswith(".") or re.search(r"(?:\.backup(?:[-.]|$)|\.bak(?:[-.]|$)|\.(?:part|tmp|temp)(?:[-.]|$))", lower):
         return False
-    if re.search(r"\.(?:json|db|sqlite3?|log|txt|ini|xml|csv)$", lower):
+    # ".txt" is not in this list: some games name their saves "<name>.txt"
+    # (GarlicTransfer 0.4.19 accepted them). stray_note() keeps real text files
+    # of a save folder out.
+    if re.search(r"\.(?:json|db|sqlite3?|log|ini|xml|csv)$", lower):
         return False
     suffix = PurePosixPath(lower).suffix
     return (lower.startswith("sdimg_") or suffix in SAVE_EXTENSIONS
             or (suffix not in NOT_SAVE_EXTENSIONS and len(suffix) <= 9 and re.fullmatch(r"\.[0-9a-z_-]+", suffix) is not None))
+
+
+# Function = Stray Note
+def stray_note(name, siblings):
+    """A ".txt" in a save folder that is not a save: neither a PS5 image
+    ("sdimg_....txt") nor a PS4 save with its "<name>.bin" sealed key."""
+    lower = str(name).lower()
+    if not lower.endswith(".txt") or lower.startswith("sdimg_"):
+        return False
+    return f"{lower}.bin" not in {str(item).lower() for item in siblings}
 
 
 # Function = Ready Saves
@@ -469,8 +482,9 @@ def publish_save(handle, staged_root, entry_id, *, on_warning=None):
                     copy_download_file(destination / name, temporary / name)
         for source, name in incoming:
             copy_download_file(source, temporary / name)
+        kept = [path.name for path in temporary.iterdir()]
         require_ps4_companions([(path, path.name) for path in temporary.iterdir()
-                               if ready_file_name(path.name) and path.stat().st_size > 0], save_type)
+                               if ready_file_name(path.name) and not stray_note(path.name, kept) and path.stat().st_size > 0], save_type)
         if save_folder_snapshot(destination) != previous:
             raise ValueError("The save folder changed during the download. Download it again.")
         if previous is not None:
