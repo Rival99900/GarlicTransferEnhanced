@@ -17,6 +17,17 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   `build/ios-overrides/Branding/WindowsIcon.png` (iOS app icon).
 - External upload: the game ID accepts `CUSA` (PS4) as well as `PPSA`
   (`EXTERNAL_TITLE`, `#externalTitleHint`), cleaned to capitals while typing.
+  `upload:external-info` lists the files and size of the external save for
+  the upload tree (`externalInfo` in `tree_bridge.js`); a resign reminder
+  sits under the field.
+- `dt_export_zip.extract_for_upload`: files in folders are flattened,
+  `__MACOSX`, `._*`, `.DS_Store`, `Thumbs.db`, `desktop.ini` skipped, the
+  game ID read from folder or ZIP names; `addExternalZip` shows the error.
+- `ios/` synced with jxz4y/GarlicTransfer-iOS `4160144` (port 0.4.23);
+  `ios.yml`: Xcode 26 required, legal documents checked, all Scripts tests,
+  pinned XcodeGen and cover catalogue by SHA-256.
+- `build.yml`: `check-version` job (tag = package.json version, release
+  notes and "In short" ≤ 700, Android versionName) before every build.
 - Help page: search (`wireHelpSearch`), topic groups, new answers; Report a
   problem form (`#reportArea`, `#reportText`, log/history checkboxes), short
   summary (`enhanced:bug-summary`, `summaryText`), new issue link (`issues`).

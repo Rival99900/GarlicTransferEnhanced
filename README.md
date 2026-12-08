@@ -41,12 +41,12 @@ from your own jailbroken PS5.
 > Authorize the new installation once in **Settings → Oracle**.
 
 <p align="center">
-  <img src="docs/images/console-classic.webp" alt="Console page with the Getting started checklist (Garlic Classic skin)" width="49%">
-  <img src="docs/images/upload-classic.webp" alt="Upload page with How uploading works and the replace assistant" width="49%">
+  <img src="docs/images/console-classic.webp" alt="Console page: PS5 list with names, pairing and the Getting started checklist (Garlic Classic skin)" width="49%">
+  <img src="docs/images/upload-classic.webp" alt="Upload page: saves grouped by account, Refresh users, external save with PS5 or PS4 game ID" width="49%">
 </p>
 <p align="center">
-  <img src="docs/images/help-classic.webp" alt="Help page" width="49%">
-  <img src="docs/images/console-chill-onion.webp" alt="Locate PS5 page with the Chill Onion skin" width="49%">
+  <img src="docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
+  <img src="docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
 </p>
 
 ## What Enhanced adds
@@ -57,8 +57,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Made for beginners**
   - Garlic Classic is the default skin.
   - A "Getting started" checklist on the Console page, "How it works" steps on
-    Download and Upload, and a **Help** page (safety, GarlicSaves, OFW and JB,
-    the power button, common messages).
+    Download and Upload, and a **Help** page with a search (first transfer,
+    safety, GarlicSaves, OFW and JB, PS4 saves, Account ID, common messages)
+    and a **Report a problem** form that exports a bug report without
+    personal details.
   - An assistant on the Upload page for replacing a save that is already on
     the PS5 (keep a copy, delete it on the PS5, upload).
   - A readable activity log in colour: each transfer step in plain words
@@ -83,7 +85,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   is already running". The console the app emulates during a transfer no
   longer shows up as a second PS5.
 - **Back up and send faster**: **Back Up All Saves** in one click, and drop a
-  save file, folder or ZIP on the Upload page. Going back to Download while an
+  save file, folder or ZIP on the Upload page. External saves take a PS5
+  (PPSA) or PS4 (CUSA) game ID and show their files and size; a save ZIP may
+  keep its files in a folder. Going back to Download while an
   upload is prepared keeps the save list open.
 - **Upload list that makes sense**: saves grouped by PS5 user, Library saves
   of another account grouped under that account's name, and **Refresh users**
@@ -92,7 +96,7 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   of a failure) with **Download / Send these saves again**.
 - **Your PS5, your names**: a name and a color for each PS5, and the
   **GarlicSaves status** (jobs waiting, workers online) in the sidebar, with a
-  full statistics panel one click away.
+  full statistics panel one click away, refreshed every 5 seconds.
 - **Settings to another PC** (export and import, never the GarlicSaves key or
   the pairings), any **Account ID added by hand**, keyboard shortcuts, and a
   log with search and filters.
@@ -195,6 +199,12 @@ pairing options, uploads, the local library and troubleshooting notes.
 <summary><b>Activity log</b></summary>
 <br>
 <img src="docs/images/activity-log.webp" alt="Activity log with plain messages">
+</details>
+
+<details>
+<summary><b>GarlicSaves statistics (every 5 seconds)</b></summary>
+<br>
+<img src="docs/images/garlicsaves-stats.webp" alt="GarlicSaves statistics panel: jobs waiting, workers online">
 </details>
 
 <details>
