@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const syncFs = require('node:fs');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -190,11 +191,12 @@ test('an empty or corrupt console-name cache loads as empty and is overwritten',
 
 // Function = Genuine Errors
 test('genuine filesystem errors still surface instead of reading as an empty cache', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'garlic-console-names-eacces-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
-  const cache = path.join(root, 'console-names.json');
-  await fs.writeFile(cache, '{"aaa":{"name":"My PS5","firmware":"14.23"}}\n');
-  await fs.chmod(cache, 0o000);
-  t.after(async () => { await fs.chmod(cache, 0o600).catch(() => {}); });
-  assert.throws(() => loadConsoleNames(root), /EACCES/);
+  const { root, file } = await cacheFixture(t);
+  const failure = Object.assign(new Error('cache read denied'), { code: 'EACCES' });
+  const { readFileSync } = syncFs;
+  t.mock.method(syncFs, 'readFileSync', (filename, ...options) => {
+    if (filename === file) throw failure;
+    return readFileSync(filename, ...options);
+  });
+  assert.throws(() => loadConsoleNames(root), error => error === failure);
 });
