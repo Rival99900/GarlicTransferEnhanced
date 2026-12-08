@@ -42,6 +42,8 @@
       match => translate`The PS5 refused the connection (code ${match[1]}). Return the PS5 to its home screen and try again.`],
     [/The PS5 refused the saved pairing/i, 'warning',
       () => translate('The PS5 refused the saved pairing. It has been forgotten: pair the PS5 again.')],
+    [/key oracle closed the connection without keys/i, 'error',
+      () => translate('The key oracle closed the connection without sending keys. With your own jailbroken PS5 (Use remote oracle off), check that GarlicWorker runs on it at the local oracle IP, or turn Use remote oracle on in Settings → Oracle. With GarlicSaves, try again later.')],
     [/connection closed after \d+\/\d+ bytes/i, 'error',
       () => translate('The PS5 closed the connection. Return the PS5 to its home screen and try again.')],
     [/Selected console identity changed/i, 'error',

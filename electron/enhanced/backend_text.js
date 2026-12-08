@@ -65,6 +65,8 @@
       'Save list ready ({0} already in the library). The PS5 restarts to close Data Transfer.'],
     [/^Metadata ready in .+; found (\d+) previously downloaded saves\. Existing Data Transfer approval remains active\.$/,
       'Save list ready ({0} already in the library).'],
+    [/^Pairing stopped \(EOFError\): key oracle closed the connection without keys \((\d+)\/40 bytes\)$/,
+      'Pairing stopped: the key oracle closed the connection without sending keys ({0}/40 bytes). With your own jailbroken PS5 (Use remote oracle off), check that GarlicWorker runs on it at the local oracle IP, or turn Use remote oracle on in Settings → Oracle.'],
     [/^Pairing stopped \([A-Za-z]+\): (.+)$/s, 'Pairing stopped: {0}'],
     [/^Pairing exited with status (-?\d+)$/, 'Pairing stopped (status {0}). Return the PS5 to its home screen and try again.'],
     [/^another transfer is already running$/i, 'Another transfer is still running. Wait for it to finish, or click Cancel.'],

@@ -1763,6 +1763,8 @@ function updateOracleMode() {
   updateCmpConnection();
   const remote = controls.useRemoteOracle.checked;
   controls.oracleHost.disabled = remote;
+  const localHint = document.getElementById('localOracleHint');
+  if (localHint) localHint.hidden = remote;
   controls.serverUrl.disabled = !remote;
   controls.workerKey.disabled = !remote;
 }

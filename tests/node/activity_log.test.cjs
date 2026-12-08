@@ -7,6 +7,7 @@ test('common backend lines become plain sentences with a level', () => {
   const cases = [
     ['[error] RuntimeError: client rejected Data Transfer with result 0x11. Stored pairing may be for a different PSN user; pair this PS5 again.', 'error', /PSN account does not match/],
     ['[error] EOFError: connection closed after 0/24 bytes', 'error', /closed the connection/],
+    ['[error] EOFError: key oracle closed the connection without keys (0/40 bytes)', 'error', /key oracle closed the connection without sending keys.*GarlicWorker.*Use remote oracle/],
     ['[oracle] Queue position 3 of 9', 'info', /position 3 of 9/],
     ['[oracle] GarlicSaves job status: HTTP 502, retrying in 1 s (1/4)', 'warning', /busy \(HTTP 502\)/],
     ['[worker] PPR derivation complete', 'success', /Keys received/],
