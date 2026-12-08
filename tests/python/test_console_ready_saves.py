@@ -81,7 +81,7 @@ class ConsoleReadySaveTests(unittest.TestCase):
 
     def test_localfolder_unknown_accounts_partial_files_and_links_are_not_ready_saves(self):
         self.payload("sdimg_DATA")
-        for name in ("sdimg_DATA.part", "sdimg_other.tmp", "sdimg_temp.temp", ".hidden", "sdimg_old.bak", "notes.txt", "chives.json"):
+        for name in ("sdimg_DATA.part", "sdimg_other.tmp", "sdimg_temp.temp", ".hidden", "sdimg_old.bak", "notes.txt", "chives.png", "desktop.ini"):
             self.payload(name)
         self.payload("sdimg_EMPTY", b"")
         local = self.root / "Saves/LocalFolder/PPSA54321"

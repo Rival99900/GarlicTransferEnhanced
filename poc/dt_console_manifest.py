@@ -22,14 +22,16 @@ TITLE = re.compile(r"(?:PPSA|CUSA)[0-9]{5}")
 CONSOLE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
 SAVE_PATH = re.compile(r"^/user/home/([0-9a-fA-F]{8})/(savedata_prospero|savedata)/((?:PPSA|CUSA)[0-9]{5})/(.*)$")
 SAVE_EXTENSIONS = {"", ".bin", ".img", ".save", ".dat"}
-# GarlicTransfer Enhanced: games name their PS4 save folders as they like
-# ("unsupported encrypted save filename" for an unknown suffix). Any short
-# suffix is accepted, except files that are clearly not a save.
+# Games name their saves as they like ("unsupported encrypted save filename"
+# came back for Phasmophobia, ".txt", ".json"...). A name is a save unless it
+# is clearly something else: pictures, documents, archives, programs, backup
+# or temporary copies, and files the system adds to folders.
 NOT_SAVE_EXTENSIONS = {
-    ".json", ".db", ".sqlite", ".sqlite3", ".log", ".ini", ".xml", ".csv", ".md", ".html", ".htm", ".pdf",
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".zip", ".7z", ".rar", ".gz", ".tar", ".exe", ".dll",
-    ".lnk", ".url", ".ds_store", ".py", ".js", ".bat", ".ps1", ".sh",
+    ".md", ".html", ".htm", ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico",
+    ".zip", ".7z", ".rar", ".gz", ".tar", ".exe", ".dll", ".lnk", ".url", ".ds_store",
+    ".py", ".js", ".bat", ".ps1", ".sh",
 }
+SYSTEM_FILES = {"desktop.ini", "thumbs.db", ".ds_store"}
 
 
 # Function = Console Path
@@ -181,21 +183,26 @@ def stable_save_id(account_id, title_id, save_type):
     return int.from_bytes(hashlib.sha256(key).digest()[:4], "little") & 0x7fffffff or 1
 
 
+# Function = Safe Save Name
+# A file name the PS5 can send in a save and every system can write: no
+# folder separators, control or Windows-reserved characters, no name made of
+# dots, no trailing dot or space.
+def safe_save_name(name):
+    return (isinstance(name, str) and 0 < len(name) <= 200 and name not in (".", "..")
+            and not re.search(r'[\\/:*?"<>|\x00-\x1f]', name) and not name.endswith((".", " ")))
+
+
 # Function = Ready File Name
 def ready_file_name(name):
-    if not isinstance(name, str) or not name or name in (".", "..") or re.search(r"[\\/:\x00-\x1f]", name):
+    if not safe_save_name(name):
         return False
     lower = name.lower()
-    if lower.startswith(".") or re.search(r"(?:\.backup(?:[-.]|$)|\.bak(?:[-.]|$)|\.(?:part|tmp|temp)(?:[-.]|$))", lower):
+    if lower.startswith(".") or lower in SYSTEM_FILES:
         return False
-    # ".txt" is not in this list: some games name their saves "<name>.txt"
-    # (GarlicTransfer 0.4.19 accepted them). stray_note() keeps real text files
-    # of a save folder out.
-    if re.search(r"\.(?:json|db|sqlite3?|log|ini|xml|csv)$", lower):
+    if re.search(r"(?:\.backup(?:[-.]|$)|\.bak(?:[-.]|$)|\.(?:part|tmp|temp)(?:[-.]|$))", lower):
         return False
-    suffix = PurePosixPath(lower).suffix
-    return (lower.startswith("sdimg_") or suffix in SAVE_EXTENSIONS
-            or (suffix not in NOT_SAVE_EXTENSIONS and len(suffix) <= 9 and re.fullmatch(r"\.[0-9a-z_-]+", suffix) is not None))
+    # ".txt" is a save name too (stray_note() keeps real text files out).
+    return lower.startswith("sdimg_") or PurePosixPath(lower).suffix not in NOT_SAVE_EXTENSIONS
 
 
 # Function = Stray Note
@@ -459,9 +466,10 @@ def publish_save(handle, staged_root, entry_id, *, on_warning=None):
         incoming = []
         for item, match in zip(files, matches):
             name = item["file"]
-            if not ready_file_name(name):
-                # GarlicTransfer Enhanced: name the file, so a report says which
-                # game uses a name this check does not know yet.
+            # Every file the PS5 sends is part of the save, whatever its name
+            # (Phasmophobia and others): only a name no system can write is
+            # refused, and the message names it.
+            if not safe_save_name(name) or name.startswith("."):
                 shown = re.sub(r"[\x00-\x1f]", "?", str(name))[:80]
                 raise ValueError(f"The download contains an unsupported encrypted save filename: {shown!r} ({title_id}).")
             if name.casefold() in names:
