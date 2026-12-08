@@ -2,7 +2,6 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { LocalPcStore } = require('./local_pc.cjs');
 const { readHeader, sealedKey, createInspectionContext, ps4Companion } = require('./save_platform.cjs');
-const { strayNote } = require('./save_names.cjs');
 
 const PREFIX = 'LocalFolder/';
 const TITLE = /(?:^|[^a-z0-9])((?:PPSA|CUSA)\d{5})(?=$|[^a-z0-9])/i;
@@ -16,12 +15,10 @@ function pathName(name) {
 }
 
 // Function = Local Name
-// A ".txt" save counts when it looks like one (a PS5 "sdimg_….txt" image, or a
-// PS4 save with its "<name>.txt.bin" sealed key): strayNote() in the walk.
 function saveName(name) {
   return pathName(name)
-    && !/\.(?:json|db|sqlite3?|log|ini|xml|csv)$/i.test(name)
-    && (/^sdimg_/i.test(name) || ['', '.bin', '.img', '.save', '.dat', '.zip', '.txt'].includes(path.extname(name).toLowerCase()));
+    && !/\.(?:json|db|sqlite3?|log|txt|ini|xml|csv)$/i.test(name)
+    && (/^sdimg_/i.test(name) || ['', '.bin', '.img', '.save', '.dat', '.zip'].includes(path.extname(name).toLowerCase()));
 }
 
 // Function = Game ID
@@ -74,7 +71,7 @@ class LocalFolderStore extends LocalPcStore {
       for (const entry of children) counts.set(entry.name.toLowerCase(), (counts.get(entry.name.toLowerCase()) || 0) + 1);
       for (const entry of children) {
         signal?.throwIfAborted();
-        if (!pathName(entry.name) || (!entry.isDirectory() && (!saveName(entry.name) || strayNote(entry.name, children.map(child => child.name))))) continue;
+        if (!pathName(entry.name) || (!entry.isDirectory() && !saveName(entry.name))) continue;
         const name = relative ? `${relative}/${entry.name}` : entry.name;
         if (counts.get(entry.name.toLowerCase()) > 1) { warnings.push(`Skipped case-conflicting LocalFolder item: ${name}`); continue; }
         try {

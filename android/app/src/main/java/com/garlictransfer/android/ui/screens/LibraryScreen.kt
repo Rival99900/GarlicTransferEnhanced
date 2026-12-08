@@ -32,8 +32,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -62,54 +60,42 @@ data class LibraryUiState(
     val expanded: Set<Long> = emptySet(),
     val pendingImport: ImportRequest? = null,
     val message: String? = null,
-    val loaded: Boolean = false,
 )
 
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
     var ui by mutableStateOf(LibraryUiState())
         private set
 
-    // Changes come from the main thread and from IO work: one lock for all.
-    private val lock = Any()
-    private fun update(change: (LibraryUiState) -> LibraryUiState) {
-        synchronized(lock) { ui = change(ui) }
-    }
-
-    // Lists the files of every downloaded save: off the main thread.
     fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) { load() }
-    }
-
-    private fun load() {
         val profiles = Profiles.available(getApplication())
         val selected = ui.selectedProfile?.takeIf { it in profiles } ?: profiles.firstOrNull()
         val entries = selected?.let { profile ->
             runCatching { LocalSaves.inventory(Profiles.dir(getApplication(), profile)) }.getOrDefault(emptyList())
         } ?: emptyList()
-        update { it.copy(profiles = profiles, selectedProfile = selected, entries = entries, loaded = true) }
+        ui = ui.copy(profiles = profiles, selectedProfile = selected, entries = entries)
     }
 
     fun selectProfile(hostId: String) {
-        update { it.copy(selectedProfile = hostId, expanded = emptySet()) }
+        ui = ui.copy(selectedProfile = hostId, expanded = emptySet())
         refresh()
     }
 
     fun toggleExpanded(id: Long) {
-        update { it.copy(expanded = if (id in it.expanded) it.expanded - id else it.expanded + id) }
+        ui = ui.copy(expanded = if (id in ui.expanded) ui.expanded - id else ui.expanded + id)
     }
 
     fun requestImport(entryId: Long, filename: String, source: Uri) {
-        update { it.copy(pendingImport = ImportRequest(entryId, filename, source)) }
+        ui = ui.copy(pendingImport = ImportRequest(entryId, filename, source))
     }
 
     fun dismissImport() {
-        update { it.copy(pendingImport = null) }
+        ui = ui.copy(pendingImport = null)
     }
 
     fun confirmImport() {
         val request = ui.pendingImport ?: return
         val profile = ui.selectedProfile ?: return
-        update { it.copy(pendingImport = null) }
+        ui = ui.copy(pendingImport = null)
         viewModelScope.launch(Dispatchers.IO) {
             val context = getApplication<Application>()
             val temp = File(context.cacheDir, "import-${System.nanoTime()}")
@@ -118,10 +104,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                     temp.outputStream().use { input.copyTo(it) }
                 } ?: throw IllegalStateException("could not read the picked file")
                 LocalSaves.import(Profiles.dir(context, profile), request.entryId, request.filename, temp)
-                update { it.copy(message = context.getString(R.string.library_imported)) }
-                load()
+                ui = ui.copy(message = context.getString(R.string.library_imported))
+                refresh()
             } catch (failure: Exception) {
-                update { it.copy(message = failure.message ?: "import failed") }
+                ui = ui.copy(message = failure.message ?: "import failed")
             } finally {
                 temp.delete()
             }
@@ -143,15 +129,15 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                     staged.inputStream().use { it.copyTo(output) }
                 } ?: throw IllegalStateException("could not write to the chosen folder")
                 staged.delete()
-                update { it.copy(message = context.getString(R.string.library_exported)) }
+                ui = ui.copy(message = context.getString(R.string.library_exported))
             } catch (failure: Exception) {
-                update { it.copy(message = failure.message ?: "export failed") }
+                ui = ui.copy(message = failure.message ?: "export failed")
             }
         }
     }
 
     fun consumeMessage() {
-        update { it.copy(message = null) }
+        ui = ui.copy(message = null)
     }
 }
 
@@ -209,7 +195,7 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
                 )
             }
         }
-        if (ui.loaded && ui.entries.isEmpty()) {
+        if (ui.entries.isEmpty()) {
             item { EmptyState(Icons.Outlined.FolderOff, stringResource(R.string.library_empty)) }
         }
         items(ui.entries, key = { it.id }) { entry ->
@@ -223,8 +209,7 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
                 },
                 onReplace = { filename ->
                     pendingPick = entry.id to filename
-                    // Save files have no extension: many file pickers do not call them octet-stream.
-                    importLauncher.launch(arrayOf("*/*"))
+                    importLauncher.launch(arrayOf("application/octet-stream"))
                 },
             )
         }
@@ -234,22 +219,18 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
 @Composable
 fun ProfilePicker(profiles: List<String>, selected: String?, onSelect: (String) -> Unit) {
     var open by androidx.compose.runtime.remember { mutableStateOf(false) }
-    // Label above a full-width button: the Console ID never wraps or hides
-    // the arrow, whatever the font size.
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.library_profile),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.width(12.dp))
         Box {
-            OutlinedButton(onClick = { open = true }, enabled = profiles.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { open = true }, enabled = profiles.isNotEmpty()) {
                 Text(
                     selected ?: "—",
                     style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null)
@@ -282,7 +263,7 @@ private fun LibraryEntryCard(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(entry.title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    pluralStringResource(R.plurals.library_entry_details, entry.files.size, entry.owner, entry.files.size, formatBytes(entry.files.sumOf { it.size })),
+                    "owner ${entry.owner} · ${entry.files.size} file${if (entry.files.size == 1) "" else "s"} · ${formatBytes(entry.files.sumOf { it.size })}",
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -291,7 +272,6 @@ private fun LibraryEntryCard(
                 Icons.Outlined.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.rotate(if (expanded) 180f else 0f),
             )
         }
         if (expanded) {

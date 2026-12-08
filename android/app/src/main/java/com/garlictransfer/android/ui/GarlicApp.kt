@@ -7,10 +7,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,7 +58,7 @@ import com.garlictransfer.android.upload.isActive
 
 val LocalSnackbarHostState = compositionLocalOf<SnackbarHostState> { error("no snackbar host provided") }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GarlicApp(appViewModel: AppViewModel = viewModel()) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -80,12 +77,7 @@ fun GarlicApp(appViewModel: AppViewModel = viewModel()) {
                                     tint = androidx.compose.ui.graphics.Color.Unspecified,
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                )
+                                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                             }
                         },
                         navigationIcon = {
@@ -117,7 +109,7 @@ fun GarlicApp(appViewModel: AppViewModel = viewModel()) {
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { appViewModel.navigate(target) },
-                                label = { Text(stringResource(label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                                label = { Text(stringResource(label)) },
                                 colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
                                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -139,14 +131,9 @@ fun GarlicApp(appViewModel: AppViewModel = viewModel()) {
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 containerColor = MaterialTheme.colorScheme.background,
             ) { padding ->
-                // Tablets and landscape: keep the cards readable, centered.
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
                 AnimatedContent(
                     targetState = appViewModel.screen,
-                    modifier = Modifier.fillMaxSize().widthIn(max = 720.dp),
+                    modifier = Modifier.fillMaxSize().padding(padding),
                     transitionSpec = {
                         (fadeIn() + slideInVertically { it / 30 }).togetherWith(fadeOut())
                     },
@@ -159,7 +146,6 @@ fun GarlicApp(appViewModel: AppViewModel = viewModel()) {
                         is Screen.Upload -> UploadScreen()
                         is Screen.Settings -> SettingsScreen()
                     }
-                }
                 }
             }
         }

@@ -49,9 +49,9 @@ object Pairing {
         val discovery = DatagramSocket(null)
         val server = ServerSocket()
         try {
-            bindOrExplain(options.discoveryPort) { discovery.bind(InetSocketAddress("0.0.0.0", options.discoveryPort)) }
+            discovery.bind(InetSocketAddress("0.0.0.0", options.discoveryPort))
             server.reuseAddress = true
-            bindOrExplain(options.commandPort) { server.bind(InetSocketAddress(bindIp, options.commandPort), 1) }
+            server.bind(InetSocketAddress(bindIp, options.commandPort), 1)
             val discoveryThread = Thread({ discoveryLoop(discovery, bindIp, options, ps5, deadlineNs) }, "gt-pair-ddp")
             discoveryThread.isDaemon = true
             discoveryThread.start()
@@ -97,11 +97,8 @@ object Pairing {
             emit(listener, TransferEvent.Error(genericError(e)))
             throw e
         } catch (e: Exception) {
-            // Say what went wrong ("Connection reset", "Network is unreachable"…)
-            // instead of the same "network error" every time.
-            val detail = e.message?.takeIf { it.isNotBlank() }?.let { DtException(it) }
-            val wrapped = DtException(genericError(detail), e)
-            emit(listener, TransferEvent.Error(genericError(detail)))
+            val wrapped = DtException(genericError(null), e)
+            emit(listener, TransferEvent.Error(genericError(null)))
             throw wrapped
         } finally {
             runCatching { discovery.close() }
@@ -135,26 +132,6 @@ object Pairing {
             temporary.delete()
         }
     }
-
-    /**
-     * Android keeps ports below 1024 for root: binding 1004 or 1006 fails with
-     * "Permission denied" (EACCES). Name the port and what to do instead.
-     */
-    private inline fun bindOrExplain(port: Int, bind: () -> Unit) {
-        try {
-            bind()
-        } catch (e: java.net.SocketException) {
-            val message = e.message.orEmpty()
-            if (port < 1024 && (message.contains("EACCES") || message.contains("ermission denied"))) {
-                throw DtException(lowPortMessage(port), e)
-            }
-            throw e
-        }
-    }
-
-    fun lowPortMessage(port: Int): String =
-        "this device does not let apps listen on port $port without root (Android reserves ports below 1024). " +
-            "Pairing is optional: browse with the owner's PSN account ID instead, or pair once with root"
 
     private fun genericError(cause: DtException?): String =
         "Pairing stopped (${cause?.message ?: "network error"}). Check the PS5, network, and oracle."

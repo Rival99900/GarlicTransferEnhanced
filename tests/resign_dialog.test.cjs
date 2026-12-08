@@ -189,8 +189,6 @@ test('Export cancellation and Move failure retain the same prepared result for r
   f.handlers.finish = async () => ({ canceled: true });
   f.el('resignExportBtn').click(); await until(() => f.calls.finish.length === 1 && f.el('readyResignDialog').open);
   f.handlers.finish = async () => { throw new Error('An encrypted save with this name already exists.'); };
-  // The question to replace the existing save is declined: the result stays open.
-  f.window.confirm = () => false;
   f.el('resignMoveBtn').click(); await until(() => f.calls.finish.length === 2 && f.el('readyResignDialog').open);
   assert.match(f.el('resignResultError').textContent, /already exists/);
   f.handlers.finish = null;
@@ -198,24 +196,6 @@ test('Export cancellation and Move failure retain the same prepared result for r
   assert.equal(f.calls.prepare.length, 1);
   assert.deepEqual(f.calls.finish.map(item => item.temporaryId), ['resign-ready', 'resign-ready', 'resign-ready']);
   assert.deepEqual(f.calls.release, []); assert.deepEqual(f.errors, []);
-});
-
-test('a Move onto an existing save asks once and replaces it with a backup', async t => {
-  const f = await fixture(t);
-  await f.prepare();
-  const asked = [];
-  f.window.confirm = message => { asked.push(message); return true; };
-  f.handlers.finish = async options => {
-    if (!options.replace) throw new Error('An encrypted save with this name already exists.');
-    return { saveCount: 1, paths: ['/profiles/Saves/save'] };
-  };
-  f.el('resignMoveBtn').click();
-  await until(() => f.calls.finish.length === 2 && !f.el('readyResignDialog').open);
-  await f.idle();
-  assert.equal(asked.length, 1);
-  assert.match(asked[0], /already has a save with this name/);
-  assert.deepEqual(f.calls.finish.map(item => [item.action, item.replace === true]), [['move', false], ['move', true]]);
-  assert.deepEqual(f.errors, []);
 });
 
 test('moving an unknown target offers a name after operation and result dialog close', async t => {

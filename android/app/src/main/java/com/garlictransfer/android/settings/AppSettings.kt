@@ -14,8 +14,6 @@ data class AppSettings(
     val preferIpv6: Boolean = false,
     val systemVersion: String = "14200007",
     val rootNoticeHidden: Boolean = false,
-    val installationId: String = "",
-    val authorizedUser: String = "",
 ) {
     fun toProperties(): Properties = Properties().apply {
         setProperty("useRemoteOracle", useRemoteOracle.toString())
@@ -27,8 +25,6 @@ data class AppSettings(
         setProperty("preferIpv6", preferIpv6.toString())
         setProperty("systemVersion", systemVersion)
         setProperty("rootNoticeHidden", rootNoticeHidden.toString())
-        setProperty("installationId", installationId)
-        setProperty("authorizedUser", authorizedUser)
     }
 
     companion object {
@@ -49,26 +45,13 @@ data class AppSettings(
                 preferIpv6 = props.getProperty("preferIpv6", "false").toBoolean(),
                 systemVersion = props.getProperty("systemVersion", "14200007"),
                 rootNoticeHidden = props.getProperty("rootNoticeHidden", "false").toBoolean(),
-                installationId = props.getProperty("installationId", ""),
-                authorizedUser = props.getProperty("authorizedUser", ""),
             )
         }
 
-        // Written to a temporary file, then renamed: a crash while saving
-        // never leaves a half-written config.ini behind.
-        @Synchronized
         fun save(context: Context, settings: AppSettings) {
             val target = file(context.applicationContext)
             target.parentFile?.mkdirs()
-            val temporary = File(target.parentFile, "config.ini.tmp")
-            temporary.outputStream().use {
-                settings.toProperties().store(it, "GarlicTransfer settings")
-                it.fd.sync()
-            }
-            if (!temporary.renameTo(target)) {
-                target.delete()
-                if (!temporary.renameTo(target)) throw java.io.IOException("could not save the settings")
-            }
+            target.outputStream().use { settings.toProperties().store(it, "GarlicTransfer settings") }
         }
     }
 }

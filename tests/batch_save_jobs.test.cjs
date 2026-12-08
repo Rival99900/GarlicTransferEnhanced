@@ -314,16 +314,11 @@ test('ambiguous metadata, target filename collisions and missing owners block ev
   }
 });
 
-test('hosted mode encrypts a batch one GarlicSaves job per save; ReRegion and in-place replacement stay refused', async t => {
+test('hosted mode and in-place replacement reject a multi-save workspace before jobs', async t => {
   const f = await fixture(t);
-  // The first save goes to GarlicSaves (the fixture's fetch refuses it, so the
-  // batch stops there with the save named).
   await assert.rejects(f.api.runSaveJob({
     ...f.options, useRemoteOracle: true, workerKey: 'test-key', targetTitleId: '',
-  }), /Save 1 of 5/);
-  await assert.rejects(f.api.runSaveJob({
-    ...f.options, useRemoteOracle: true, workerKey: 'test-key',
-  }), /ReRegion/);
+  }), /multiple saves requires the local PS5 worker/i);
   await assert.rejects(f.api.runSaveJob({ ...f.options, singleSaveOnly: true }), /new ZIP/);
   assert.deepEqual(f.calls.worker, []);
   assert.deepEqual(f.calls.helper, []);

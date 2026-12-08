@@ -34,17 +34,6 @@ contextBridge.exposeInMainWorld('saveAccounts', {
 contextBridge.exposeInMainWorld('saveTransfer', {
   appearanceReady: () => ipcRenderer.send('app:appearance-ready'),
   confirm: (message) => ipcRenderer.invoke('app:confirm', message),
-  garlicStatus: (force = false) => ipcRenderer.invoke('garlic:status', { force }),
-  watchGarlicStatus: on => ipcRenderer.invoke('garlic:status-watch', { on: on === true }),
-  onGarlicStatus: callback => {
-    const listener = (_event, update) => callback(update);
-    ipcRenderer.on('garlic:status-update', listener);
-    return () => ipcRenderer.removeListener('garlic:status-update', listener);
-  },
-  openGarlicStats: () => ipcRenderer.invoke('garlic:open-stats'),
-  bugReport: (log, problem) => ipcRenderer.invoke('help:bug-report', log, problem),
-  bugSummary: problem => ipcRenderer.invoke('help:bug-summary', problem),
-  openIssues: () => ipcRenderer.invoke('help:open-issues'),
   getSkins: () => ipcRenderer.invoke('skins:list'),
   getSkinMascot: (id) => ipcRenderer.invoke('skins:mascot', id),
   getSkinTheme: (id) => ipcRenderer.invoke('skins:theme', id),
@@ -62,7 +51,6 @@ contextBridge.exposeInMainWorld('saveTransfer', {
   chooseExternalFolder: () => ipcRenderer.invoke('dialog:external-folder'),
   chooseExternalSave: () => ipcRenderer.invoke('dialog:external-save'),
   chooseExternalZip: (output) => ipcRenderer.invoke('dialog:external-zip', { output }),
-  externalInfo: (image) => ipcRenderer.invoke('upload:external-info', { image }),
   exportEntryZip: (output, entryId, suggestedName, storage = false) => ipcRenderer.invoke('dialog:export-zip', { output, entryId, suggestedName, storage }),
   pair: (options) => ipcRenderer.invoke('transfer:pair', options),
   pairingStatus: (identity) => ipcRenderer.invoke('transfer:pair-status', identity),

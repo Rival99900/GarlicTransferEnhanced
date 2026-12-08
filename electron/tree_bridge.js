@@ -39,7 +39,7 @@
   }
 
   // Function Upload Tree Controls
-  function upload({ layout, select, title, summary, getEntries, externalInfo = () => null }) {
+  function upload({ layout, select, title, summary, getEntries }) {
     let previousEntries, entriesById = new Map(), optionsById = new Map();
 
     // Function Upload Selection
@@ -63,14 +63,8 @@
         entriesById = new Map(inventory.map((entry) => [String(entry.id), entry]));
       }
       optionsById = new Map([...select.options].map((option) => [option.value, option]));
-      // The external save with its files and size (main.cjs upload:external-info).
-      const externalEntry = (option) => {
-        const info = externalInfo();
-        return { id: 'external', owner: 'external', title: title.value.trim().toUpperCase() || 'External save', name: uiText('External upload'),
-          external: option.textContent, ...(info ? { size: info.bytes, files: info.files } : {}) };
-      };
       const entries = [...select.options].map((option) => option.value === 'external'
-        ? externalEntry(option)
+        ? { id: 'external', owner: 'external', title: title.value.trim().toUpperCase() || 'External save', name: uiText('External upload'), external: option.textContent }
         : entriesById.get(option.value) || { id: option.value, owner: 'console', title: option.textContent });
       layout.setUpload({ entries,
         selected: () => [...select.selectedOptions].map((option) => option.value),

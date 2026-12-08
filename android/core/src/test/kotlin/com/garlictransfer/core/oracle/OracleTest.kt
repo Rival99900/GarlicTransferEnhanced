@@ -130,31 +130,6 @@ class OracleTest {
         assertTrue(error.message!!.contains("unknown worker key"))
     }
 
-    @Test
-    fun `htos derive asks for a GarlicSaves key before any request`() {
-        val transport = ScriptedTransport(postResponse = "{}", getResponses = ArrayDeque(), resultResponse = "{}")
-        val error = assertThrows<DtException> {
-            HtosDeriver("https://htos.example", " ", transport, pollIntervalMs = 1, deadlineMs = 1000)
-                .derive(ByteArray(16), ByteArray(16))
-        }
-        assertEquals(HtosDeriver.MISSING_KEY, error.message)
-        assertTrue(transport.posts.isEmpty())
-    }
-
-    @Test
-    fun `htos derive explains a refused key instead of the raw HTTP 401`() {
-        val transport = object : HttpTransport {
-            override fun postMultipart(url: String, headers: Map<String, String>, fields: Map<String, String>): String =
-                throw DtException("HTOS POST $url failed with HTTP 401: {\"error\":\"Missing X-Worker-Key header\"}")
-            override fun get(url: String, headers: Map<String, String>): String = "{}"
-        }
-        val error = assertThrows<DtException> {
-            HtosDeriver("https://htos.example", "old-key", transport, pollIntervalMs = 1, deadlineMs = 1000)
-                .derive(ByteArray(16), ByteArray(16))
-        }
-        assertEquals(HtosDeriver.REFUSED_KEY, error.message)
-    }
-
     private class ScriptedTransport(
         private val postResponse: String,
         private val getResponses: ArrayDeque<String>,

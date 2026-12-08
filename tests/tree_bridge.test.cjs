@@ -224,23 +224,3 @@ test('a mixed-source game header never resolves one source as a different group'
   adapter.render({ saves: [entry, other].map(value => ({ entry: value, file: { file: 'DATA', size: 10 } })), users: [] });
   assert.deepEqual(options.gameActions([entry, other]), []);
 });
-
-test('the external save shows its files and size instead of 0.0 MiB', () => {
-  const dom = new JSDOM('<select multiple><option value="external" selected>External: sdimg_SAVEDATASARC0004</option></select><input value="ppsa01547"><p></p>');
-  try {
-    const document = dom.window.document;
-    let options;
-    let info = null;
-    const adapter = upload({ select: document.querySelector('select'), title: document.querySelector('input'), summary: document.querySelector('p'),
-      getEntries: () => [], externalInfo: () => info, layout: { setUpload: value => { options = value; }, syncSelection: () => {} } });
-    adapter.render();
-    assert.equal(options.entries[0].title, 'PPSA01547');
-    assert.equal(options.entries[0].files, undefined, 'nothing to show before the sizes are read');
-    info = { bytes: 95420416, files: [{ file: 'sdimg_SAVEDATASARC0004', size: 95420416, modifiedAt: 0 }] };
-    adapter.render();
-    assert.equal(options.entries[0].size, 95420416);
-    assert.deepEqual(options.entries[0].files.map(file => file.file), ['sdimg_SAVEDATASARC0004']);
-  } finally {
-    dom.window.close();
-  }
-});
