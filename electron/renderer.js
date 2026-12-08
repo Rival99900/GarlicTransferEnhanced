@@ -1250,7 +1250,8 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
     externalUploadImage = pendingExternalUpload.folder;
     controls.externalTitleId.value = pendingExternalUpload.titleId;
     const option = document.createElement('option'); option.value = 'external';
-    option.textContent = uiText`External save: ${pendingExternalUpload.titleId}`;
+    option.textContent = pendingExternalUpload.titleId ? uiText`External save: ${pendingExternalUpload.titleId}`
+      : uiText`External: ${String(pendingExternalUpload.folder).split(/[\\/]/).filter(Boolean).pop() || ''}`;
     option.dataset.privacyLabel = option.textContent;
     controls.uploadSaveSelect.appendChild(option);
     for (const item of controls.uploadSaveSelect.options) item.selected = item === option;
@@ -2147,6 +2148,12 @@ async function addExternalUpload(folder = false) {
   if (accountClosing) return;
   const image = folder ? await window.saveTransfer.chooseExternalFolder() : await window.saveTransfer.chooseExternalSave();
   if (accountClosing || !image) return;
+  useExternalImage(image);
+}
+
+// Function = Use External Save
+// An external save file or folder, from the Add buttons or a drop.
+function useExternalImage(image) {
   pendingExternalUpload = null;
   externalUploadImage = image;
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
@@ -2170,6 +2177,13 @@ controls.addExternalFolderBtn.addEventListener('click', () => addExternalUpload(
 async function addExternalZip() {
   const result = await window.saveTransfer.chooseExternalZip(options().output);
   if (!result) return;
+  useExternalZip(result);
+}
+
+// Function = Use External ZIP
+// An extracted save ZIP, from Add ZIP or a drop.
+function useExternalZip(result) {
+  pendingExternalUpload = null;
   externalUploadImage = result.folder;
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
   if (!option) {
@@ -2188,6 +2202,73 @@ async function addExternalZip() {
     : uiText('ZIP extracted and added. Enter the PPSA title ID and destination user, then click Upload.'));
 }
 controls.addExternalZipBtn.addEventListener('click', () => addExternalZip());
+
+// Function = Upload Drop
+// A save file, save folder or save ZIP dropped anywhere on the Upload page is
+// added like the three Add buttons. Before Prepare Upload, the drop prepares
+// the upload with that save, like "Upload from Library". Each handler stops
+// the event: the Library's document handler refuses file drops everywhere
+// else (dropEffect "none", the crossed-out cursor).
+{
+  const page = document.getElementById('uploadPage');
+  const fileDrag = event => Array.from(event.dataTransfer?.types || []).includes('Files');
+  const uploadReady = () => !controls.externalUploadControls.hidden && !activeTransfer && !accountClosing;
+  const canDrop = () => uploadReady() || (!activeTransfer && !accountClosing && !transferStartLocked());
+  let depth = 0;
+  const clear = () => { depth = 0; page?.classList.remove('upload-drop-active'); };
+  page?.addEventListener('dragenter', event => {
+    if (!fileDrag(event)) return;
+    event.preventDefault(); event.stopPropagation();
+    depth++;
+    page.dataset.dropHint = uiText('Drop the save file, save folder or save ZIP to add it');
+    page.dataset.dropBlockedHint = uiText('Finish the current transfer first, then drop the save here.');
+    page.classList.add('upload-drop-active');
+    page.classList.toggle('upload-drop-blocked', !canDrop());
+  });
+  page?.addEventListener('dragover', event => {
+    if (!fileDrag(event)) return;
+    event.preventDefault(); event.stopPropagation();
+    event.dataTransfer.dropEffect = canDrop() ? 'copy' : 'none';
+  });
+  page?.addEventListener('dragleave', event => {
+    if (!fileDrag(event)) return;
+    event.stopPropagation();
+    if (--depth <= 0) clear();
+  });
+  page?.addEventListener('drop', async event => {
+    clear();
+    if (!fileDrag(event)) return;
+    event.preventDefault(); event.stopPropagation();
+    if (!canDrop()) {
+      status(uiText('Finish the current transfer first, then drop the save here.'));
+      return;
+    }
+    const files = Array.from(event.dataTransfer.files || []);
+    if (files.length !== 1) { status(uiText('Drop one save file, save folder or save ZIP at a time.')); return; }
+    if (typeof files[0].path !== 'string' || !files[0].path.trim()) {
+      status(uiText('This item has no local file path. Drop it from your file manager.'));
+      return;
+    }
+    try {
+      if (/\.zip$/i.test(files[0].name)) status(uiText('Extracting the dropped ZIP…'));
+      const item = await window.saveTransfer.useDroppedUploadItem(files[0].path, options().output);
+      if (accountClosing || !item) return;
+      if (!uploadReady()) {
+        const folder = item.kind === 'zip' ? item.folder : item.path;
+        const titleId = String(item.titleId || folder.toUpperCase().match(/PPSA[0-9]{5}/)?.[0] || '');
+        status(uiText('Preparing the upload with the dropped save…'));
+        await startUpload({ external: { folder, titleId } });
+        return;
+      }
+      if (item.kind === 'zip') useExternalZip(item);
+      else useExternalImage(item.path);
+    } catch (error) {
+      status(uiText`Could not add the dropped item: ${error.message}`);
+    }
+  });
+  window.addEventListener('blur', clear);
+  document.addEventListener('dragend', clear);
+}
 
 async function exportSelectedZip() {
   const selected = [...controls.uploadSaveSelect.selectedOptions].filter((option) => option.value !== 'external');

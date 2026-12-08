@@ -27,6 +27,7 @@ const { registerAccountClose } = require('./account_close.cjs');
 const { createStartup } = require('./window_startup.cjs');
 const { LocalHelper } = require('./local_helper.cjs');
 const { recordConsoleNames } = require('./console_names.cjs');
+const { classifyDroppedItem } = require('./dropped_item.cjs');
 const { resourceRoot, localWorkerElf, workDir, pythonBin } = require('./paths.cjs');
 registerSkinScheme(protocol);
 let window;
@@ -985,6 +986,18 @@ ipcMain.handle('dialog:external-zip', async (_event, { output }) => {
   const workspace = otherDataPath(output, `external-zip-${Date.now()}`);
   const { title_id: titleId } = await runExportZip(['extract', '--archive', archive, '--out', workspace]);
   return { folder: workspace, titleId };
+});
+
+// Function = Dropped Upload Item
+// A save file, save folder or save ZIP dropped on the Upload page. Same checks
+// as the three Add buttons, without a dialog.
+ipcMain.handle('upload:dropped-item', async (_event, { droppedPath, output } = {}) => {
+  const item = classifyDroppedItem(droppedPath);
+  if (item.kind !== 'zip') return item;
+  if (typeof output !== 'string' || !output.trim()) throw new Error('Choose a saves folder in Settings first.');
+  const workspace = otherDataPath(output, `external-zip-${Date.now()}`);
+  const { title_id: titleId } = await runExportZip(['extract', '--archive', item.path, '--out', workspace]);
+  return { kind: 'zip', folder: workspace, titleId };
 });
 
 ipcMain.handle('transfer:download', (_event, options) => startDownload(options));

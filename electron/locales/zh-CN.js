@@ -840,5 +840,12 @@
     'This game contains a missing save companion or an unrecognized save format.': '此游戏缺少存档配套文件，或包含无法识别的存档格式。',
     'Only recognized saves in an Account ID folder can be uploaded together.': '只有账号 ID 文件夹中可识别的存档才能一起上传。',
     'The game files changed. Refresh the library and choose the action again.': '游戏文件已更改。请刷新存档库，然后重新选择操作。',
+    'You can also drop a save file, save folder or save ZIP on this page.': '也可以把存档文件、存档文件夹或存档 ZIP 拖放到此页面。',
+    'Drop the save file, save folder or save ZIP to add it': '松开存档文件、文件夹或 ZIP 即可添加',
+    'Finish the current transfer first, then drop the save here.': '请先完成当前传输，再把存档拖到这里。',
+    'Drop one save file, save folder or save ZIP at a time.': '每次只能拖放一个存档文件、文件夹或 ZIP。',
+    'Extracting the dropped ZIP…': '正在解压拖放的 ZIP…',
+    'Preparing the upload with the dropped save…': '正在用拖入的存档准备上传…',
+    'Could not add the dropped item: {0}': '无法添加拖放的项目：{0}',
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
