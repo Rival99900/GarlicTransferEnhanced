@@ -238,13 +238,21 @@ test('a save folder or ZIP dropped on the Upload page becomes the external uploa
     };
     await discoverConsole(document);
     document.querySelector('[data-page="upload"]').click();
-    const early = drop('PPSA99999', '/external/PPSA99999'); await tick();
+    // The document refuses file drops elsewhere: the Upload page must win
+    // (copy cursor, not the crossed-out one).
+    let refused = 0;
+    document.addEventListener('dragover', () => { refused++; });
+    const over = new window.Event('dragover', { bubbles: true, cancelable: true });
+    over.dataTransfer = { types: ['Files'], dropEffect: 'none' };
+    document.getElementById('uploadPage').dispatchEvent(over);
+    assert.equal(over.dataTransfer.dropEffect, 'copy');
+    assert.equal(refused, 0, 'the page handler stops the document handler');
+    // Before Prepare Upload: the drop prepares the upload with this save.
+    const early = drop('PPSA99999', '/external/PPSA99999'); await tick(); await tick(); await tick();
     assert.equal(early.defaultPrevented, true);
-    assert.equal(dropped.length, 0, 'nothing is added before Prepare Upload');
-    assert.match(document.getElementById('status').textContent, /Prepare Upload first/);
-    document.getElementById('uploadBtn').click(); await tick();
-    drop('PPSA99999', '/external/PPSA99999'); await tick(); await tick();
+    assert.deepEqual(dropped, ['/external/PPSA99999']);
     assert.ok(document.getElementById('cmpUploadTree').textContent.includes('PPSA99999'));
+    assert.equal(document.getElementById('externalTitleId').value, 'PPSA99999');
     drop('backup.zip', '/downloads/backup.zip'); await tick(); await tick();
     assert.equal(document.getElementById('externalTitleId').value, 'PPSA77777');
     document.getElementById('confirmUploadBtn').click(); await tick();

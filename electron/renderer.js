@@ -1568,7 +1568,8 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
     controls.externalTitleId.value = pendingExternalUpload.titleId;
     renderExternalTitleHint();
     const option = document.createElement('option'); option.value = 'external';
-    option.textContent = uiText`External save: ${pendingExternalUpload.titleId}`;
+    option.textContent = pendingExternalUpload.titleId ? uiText`External save: ${pendingExternalUpload.titleId}`
+      : uiText`External: ${String(pendingExternalUpload.folder).split(/[\\/]/).filter(Boolean).pop() || ''}`;
     option.dataset.privacyLabel = option.textContent;
     controls.uploadSaveSelect.appendChild(option);
     for (const item of controls.uploadSaveSelect.options) item.selected = item === option;
@@ -2871,30 +2872,36 @@ controls.addExternalZipBtn.addEventListener('click', () => addExternalZip());
   const uploadReady = () => !controls.externalUploadControls.hidden && !activeTransfer && !accountClosing;
   let depth = 0;
   const clear = () => { depth = 0; page?.classList.remove('upload-drop-active'); };
+  // A drop works before Prepare Upload too: the upload is prepared with the
+  // dropped save. Each handler stops here, because the Library's handler on
+  // the document refuses file drops everywhere else (dropEffect "none", the
+  // crossed-out cursor).
+  const canDrop = () => uploadReady() || (!activeTransfer && !accountClosing && !transferStartLocked());
   page?.addEventListener('dragenter', event => {
     if (!fileDrag(event)) return;
-    event.preventDefault();
+    event.preventDefault(); event.stopPropagation();
     depth++;
     page.dataset.dropHint = uiText('Drop the save file, save folder or save ZIP to add it');
     page.dataset.dropBlockedHint = uiText('Click Prepare Upload first, then drop the save here.');
     page.classList.add('upload-drop-active');
-    page.classList.toggle('upload-drop-blocked', !uploadReady());
+    page.classList.toggle('upload-drop-blocked', !canDrop());
   });
   page?.addEventListener('dragover', event => {
     if (!fileDrag(event)) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = uploadReady() ? 'copy' : 'none';
+    event.preventDefault(); event.stopPropagation();
+    event.dataTransfer.dropEffect = canDrop() ? 'copy' : 'none';
   });
   page?.addEventListener('dragleave', event => {
     if (!fileDrag(event)) return;
+    event.stopPropagation();
     if (--depth <= 0) clear();
   });
   page?.addEventListener('drop', async event => {
     clear();
     if (!fileDrag(event)) return;
-    event.preventDefault();
-    if (!uploadReady()) {
-      status(uiText('Click Prepare Upload first, then drop the save here.'));
+    event.preventDefault(); event.stopPropagation();
+    if (!canDrop()) {
+      status(uiText('Finish the current transfer first, then drop the save here.'));
       return;
     }
     const files = Array.from(event.dataTransfer.files || []);
@@ -2907,6 +2914,15 @@ controls.addExternalZipBtn.addEventListener('click', () => addExternalZip());
       if (/\.zip$/i.test(files[0].name)) status(uiText('Extracting the dropped ZIP…'));
       const item = await window.saveTransfer.useDroppedUploadItem(files[0].path, options().output);
       if (accountClosing || !item) return;
+      if (!uploadReady()) {
+        // Not prepared yet: prepare the upload with this save, like
+        // "Upload from Library" does.
+        const folder = item.kind === 'zip' ? item.folder : item.path;
+        const titleId = String(item.titleId || folder.toUpperCase().match(/(?:PPSA|CUSA)[0-9]{5}/)?.[0] || '');
+        status(uiText('Preparing the upload with the dropped save…'));
+        await startUpload({ external: { folder, titleId } });
+        return;
+      }
       if (item.kind === 'zip') useExternalZip(item);
       else useExternalImage(item.path);
     } catch (error) {
