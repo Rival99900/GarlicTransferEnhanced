@@ -113,6 +113,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     ([#45](https://github.com/earthonion/GarlicTransfer/issues/45), from [#65](https://github.com/earthonion/GarlicTransfer/pull/65)).
   - macOS builds bundle their own Python, and authorizing an installation
     still works when the browser cannot open ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)).
+- **GarlicSaves Priority Queue in Settings**: see whether your account has
+  priority, the plan, the days left, the end date and the renewal, and get,
+  renew, manage or cancel it in a window of the app, like the iPhone app's
+  supporter card.
 - **Clear key-oracle errors**: when GarlicWorker on a jailbroken PS5 sends no
   keys ("0/40 bytes"), the app names the key oracle and says to check it or to
   turn **Use remote oracle** back on; Settings → Oracle says where the keys
@@ -275,7 +279,7 @@ people who make it possible:
 | --- | --- | --- |
 | **Rival960** | GarlicTransfer Enhanced | [Ko-fi](https://ko-fi.com/rival960) |
 | **earthonion** | GarlicTransfer, GarlicSaves and its hosting | [Ko-fi](https://ko-fi.com/earthonion) |
-| **GarlicSaves** | Volunteer worker queue | [Priority queue](https://garlicsaves.com/donate/priority) (faster jobs, no API rate limits) |
+| **GarlicSaves** | Volunteer worker queue | [Priority queue](https://garlicsaves.com/donate/priority) (faster jobs; in the app: Settings → GarlicSaves Priority Queue) |
 
 The same links are in **Settings → Support the project**.
 

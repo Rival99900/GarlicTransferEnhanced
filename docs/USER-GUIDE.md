@@ -95,6 +95,19 @@ the local oracle IP, or turn **Use remote oracle** back on and authorize the
 installation with GarlicSaves. Settings → Oracle shows this note when the
 remote oracle is off.
 
+### GarlicSaves Priority Queue
+
+**Settings → GarlicSaves Priority Queue** shows, for the authorized
+installation, whether your GarlicSaves account has priority (priority jobs
+start before the free queue), the plan (monthly or one-time), the days left,
+the end date, automatic renewal and the next renewal. **Get priority** and
+**Renew priority** open the GarlicSaves priority page, **Manage or cancel**
+opens your GarlicSaves account page, where a monthly plan is cancelled. Both
+open in a window of the app that keeps its own GarlicSaves sign-in; payment
+pages from Stripe open there too, any other link opens in your browser. When
+you close the window, the card reads the status again. **Refresh status**
+reads it at any time.
+
 ### Authorize an installation
 
 1. Create an account at [garlicsaves.com/register](https://garlicsaves.com/register), or sign in at [garlicsaves.com/login](https://garlicsaves.com/login).
@@ -173,7 +186,8 @@ again next time. The switch applies at once (after the running transfer, if
 any). If the PS5 refuses a saved pairing, for example result `0x11` because it
 belongs to another PSN user, the app sets it aside
 (`pairing-prefix.refused-<time>.bin`) and starts pairing again. **Forget saved
-pairings** removes all of them.
+pairings** removes all of them. To forget only one PS5, right-click **Paired**
+in the Pairing column of Find PlayStations and choose **Forget**.
 
 ### Activity log
 

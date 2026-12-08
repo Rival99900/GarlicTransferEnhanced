@@ -41,6 +41,16 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   the event (the Library's document `dragover` set `dropEffect = 'none'`)
   and `canDrop` allows a drop whenever no transfer runs; a drop before
   Prepare calls `startUpload({ external: { folder, titleId } })`.
+- Settings → GarlicSaves Priority Queue (`#priorityCard`):
+  `enhanced/priority_queue.cjs` reads `GET /api/v1/account` (`X-Worker-Key`,
+  `X-Installation-Id`; fields as the iOS `GarlicSavesAccount`) and computes
+  the membership (active, expired, none; plan, days left, renewal);
+  `createPriorityWindow` opens `/donate/priority` or `/account` in a
+  `BrowserWindow` with the `persist:garlicsaves-priority` session (sandbox,
+  no preload, permissions refused, only GarlicSaves and Stripe, other links
+  in the browser, the settings proxy); `enhanced/priority_queue_view.js`
+  draws the card (`enhanced:priority-status`, `enhanced:priority-open`).
+- Console: `#consolePairingHint` (right-click Paired to forget a pairing).
 - Settings → Oracle: `#localOracleHint` (shown by `updateOracleMode` when
   Use remote oracle is off).
 - `poc.dt_ppr_client.read_oracle_keys`: a key oracle that closes early raises
@@ -53,6 +63,8 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
 ### Modifications
 
+- Support card: the GarlicSaves priority queue link is removed
+  (`SUPPORT_LINKS`); the Priority Queue card replaces it.
 - `runSaveJob`: hosted (GarlicSaves) batches go through `runBatchSaveJob`, one
   job per save; hosted ReRegion of a batch and hosted PS4 batches are refused
   before any job.
