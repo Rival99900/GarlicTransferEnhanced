@@ -874,7 +874,6 @@
  "ZIP extracted and added (title {0}). Check the destination user, then click Upload.",
  "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.",
  "Drop the save file, save folder or save ZIP to add it",
- "Click Prepare Upload first, then drop the save here.",
  "Finish the current transfer first, then drop the save here.",
  "Drop one save file, save folder or save ZIP at a time.",
  "Extracting the dropped ZIP…",

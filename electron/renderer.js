@@ -2884,7 +2884,7 @@ controls.addExternalZipBtn.addEventListener('click', () => addExternalZip());
     event.preventDefault(); event.stopPropagation();
     depth++;
     page.dataset.dropHint = uiText('Drop the save file, save folder or save ZIP to add it');
-    page.dataset.dropBlockedHint = uiText('Click Prepare Upload first, then drop the save here.');
+    page.dataset.dropBlockedHint = uiText('Finish the current transfer first, then drop the save here.');
     page.classList.add('upload-drop-active');
     page.classList.toggle('upload-drop-blocked', !canDrop());
   });
