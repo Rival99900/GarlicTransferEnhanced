@@ -86,9 +86,8 @@ def storage_group(root, saves, key, folders):
     save_type = "savedata_prospero" if title_id.startswith("PPSA") else "savedata"
     files = {}
     names = set()
-    listed = sorted(folder.iterdir())
-    siblings = [source.name for source in listed]
-    for source in listed:
+    siblings = [source.name for source in folder.iterdir()]
+    for source in sorted(folder.iterdir()):
         if not ready_file_name(source.name) or stray_note(source.name, siblings) or source.is_symlink() or not source.is_file():
             continue
         name = source.name.casefold()

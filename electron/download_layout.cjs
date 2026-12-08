@@ -50,7 +50,7 @@ function safeLibraryPath(root, filename, requireFile = true) {
 }
 
 // Function = Ready File Name
-// The shared rule (any short game-chosen suffix, ".txt" saves).
+// Same rule as ready_file_name in poc/dt_console_manifest.py (save_names.cjs).
 const readyFileName = saveFileName;
 
 // Function = Ready Folder
@@ -101,7 +101,8 @@ function readyConsoleSave(context, entryId) {
       const folder = path.join(account, title.name), files = [], names = new Set();
       if (!readyFolder(folder)) continue;
       let conflict = false;
-      const listed = fs.readdirSync(folder, { withFileTypes: true }), siblings = listed.map(file => file.name);
+      const listed = fs.readdirSync(folder, { withFileTypes: true });
+      const siblings = listed.map(file => file.name);
       for (const file of listed) {
         if (!readyFileName(file.name) || strayNote(file.name, siblings) || file.isSymbolicLink() || !file.isFile()) continue;
         const folded = file.name.toLowerCase();

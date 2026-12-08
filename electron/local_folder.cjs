@@ -2,7 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { LocalPcStore } = require('./local_pc.cjs');
 const { readHeader, sealedKey, createInspectionContext, ps4Companion } = require('./save_platform.cjs');
-const { strayNote } = require('./save_names.cjs');
+const { saveFileName, strayNote } = require('./save_names.cjs');
 
 const PREFIX = 'LocalFolder/';
 const TITLE = /(?:^|[^a-z0-9])((?:PPSA|CUSA)\d{5})(?=$|[^a-z0-9])/i;
@@ -16,12 +16,10 @@ function pathName(name) {
 }
 
 // Function = Local Name
-// A ".txt" save counts when it looks like one (a PS5 "sdimg_….txt" image, or a
-// PS4 save with its "<name>.txt.bin" sealed key): strayNote() in the walk.
+// The same save names as the Library (save_names.cjs), plus save ZIPs. A
+// ".txt" next to the saves is checked against its neighbours (strayNote).
 function saveName(name) {
-  return pathName(name)
-    && !/\.(?:json|db|sqlite3?|log|ini|xml|csv)$/i.test(name)
-    && (/^sdimg_/i.test(name) || ['', '.bin', '.img', '.save', '.dat', '.zip', '.txt'].includes(path.extname(name).toLowerCase()));
+  return pathName(name) && (saveFileName(name) || path.extname(name).toLowerCase() === '.zip');
 }
 
 // Function = Game ID

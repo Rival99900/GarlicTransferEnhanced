@@ -5,25 +5,35 @@
 // stray_note), so the Library, Upload and the Python backend agree.
 //
 // Games name their saves as they like: "sdimg_<name>" on PS5, "<name>" with a
-// "<name>.bin" sealed key on PS4, and the name can end in any short suffix,
-// ".txt" included (some games do; GarlicTransfer 0.4.19 accepted them).
+// "<name>.bin" sealed key on PS4, and the name can end in any suffix (".txt",
+// ".json", ".settings"...). Only files that are clearly not saves stay out.
 
 const path = require('path');
 
 const EXTENSIONS = new Set(['', '.bin', '.img', '.save', '.dat']);
-const NOT_SAVE = new Set(['.json', '.db', '.sqlite', '.sqlite3', '.log', '.ini', '.xml', '.csv', '.md', '.html', '.htm',
-  '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.ico', '.zip', '.7z', '.rar', '.gz', '.tar', '.exe', '.dll',
-  '.lnk', '.url', '.ds_store', '.py', '.js', '.bat', '.ps1', '.sh']);
+// A name is a save unless it is clearly something else (pictures, documents,
+// archives, programs, backup or temporary copies, system files).
+const NOT_SAVE = new Set(['.md', '.html', '.htm', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.ico',
+  '.zip', '.7z', '.rar', '.gz', '.tar', '.exe', '.dll', '.lnk', '.url', '.ds_store', '.py', '.js', '.bat', '.ps1', '.sh']);
+// Files the system or GarlicTransfer itself keep next to the saves.
+const SYSTEM_FILES = new Set(['desktop.ini', 'thumbs.db', '.ds_store', 'manifest.json',
+  'metadata.db', 'metadata.db-journal', 'metadata.db-wal', 'metadata.db-shm']);
+
+// Function = Safe Save Name
+// No folder separators, control or Windows-reserved characters, no name made
+// of dots, no trailing dot or space (same as safe_save_name in Python).
+function safeSaveName(name) {
+  return typeof name === 'string' && name.length > 0 && name.length <= 200 && name !== '.' && name !== '..'
+    && !/[\\/:*?"<>|\x00-\x1f]/.test(name) && !/[. ]$/.test(name);
+}
 
 // Function = Save File Name
 function saveFileName(name) {
-  if (typeof name !== 'string' || !name || path.basename(name) !== name || /[\\/:\x00-\x1f]/.test(name)) return false;
+  if (!safeSaveName(name)) return false;
   const lower = name.toLowerCase();
-  if (lower.startsWith('.') || /(?:\.backup(?:[-.]|$)|\.bak(?:[-.]|$)|\.(?:part|tmp|temp)(?:[-.]|$))/.test(lower)) return false;
-  if (/\.(?:json|db|sqlite3?|log|ini|xml|csv)$/.test(lower)) return false;
-  const suffix = path.extname(lower);
-  return lower.startsWith('sdimg_') || EXTENSIONS.has(suffix)
-    || (!NOT_SAVE.has(suffix) && suffix.length <= 9 && /^\.[0-9a-z_-]+$/.test(suffix));
+  if (lower.startsWith('.') || SYSTEM_FILES.has(lower)) return false;
+  if (/(?:\.backup(?:[-.]|$)|\.bak(?:[-.]|$)|\.(?:part|tmp|temp)(?:[-.]|$))/.test(lower)) return false;
+  return lower.startsWith('sdimg_') || EXTENSIONS.has(path.extname(lower)) || !NOT_SAVE.has(path.extname(lower));
 }
 
 // Function = Stray Note
@@ -44,4 +54,4 @@ function saveFilesIn(names) {
   return list.filter(name => saveFileName(name) && !strayNote(name, list));
 }
 
-module.exports = { saveFileName, strayNote, saveFilesIn };
+module.exports = { saveFileName, safeSaveName, strayNote, saveFilesIn };
