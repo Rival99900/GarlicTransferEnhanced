@@ -37,6 +37,16 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   15 s after an error, `enhanced:garlic-status-watch` /
   `enhanced:garlic-status-update`): runs while the badge or the panel is shown,
   also in the background.
+- Upload drop before Prepare Upload: the drop handlers on `#uploadPage` stop
+  the event (the Library's document `dragover` set `dropEffect = 'none'`)
+  and `canDrop` allows a drop whenever no transfer runs; a drop before
+  Prepare calls `startUpload({ external: { folder, titleId } })`.
+- Settings → Oracle: `#localOracleHint` (shown by `updateOracleMode` when
+  Use remote oracle is off).
+- `poc.dt_ppr_client.read_oracle_keys`: a key oracle that closes early raises
+  "key oracle closed the connection without keys (N/40 bytes)" (used by
+  `derive_with_oracle` and `dt_pair.derive_receive_key`); `activity_log.js`
+  and `backend_text.js` explain it.
 - Encrypt into Save storage (`save-editor:encrypt-external`): `planImport`
   runs before the job; on `GARLIC_SAVE_EXISTS` the Library asks once and runs
   again with `replace: true` (`importEncrypted(..., { replace })`, backup kept).
@@ -56,6 +66,23 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   DNS); the note is in our README too.
 
 ### Fixes
+
+- Any save file name: `publish_save` keeps every name that passes
+  `safe_save_name` (length, no separator, reserved or control character, no
+  trailing dot or space); `ready_file_name` / `saveFileName` only leave out
+  `NOT_SAVE_EXTENSIONS` (pictures, documents, archives, programs) and
+  `SYSTEM_FILES` (`desktop.ini`, `Thumbs.db`, `.DS_Store`, `manifest.json`,
+  `metadata.db` and its SQLite side files). Phasmophobia downloads failed with
+  "unsupported encrypted save filename".
+- Android `Power.buildPowerRequestBody`: product code 0x284 for every firmware
+  from 14.22 (`compareUnsigned`), not only 14.22 itself; the power wait ends on
+  `SocketTimeoutException` with a message (`PowerTest`).
+- `dt_source.power_data_address`: hardware 3 over IPv4 falls back to the IPv4
+  data address and the legacy console info when IPv6 cannot be set up
+  (earthonion/GarlicTransfer#72); over IPv6 the error stands.
+- Merged earthonion/GarlicTransfer `588a4d3` (#78, corrupt console-name cache
+  read as empty). `731d4b9` (#73) was already here without the Ollama
+  assistant; the #75 merge and its revert cancel out.
 
 - Save names ending in `.txt`: `ready_file_name` / `save_names.cjs`
   (`saveFileName`) accept them; `stray_note` / `strayNote` keep a `.txt` out of

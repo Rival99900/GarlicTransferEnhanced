@@ -87,6 +87,14 @@ Oracle choices:
 - **Volunteer workers:** click **Authorize this installation** in Settings and approve the request with your GarlicSaves account. Each installation receives a separate revocable credential and can access only its own jobs. The server must support `ppr_derive`; the corresponding worker implementation is in garlic-worker 1.1.7 or newer.
 - **Local oracle:** disable volunteer workers and enter the jailbroken PS5's IPv4 address. GarlicTransfer deploys `poc/local_worker/garlic-local-worker.elf` through the console's payload listener on port 9021 when needed. The combined helper provides transfer keys on port 9022 and local decrypt, encrypt and resign jobs on port 9023. See [the local worker notes](../poc/local_worker/README.md) for setup.
 
+If pairing or a transfer stops with **"key oracle closed the connection
+without keys (0/40 bytes)"**, GarlicWorker on the jailbroken PS5 answered with
+no keys: the PS5 could not make them (in the PS5 log, `PFAuthClient` fails
+with `ret=0x8041013d` and GarlicWorker exits). Check that GarlicWorker runs at
+the local oracle IP, or turn **Use remote oracle** back on and authorize the
+installation with GarlicSaves. Settings → Oracle shows this note when the
+remote oracle is off.
+
 ### Authorize an installation
 
 1. Create an account at [garlicsaves.com/register](https://garlicsaves.com/register), or sign in at [garlicsaves.com/login](https://garlicsaves.com/login).
@@ -207,6 +215,13 @@ Downloaded save folders contain the encrypted containers. Separate manifests und
 5. Confirm in GarlicTransfer and authenticate the backend if prompted.
 6. On the console, open **Settings → System → System Software → Data Transfer**, press **Continue**, select **GarlicTransfer**, then **Start transfer**.
 
+You can also drop a save file, a save folder or a save ZIP anywhere on the
+Upload page, before or after **Prepare Upload**: it is added like **Add
+external save…**, **Add save folder…** or **Add save ZIP…**. Every file name a
+PS5 save uses is accepted (some games, such as Phasmophobia, name their saves
+freely); only pictures, documents, archives, programs, backup copies and
+system files in a save folder are left out.
+
 The source power signal is sent automatically after one second. If the PS5 asks you to press the **source console** power button during upload, wait for GarlicTransfer to acknowledge it; do not press the destination PS5 power button. This differs from downloading, where you may need to press the physical PS5 power button. Upload generates a filtered metadata database containing one user and only the selected save entries.
 
 ### Compare a PS5 save before and after transfer (experimental)
@@ -238,6 +253,11 @@ protocol library (`:core`, JVM-tested against an emulated console on loopback) p
 Jetpack Compose app (`:app`). Upload on Android needs root for the low port bindings
 (TCP 1004/1005, UDP 1006) — the app says so and can lower the port floor via `sysctl`
 through libsu. Build with `cd android && ./gradlew :app:assembleDebug`.
+
+On **Browse**, the app may ask you to press the PS5 power button briefly (one
+beep). Since 0.4.50 this works on firmware 14.40 and later too; if the PS5
+does not answer within about five minutes, the app stops with a message
+instead of waiting forever.
 
 ## iOS port (alpha)
 

@@ -85,7 +85,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   is already running". The console the app emulates during a transfer no
   longer shows up as a second PS5.
 - **Back up and send faster**: **Back Up All Saves** in one click, and drop a
-  save file, folder or ZIP on the Upload page. External saves take a PS5
+  save file, folder or ZIP on the Upload page, even before Prepare Upload.
+  Every save file name the PS5 sends is kept (Phasmophobia, ".txt",
+  ".json"…), not only a few known suffixes. External saves take a PS5
   (PPSA) or PS4 (CUSA) game ID and show their files and size; a save ZIP may
   keep its files in a folder. Going back to Download while an
   upload is prepared keeps the save list open.
@@ -111,6 +113,13 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     ([#45](https://github.com/earthonion/GarlicTransfer/issues/45), from [#65](https://github.com/earthonion/GarlicTransfer/pull/65)).
   - macOS builds bundle their own Python, and authorizing an installation
     still works when the browser cannot open ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)).
+- **Clear key-oracle errors**: when GarlicWorker on a jailbroken PS5 sends no
+  keys ("0/40 bytes"), the app names the key oracle and says to check it or to
+  turn **Use remote oracle** back on; Settings → Oracle says where the keys
+  come from when it is off.
+- **Android**: the power button step works on PS5 firmware 14.40 and later.
+- **Upload over IPv4** to a hardware-ID-3 PS5 whose network adapter has no
+  IPv6 ([#72](https://github.com/earthonion/GarlicTransfer/issues/72)).
 - **Steadier GarlicSaves jobs**: a busy or briefly unreachable server no longer
   ends the Data Transfer session. Requests are retried, time-limited, and HTML
   error pages are reduced to one readable line.
