@@ -25,6 +25,7 @@ import java.io.File
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.SocketException
+import java.net.SocketTimeoutException
 
 enum class IdentityChoice { AccountId, PairingPrefix, MetadataOwner }
 
@@ -92,7 +93,14 @@ class ConsoleSession(
             if (result == 33L) {
                 emit(TransferEvent.PowerRequired("Briefly press the console power button until it beeps"))
                 emit(TransferEvent.Status("power", "Waiting for the console power button"))
-                result = commandChannel.response(0x91, sub).result
+                result = try {
+                    commandChannel.response(0x91, sub).result
+                } catch (timeout: SocketTimeoutException) {
+                    throw DtException(
+                        "The PS5 did not answer after the power button request. Press the power button " +
+                            "briefly once (one beep), keep the phone on the same Wi-Fi, then browse again.",
+                    )
+                }
             }
             if (result != 0L) throw DtException(powerResultHint(result, hostId))
 

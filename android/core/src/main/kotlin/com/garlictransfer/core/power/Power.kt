@@ -69,7 +69,8 @@ object Power {
             System.arraycopy(hostIdHex.hexToBytes(), 0, body, 32, 6)
         }
         leBuffer(4).putInt(hardware).array().also { System.arraycopy(it, 0, body, 44, 4) }
-        if (firmware == FIRMWARE_14_22) {
+        // Console-generated requests carry 0x284 from 14.22 on (14.40 too); older ones 0x282.
+        if (Integer.compareUnsigned(firmware, FIRMWARE_14_22) >= 0) {
             leBuffer(4).putInt(PRODUCT_CODE_14_22).array().also { System.arraycopy(it, 0, body, 48, 4) }
         }
         leBuffer(4).putInt(firmware).array().also {
