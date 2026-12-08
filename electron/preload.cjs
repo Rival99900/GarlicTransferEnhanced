@@ -62,6 +62,7 @@ contextBridge.exposeInMainWorld('saveTransfer', {
   chooseExternalFolder: () => ipcRenderer.invoke('dialog:external-folder'),
   chooseExternalSave: () => ipcRenderer.invoke('dialog:external-save'),
   chooseExternalZip: (output) => ipcRenderer.invoke('dialog:external-zip', { output }),
+  externalInfo: (image) => ipcRenderer.invoke('upload:external-info', { image }),
   exportEntryZip: (output, entryId, suggestedName, storage = false) => ipcRenderer.invoke('dialog:export-zip', { output, entryId, suggestedName, storage }),
   pair: (options) => ipcRenderer.invoke('transfer:pair', options),
   pairingStatus: (identity) => ipcRenderer.invoke('transfer:pair-status', identity),

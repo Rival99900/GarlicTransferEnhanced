@@ -51,6 +51,8 @@ let consoleLocator = null;
 let currentPage = 'console';
 let pendingImport = null;
 let externalUploadImage = null;
+// Files and size of the external save, shown on the Upload page.
+let externalUploadInfo = null;
 let availableUsers = [];
 let availableEntries = [];
 let requestedDownloadIds = [];
@@ -99,6 +101,7 @@ const cmpLayout = window.CmpSkin.createController(document, {
 const uploadTree = window.SaveTreeBridge.upload({
   layout: cmpLayout, select: controls.uploadSaveSelect, title: controls.externalTitleId,
   summary: byId('cmpUploadSummary'), getEntries: () => availableUploadEntries,
+  externalInfo: () => externalUploadInfo,
 });
 function renderCmpUpload() { uploadTree.render(); }
 controls.uploadSaveSelect.addEventListener('change', uploadTree.updateSelection);
@@ -901,6 +904,7 @@ function resetUploadUI() {
   pendingUploadAccountId = null;
   pendingExternalUpload = null;
   externalUploadImage = null;
+  externalUploadInfo = null;
   controls.externalUploadControls.hidden = true;
   dataTransferArmedHost = null;
   hideUploadModal();
@@ -1233,6 +1237,7 @@ async function startUploadSource() {
 function showUploadConfirmation({ entries = availableEntries, users = availableUsers } = {}) {
   availableUploadEntries = entries;
   externalUploadImage = null;
+  externalUploadInfo = null;
   controls.externalTitleId.value = '';
   renderExternalTitleHint();
   controls.externalUploadControls.hidden = !users.length;
@@ -1279,6 +1284,7 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
   }
   if (pendingExternalUpload && users.length) {
     externalUploadImage = pendingExternalUpload.folder;
+    void readExternalInfo(externalUploadImage);
     controls.externalTitleId.value = pendingExternalUpload.titleId;
     renderExternalTitleHint();
     const option = document.createElement('option'); option.value = 'external';
@@ -2201,12 +2207,32 @@ window.saveTransfer.onEvent((event) => {
   }
 });
 
+// Function = External Info
+// Reads the names and sizes of the external save files, then shows them.
+function externalSizeText(bytes) {
+  const value = Number(bytes) || 0;
+  return value >= 0x40000000 ? `${(value / 0x40000000).toFixed(2)} GiB` : `${(value / 0x100000).toFixed(1)} MiB`;
+}
+async function readExternalInfo(image) {
+  externalUploadInfo = null;
+  let info = null;
+  try { info = await window.saveTransfer.externalInfo?.(image); } catch {}
+  if (externalUploadImage !== image) return;
+  externalUploadInfo = info && Array.isArray(info.files) ? info : null;
+  const option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
+  if (option && externalUploadInfo) {
+    const count = externalUploadInfo.files.length;
+    option.title = `${count === 1 ? uiText`${count} file` : uiText`${count} files`} · ${externalSizeText(externalUploadInfo.bytes)}`;
+  }
+  renderCmpUpload();
+}
 async function addExternalUpload(folder = false) {
   if (accountClosing) return;
   const image = folder ? await window.saveTransfer.chooseExternalFolder() : await window.saveTransfer.chooseExternalSave();
   if (accountClosing || !image) return;
   pendingExternalUpload = null;
   externalUploadImage = image;
+  void readExternalInfo(image);
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
   if (!option) {
     option = document.createElement('option');
@@ -2227,9 +2253,19 @@ controls.addExternalSaveBtn.addEventListener('click', () => addExternalUpload(fa
 controls.addExternalFolderBtn.addEventListener('click', () => addExternalUpload(true));
 
 async function addExternalZip() {
-  const result = await window.saveTransfer.chooseExternalZip(options().output);
+  let result;
+  try {
+    result = await window.saveTransfer.chooseExternalZip(options().output);
+  } catch (error) {
+    // Say why the ZIP was refused instead of doing nothing.
+    const reason = String(error?.message || error).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
+    status(uiText`Could not use this ZIP: ${reason}`);
+    return;
+  }
   if (!result) return;
+  pendingExternalUpload = null;
   externalUploadImage = result.folder;
+  void readExternalInfo(result.folder);
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
   if (!option) {
     option = document.createElement('option');
