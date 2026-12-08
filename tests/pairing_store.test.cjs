@@ -128,3 +128,25 @@ test('upload button opens dismissible console instructions', () => {
   assert.match(renderer, /activeTransfer = 'upload';\s*showUploadModal\(\);/);
   assert.match(renderer, /uploadModalCloseBtn\.addEventListener\('click', hideUploadModal\)/);
 });
+
+test('Clear remembered pairings removes every PS5 pairing and counts each PS5 once', t => {
+  const { clearPairings } = require('../electron/pairing_store.cjs');
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-clear-pair-')));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  assert.equal(clearPairings(root), 0, 'no pairings folder');
+  const put = identity => {
+    const file = pairingPrefixPath(root, identity);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Buffer.alloc(32, 1));
+    return file;
+  };
+  const first = put(consoleIdentity);
+  const firstOld = put({ ...consoleIdentity, systemVersion: '13600000' });
+  const second = put({ hostId: '0123456789AB', systemVersion: '14400005' });
+  fs.writeFileSync(path.join(root, 'pairings', 'notes.txt'), 'keep');
+  assert.equal(clearPairings(root), 2);
+  for (const file of [first, firstOld, second]) assert.equal(fs.existsSync(file), false);
+  assert.equal(fs.readFileSync(path.join(root, 'pairings', 'notes.txt'), 'utf8'), 'keep', 'other files stay');
+  assert.equal(clearPairings(root), 0);
+  assert.equal(existingPairingPrefix(root, consoleIdentity), null);
+});

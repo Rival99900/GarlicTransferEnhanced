@@ -193,4 +193,24 @@ function forgetPairings(userData, identity) {
   return removed;
 }
 
-module.exports = { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings };
+// Function = Clear Remembered Pairings
+// Settings button: forgets every remembered PS5 pairing in this folder, with
+// the same checks as forgetPairings. Returns how many PS5s were cleared.
+function clearPairings(userData) {
+  const base = forgetDirectory(null, userData);
+  if (!base) return 0;
+  const folder = forgetDirectory(base, path.join(base, 'pairings'));
+  if (!folder) return 0;
+  const consoles = new Map();
+  for (const name of fs.readdirSync(folder)) {
+    const match = parsePairingFolder(name);
+    if (match && !consoles.has(match[1].toUpperCase())) consoles.set(match[1].toUpperCase(), match[2]);
+  }
+  let cleared = 0;
+  for (const [hostId, systemVersion] of consoles) {
+    if (forgetPairings(userData, { hostId, systemVersion }) > 0) cleared++;
+  }
+  return cleared;
+}
+
+module.exports = { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings, clearPairings };

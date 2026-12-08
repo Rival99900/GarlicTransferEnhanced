@@ -41,7 +41,8 @@ function fixture(t, rememberPairing = true) {
     return file;
   };
   return { root, userData, temporary, context, put, setSaveBusy: value => { saveBusy = value; },
-    forget: value => handlers.get('transfer:forget-pairing')({}, value) };
+    forget: value => handlers.get('transfer:forget-pairing')({}, value),
+    clearPairings: () => handlers.get('transfer:clear-pairings')({}), handle: name => handlers.get(name) };
 }
 
 test('Forget removes stored pairing history without creating an unused session directory', t => {
@@ -122,4 +123,23 @@ test('the preload exposes the Forget route with only a console identity argument
   const result = await apis.saveTransfer.forgetPairing(identity);
   assert.equal(result.status, 'unpaired');
   assert.deepEqual(calls, [['transfer:forget-pairing', identity]]);
+});
+
+test('Clear remembered pairings clears saved and session pairings, and waits for a transfer', t => {
+  const f = fixture(t, false), session = f.context.pairingSessionRoot();
+  const saved = f.put(f.userData), other = f.put(f.userData, { ...identity, hostId: '001122334466' }), inSession = f.put(session);
+  f.setSaveBusy(true);
+  assert.throws(() => f.clearPairings(), /./);
+  f.setSaveBusy(false);
+  assert.equal(f.clearPairings().cleared, 2);
+  for (const file of [saved, other, inSession]) assert.equal(fs.existsSync(file), false);
+});
+
+test('support and priority pages only open known ids', async t => {
+  const f = fixture(t);
+  assert.deepEqual((await f.handle('support:links')()).map(link => link.id), ['earthonion', 'rival960', 'repository']);
+  assert.throws(() => f.handle('support:open')({}, 'https://evil.example/'), /Unknown support link/);
+  assert.throws(() => f.handle('priority:open')({}, 'dashboard'), /Unknown GarlicSaves page/);
+  assert.throws(() => f.handle('priority:open')({}, '../../'), /Unknown GarlicSaves page/);
+  assert.equal((await f.handle('priority:status')()).state, 'unauthorized');
 });
