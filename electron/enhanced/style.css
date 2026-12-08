@@ -1445,3 +1445,11 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
 /* Two or three hero tiles share the width. */
 .garlic-stats-dialog .gs-hero { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 @media (max-width: 560px) { .garlic-stats-dialog .gs-hero { grid-auto-flow: row; } }
+
+/* The other figures: four per row; a shorter last row stays centred under
+   the others, with the same width and spacing. */
+.garlic-stats-dialog .gs-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.garlic-stats-dialog .gs-grid > .gs-tile { flex: 0 0 calc((100% - 24px) / 4); min-width: 0; box-sizing: border-box; }
+@media (max-width: 720px) {
+  .garlic-stats-dialog .gs-grid > .gs-tile { flex-basis: calc((100% - 8px) / 2); }
+}
