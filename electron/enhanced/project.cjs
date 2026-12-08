@@ -33,12 +33,6 @@ const SUPPORT_LINKS = Object.freeze([
     url: 'https://ko-fi.com/earthonion',
   }),
   Object.freeze({
-    id: 'garlicsaves-priority',
-    label: 'GarlicSaves priority queue',
-    detail: 'Faster volunteer worker jobs',
-    url: 'https://garlicsaves.com/donate/priority',
-  }),
-  Object.freeze({
     id: 'repository',
     label: 'Source code and releases',
     detail: PROJECT.updateRepository,

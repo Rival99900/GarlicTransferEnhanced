@@ -146,6 +146,7 @@
             <button id="discoverBtn" class="btn-primary" type="button">Find PlayStations</button>
           </div>
           <p class="card-hint">Choose JB for your jailbroken helper, or OFW for the PS5 you transfer saves from or to.</p>
+          <p id="consolePairingHint" class="card-hint">Right-click Paired in the Pairing column to forget that PS5's pairing.</p>
           <select id="consoleSelect" hidden aria-hidden="true" tabindex="-1"><option value="">Choose an OFW PS5</option></select>
           <div class="table-wrap console-locator-table" role="region" aria-label="PlayStations on the network" tabindex="0">
             <table>
@@ -591,6 +592,18 @@
             </div>
             <p class="device-auth-code">Authorization code: <code id="deviceAuthCode"></code></p>
           </div>
+        </div>
+
+        <div id="priorityCard" class="card priority-card">
+          <h3>GarlicSaves Priority Queue</h3>
+          <p class="card-hint">Priority jobs on GarlicSaves start before the free queue. See whether your account has it and until when, then get, renew, manage or cancel it without leaving the app.</p>
+          <div id="priorityBody" class="priority-body" aria-live="polite"></div>
+          <div class="settings-actions priority-actions">
+            <button id="priorityGetBtn" class="btn-primary" type="button">Get priority</button>
+            <button id="priorityManageBtn" type="button" hidden>Manage or cancel</button>
+            <button id="priorityRefreshBtn" type="button">Refresh status</button>
+          </div>
+          <p id="priorityStatus" class="card-hint" role="status" aria-live="polite"></p>
         </div>
 
         <details id="accountListDetails" class="card account-list-card">
@@ -1211,6 +1224,7 @@
   <script src="save_inspector.js"></script>
   <script src="my_saves.js"></script>
   <script src="enhanced/garlic_stats_view.js"></script>
+  <script src="enhanced/priority_queue_view.js"></script>
   <script src="enhanced/ui.js"></script>
   <script src="enhanced/guide.js"></script>
 </body>

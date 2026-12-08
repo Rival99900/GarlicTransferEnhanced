@@ -3,7 +3,7 @@ const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs
 const { PROJECT, supportLink, aboutInfo, publicSupportLinks } = require('./enhanced/project.cjs');
 const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest, consoleSaveFolder } = require('./download_layout.cjs');
 const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Notification, session } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
@@ -43,6 +43,7 @@ const { checkSavesFolder } = require('./enhanced/saves_folder.cjs');
 const { classifyDroppedItem } = require('./enhanced/dropped_item.cjs');
 const { buildBackup, readBackup } = require('./enhanced/settings_backup.cjs');
 const { createStatusReader, createStatusWatch } = require('./enhanced/garlic_status.cjs');
+const { createAccountReader, createPriorityWindow } = require('./enhanced/priority_queue.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -1493,6 +1494,29 @@ ipcMain.handle('enhanced:whats-new', () => {
     try { return { version, notes: fs.readFileSync(path.join(folder, `v${version}.md`), 'utf8') }; } catch {}
   }
   return { version, notes: '' };
+});
+// Function = Priority Queue
+// The GarlicSaves priority status of the authorized installation (Settings),
+// and the GarlicSaves pages to get, renew, manage or cancel it, in a window
+// of the app. The promise of priority-open ends when that window closes.
+const priorityAccount = createAccountReader({
+  fetchImpl: (url, options) => fetchRemote(url, options, loadSettings().proxyUrl),
+  settings: () => loadSettings(),
+});
+const priorityWindow = createPriorityWindow({
+  BrowserWindow, session, shell,
+  parent: () => window,
+  settings: () => {
+    const settings = loadSettings();
+    let proxyUrl = '';
+    try { proxyUrl = normalizeProxyUrl(settings.proxyUrl); } catch { proxyUrl = ''; }
+    return { serverUrl: settings.serverUrl, proxyUrl };
+  },
+});
+ipcMain.handle('enhanced:priority-status', () => priorityAccount.read());
+ipcMain.handle('enhanced:priority-open', (_event, kind) => {
+  if (!['get', 'manage'].includes(kind)) throw new Error('Unknown GarlicSaves page.');
+  return priorityWindow.open(kind);
 });
 ipcMain.handle('enhanced:open-support', (_event, id) => {
   const link = typeof id === 'string' ? supportLink(id) : null;

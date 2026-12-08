@@ -71,6 +71,28 @@
     return true;
   }
 
+  // Function = Priority Queue
+  // Settings → GarlicSaves Priority Queue (priority_queue_view.js). The status
+  // is read when Settings opens (at most once a minute) and after each
+  // GarlicSaves window closes.
+  function wirePriority(api = root.garlicEnhanced) {
+    const card = document.getElementById('priorityCard');
+    if (!card || !api?.priorityStatus || !root.GarlicPriorityView) return null;
+    const control = root.GarlicPriorityView.wire(card, api, { t: uiText });
+    if (!control) return null;
+    const page = document.getElementById('settingsPage');
+    let last = 0;
+    const maybe = () => {
+      if (page?.hidden || Date.now() - last < 60000) return;
+      last = Date.now();
+      void control.refresh();
+    };
+    if (page && root.MutationObserver) new root.MutationObserver(maybe).observe(page, { attributes: true, attributeFilter: ['hidden'] });
+    document.getElementById('authorizedUser')?.addEventListener('change', () => { last = 0; maybe(); });
+    maybe();
+    return control;
+  }
+
   // Function = Readable Size
   function readableSize(bytes) {
     if (root.GarlicSize) return root.GarlicSize.format(bytes);
@@ -797,6 +819,7 @@
     wireMenuPlacement();
     renderSupport().catch(() => {});
     wireForgetPairings();
+    wirePriority();
     wireTempFiles();
     wireHistory();
     wireBugReport();
@@ -806,7 +829,7 @@
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });
