@@ -987,5 +987,11 @@
     "Could not save the bug report: {0}": "无法保存错误报告：{0}",
     "Could not copy the summary: {0}": "无法复制摘要：{0}",
     "Checked at {0}": "检查于 {0}",
+    "The save must be resigned for the destination user's Account ID (Library → Resign). Otherwise the PS5 keeps it but the game does not show it, and the next uploads of it are skipped.": "存档必须先为目标用户的 Account ID 重新签名（存档库 → 重新签名）。否则 PS5 会保存它，但游戏不会显示，之后再次上传也会被跳过。",
+    "The game does not show the uploaded save": "游戏里看不到上传的存档",
+    "The save was made for another account. Resign it for the destination user (Library → Resign), delete the copy on the PS5 (Settings → Storage → Saved data), then upload it again.": "这个存档属于另一个账户。请为目标用户重新签名（存档库 → 重新签名），在 PS5 上删除那份副本（设置 → 存储 → 存档数据），然后重新上传。",
+    "{0} file": "{0} 个文件",
+    "{0} files": "{0} 个文件",
+    "Could not use this ZIP: {0}": "无法使用这个 ZIP：{0}",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
