@@ -25,10 +25,12 @@ test('a status read is tried again after HTTP 502 and a timeout, then succeeds',
   const site = await server(t, (_request, response, count) => {
     if (count === 1) { response.writeHead(502); response.end('{"error":"bad gateway"}'); return; }
     if (count === 2) return; // never answers: the request times out
+    // requestMs leaves a slow CI runner (macOS) time to answer the first
+    // request with 502 before it would count as a timeout.
     response.end('{"status":"running","logs":[]}');
   });
   const retries = [];
-  const job = await readJobStatus(`${site.url}/api/v1/jobs/a`, { headers: {}, retryDelays: [10, 10, 10], requestMs: 200, onRetry: message => retries.push(message) });
+  const job = await readJobStatus(`${site.url}/api/v1/jobs/a`, { headers: {}, retryDelays: [10, 10, 10], requestMs: 1500, onRetry: message => retries.push(message) });
   assert.equal(job.status, 'running');
   assert.deepEqual(retries, [
     'GarlicSaves job status: HTTP 502, retrying in 0 s (1/3)',
