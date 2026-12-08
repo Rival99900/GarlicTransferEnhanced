@@ -221,24 +221,44 @@ test('local tree opens Garlic actions and external-folder upload stays supported
   } finally { dom.window.close(); }
 });
 
-test('Prepare Upload keeps the open Download list and offers the users the PS5 just gave', async () => {
+test('a save folder or ZIP dropped on the Upload page becomes the external upload', async () => {
   const { dom, window, document, errors } = await app();
   try {
+    const dropped = [];
+    window.saveTransfer.useDroppedUploadItem = async (droppedPath) => {
+      dropped.push(droppedPath);
+      return droppedPath.endsWith('.zip') ? { kind: 'zip', folder: '/saves/external-zip-1', titleId: 'PPSA77777' }
+        : { kind: 'folder', path: droppedPath };
+    };
+    const drop = (name, filePath) => {
+      const event = new window.Event('drop', { bubbles: true, cancelable: true });
+      event.dataTransfer = { types: ['Files'], files: [{ name, path: filePath }] };
+      document.getElementById('uploadPage').dispatchEvent(event);
+      return event;
+    };
     await discoverConsole(document);
-    document.querySelector('[data-page="download"]').click();
-    document.getElementById('downloadBtn').click(); await tick(); await tick();
-    const newUser = { id: '1d79dda6', name: 'Sam' };
-    window.cmpFixture.emit({ type: 'entries', entries: window.cmpFixture.entries, users: [...window.cmpFixture.users, newUser] }); await tick();
-    let cancelled = 0;
-    window.saveTransfer.cancel = async () => { cancelled++; };
     document.querySelector('[data-page="upload"]').click();
-    document.getElementById('uploadBtn').click(); await tick(); await tick();
-    assert.equal(cancelled, 0, 'preparing an upload does not end the Download session');
-    assert.ok([...document.getElementById('userSelect').options].some(option => option.value === '1d79dda6'));
-    assert.ok(!document.getElementById('refreshUploadUsersBtn').hidden);
-    document.getElementById('uploadSaveSelect').options[0].selected = true;
-    document.getElementById('confirmUploadBtn').click(); await tick(); await tick();
-    assert.equal(cancelled, 1, 'the Download session ends when the upload starts');
+    // The document refuses file drops elsewhere: the Upload page must win
+    // (copy cursor, not the crossed-out one).
+    let refused = 0;
+    document.addEventListener('dragover', () => { refused++; });
+    const over = new window.Event('dragover', { bubbles: true, cancelable: true });
+    over.dataTransfer = { types: ['Files'], dropEffect: 'none' };
+    document.getElementById('uploadPage').dispatchEvent(over);
+    assert.equal(over.dataTransfer.dropEffect, 'copy');
+    assert.equal(refused, 0, 'the page handler stops the document handler');
+    // Before Prepare Upload: the drop prepares the upload with this save.
+    const early = drop('PPSA99999', '/external/PPSA99999'); await tick(); await tick(); await tick();
+    assert.equal(early.defaultPrevented, true);
+    assert.deepEqual(dropped, ['/external/PPSA99999']);
+    assert.ok(document.getElementById('cmpUploadTree').textContent.includes('PPSA99999'));
+    assert.equal(document.getElementById('externalTitleId').value, 'PPSA99999');
+    drop('backup.zip', '/downloads/backup.zip'); await tick(); await tick();
+    assert.equal(document.getElementById('externalTitleId').value, 'PPSA77777');
+    document.getElementById('confirmUploadBtn').click(); await tick();
+    const upload = window.cmpFixture.calls.uploads[0];
+    assert.equal(upload.uploadKind, 'external'); assert.equal(upload.externalImage, '/saves/external-zip-1');
+    assert.deepEqual(dropped, ['/external/PPSA99999', '/downloads/backup.zip']);
     assert.equal(errors.length, 0);
   } finally { dom.window.close(); }
 });

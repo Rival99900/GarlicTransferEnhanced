@@ -785,305 +785,32 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
 .privacy-sidebar .privacy-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .privacy-sidebar .privacy-status[data-state="error"] { position: static; width: auto; height: auto; margin: .3rem 0 0; overflow: visible; clip-path: none; white-space: normal; color: var(--gold); }
 
-/* GarlicSaves queue and workers (sidebar). */
-.garlic-status { width: 100%; margin-top: 6px; border: 0; text-align: left; font: inherit; cursor: pointer; color: inherit; }
-.garlic-status[hidden] { display: none; }
-.garlic-status:hover { background: rgba(255, 255, 255, .05); }
-#garlicStatusName { font-size: 11px; font-weight: 600; color: var(--text-2); }
-#garlicStatusDetail { font-size: 10px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.garlic-status[data-level="busy"] .status-dot { background: var(--gold, #d9a441); }
-.garlic-status[data-level="down"] .status-dot { background: var(--danger, #e5484d); }
-
-/* GarlicSaves statistics panel (sidebar badge, like the GarlicTransfer-iOS dashboard). */
-.garlic-stats-dialog {
-  width: min(700px, calc(100vw - 40px));
-  max-height: calc(100vh - 40px);
-  overflow-y: auto;
-  padding: 22px 24px 18px;
+/* Upload page: drop a save file, folder or ZIP. */
+#uploadPage {
+  position: relative;
 }
-.gs-title {
+#uploadPage.upload-drop-active::after {
+  content: attr(data-drop-hint);
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.gs-title h2 {
-  margin: 0;
-}
-.garlic-stats-dialog .gs-close {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 20px;
-  line-height: 1;
-}
-.garlic-stats-dialog .gs-intro {
-  margin: 6px 0 14px;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.gs-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.gs-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 650;
-  background: var(--bg-input);
-}
-.gs-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-3);
-}
-.gs-ok .gs-dot {
-  background: var(--success);
-  box-shadow: 0 0 0 3px rgba(85, 217, 141, .18);
-}
-.gs-busy .gs-dot {
-  background: var(--gold);
-  box-shadow: 0 0 0 3px rgba(207, 150, 62, .2);
-}
-.gs-down .gs-dot {
-  background: #e5484d;
-  box-shadow: 0 0 0 3px rgba(229, 72, 77, .2);
-}
-.gs-updated {
-  font-size: 12px;
-  color: var(--text-3);
-}
-.gs-hero,
-.gs-grid {
-  display: grid;
-  gap: 8px;
-}
-.gs-hero {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.gs-grid {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  margin-top: 8px;
-}
-.gs-tile {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  align-items: center;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-input);
-  min-width: 0;
-}
-.gs-tile .gs-icon {
-  grid-row: 1 / span 2;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.gs-value {
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gs-label {
-  font-size: 11px;
-  color: var(--text-2);
-  line-height: 1.3;
-}
-.gs-tile-hero {
-  padding: 14px;
-}
-.gs-tile-hero .gs-icon {
-  width: 26px;
-  height: 26px;
-}
-.gs-tile-hero .gs-value {
-  font-size: 24px;
-}
-.gs-tile-hero.gs-warn {
-  border-color: var(--gold);
-}
-.gs-tile-hero.gs-bad {
-  border-color: #e5484d;
-}
-.garlic-stats-dialog .gs-load,
-.garlic-stats-dialog .gs-warning,
-.garlic-stats-dialog .gs-empty {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.garlic-stats-dialog .gs-warning {
-  color: var(--gold);
-}
-.gs-section {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-input);
-}
-.gs-section h3 {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--text);
-}
-.gs-split {
-  display: flex;
-  height: 10px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--border);
-}
-.gs-split-ok,
-.gs-split-bad {
-  width: var(--share, 0%);
-}
-.gs-split-ok {
-  background: var(--success);
-}
-.gs-split-bad {
-  background: #e5484d;
-}
-.gs-legend {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--text-2);
-}
-.garlic-stats-dialog .gs-ops {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.gs-op-top,
-.gs-op-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-.gs-op-name {
-  font-size: 13px;
-  color: var(--text);
-}
-.gs-op-total {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--gold);
-}
-.gs-op-track {
-  height: 7px;
-  margin: 5px 0 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--border);
-}
-.gs-op-fill {
-  display: block;
-  width: var(--share, 0%);
-  height: 100%;
-  border-radius: 999px;
-  background: var(--gold);
-}
-.gs-op-foot {
-  font-size: 11px;
-  color: var(--text-3);
-}
-.gs-op-rate {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-2);
-}
-.gs-actions {
-  display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  margin-top: 16px;
-}
-.garlic-stats-dialog .gs-actions button {
-  margin: 0;
-}
-.garlic-stats-dialog .gs-note {
-  margin: 8px 0 0;
+  padding: 24px;
   text-align: center;
-  font-size: 11px;
-  color: var(--text-3);
+  font-weight: 600;
+  border: 2px dashed var(--primary, #6aa9ff);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-card, #111) 85%, transparent);
+  pointer-events: none;
+  z-index: 20;
 }
-@media (max-width: 560px) {
-  .gs-hero {
-    grid-template-columns: 1fr;
-  }
+#uploadPage.upload-drop-active.upload-drop-blocked::after {
+  content: attr(data-drop-blocked-hint);
+  border-color: var(--gold, #d9a441);
 }
-
-/* Game ID of an external save: PS5 (PPSA) or PS4 (CUSA). */
-.external-title-hint { margin: 6px 0 0; min-height: 1.2em; }
-.external-title-hint:empty { display: none; }
-.external-title-hint[data-state="ok"] { color: var(--success); }
-.external-title-hint[data-state="bad"] { color: var(--danger); }
-
-/* Help page: questions, search and the problem report. */
-.help-search { margin: 0 0 14px; }
-.help-search .hint { margin: 8px 0 0; }
-.help-group { margin: 22px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
-.help-group:first-of-type { margin-top: 4px; }
-.faq summary { cursor: pointer; font-weight: 600; color: var(--text); }
-.faq[open] summary { margin-bottom: 8px; }
-.faq p, .faq li, .faq dd { font-size: 13px; color: var(--text-2); line-height: 1.6; }
-.faq ul, .faq ol { margin: 0; padding-left: 20px; }
-.faq-errors dt { margin-top: 10px; font-weight: 600; color: var(--text); }
-.faq-errors dd { margin: 2px 0 0; }
-.report-card { margin-top: 22px; }
-.report-grid { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: 12px; margin: 10px 0 8px; }
-.report-grid label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.report-grid textarea {
-  width: 100%; min-height: 92px; resize: vertical; box-sizing: border-box; font: inherit; font-size: 13px; line-height: 1.5;
-  border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); color: var(--text); padding: 9px 10px; outline: none;
-}
-.report-grid textarea:focus { border-color: var(--border-focus); box-shadow: 0 0 0 2px rgba(74,144,217,.14); }
-.report-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.report-actions button { width: auto; }
-@media (max-width: 760px) { .report-grid { grid-template-columns: minmax(0, 1fr); } }
-
-#garlicStatsChecked:not(:empty)::after { content: " ·"; }
-
-/* Two or three hero tiles share the width. */
-.garlic-stats-dialog .gs-hero { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-@media (max-width: 560px) { .garlic-stats-dialog .gs-hero { grid-auto-flow: row; } }
-
-/* The other figures: four per row; a shorter last row stays centred under
-   the others, with the same width and spacing. */
-.garlic-stats-dialog .gs-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.garlic-stats-dialog .gs-grid > .gs-tile { flex: 0 0 calc((100% - 24px) / 4); min-width: 0; box-sizing: border-box; }
-@media (max-width: 720px) {
-  .garlic-stats-dialog .gs-grid > .gs-tile { flex-basis: calc((100% - 8px) / 2); }
+.upload-drop-note {
+  margin: 6px 0 0;
+  font-size: 0.85em;
+  opacity: 0.8;
 }
