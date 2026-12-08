@@ -487,11 +487,21 @@ class ConsoleManifestFlowTests(unittest.TestCase):
         self.assertEqual((self.source / "manifest.json").read_bytes(), profile)
         self.assertFalse(list((self.library / "Saves").rglob("*.json")))
 
+    def test_any_name_the_ps5_sends_is_kept(self):
+        # Games name their saves as they like (Phasmophobia "SaveFile.txt",
+        # ".json", long suffixes): every file the PS5 sends is part of the save.
+        payloads = {"sdimg_SaveFile.txt": b"one", "sdimg_options.json": b"two", "sdimg_slot.settings_backup1": b"three"}
+        self.download("PPSA12345", payloads)
+        saved = self.library / "Saves" / ACCOUNT / "PPSA12345"
+        self.assertEqual({path.name: path.read_bytes() for path in saved.iterdir()}, payloads)
+        inventory = manifest_inventory(self.source)["entries"]
+        self.assertEqual(sorted(item["file"] for item in inventory[0]["files"]), sorted(payloads))
+
     def test_unsupported_download_file_keeps_the_previous_ready_folder(self):
         self.download("PPSA12345", {"sdimg_DATA": b"original"})
         saved = self.library / "Saves" / ACCOUNT / "PPSA12345"
         stage = self.root / "unsupported-save-file"
-        with patch("poc.dt_download.recv_record", side_effect=self.records(84, "PPSA12345", {"notes.json": b"not encrypted"})), \
+        with patch("poc.dt_download.recv_record", side_effect=self.records(84, "PPSA12345", {"bad?name": b"no system can write this name"})), \
                 redirect_stdout(io.StringIO()):
             download_entry(FakeChannel(), 84, stage)
         with self.assertRaisesRegex(ValueError, "unsupported encrypted save filename"):

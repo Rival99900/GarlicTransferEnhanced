@@ -9,7 +9,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from poc.dt_console_manifest import ready_file_name
+from poc.dt_console_manifest import ready_file_name, stray_note
 
 ACCOUNT = re.compile(r"[0-9a-fA-F]{16}")
 TITLE = re.compile(r"(?:PPSA|CUSA)[0-9]{5}", re.IGNORECASE)
@@ -86,8 +86,9 @@ def storage_group(root, saves, key, folders):
     save_type = "savedata_prospero" if title_id.startswith("PPSA") else "savedata"
     files = {}
     names = set()
+    siblings = [source.name for source in folder.iterdir()]
     for source in sorted(folder.iterdir()):
-        if not ready_file_name(source.name) or source.is_symlink() or not source.is_file():
+        if not ready_file_name(source.name) or stray_note(source.name, siblings) or source.is_symlink() or not source.is_file():
             continue
         name = source.name.casefold()
         if name in names:

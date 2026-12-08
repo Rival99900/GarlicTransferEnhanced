@@ -3,20 +3,15 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { companionNames, ps4Companion } = require('./save_platform.cjs');
+const { saveFileName, strayNote } = require('./save_names.cjs');
 
 const TITLE = /^(?:PPSA|CUSA)[0-9]{5}$/i;
 const ACCOUNT = /^[0-9a-f]{16}$/i;
-const EXTENSIONS = new Set(['', '.bin', '.img', '.save', '.dat']);
 const CLEANUP_RETRY = new Set(['EBUSY', 'EMFILE', 'ENFILE', 'ENOTEMPTY', 'EPERM', 'EACCES']);
 
 // Function = Local File Name
-function saveName(name) {
-  if (typeof name !== 'string' || !name || path.basename(name) !== name || /[\\/:\x00-\x1f]/.test(name)) return false;
-  const lower = name.toLowerCase();
-  if (lower.startsWith('.') || /(?:\.backup(?:[-.]|$)|\.bak(?:[-.]|$)|\.(?:part|tmp|temp)(?:[-.]|$))/.test(lower)) return false;
-  if (/\.(?:json|db|sqlite3?|log|txt|ini|xml|csv)$/.test(lower)) return false;
-  return lower.startsWith('sdimg_') || EXTENSIONS.has(path.extname(lower));
-}
+// Same rule as the PS5 download (save_names.cjs, ready_file_name in Python).
+const saveName = saveFileName;
 
 // Function = Local Path Check
 function inside(root, selected) {
@@ -196,9 +191,11 @@ class LocalPcStore {
     const all = [];
     const paths = new Map();
     let ignored = 0;
-    for (const entry of await this.children(folder)) {
+    const children = await this.children(folder);
+    const siblings = children.map(entry => entry.name);
+    for (const entry of children) {
       const file = path.join(folder, entry.name);
-      if (!entry.isFile() || !saveName(entry.name)) { ignored++; continue; }
+      if (!entry.isFile() || !saveName(entry.name) || strayNote(entry.name, siblings)) { ignored++; continue; }
       const selected = await this.checkedInfo(root, file, false, true);
       if (!selected.stat.size) { ignored++; continue; }
       paths.set(entry.name, selected.path);

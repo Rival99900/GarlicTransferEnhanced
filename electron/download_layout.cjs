@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { FOLDERS, profileRootPath, metadataPath, otherDataPath } = require('./folder_paths.js');
+const { saveFileName, strayNote } = require('./save_names.cjs');
 
 // Function = Console Profile
 function consoleManifest(directory) {
@@ -49,13 +50,8 @@ function safeLibraryPath(root, filename, requireFile = true) {
 }
 
 // Function = Ready File Name
-function readyFileName(name) {
-  if (!name || name === '.' || name === '..' || /[\\/:\x00-\x1f]/.test(name)) return false;
-  const lower = name.toLowerCase();
-  if (lower.startsWith('.') || /(?:\.backup(?:[-.]|$)|\.bak(?:[-.]|$)|\.(?:part|tmp|temp)(?:[-.]|$))/.test(lower)
-      || /\.(?:json|db|sqlite3?|log|txt|ini|xml|csv)$/.test(lower)) return false;
-  return lower.startsWith('sdimg_') || ['', '.bin', '.img', '.save', '.dat'].includes(path.extname(lower));
-}
+// Same rule as ready_file_name in poc/dt_console_manifest.py (save_names.cjs).
+const readyFileName = saveFileName;
 
 // Function = Ready Folder
 function readyFolder(filename) {
@@ -105,8 +101,10 @@ function readyConsoleSave(context, entryId) {
       const folder = path.join(account, title.name), files = [], names = new Set();
       if (!readyFolder(folder)) continue;
       let conflict = false;
-      for (const file of fs.readdirSync(folder, { withFileTypes: true })) {
-        if (!readyFileName(file.name) || file.isSymbolicLink() || !file.isFile()) continue;
+      const listed = fs.readdirSync(folder, { withFileTypes: true });
+      const siblings = listed.map(file => file.name);
+      for (const file of listed) {
+        if (!readyFileName(file.name) || strayNote(file.name, siblings) || file.isSymbolicLink() || !file.isFile()) continue;
         const folded = file.name.toLowerCase();
         if (names.has(folded)) { conflict = true; break; }
         names.add(folded);
