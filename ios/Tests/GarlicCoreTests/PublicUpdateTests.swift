@@ -3,6 +3,27 @@ import XCTest
 @testable import GarlicCore
 
 final class PublicUpdateTests:XCTestCase {
+    func testEditableChangelogFiltersAndBounds() {
+        let notes=ActionsUpdateCheck.editableChangelog(["Fix save grouping\nDetails","ci: update cache","Docs: notes","Merge branch","Build package","Trigger candidate build","Keep me [skip ci]","Added support"])
+        XCTAssertEqual(notes,"- Fix save grouping\n- Added support")
+        XCTAssertEqual(ActionsUpdateCheck.editableChangelog(["ci: only"]),"- Maintenance and stability improvements.")
+        let long=ActionsUpdateCheck.editableChangelog([String(repeating:"😀",count:1500)])
+        XCTAssertLessThanOrEqual(long.utf8.count,4000)
+        XCTAssertFalse(ActionsUpdateCheck.editableChangelog(["Fix <!-- hidden -->"]).contains("<!--"))
+    }
+    func testChangelogSourceSelection()throws {
+        let old=String(repeating:"a",count:40),current=String(repeating:"b",count:40)
+        let rows:[[String:Any]]=[
+            ["tag_name":"v0.4.22","draft":false,"prerelease":false,"published_at":"2026-11-30T10:00:00Z","body":"<!-- garlic-source:\(old) -->"],
+            ["tag_name":"v0.4.23","draft":false,"prerelease":false,"published_at":"2026-12-01T10:00:00Z","body":"<!-- garlic-source:\(current) -->"],
+            ["tag_name":"v0.4.24","draft":true,"prerelease":false,"published_at":"2026-12-02T10:00:00Z","body":"<!-- garlic-source:\(old) -->"]
+        ]
+        let data=try JSONSerialization.data(withJSONObject:rows)
+        XCTAssertEqual(try ActionsUpdateCheck.changelogSourceSHA(data,version:"0.4.22",type:.stable),old)
+        XCTAssertEqual(try ActionsUpdateCheck.changelogSourceSHA(data,version:"0.4.25",type:.stable),current)
+        XCTAssertEqual(try ActionsUpdateCheck.changelogSourceSHA(data,version:"0.4.23",type:.prerelease),current)
+        XCTAssertNil(try ActionsUpdateCheck.changelogSourceSHA(Data("[]".utf8),version:"0.4.23",type:.stable))
+    }
     func testDeveloperIdentityAuthorization()throws {
         XCTAssertTrue(ActionsUpdateCheck.developerIdentityAllowed(login:"JXZ4Y",repositoryMetadata:nil))
         XCTAssertFalse(ActionsUpdateCheck.developerIdentityAllowed(login:"random-user",repositoryMetadata:nil))
@@ -89,30 +110,79 @@ final class PublicUpdateTests:XCTestCase {
             try AppUpdateCheck.latestPublicBuild(JSONSerialization.data(withJSONObject:values))
         }
         let legacy=release("ios-build-50-b111","0.4.100",111,50,true)
-        let beta=release("v0.4.110-beta.1","0.4.110",120,60,true)
-        let stable=release("v0.4.110","0.4.110",121,61)
+        let beta=release("v0.4.23-beta.1","0.4.23",120,60,true)
+        let stable=release("v0.4.23","0.4.23",121,61)
         XCTAssertEqual(try parse([legacy])?.version.build,111)
-        XCTAssertEqual(try parse([legacy,beta])?.tag,"v0.4.110-beta.1")
+        XCTAssertEqual(try parse([legacy,beta])?.tag,"v0.4.23-beta.1")
         XCTAssertTrue(try XCTUnwrap(parse([beta])).isPrerelease)
         XCTAssertEqual(try parse([beta,stable,legacy])?.version.build,121)
         XCTAssertEqual(try parse([stable])?.runID,61)
-        XCTAssertEqual(try parse([stable])?.downloadURL.path,"/jxz4y/GarlicTransfer-iOS/releases/download/v0.4.110/GarlicTransfer-iOS-0.4.110.ipa")
+        XCTAssertEqual(try parse([stable])?.downloadURL.path,"/jxz4y/GarlicTransfer-iOS/releases/download/v0.4.23/GarlicTransfer-iOS-0.4.23.ipa")
         XCTAssertFalse(try XCTUnwrap(parse([stable])).isPrerelease)
+        XCTAssertEqual(try parse([legacy,stable])?.tag,"v0.4.23")
+        XCTAssertEqual(try parse([stable,legacy])?.tag,"v0.4.23")
+        let later=release("v0.4.24","0.4.24",123,70)
+        XCTAssertEqual(try parse([legacy,later,stable])?.tag,"v0.4.24")
+        let invalid=release("v0.4.24","0.4.24",123,70,false,false,"bad")
+        XCTAssertEqual(try parse([legacy,invalid])?.tag,"ios-build-50-b111")
+        let installed=try XCTUnwrap(parse([stable])).version
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:installed,latest:try parse([legacy,stable])),.current)
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:installed,latest:try parse([legacy,later,stable])),.outdated)
         XCTAssertNil(try parse([
-            release("v0.4.111","0.4.110",122,62),
-            release("v0.4.110-beta.2","0.4.110",122,63,false),
-            release("v0.4.110","0.4.110",122,64,true),
-            release("v00.4.110","0.4.110",122,65),
-            release("v0.4.110-beta.0","0.4.110",122,66,true),
-            release("v0.4.110","0.4.110",122,67,false,true),
-            release("v0.4.110","0.4.110",122,68,false,false,"bad"),
-            release("v0.4.110","0.4.110",107,69)
+            release("v0.4.24","0.4.23",122,62),
+            release("v0.4.23-beta.2","0.4.23",122,63,false),
+            release("v0.4.23","0.4.23",122,64,true),
+            release("v00.4.23","0.4.23",122,65),
+            release("v0.4.23-beta.0","0.4.23",122,66,true),
+            release("v0.4.23","0.4.23",122,67,false,true),
+            release("v0.4.23","0.4.23",122,68,false,false,"bad"),
+            release("v0.4.23","0.4.23",107,69)
         ]))
         var missing=stable
         missing["assets"]=(stable["assets"] as! [[String:Any]]).prefix(1).map{$0}
         XCTAssertNil(try parse([missing]))
     }
 
+    func testMultipleBuildsUnderOneVersionTag()throws {
+        let digest="sha256:"+String(repeating:"a",count:64)
+        func pair(_ build:Int,_ id:Int)->[[String:Any]] {
+            let name="GarlicTransfer-iOS-0.4.23-b\(build).ipa"
+            return [["id":id,"name":name,"state":"uploaded","size":1024,"digest":digest],
+                    ["id":id+1000,"name":name+".sha256","state":"uploaded","size":96,"label":"SHA-256 checksum (build \(build), run \(id))"]]
+        }
+        let assets=pair(367,1)+pair(369,2)+[["id":3,"name":"GarlicTransfer-iOS-0.4.23-b370.ipa","state":"uploaded","size":1024,"digest":digest]]
+        let data=try JSONSerialization.data(withJSONObject:[["tag_name":"v0.4.23","draft":false,"prerelease":false,"assets":assets]])
+        let result=try XCTUnwrap(AppUpdateCheck.latestPublicBuild(data))
+        XCTAssertEqual(result.version.build,369)
+        XCTAssertEqual(result.assetName,"GarlicTransfer-iOS-0.4.23-b369.ipa")
+        XCTAssertTrue(result.isNewer(than:try XCTUnwrap(AppBuildVersion(version:"0.4.23",build:367))))
+    }
+    func testPublicPublishingPreviewRequest()throws {
+        let draft=try XCTUnwrap(PublicPublishingDraft(version:"0.4.23",build:"369",notes:"Fixed queue display",updateREADME:true))
+        let request=try ActionsUpdateCheck.publicReleaseRequest(.stable,draft:draft,preview:true,token:"synthetic-token")
+        let body=try XCTUnwrap(JSONSerialization.jsonObject(with:try XCTUnwrap(request.httpBody)) as? [String:Any])
+        XCTAssertEqual(body["ref"] as? String,"release/public-candidate")
+        XCTAssertEqual((body["inputs"] as? [String:String])?["preview_only"],"true")
+        XCTAssertEqual((body["inputs"] as? [String:String])?["prepare_public_build"],"false")
+        let preparation=try ActionsUpdateCheck.publicReleaseRequest(.stable,draft:draft,preview:false,prepare:true,token:"synthetic-token")
+        let prepared=try XCTUnwrap(JSONSerialization.jsonObject(with:try XCTUnwrap(preparation.httpBody)) as? [String:Any])
+        XCTAssertEqual(prepared["ref"] as? String,"release/public-candidate")
+        XCTAssertEqual((prepared["inputs"] as? [String:String])?["prepare_public_build"],"true")
+        XCTAssertThrowsError(try ActionsUpdateCheck.publicReleaseRequest(.stable,draft:draft,preview:false,token:"synthetic-token"))
+        XCTAssertThrowsError(try ActionsUpdateCheck.publicReleaseRequest(.stable,draft:draft,preview:true,prepare:true,token:"synthetic-token"))
+        XCTAssertNil(PublicPublishingDraft(version:"00.4.23",build:"369",notes:"",updateREADME:true))
+        XCTAssertNil(PublicPublishingDraft(version:"0.4.23",build:"107",notes:"",updateREADME:true))
+        XCTAssertNil(PublicPublishingDraft(version:"0.4.23",build:"369",notes:"<!-- injected -->",updateREADME:true))
+    }
+    func testActionsChannelRequests()throws {
+        let main=ActionsUpdateCheck.runsPath(channel:.main)
+        let candidate=ActionsUpdateCheck.runsPath(channel:.candidate)
+        XCTAssertTrue(main.contains("branch=main&"))
+        XCTAssertTrue(candidate.contains("branch=release%2Fpublic-candidate&"))
+        XCTAssertTrue(candidate.contains("event=push&"))
+        XCTAssertTrue(candidate.contains("status=success&"))
+        XCTAssertNotEqual(main,candidate)
+    }
     func testActionsMetadata()throws {
         let version=try XCTUnwrap(ActionsUpdateCheck.versionFromProject(Data("MARKETING_VERSION: 0.4.98\nCURRENT_PROJECT_VERSION: 109\n".utf8)))
         XCTAssertEqual(version.build,109)
@@ -131,6 +201,28 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertEqual(result.page.path,"/jxz4y/GarlicTransfer-iOS/actions/runs/4")
         XCTAssertThrowsError(try ActionsUpdateCheck.validatedStorageURL("https://example.org/archive"))
         XCTAssertNoThrow(try ActionsUpdateCheck.validatedStorageURL("https://example.blob.core.windows.net/archive?sig=example"))
+    }
+
+    func testActionsBuildNumberAcrossMarketingVersionReset()throws {
+        let previous=try XCTUnwrap(AppBuildVersion(version:"0.4.151",build:358))
+        let current=try XCTUnwrap(AppBuildVersion(version:"0.4.23",build:359))
+        let digest="sha256:"+String(repeating:"a",count:64)
+        let json=try JSONSerialization.data(withJSONObject:["artifacts":[
+            ["id":5,"name":"GarlicTransfer-iOS-0.4.23","size_in_bytes":1024,"expired":false,"digest":digest]
+        ]])
+        let action=try XCTUnwrap(ActionsUpdateCheck.artifactBuild(json,version:current,run:271))
+        XCTAssertTrue(action.isNewer(than:previous))
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:previous,latest:action),.outdated)
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:current,latest:action),.devBuild)
+        let future=try XCTUnwrap(AppBuildVersion(version:"0.4.23",build:360))
+        XCTAssertFalse(action.isNewer(than:future))
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:future,latest:action),.newerUnpublished)
+        let ambiguous=try XCTUnwrap(AppBuildVersion(version:"0.4.151",build:359))
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:ambiguous,latest:action),.unknown)
+        var publicBuild=action
+        publicBuild.isActionsArtifact=false
+        XCTAssertFalse(publicBuild.isNewer(than:previous))
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:previous,latest:publicBuild),.newerUnpublished)
     }
 
     func testRawActionsIPASelection()throws {

@@ -114,6 +114,8 @@ The default method modifies regional metadata locally and retains the source key
 
 ## Privacy and diagnostics
 
+See **Settings → Legal & Privacy** for the bundled privacy policy, terms of use, data-management guidance, licenses and developer contact. [Privacy Policy](PRIVACY.md) · [Terms of Use](TERMS.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md). Support is optional; check external providers for current pricing, renewal, refunds and server-side deletion. Back up saves and verify compatibility before writes.
+
 Privacy Mode hides sensitive information in supported screens and reports. In **Settings → Experimental Features → Diagnostics**, Activity Log Retention defaults to three hours. Choose Keep Forever to retain activity logs until manually cleared. Upload History, saves and queue recovery data are separate and unaffected by this setting.
 
 
@@ -173,7 +175,7 @@ The proposed upstream integration would place the iOS client alongside the deskt
 - Local JB Worker, ReRegion and LiveContainer remain experimental or require further testing.
 - Hardware testing of the latest build, signing-app installation and the public update flow remain necessary.
 - iOS background execution is subject to system limits.
-- Game cover thumbnails are enabled by default, with a Settings opt-out. Only cover URLs are bundled, not artwork files.
+- Game cover thumbnails are off by default and can be enabled in Appearance settings. Only cover URLs are bundled, not artwork files.
 - Local save deletion preserves separate copies in Files and does not delete PS5 saves or cancel hosted jobs.
 
 See [PRIVACY.md](PRIVACY.md) for data handling and [SECURITY.md](SECURITY.md) for vulnerability reporting. Please redact account identifiers, console metadata, IP addresses and credentials from issue reports.
@@ -194,4 +196,4 @@ This contribution is not affiliated with Sony Interactive Entertainment. Upstrea
 
 ### Release tags
 
-Stable releases use `v<version>` and prereleases use `v<version>-beta.1`, `-beta.2` and so on. Stable versions cannot be reused, and existing Git tags are never moved. The IPA filename stays `GarlicTransfer-iOS-<version>.ipa`. Keep the checksum asset and its display label intact: it records the internal build number and Actions run ID for the updater independently of the editable release title and notes. The updated app also accepts legacy `ios-build-` releases. Older installed clients need to install a compatible build manually before they can discover version-tagged public releases.
+Stable releases use `v<version>` and prereleases use `v<version>-beta.1`, `-beta.2` and so on. Stable versions cannot be reused, and existing Git tags are never moved. The IPA filename stays `GarlicTransfer-iOS-<version>.ipa`. Keep the checksum asset and its display label intact: it records the internal build number and Actions run ID for the updater independently of the editable release title and notes. The updated app also accepts legacy `ios-build-` releases as a fallback when no valid version-tagged public release is available. Older installed clients need to install a compatible build manually before they can discover version-tagged public releases.

@@ -2,6 +2,13 @@ import XCTest
 @testable import GarlicCore
 
 final class PSNAccountsTests: XCTestCase {
+    func testRestoreAccountMustMatchDestinationCatalogue() {
+        let target="EFCDAB8967452301"
+        XCTAssertTrue(ConsoleAccountIdentity.matchesWorkerID(target,uuid:"0123456789abcdef",numeric:nil))
+        XCTAssertTrue(ConsoleAccountIdentity.matchesWorkerID(target,uuid:nil,numeric:"81985529216486895"))
+        XCTAssertFalse(ConsoleAccountIdentity.matchesWorkerID(target,uuid:"0123456789abcdee",numeric:nil))
+        XCTAssertFalse(ConsoleAccountIdentity.matchesWorkerID(target,uuid:"0000000000000000",numeric:"0"))
+    }
     func testDownloadProfileWritePolicy() {
         func allowed(_ phase:String,busy:Bool=true,downloading:Bool=true,adding:Bool=true,permitted:Bool=true,available:Bool=true)->Bool {
             PSNAccountWritePolicy.allowsSave(accountsAvailable:available,busy:busy,downloading:downloading,phase:phase,adding:adding,allowDownloadSession:permitted)

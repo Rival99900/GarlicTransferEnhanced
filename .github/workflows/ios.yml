@@ -29,11 +29,17 @@ jobs:
           persist-credentials: false
       - name: Select newest available iOS 26 Xcode
         run: |
+          # The port uses iOS 26 APIs (continued processing), so an older
+          # Xcode would fail later with a less clear error (as in jxz4y's ios.yml).
+          set -euo pipefail
           candidate="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' | sort -V | tail -n 1)"
-          if [ -n "$candidate" ]; then
-            sudo xcode-select -s "$candidate/Contents/Developer"
+          if [ -z "$candidate" ]; then
+            echo "::error::The iOS 26 Xcode toolchain is required"
+            exit 1
           fi
-          xcodebuild -version
+          sudo xcode-select -s "$candidate/Contents/Developer"
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
+          grep -Eq '^Xcode 26([.]|$)' "$RUNNER_TEMP/xcode-version.txt"
       - name: Verify clean source tree
         run: |
           set -euo pipefail
@@ -41,10 +47,17 @@ jobs:
             echo "::error::Unexpected private database, IPA, or credential file in source tree"
             exit 1
           fi
+      - name: Verify bundled legal documents match the port
+        run: |
+          set -euo pipefail
+          for doc in PRIVACY TERMS SECURITY THIRD_PARTY_NOTICES; do
+            cmp "$doc.md" "App/Resources/$doc.md"
+          done
+          cmp LICENSE App/Resources/LICENSE.txt
       - name: Audit localization resources
         run: python3 Scripts/AuditLocalization.py
       - name: Test IPA validation and source generation
-        run: python3 -m unittest discover -s Scripts -p 'test_IPADistribution.py'
+        run: python3 -m unittest discover -s Scripts -p 'test_*.py'
       - name: Swift core tests
         run: swift test
       - name: Bundle pinned local PS5 helper
@@ -72,6 +85,9 @@ jobs:
           fi
           if curl -fL --retry 2 --max-time 60 "$root/src/data/games.json" -o "$tmp/games.json" &&
              curl -fL --retry 2 --max-time 30 "$root/LICENSE" -o "$tmp/LICENSE" &&
+             (cd "$tmp" && printf '%s\n' \
+               'c6e4b4e6396f710e528fe2335f9e4daeaec6d4c042ac7e7a91918a24c0dc5365  games.json' \
+               'a62cd52739de55308a9b4e8ca233913a3c27c1c4649dccb4f5cdee08508b51dc  LICENSE' | shasum -a 256 -c -) &&
              python3 Scripts/GenerateGameCoverIndex.py "$tmp/games.json" App/Resources/PS5CoverCatalog.json; then
             cp "$tmp/LICENSE" App/Resources/GameCoverIndex-LICENSE.txt
           else
@@ -86,9 +102,15 @@ jobs:
           printf 'Corresponding source: https://github.com/%s/tree/%s/ios\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > App/Resources/GarlicTransfer-source.txt
       - name: Generate Xcode project
         run: |
-          brew install xcodegen
+          # Pinned XcodeGen release, checked by SHA-256 (as in jxz4y's ios.yml).
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl -fL --retry 2 --max-time 60 https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip -o "$tmp/xcodegen.zip"
+          echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  $tmp/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$tmp/xcodegen.zip" -d "$tmp"
           swift Scripts/GenerateAppIcon.swift
-          xcodegen generate
+          "$tmp/xcodegen/bin/xcodegen" generate
       - name: Calculate monotonic build number
         run: |
           set -euo pipefail

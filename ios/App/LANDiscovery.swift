@@ -41,7 +41,12 @@ enum LANDiscovery {
         return address
     }
 
+    static func scanAsync(manualIP:String?,cachedIP:String?,responseWindow:TimeInterval=3)async throws->[LocatedConsole] {
+        try await BlockingIO.run {try scan(manualIP:manualIP,cachedIP:cachedIP,responseWindow:responseWindow)}
+    }
+
     static func scan(manualIP: String?, cachedIP: String?, responseWindow: TimeInterval = 3) throws -> [LocatedConsole] {
+        try BlockingIO.checkCancellation()
         let (local, mask) = try wifi()
         let targets: [UInt32]
         if let manualIP {
@@ -90,6 +95,7 @@ enum LANDiscovery {
         }
         // UDP unicast only. Never send broadcast or multicast, and never probe outside Wi-Fi.
         for target in targets {
+            try BlockingIO.checkCancellation()
             var destination = address(target, port: 1006)
             let count = query.withUnsafeBytes { bytes in
                 withUnsafePointer(to: &destination) { pointer in
@@ -99,12 +105,17 @@ enum LANDiscovery {
                 }
             }
             if count == query.count { sent += 1 }
-            readReplies()
-            if targets.count > 1 { Thread.sleep(forTimeInterval: 0.004) }
+            if targets.count>1 {
+                // Keep the existing probe pacing on quiet networks and
+                // collect ready replies during the wait instead of sleeping.
+                var pending=pollfd(fd:fd,events:Int16(POLLIN),revents:0)
+                if Darwin.poll(&pending,1,4)>0 {readReplies()}
+            }
         }
         let deadline = ProcessInfo.processInfo.systemUptime + max(0.2,min(responseWindow,6))
         var retryAt=ProcessInfo.processInfo.systemUptime+0.6
-        while ProcessInfo.processInfo.systemUptime < deadline {
+        while ProcessInfo.processInfo.systemUptime < deadline,replies.count<targets.count {
+            try BlockingIO.checkCancellation()
             if targets.count==1,replies.isEmpty,ProcessInfo.processInfo.systemUptime>=retryAt {
                 var destination=address(targets[0],port:1006)
                 let count=query.withUnsafeBytes{bytes in

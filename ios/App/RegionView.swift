@@ -319,7 +319,7 @@ import GarlicCore
     @State private var confirmOriginalRestore=false
     @State private var ps5Error=""
     @State private var destinationTitle=""
-    @State private var confirmExisting=false
+    @State private var confirmProcessedTransfer=false
     @State private var inspectedSelection:Set<UUID>=[]
     @State private var detectedTitles:[UUID:String]=[:]
     @State private var manualDestination=false
@@ -638,15 +638,9 @@ import GarlicCore
                             }
                         }
                     }
-                    Text("PS5 Data Transfer may skip existing saves. Verify the destination and account, and keep original backups.").garlicFont(.caption).foregroundStyle(.secondary)
-                    if restoringOriginals {
-                        Text("Original saves are restored unchanged. For a different account or region, resign or convert first.").garlicFont(.caption).foregroundStyle(.secondary)
-                    }
                     Button("Start transfer to PS5"){
                         if restoringOriginals {confirmOriginalRestore=true}
-                        else if model.existingUploadTitles(selected,destinationTitle:normalizedDestination).isEmpty {
-                            sendSelected()
-                        } else {confirmExisting=true}
+                        else {confirmProcessedTransfer=true}
                     }
                         .disabled(!readyDestination)
                     if !model.uploading {
@@ -660,11 +654,18 @@ import GarlicCore
 
                 }.listRowBackground(palette.card)
             }.garlicListBackground(palette.background)
-            .confirmationDialog("Existing saves detected",isPresented:$confirmExisting,titleVisibility:.visible) {
+            .confirmationDialog(
+                LocalizedStringKey(model.existingUploadTitles(selected,destinationTitle:normalizedDestination).isEmpty ? "Confirm transfer to PS5" : "Existing saves detected"),
+                isPresented:$confirmProcessedTransfer,titleVisibility:.visible
+            ) {
                 Button("Send anyway"){sendSelected()}
                 Button("Cancel",role:.cancel){}
             } message:{
-                Text("The last PS5 save list includes this game for the target account. Data Transfer may skip it. Back up the existing save and remove it on the PS5 only if you intend to replace it. The list may be outdated.")
+                if model.existingUploadTitles(selected,destinationTitle:normalizedDestination).isEmpty {
+                    Text("PS5 Data Transfer may skip existing saves. Verify the destination and account, and keep original backups.")
+                } else {
+                    Text("The last PS5 save list includes this game for the target account. Data Transfer may skip it. Back up the existing save and remove it on the PS5 only if you intend to replace it. The list may be outdated.")
+                }
             }
             .confirmationDialog("Confirm original PS5 account and console",isPresented:$confirmOriginalRestore,titleVisibility:.visible) {
                 Button("Send anyway"){sendSelected(confirmOriginalAccount:true)}
@@ -742,10 +743,7 @@ import GarlicCore
                             .garlicFont(.caption,weight:.medium).monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
-                    Text("Waiting for PS5 to continue").garlicFont(.subheadline,weight:.medium)
-                    Text("The PS5 screen may take time to change. No additional power confirmation is needed.")
-                        .garlicFont(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal:false,vertical:true)
+                    Text("Waiting for PS5 to continue…").garlicFont(.subheadline,weight:.medium)
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }
             ScrollViewReader {proxy in

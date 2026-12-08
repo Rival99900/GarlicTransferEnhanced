@@ -28,7 +28,7 @@ struct SupporterMembershipCard:View {
             }
             if let username,!preview,!privacyMode {Text(username).garlicFont(.subheadline,weight:.medium).foregroundStyle(.secondary)}
             HStack(spacing:6){
-                Image(systemName:isExpired ? "clock.badge.exclamationmark" : (isActive ? "checkmark.seal.fill" : "questionmark.circle"))
+                Image(systemName:isExpired ? "clock.badge.exclamationmark" : (isActive ? "checkmark.seal.fill" : "questionmark.circle")).accessibilityHidden(true)
                 Text(LocalizedStringKey(isExpired ? "Priority expired" : (isActive ? "Priority active" : "Status unavailable")))
             }.garlicFont(.subheadline,weight:.semibold).foregroundStyle(isExpired ? Color.orange : accent)
             Text(LocalizedStringKey(planLabel)).garlicFont(.subheadline).foregroundStyle(.secondary)
@@ -65,7 +65,7 @@ struct SupporterMembershipCard:View {
                 Text(LocalizedStringKey(isExpired ? "Supporter benefits" : "Your priority benefits")).garlicFont(.subheadline,weight:.semibold)
                 benefit("Priority queue",symbol:"bolt.fill")
                 benefit("Faster decryption & encryption",symbol:"timer")
-                benefit("No API job rate limits",symbol:"infinity")
+                benefit("Service capacity and limits may vary.",symbol:"infinity")
             }.frame(maxWidth:.infinity,alignment:.leading)
             if membership.plan == .oneTime || membership.automaticRenewal==false || isExpired {
                 Link(destination:URL(string:"https://garlicsaves.com/donate/priority")!) {
@@ -88,7 +88,7 @@ struct SupporterMembershipCard:View {
     }
     private func benefit(_ label:String,symbol:String)->some View {
         HStack(spacing:10){
-            Image(systemName:symbol).foregroundStyle(isExpired ? Color.secondary : accent).frame(width:24)
+            Image(systemName:symbol).foregroundStyle(isExpired ? Color.secondary : accent).frame(width:24).accessibilityHidden(true)
             Text(LocalizedStringKey(label)).garlicFont(.subheadline)
         }.accessibilityElement(children:.combine)
     }

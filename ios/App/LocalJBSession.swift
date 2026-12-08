@@ -58,7 +58,7 @@ final class LocalJBSession:@unchecked Sendable {
         let manifest=try JSONDecoder().decode(ExperimentalManifest.self,from:Data(contentsOf:manifestURL))
         let bytes=try Data(contentsOf:url)
         let hash=SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()
-        guard manifest.version=="v1.7.5-local-ios2",bytes.count==manifest.bytes,(4096...2*1024*1024).contains(bytes.count),bytes.starts(with:[0x7f,0x45,0x4c,0x46]),hash==manifest.sha256 else{throw WorkerError.invalid("Experimental helper integrity check failed.")}
+        guard manifest.version=="v1.7.5-local-ios3",bytes.count==manifest.bytes,(4096...2*1024*1024).contains(bytes.count),bytes.starts(with:[0x7f,0x45,0x4c,0x46]),hash==manifest.sha256 else{throw WorkerError.invalid("Experimental helper integrity check failed.")}
         return bytes
     }
     private static func reportedFirmware(_ hello:[String:Any])->String? {
@@ -145,8 +145,7 @@ final class LocalJBSession:@unchecked Sendable {
     private var ownedInstance:String?
     init(configuration:LocalJBConfiguration){self.configuration=configuration}
     private func background<T:Sendable>(_ work:@escaping @Sendable ()throws->T)async throws->T {
-        let task=Task.detached(priority:.userInitiated){try work()}
-        return try await withTaskCancellationHandler(operation:{try await task.value},onCancel:{task.cancel()})
+        try await BlockingIO.run(work)
     }
     private func verifyConsole()throws {
         // Direct mode uses a user-confirmed IP and firmware, not Sony discovery.
@@ -157,7 +156,7 @@ final class LocalJBSession:@unchecked Sendable {
               JBFirmware.eligible(console.info.firmware,limit:configuration.limit) else{throw WorkerError.invalid("The selected JB PS5 is offline, changed identity, or exceeds the firmware limit.")}
     }
     private func connect(_ port:UInt16,deadline:Date)throws->Int32 {
-        try Task.checkCancellation()
+        try BlockingIO.checkCancellation()
         let (local,mask)=try LANDiscovery.wifi()
         guard let peer=IPv4DiscoveryScope.parse(configuration.ip),IPv4DiscoveryScope.allowed(peer,local:local,mask:mask) else{throw WorkerError.invalid("Connect to the same private Wi-Fi network as the JB PS5.")}
         let fd=try NativePairing.socket(false)
@@ -172,7 +171,7 @@ final class LocalJBSession:@unchecked Sendable {
                 if error==ECONNREFUSED{throw LocalConnectError.refused(port)}
                 guard error==EINPROGRESS else{throw LocalConnectError.transport(port,error)}
                 while true {
-                    try Task.checkCancellation()
+                    try BlockingIO.checkCancellation()
                     guard Date()<deadline else{throw LocalConnectError.transient(port,ETIMEDOUT)}
                     var p=pollfd(fd:fd,events:Int16(POLLOUT),revents:0)
                     let n=Darwin.poll(&p,1,100)
@@ -225,6 +224,132 @@ final class LocalJBSession:@unchecked Sendable {
         guard Darwin.shutdown(fd,SHUT_WR)==0 else{throw NativePairing.error("Finish helper delivery")}
         TesterDiagnosticsStore.emit("Local helper startup: helper bytes sent; execution is not confirmed until a compatible worker greeting arrives")
     }
+    // Explicit volunteer operations; never used by auto-deployment or discovery.
+    private func requireVolunteerPortsFree(allowRecordedVolunteer:Bool=false)throws {
+        let ports=VolunteerWorkerRelease.personalPorts+(allowRecordedVolunteer ? [] : [VolunteerWorkerRelease.killPort])
+        for port in ports {
+            do {
+                let fd=try connect(port,deadline:Date().addingTimeInterval(4))
+                Darwin.close(fd)
+                throw WorkerError.invalid("PS5 port \(port) is already occupied. Stop the existing worker before contributing.")
+            } catch LocalConnectError.refused(_) {continue}
+        }
+    }
+    // Experimental FTP uses only the already selected private-subnet PS5.
+    // It never accepts arbitrary paths or a server-supplied data connection host.
+    func volunteerFTP(port:UInt16,settings:VolunteerWorkerConfig?,workerKey:String?=nil,allowRecordedVolunteer:Bool=false)async throws->VolunteerFTPResult {
+        try await background{[self] in try synchronized{
+            var stage="Checking selected PS5 and worker ports"
+            do {
+            guard !allowRecordedVolunteer || workerKey==nil else{throw VolunteerConfigError.invalid}
+            try verifyConsole()
+            try requireVolunteerPortsFree(allowRecordedVolunteer:allowRecordedVolunteer)
+            stage="Connecting to FTP server"
+            let ftp=try VolunteerConfigFTP(connect:{try self.connect($0,deadline:Date().addingTimeInterval(5))},port:port)
+            stage="FTP login"
+            try ftp.login()
+            let path="/data/garlic/config.ini"
+            // First-time setup is explicit and requires a separately generated volunteer key.
+            if let workerKey,let settings {
+                guard VolunteerWorkerConfig.validWorkerKey(workerKey) else{throw VolunteerConfigError.invalid}
+                stage="Checking configuration directory"
+                try ftp.ensureGarlicDirectory()
+                if try ftp.configurationMissing() {
+                    let replacement=try settings.newConfiguration(workerKey:workerKey)
+                    let staged=path+".pending-"+UUID().uuidString.lowercased()
+                    stage="Uploading new configuration"
+                    try ftp.upload(replacement,path:staged)
+                    stage="Verifying staged configuration"
+                    guard try ftp.download(staged)==replacement else{throw WorkerError.invalid("FTP staging verification failed. Configuration was not installed.")}
+                    stage="Checking for conflicting workers or configuration"
+                    try requireVolunteerPortsFree()
+                    guard try ftp.configurationMissing() else{throw WorkerError.invalid("Configuration appeared during setup. Nothing was replaced.")}
+                    stage="Installing new configuration"
+                    try ftp.replace(staged,with:path)
+                    stage="Reading installed configuration back"
+                    guard try ftp.download(path)==replacement else{throw WorkerError.invalid("FTP read-back failed. Check the PS5 before starting the worker.")}
+                    return VolunteerFTPResult(settings:settings,outcome:.created)
+                }
+            }
+            stage="Downloading existing config.ini"
+            let original=try ftp.download(path)
+            stage="Validating existing configuration"
+            guard let settings else{return VolunteerFTPResult(settings:try VolunteerWorkerConfig.existingSettings(original),outcome:.read)}
+            if workerKey==nil,try VolunteerWorkerConfig.existingSettings(original)==settings {return VolunteerFTPResult(settings:settings,outcome:.unchanged)}
+            stage="Preparing configuration changes"
+            let replacement=try settings.mergedExisting(original,workerKey:workerKey)
+            let suffix=UUID().uuidString.lowercased()
+            let backup=path+".backup-"+suffix
+            let staged=path+".pending-"+suffix
+            stage="Creating configuration backup"
+            try ftp.upload(original,path:backup)
+            stage="Verifying configuration backup"
+            guard try ftp.download(backup)==original else{throw WorkerError.invalid("FTP backup verification failed. Original configuration was not replaced.")}
+            stage="Uploading staged configuration"
+            try ftp.upload(replacement,path:staged)
+            stage="Verifying staged configuration"
+            guard try ftp.download(staged)==replacement else{throw WorkerError.invalid("FTP staging verification failed. Original configuration was not replaced.")}
+            stage="Rechecking worker ports and original configuration"
+            try requireVolunteerPortsFree(allowRecordedVolunteer:allowRecordedVolunteer)
+            guard try ftp.download(path)==original else{throw WorkerError.invalid("Configuration changed during FTP setup. Original configuration was not replaced.")}
+            // Never delete the live config to accommodate a server that rejects replacement.
+            stage="Replacing config.ini"
+            try ftp.replace(staged,with:path)
+            stage="Reading installed configuration back"
+            guard try ftp.download(path)==replacement else{throw WorkerError.invalid("FTP read-back failed. Check the PS5 configuration and its backup before starting the worker.")}
+            return VolunteerFTPResult(settings:settings,outcome:.updated)
+            } catch is CancellationError {throw CancellationError()}
+            catch {throw WorkerError.invalid("\(stage). \(error.localizedDescription)")}
+        }}
+    }
+    func prepareVolunteerPayload(report:@Sendable (String) async -> Void = {_ in})async throws->Data {
+        let (data,response)=try await URLSession.shared.data(from:VolunteerWorkerRelease.url)
+        guard (response as? HTTPURLResponse)?.statusCode==200 else{throw WorkerError.invalid("Official worker download failed.")}
+        await report("Official worker downloaded.")
+        let digest=SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
+        guard VolunteerWorkerRelease.matchesPayload(size:data.count,digest:digest,hasELFMagic:data.starts(with:[0x7f,0x45,0x4c,0x46])) else{
+            throw WorkerError.invalid("Official worker integrity check failed. Nothing was sent to the PS5.")
+        }
+        await report("Payload size, SHA-256 and ELF header verified.")
+        try await background{[self] in try synchronized{
+            try verifyConsole()
+            try requireVolunteerPortsFree()
+        }}
+        await report("PS5 preflight checks passed.")
+        return data
+    }
+    func deliverVolunteerPayload(_ bytes:Data)async throws {
+        try await background{[self] in try synchronized{
+            try verifyConsole()
+            try requireVolunteerPortsFree()
+            let digest=SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()
+            guard VolunteerWorkerRelease.matchesPayload(size:bytes.count,digest:digest,hasELFMagic:bytes.starts(with:[0x7f,0x45,0x4c,0x46])) else{throw WorkerError.invalid("Official worker integrity check failed.")}
+            let fd=try connect(VolunteerWorkerRelease.loaderPort,deadline:Date().addingTimeInterval(5))
+            defer{Darwin.close(fd)}
+            try NativePairing.send(fd,data:bytes,deadline:Date().addingTimeInterval(30))
+            guard Darwin.shutdown(fd,SHUT_WR)==0 else{throw NativePairing.error("Finish volunteer worker delivery")}
+        }}
+    }
+    func volunteerKillPortReachable()async throws->Bool {
+        try await background{[self] in try synchronized{
+            try verifyConsole()
+            do {
+                let fd=try connect(VolunteerWorkerRelease.killPort,deadline:Date().addingTimeInterval(5))
+                Darwin.close(fd);return true
+            } catch LocalConnectError.refused(_) {return false}
+        }}
+    }
+    func emergencyStopVolunteer()async throws {
+        try await background{[self] in try synchronized{
+            try verifyConsole()
+            let fd=try connect(VolunteerWorkerRelease.killPort,deadline:Date().addingTimeInterval(5))
+            defer{Darwin.close(fd)}
+            // Official upstream raw kill command; no identity, graceful drain,
+            // or acknowledgement. Only called with explicit emergency consent.
+            try NativePairing.send(fd,data:Data("kill".utf8),deadline:Date().addingTimeInterval(5))
+            guard Darwin.shutdown(fd,SHUT_WR)==0 else{throw NativePairing.error("Finish emergency stop request")}
+        }}
+    }
     private func openWorker(deadline:Date)throws->(Int32,[String:Any]) {
         func open()throws->(Int32,[String:Any]){
             let end=min(deadline,Date().addingTimeInterval(5))
@@ -240,7 +365,7 @@ final class LocalJBSession:@unchecked Sendable {
             do{return try open()}
             catch LocalConnectError.transient(_,_) {
                 // Retry only a fresh connection, before sending any payload.
-                try Task.checkCancellation()
+                try BlockingIO.checkCancellation()
                 Thread.sleep(forTimeInterval:0.5)
                 return try open()
             }
@@ -249,7 +374,7 @@ final class LocalJBSession:@unchecked Sendable {
             try deploy()
             let until=min(deadline,Date().addingTimeInterval(45))
             while Date()<until {
-                try Task.checkCancellation()
+                try BlockingIO.checkCancellation()
                 do {
                     let pair=try open();ownedInstance=instance(pair.1);return pair
                 }catch LocalConnectError.refused(_) {Thread.sleep(forTimeInterval:0.5)}
@@ -259,7 +384,7 @@ final class LocalJBSession:@unchecked Sendable {
     }
     private func synchronized<T>(_ work:()throws->T)throws->T {
         lock.lock();defer{lock.unlock()}
-        try Task.checkCancellation()
+        try BlockingIO.checkCancellation()
         return try work()
     }
     func prepare()async throws {
@@ -287,29 +412,39 @@ final class LocalJBSession:@unchecked Sendable {
             catch {throw WorkerError.invalid("Local transfer key derivation failed at "+stage+": "+error.localizedDescription)}
         }}
     }
-    func process(operation:GarlicCore.Operation,account:String,file:URL,targetTitle:String?,reuseOriginal:URL?=nil,report:@escaping @Sendable (String)->Void = {_ in})async throws->Data {
+    func process(operation:GarlicCore.Operation,account:String,file:URL,targetTitle:String?,destination:URL,reuseOriginal:URL?=nil,report:@escaping @Sendable (String)->Void = {_ in})async throws->Int {
         try await background{[self] in try synchronized{
             var originalInput:LocalWorkerArchive.OriginalReuseInput?
             if let reuseOriginal {
                 guard configuration.experimental,operation == .encrypt,targetTitle==nil else{throw WorkerError.invalid("Original CoW reuse requires the experimental local helper and ordinary encryption.")}
                 originalInput=try LocalWorkerArchive.originalReuseInput(file:file,original:reuseOriginal)
             }
-            let input=try originalInput?.archive ?? LocalWorkerArchive.input(file:file,operation:operation)
+            let input=destination.deletingLastPathComponent().appendingPathComponent(UUID().uuidString+".zip")
+            defer{try? FileManager.default.removeItem(at:input)}
+            if let originalInput {
+                try DiskSaveIO.writeNewFile(input){try $0.write(contentsOf:originalInput.archive)}
+            } else {
+                try LocalWorkerArchive.writeInput(file:file,operation:operation,to:input)
+            }
+            let inputSize=try input.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
             var params=try LocalWorkerArchive.parameters(operation:operation,account:account,targetTitle:targetTitle)
             if originalInput != nil {params["reuse_original_cow"]=true}
             try verifyConsole()
             let deadline=Date().addingTimeInterval(3600)
             let (fd,hello)=try openWorker(deadline:deadline)
             defer{Darwin.close(fd)}
-            if originalInput != nil,!(hello["capabilities"] as? [String] ?? []).contains("original_cow_reuse"){
-                throw WorkerError.invalid("Running local helper lacks original CoW reuse. Stop the old helper and start the new experimental helper.")
+            if originalInput != nil {
+                let capabilities=Set(hello["capabilities"] as? [String] ?? [])
+                guard capabilities.contains("original_cow_reuse"),capabilities.contains("original_cow_resize") else {
+                    throw WorkerError.invalid("Running local helper lacks variable-size CoW reuse. Stop the old helper and start the new experimental helper.")
+                }
             }
             if targetTitle != nil,!(hello["capabilities"] as? [String] ?? []).contains("target_title_id"){throw WorkerError.invalid("The local helper does not support target title IDs.")}
             let id=UUID().uuidString.lowercased()
             try send(fd,["type":"job","id":id,"operation":operation.rawValue,"platform":"ps5","params":params],deadline:deadline)
-            var sent=false,result:Data?
+            var sent=false,result:Int?
             while true {
-                try Task.checkCancellation()
+                try BlockingIO.checkCancellation()
                 let value=try message(fd,deadline:deadline)
                 guard value["job_id"] as? String==id else{throw WorkerError.invalid("Local worker job ID mismatch.")}
                 switch value["type"] as? String {
@@ -321,17 +456,29 @@ final class LocalJBSession:@unchecked Sendable {
                 case "file_request":
                     guard !sent,result==nil else{throw WorkerError.invalid("Duplicate local input request.")}
                     sent=true
-                    try send(fd,["type":"file_data","job_id":id,"size":input.count],deadline:deadline)
-                    for offset in stride(from:0,to:input.count,by:65536){
-                        try NativePairing.send(fd,data:input.subdata(in:offset..<min(offset+65536,input.count)),deadline:deadline)
+                    try send(fd,["type":"file_data","job_id":id,"size":inputSize],deadline:deadline)
+                    let reader=try FileHandle(forReadingFrom:input)
+                    defer{try? reader.close()}
+                    var remaining=inputSize
+                    while remaining>0 {
+                        let n=min(65536,remaining)
+                        guard let chunk=try reader.read(upToCount:n),chunk.count==n else{throw WorkerError.invalid("Staged worker input changed.")}
+                        try NativePairing.send(fd,data:chunk,deadline:deadline)
+                        remaining-=n
                     }
                 case "result_start":
                     guard sent,result==nil,let count=value["size"] as? Int,(5...128*1024*1024).contains(count) else{throw WorkerError.invalid("Invalid or oversized local result.")}
-                    var data=Data();data.reserveCapacity(count)
-                    while data.count<count {data.append(try NativePairing.read(fd,count:min(65536,count-data.count),deadline:deadline))}
-                    guard data.starts(with:[80,75,3,4]) else{throw WorkerError.invalid("Local result is not a ZIP.")}
-                    try originalInput?.validateResult(data)
-                    result=data
+                    try DiskSaveIO.writeNewFile(destination){out in
+                        var remaining=count
+                        while remaining>0 {
+                            let chunk=try NativePairing.read(fd,count:min(65536,remaining),deadline:deadline)
+                            if remaining==count,!chunk.starts(with:[80,75,3,4]) {throw WorkerError.invalid("Local result is not a ZIP.")}
+                            try out.write(contentsOf:chunk)
+                            remaining-=chunk.count
+                        }
+                    }
+                    if let originalInput {try originalInput.validateResult(Data(contentsOf:destination,options:.alwaysMapped))}
+                    result=count
                     try send(fd,["type":"result_ok","job_id":id],deadline:deadline)
                 case "status":
                     switch value["status"] as? String {
@@ -346,7 +493,7 @@ final class LocalJBSession:@unchecked Sendable {
         }}
     }
     func stop(explicit:Bool)async throws {
-        try await Task.detached(priority:.utility){[self] in
+        try await background{[self] in
             try synchronized {
                 if !explicit && ownedInstance==nil{return}
                 try verifyConsole()
@@ -366,6 +513,126 @@ final class LocalJBSession:@unchecked Sendable {
                 guard ack["type"] as? String=="shutdown_accepted",ack["instance_id"] as? String==id else{throw WorkerError.invalid("Helper did not confirm shutdown.")}
                 ownedInstance=nil
             }
-        }.value
+        }
+    }
+}
+
+private final class VolunteerConfigFTP {
+    private let fd:Int32
+    private let connect:(UInt16)throws->Int32
+    init(connect:@escaping (UInt16)throws->Int32,port:UInt16)throws {
+        self.connect=connect
+        fd=try connect(port)
+    }
+    func login()throws {
+        try expect(reply().0,[220])
+        let user=try command("USER anonymous").0
+        if user==331 {try expect(command("PASS anonymous").0,[230])}
+        else {try expect(user,[230])}
+        try expect(command("TYPE I").0,[200])
+    }
+    deinit {Darwin.close(fd)}
+    private func expect(_ code:Int,_ allowed:[Int])throws {
+        guard allowed.contains(code) else{throw WorkerError.invalid("FTP request rejected (code \(code)).")}
+    }
+    private func line(_ deadline:Date)throws->String {
+        var data=Data()
+        while data.count<4096 {
+            let byte=try NativePairing.read(fd,count:1,deadline:deadline)
+            if byte.first==10 {return String(decoding:data,as:UTF8.self).trimmingCharacters(in:CharacterSet(charactersIn:"\r"))}
+            data.append(byte)
+        }
+        throw WorkerError.invalid("FTP response exceeds the supported limit.")
+    }
+    private func reply()throws->(Int,String) {
+        let deadline=Date().addingTimeInterval(10)
+        let first=try line(deadline)
+        guard first.count>=4,let code=Int(first.prefix(3)),(100...599).contains(code) else{throw WorkerError.invalid("Invalid FTP response.")}
+        if first.dropFirst(3).first=="-" {
+            for _ in 0..<64 {
+                let next=try line(deadline)
+                if next.hasPrefix(String(code)+" ") {return (code,next)}
+            }
+            throw WorkerError.invalid("FTP response exceeds the supported limit.")
+        }
+        guard first.dropFirst(3).first==" " else{throw WorkerError.invalid("Invalid FTP response.")}
+        return (code,first)
+    }
+    private func command(_ command:String)throws->(Int,String) {
+        try NativePairing.send(fd,data:Data((command+"\r\n").utf8),deadline:Date().addingTimeInterval(5))
+        return try reply()
+    }
+    private func dataSocket()throws->Int32 {
+        let response=try command("PASV")
+        try expect(response.0,[227])
+        guard let start=response.1.firstIndex(of:"("),let end=response.1[start...].firstIndex(of:")") else{throw WorkerError.invalid("Invalid FTP passive port.")}
+        let parts=response.1[response.1.index(after:start)..<end].split(separator:",",omittingEmptySubsequences:false)
+        let numbers=parts.compactMap{Int($0.trimmingCharacters(in:.whitespaces))}
+        guard parts.count==6,numbers.count==6,numbers.allSatisfy({(0...255).contains($0)}) else{throw WorkerError.invalid("Invalid FTP passive port.")}
+        let port=numbers[4]*256+numbers[5]
+        guard port>=1024,![9021,9022,9023,9024,8088].contains(port) else{throw WorkerError.invalid("Unsafe FTP passive port.")}
+        // Always reconnect to the selected PS5, not the address advertised by PASV.
+        return try connect(UInt16(port))
+    }
+    // Directory listings must succeed before treating a path as missing.
+    // A generic 550 from RETR alone could mean a permission error.
+    private func names(_ directory:String)throws->Set<String> {
+        let bytes=try receiveData("NLST "+directory,limit:65536)
+        guard let text=String(data:bytes,encoding:.utf8),!text.contains("\0") else{throw WorkerError.invalid("FTP directory listing could not be verified.")}
+        return Set(text.components(separatedBy:.newlines).filter{!$0.isEmpty}.map{
+            ($0 as NSString).lastPathComponent
+        })
+    }
+    func ensureGarlicDirectory()throws {
+        let directories=try names("/data")
+        if !directories.contains("garlic") {
+            try expect(command("MKD /data/garlic").0,[257,250])
+        }
+        try expect(command("CWD /data/garlic").0,[250])
+    }
+    func configurationMissing()throws->Bool {
+        try !names("/data/garlic").contains("config.ini")
+    }
+    func download(_ path:String)throws->Data {
+        try receiveData("RETR "+path,limit:4095)
+    }
+    private func receiveData(_ request:String,limit:Int)throws->Data {
+        let dataFD=try dataSocket()
+        defer{Darwin.close(dataFD)}
+        try expect(command(request).0,[125,150])
+        let deadline=Date().addingTimeInterval(10)
+        var result=Data(),buffer=[UInt8](repeating:0,count:4096)
+        while true {
+            try Task.checkCancellation()
+            guard Date()<deadline else{throw WorkerError.invalid("FTP download timed out.")}
+            var p=pollfd(fd:dataFD,events:Int16(POLLIN),revents:0)
+            let ready=Darwin.poll(&p,1,100)
+            if ready<0 {if errno==EINTR{continue};throw NativePairing.error("FTP read")}
+            if ready==0 {continue}
+            let n=buffer.withUnsafeMutableBytes{Darwin.recv(dataFD,$0.baseAddress!,4096,0)}
+            if n==0 {break}
+            if n<0 {if errno==EAGAIN || errno==EWOULDBLOCK || errno==EINTR{continue};throw NativePairing.error("FTP read")}
+            result.append(contentsOf:buffer.prefix(n))
+            guard result.count<=limit else{throw WorkerError.invalid("FTP response exceeds the supported limit.")}
+        }
+        try expect(reply().0,[226,250])
+        return result
+    }
+    func upload(_ bytes:Data,path:String)throws {
+        let dataFD=try dataSocket()
+        do {
+            try expect(command("STOR "+path).0,[125,150])
+            try NativePairing.send(dataFD,data:bytes,deadline:Date().addingTimeInterval(10))
+            guard Darwin.shutdown(dataFD,SHUT_WR)==0 else{throw NativePairing.error("FTP upload")}
+        } catch {
+            Darwin.close(dataFD)
+            throw error
+        }
+        Darwin.close(dataFD)
+        try expect(reply().0,[226,250])
+    }
+    func replace(_ staged:String,with path:String)throws {
+        try expect(command("RNFR "+staged).0,[350])
+        try expect(command("RNTO "+path).0,[250])
     }
 }

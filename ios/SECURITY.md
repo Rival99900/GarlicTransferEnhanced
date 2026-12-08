@@ -7,3 +7,5 @@ Unsigned alpha builds must be independently trusted and signed before installati
 Back up saves before any write or ReRegion. Do not automatically repeat interrupted writes. Use a trusted local network and only your own or authorized consoles. Report transfer failures without exposing personal console data.
 
 See [PUBLIC_RELEASE_CHECKLIST.md](PUBLIC_RELEASE_CHECKLIST.md) for the private-to-public migration gate.
+
+Privacy or deletion requests about the iOS client: contact the maintainer through the project repository and request a private channel without including sensitive details. For data held by an external service, contact that service. Confirm GitHub private vulnerability reporting or another private contact route before final release. Never require a user to post personal information publicly.

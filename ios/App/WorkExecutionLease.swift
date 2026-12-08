@@ -19,7 +19,7 @@ import Foundation
         token=current;self.onStatus=onStatus;self.onExpire=onExpire
         counts=(0,0);detail="Working";lastUpdate = .distantPast
         shortTask=UIApplication.shared.beginBackgroundTask(withName:"GarlicTransfer active work"){[weak self] in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 guard let self,self.token==current else{return}
                 self.endShort()
                 if self.continued==nil {self.onExpire?(false)}

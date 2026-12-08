@@ -1,15 +1,30 @@
 import Foundation
 
 public enum PrivacyText {
-    public static func redact(_ input:String,names:[String]=[])->String {
+    public static func redactCredentials(_ input:String,known:[String]=[])->String {
+        let patterns=[
+            #"(?i)\b(?:authorization|proxy-authorization)["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|(?:(?:bearer|basic|token)\s+)?[^\s,;}"']+)"#,
+            #"(?i)\b(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]+"#,
+            #"(?i)\b(?:x[-_])?(?:worker[_ -]?key|job[_ -]?token|device[_ -]?code|user[_ -]?code)["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;&}"']+)"#
+        ]
         var value=input
+        for pattern in patterns {
+            value=value.replacingOccurrences(of:pattern,with:"[hidden]",options:.regularExpression)
+        }
+        for secret in known.sorted(by:{$0.count>$1.count}) where !secret.isEmpty {
+            value=value.replacingOccurrences(of:secret,with:"[hidden]",options:.caseInsensitive)
+        }
+        return value
+    }
+
+    public static func redact(_ input:String,names:[String]=[])->String {
+        var value=redactCredentials(input)
         let patterns=[
             #"(?i)\b(?:[a-f0-9]{12}|[a-f0-9]{16,}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\b"#,
             #"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[0-9]{1,5})?\b"#,
             #"(?i)(?<![\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:)*[0-9a-f]{0,4}::[0-9a-f:]*)(?:%[\w]+)?(?![\w:])"#,
             #"(?i)[\w.+-]+@[\w-]+(?:\.[\w-]+)+"#,
             #"(?i)(?:[a-z]:[\\/]|\\\\|(?<![\w:/])(?:~?/|file:///))[^\r\n,;<>]+"#,
-            #"(?i)(?:worker[_ -]?key|job[_ -]?token|authorization|bearer)\s*[:=]\s*\S+"#
         ]
         for pattern in patterns {
             value=value.replacingOccurrences(of:pattern,with:"[hidden]",options:.regularExpression)

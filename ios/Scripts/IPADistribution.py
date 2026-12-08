@@ -26,7 +26,7 @@ def digest(path):
 def validate(path, version, build):
     require(VERSION.fullmatch(version), "Invalid marketing version")
     require(re.fullmatch(r"[1-9][0-9]*", build), "Invalid build number")
-    require(path.name == f"GarlicTransfer-iOS-{version}.ipa", "IPA filename/version mismatch")
+    require(path.name in (f"GarlicTransfer-iOS-{version}.ipa", f"GarlicTransfer-iOS-{version}-b{build}.ipa"), "IPA filename/version mismatch")
     require(0 < path.stat().st_size <= 128*MIB, "IPA empty or exceeds updater's 128 MiB limit")
     with zipfile.ZipFile(path) as archive:
         names, apps = set(), set()
@@ -87,7 +87,7 @@ def source(path, info, privacy, permissions, repo, revision, date=None):
     version, build = info["CFBundleShortVersionString"], info["CFBundleVersion"]
     require(VERSION.fullmatch(version) and re.fullmatch(r"[1-9][0-9]*", build), "Invalid stable version/build")
     require(info["CFBundleIdentifier"] == BUNDLE, "Unexpected bundle identifier")
-    require(path.name == f"GarlicTransfer-iOS-{version}.ipa", "Unexpected IPA filename")
+    require(path.name in (f"GarlicTransfer-iOS-{version}.ipa", f"GarlicTransfer-iOS-{version}-b{build}.ipa"), "Unexpected IPA filename")
     site = f"https://github.com/{repo}"
     icon = f"https://raw.githubusercontent.com/{repo}/{revision}/Branding/WindowsIcon.png"
     date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()

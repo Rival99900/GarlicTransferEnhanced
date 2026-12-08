@@ -1,6 +1,25 @@
 import XCTest
 @testable import GarlicCore
 final class WorkerTests: XCTestCase {
+    func testServerRetryWindowDoesNotTruncateLongCooldowns()throws {
+        let now=Date(timeIntervalSince1970:0),deadline=now.addingTimeInterval(1800)
+        let delay=RetryPolicy.delay(attempt:0,retryAfter:"Thu, 01 Jan 1970 00:05:00 GMT",now:now)
+        XCTAssertEqual(delay,300)
+        let eligible=now.addingTimeInterval(delay)
+        XCTAssertThrowsError(try RetryPolicy.activeWait(until:eligible,deadline:deadline,now:now))
+        XCTAssertEqual(try RetryPolicy.activeWait(until:eligible,deadline:deadline,now:now.addingTimeInterval(190)),110)
+        XCTAssertEqual(try RetryPolicy.activeWait(until:eligible,deadline:deadline,now:now.addingTimeInterval(301)),0)
+        let huge=RetryPolicy.delay(attempt:0,retryAfter:String(repeating:"9",count:500),now:now)
+        XCTAssertTrue(huge.isFinite)
+        XCTAssertThrowsError(try RetryPolicy.activeWait(until:now.addingTimeInterval(huge),deadline:deadline,now:now))
+    }
+    func testWorkerResultLimitChecksReportedAndActualBytes() {
+        let limit=Int64(128*1024*1024)
+        XCTAssertTrue(WorkerClient.resultFitsLimit(written:limit,expected:-1))
+        XCTAssertTrue(WorkerClient.resultFitsLimit(written:limit,expected:limit))
+        XCTAssertFalse(WorkerClient.resultFitsLimit(written:0,expected:limit+1))
+        XCTAssertFalse(WorkerClient.resultFitsLimit(written:limit+1,expected:-1))
+    }
     func testWorkerInputLimit() throws {
         XCTAssertEqual(WorkerClient.maxInput, 80 * 1024 * 1024)
         XCTAssertThrowsError(try WorkerClient.multipart(operation:.decrypt,account:"",filename:"empty",input:Data(),boundary:"TEST"))

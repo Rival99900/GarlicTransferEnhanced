@@ -29,6 +29,9 @@ public enum ConsoleAccountIdentity {
     public static func workerID(uuid:String?,numeric:String?) -> String? {
         canonical(uuid:uuid,numeric:numeric).flatMap {AccountID.reversed($0)}
     }
+    public static func matchesWorkerID(_ expected:String,uuid:String?,numeric:String?) -> Bool {
+        workerID(uuid:uuid,numeric:numeric)==expected.lowercased()
+    }
 }
 
 public struct SavedPSNAccount: Codable, Equatable, Identifiable, Sendable {

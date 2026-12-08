@@ -1,8 +1,5 @@
 import Foundation
 import CZlib
-#if canImport(Compression)
-import Compression
-#endif
 
 public enum SaveOwner {
     private static func invalid() -> WorkerError { .invalid("Invalid or unsupported save ownership metadata") }
@@ -15,6 +12,11 @@ public enum SaveOwner {
         return lo | hi << 16
     }
     public static func fromSFO(_ data:Data) throws -> String {
+        let owner=try sfoOwner(data)
+        guard owner != "0000000000000000" else{throw invalid()}
+        return owner
+    }
+    private static func sfoOwner(_ data:Data) throws -> String {
         let b = Array(data)
         guard b.count >= 20,b.count <= 32768,Array(b.prefix(4)) == [0,80,83,70],try u32(b,4) == 0x101 else { throw invalid() }
         let keys = try u32(b,8), values = try u32(b,12), count = try u32(b,16)
@@ -33,33 +35,8 @@ public enum SaveOwner {
                 owner = b[start..<start+8].map { String(format:"%02x",Int($0)) }.joined()
             }
         }
-        guard let owner, owner != "0000000000000000" else { throw invalid() }
+        guard let owner else { throw invalid() }
         return owner
-    }
-    private static func crc32(_ bytes:[UInt8]) -> UInt32 {
-        var crc:UInt32 = 0xffffffff
-        for byte in bytes {
-            crc ^= UInt32(byte)
-            for _ in 0..<8 { crc = (crc >> 1) ^ ((crc & 1) == 1 ? 0xedb88320 : 0) }
-        }
-        return ~crc
-    }
-    private static func expand(_ payload:[UInt8],method:Int,size:Int,limit:Int = 32768) throws -> [UInt8] {
-        guard size >= 0,size <= limit else { throw invalid() }
-        if method == 0 { guard payload.count == size else { throw invalid() }; return payload }
-        guard method == 8,!payload.isEmpty,size > 0 else { throw invalid() }
-        #if canImport(Compression)
-        var output = [UInt8](repeating:0,count:size+1)
-        let decoded = output.withUnsafeMutableBufferPointer { dst in
-            payload.withUnsafeBufferPointer { src in
-                compression_decode_buffer(dst.baseAddress!,dst.count,src.baseAddress!,src.count,nil,COMPRESSION_ZLIB)
-            }
-        }
-        guard decoded == size else { throw invalid() }
-        return Array(output.prefix(size))
-        #else
-        throw invalid()
-        #endif
     }
     // Read metadata only; never extract paths to the filesystem.
     public static func fromZIP(_ data:Data) throws -> String? {
@@ -88,12 +65,8 @@ public enum SaveOwner {
                 paths.insert(name).inserted,flags & 0x41 == 0,packed <= 65536,
                 local <= offset-30,try u32(b,local) == 0x04034b50,
                 try u16(b,local+6) == flags,try u16(b,local+8) == method else { throw invalid() }
-            let ln = try u16(b,local+26), le = try u16(b,local+28)
-            let start = local+30+ln+le
-            guard start <= offset,packed <= offset-start,ln == n,Array(b[local+30..<local+30+ln]) == nameBytes else { throw invalid() }
-            let bytes = try expand(Array(b[start..<start+packed]),method:method,size:size)
-            guard crc32(bytes) == UInt32(checksum) else { throw invalid() }
-            owners.insert(try fromSFO(Data(bytes))); found += 1
+            let entry=Entry(name:name,flags:flags,method:method,checksum:UInt32(checksum),packed:packed,size:size,local:local,directory:false)
+            owners.insert(try fromSFO(entryBytes(b,entry,offset:offset,limit:32768)));found+=1
             guard found <= 128,owners.count == 1 else { throw WorkerError.invalid("Decrypted result contains conflicting account IDs") }
         }
         guard pos == e else { throw invalid() }
@@ -146,17 +119,15 @@ public enum SaveOwner {
         guard pos==e else { throw invalid() }
         return (entries,offset)
     }
-    private static func entryBytes(_ b:[UInt8],_ item:Entry,offset:Int,limit:Int) throws -> Data {
-        let p=item.local
-        guard p<=offset-30,try u32(b,p)==0x04034b50,try u16(b,p+6)==item.flags,try u16(b,p+8)==item.method else { throw invalid() }
-        let n=try u16(b,p+26),extra=try u16(b,p+28),start=p+30+n+extra
-        guard start<=offset,item.packed<=offset-start,Array(b[p+30..<p+30+n])==Array(item.name.utf8) else { throw invalid() }
-        let bytes=try expand(Array(b[start..<start+item.packed]),method:item.method,size:item.size,limit:limit)
-        guard crc32(bytes)==item.checksum else { throw invalid() }
-        return Data(bytes)
+    private static func entryBytes(_ b:Data,_ item:Entry,offset:Int,limit:Int)throws->Data {
+        guard item.size<=limit else{throw invalid()}
+        var bytes=Data()
+        bytes.reserveCapacity(item.size)
+        try streamEntry(b,item,offset:offset){bytes.append($0)}
+        return bytes
     }
     public static func validateEncryptArchive(_ data:Data) throws {
-        let b=Array(data)
+        let b=Data(data)
         let (entries,_)=try handoffEntries(b)
         let metadata=entries.filter{!$0.directory && $0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
         guard metadata.count==1 else { throw WorkerError.invalid("Encrypt requires a ZIP containing exactly one decrypted save.") }
@@ -182,7 +153,7 @@ public enum SaveOwner {
     /// Preserve the existing single-save format, and never silently omit data
     /// outside a recognized slot in a multi-save archive.
     public static func importDecryptedArchives(_ data:Data,limit:Int)throws->[HandoffEntry] {
-        let b=Array(data)
+        let b=Data(data)
         let (entries,offset)=try handoffEntries(b)
         let allFiles=entries.filter{!$0.directory}
         let files=try decryptedFiles(allFiles){try entryBytes(b,$0,offset:offset,limit:1024*1024)}
@@ -193,7 +164,7 @@ public enum SaveOwner {
         if metadata.count==1 && data.count<=limit {
             try validateEncryptArchive(data)
             for file in files {
-                try Task.checkCancellation()
+                try BlockingIO.checkCancellation()
                 _=try entryBytes(b,file,offset:offset,limit:limit)
             }
             if files.count != allFiles.count {
@@ -212,7 +183,7 @@ public enum SaveOwner {
         }
         var groups:[String:[Entry]]=[:]
         for file in files {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             guard let root=roots.first(where:{file.name.hasPrefix($0)}) else {
                 throw WorkerError.invalid("File is outside every decrypted save slot: "+file.name)
             }
@@ -220,7 +191,7 @@ public enum SaveOwner {
         }
         var result:[HandoffEntry]=[],used=Set<String>()
         for (index,root) in roots.enumerated() {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             let group=groups[root] ?? []
             let names=Set(group.map{String($0.name.dropFirst(root.count))})
             guard names.contains("chives.json"),names.contains("sce_sys/keystone"),names.contains("sce_sys/param.sfo") else {
@@ -228,7 +199,7 @@ public enum SaveOwner {
             }
             var total=0,contents:[HandoffEntry]=[]
             for file in group {
-                try Task.checkCancellation()
+                try BlockingIO.checkCancellation()
                 guard file.size<=limit-total else{throw WorkerError.invalid("A decrypted save slot exceeds the \(limit / (1024 * 1024)) MiB worker limit.")}
                 let bytes=try entryBytes(b,file,offset:offset,limit:limit)
                 contents.append(HandoffEntry(name:String(file.name.dropFirst(root.count)),bytes:bytes))
@@ -250,24 +221,24 @@ public enum SaveOwner {
     /// External encrypted PS5 ZIPs can have wrapper folders and multiple images.
     /// Reject mixed or unknown payloads rather than silently skipping save files.
     public static func importEncryptedImages(_ data:Data,limit:Int)throws->[HandoffEntry] {
-        let b=Array(data)
+        let b=Data(data)
         let (entries,offset)=try handoffEntries(b)
         if entries.contains(where:{!$0.directory && $0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}) {
             throw WorkerError.invalid("This ZIP contains already decrypted saves. Select Encrypt, then Import files.")
         }
         var result:[HandoffEntry]=[],names=Set<String>()
         for entry in entries where !entry.directory {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             let parts=entry.name.split(separator:"/")
             guard let last=parts.last else{throw invalid()}
             let name=String(last)
             if parts.first=="__MACOSX" || name==".DS_Store" {continue}
             guard name.utf8.count<=255,!name.utf8.contains(where:{$0<32 || $0==127}),
-                  entry.size>=0x808,entry.size<=limit,result.count<512 else {
+                  entry.size>=ps5EncryptedImageHeaderSize,entry.size<=limit,result.count<512 else {
                 throw WorkerError.invalid("Encrypted ZIP contains an unsupported file or an image over \(limit / (1024 * 1024)) MiB: "+name)
             }
             let bytes=try entryBytes(b,entry,offset:offset,limit:limit)
-            guard bytes[0x800..<0x808].elementsEqual("pfsSKKey".utf8) else{
+            guard isPS5EncryptedImageHeader(bytes) else{
                 throw WorkerError.invalid("Not an encrypted PS5 save image: "+name+". Decrypted saves belong under Encrypt.")
             }
             guard names.insert(name.lowercased()).inserted else{throw WorkerError.invalid("ZIP has duplicate save image names: "+name)}
@@ -278,39 +249,66 @@ public enum SaveOwner {
     }
     /// Extract only the expected IPA, never arbitrary artifact paths.
     public static func updateIPA(_ data:Data,expected:AppBuildVersion?=nil)throws->Data {
-        let b=Array(data)
-        let (entries,offset)=try handoffEntries(b)
-        guard entries.count==1,let entry=entries.first,!entry.directory,
-              (entry.name=="GarlicTransfer-iOS-prototype-unsigned.ipa" || AppBuildVersion(ipaFilename:entry.name,build:1) != nil),entry.size>22 else {
+        let (entries,offset)=try handoffEntries(data)
+        guard entries.count==1,let entry=entries.first,!entry.directory,entry.size>22,
+              (entry.name=="GarlicTransfer-iOS-prototype-unsigned.ipa" || AppBuildVersion(ipaFilename:entry.name,build:1) != nil) else {
             throw WorkerError.invalid("Unexpected update artifact contents.")
         }
-        let bytes=try entryBytes(b,entry,offset:offset,limit:128*1024*1024)
-        if let expected {
-            guard entry.name==expected.ipaFilename else{throw WorkerError.invalid("Actions IPA filename does not match its build.")}
-            let inner=Array(bytes)
-            let (files,offset)=try handoffEntries(inner)
-            guard let info=files.first(where:{$0.name=="Payload/GarlicTransferIOS.app/Info.plist" && !$0.directory}) else{throw invalid()}
-            let plist=try entryBytes(inner,info,offset:offset,limit:65536)
-            guard let values=try PropertyListSerialization.propertyList(from:plist,options:[],format:nil) as? [String:Any],
-                  let version=values["GarlicBuildVersion"] as? String,
-                  let number=values["GarlicBuildNumber"] as? String,
-                  let build=Int(number),AppBuildVersion(version:version,build:build)==expected else {
-                throw WorkerError.invalid("Actions IPA version does not match its build.")
-            }
+        if let expected,entry.name != expected.ipaFilename {
+            throw WorkerError.invalid("Actions IPA filename does not match its build.")
         }
-        return try validateRawUpdateIPA(bytes)
+        var bytes=Data()
+        try streamEntry(data,entry,offset:offset){bytes.append($0)}
+        return try validateRawUpdateIPA(bytes,expected:expected)
     }
-    public static func validateRawUpdateIPA(_ bytes:Data)throws->Data {
-        guard bytes.count<=128*1024*1024 else{throw WorkerError.invalid("IPA exceeds the update size limit.")}
-        let inner=try handoffEntries(Array(bytes)).0
-        guard inner.contains(where:{$0.name=="Payload/GarlicTransferIOS.app/Info.plist" && !$0.directory}),
-              inner.contains(where:{$0.name=="Payload/GarlicTransferIOS.app/GarlicTransferIOS" && !$0.directory && $0.size>0}) else {
-            throw WorkerError.invalid("The downloaded IPA does not contain the GarlicTransfer application.")
+    public static func validateRawUpdateIPA(_ bytes:Data,expected:AppBuildVersion?=nil)throws->Data {
+        let (entries,offset)=try handoffEntries(bytes)
+        let app="Payload/GarlicTransferIOS.app/"
+        guard entries.allSatisfy({$0.name=="Payload/" || $0.name.hasPrefix(app)}),
+              let info=entries.first(where:{$0.name==app+"Info.plist" && !$0.directory}),info.size<=65536,
+              let executable=entries.first(where:{$0.name==app+"GarlicTransferIOS" && !$0.directory}),executable.size>=32 else {
+            throw WorkerError.invalid("The downloaded IPA does not contain the expected GarlicTransfer application.")
+        }
+        var plist=Data()
+        try streamEntry(bytes,info,offset:offset){plist.append($0)}
+        guard let values=try PropertyListSerialization.propertyList(from:plist,options:[],format:nil) as? [String:Any],
+              values["CFBundleIdentifier"] as? String=="dev.garlictransfer.ios",
+              values["CFBundleExecutable"] as? String=="GarlicTransferIOS",
+              let version=values["CFBundleShortVersionString"] as? String,values["GarlicBuildVersion"] as? String==version,
+              let number=values["CFBundleVersion"] as? String,values["GarlicBuildNumber"] as? String==number,
+              let build=Int(number),let actual=AppBuildVersion(version:version,build:build),
+              actual.version==version,String(build)==number,expected==nil || actual==expected else {
+            throw WorkerError.invalid("Downloaded IPA identity or version does not match the update.")
+        }
+        var header=Data()
+        try streamEntry(bytes,executable,offset:offset){block in
+            if header.count<32 {header.append(contentsOf:block.prefix(32-header.count))}
+        }
+        guard try u32(header,0)==0xfeedfacf,try u32(header,4)==0x0100000c,try u32(header,12)==2,
+              try u32(header,16)>0,try u32(header,16)<=u32(header,20)/8,
+              try u32(header,20)<=executable.size-32 else {
+            throw WorkerError.invalid("Downloaded IPA executable is not a supported arm64 Mach-O.")
         }
         return bytes
     }
+    public static let ps5EncryptedImageHeaderSize=0x860
+    public static func isPS5EncryptedImageHeader(_ bytes:Data)->Bool {
+        // Upstream treats 0x01 as PS4 and reads the full 96-byte embedded key for PS5.
+        bytes.count>=ps5EncryptedImageHeaderSize && bytes.first != 1 &&
+            bytes.dropFirst(0x800).prefix(8).elementsEqual("pfsSKKey".utf8)
+    }
+    private static func validateProcessedImage(_ bytes:Data)throws {
+        guard isPS5EncryptedImageHeader(bytes) else {
+            throw WorkerError.invalid("Invalid returned PS5 image.")
+        }
+    }
+    public static func encryptedRestoreImage(_ data:Data,limit:Int)throws->HandoffEntry {
+        let image=try encryptedImage(data,limit:limit)
+        try validateProcessedImage(image.bytes)
+        return image
+    }
     public static func encryptedImage(_ data:Data,limit:Int) throws -> HandoffEntry {
-        let b=Array(data)
+        let b=Data(data)
         let (entries,offset)=try handoffEntries(b)
         guard entries.count==1,let entry=entries.first,!entry.directory,!entry.name.contains("/"),entry.size>0,entry.size<=limit else {
             throw WorkerError.invalid("Expected exactly one encrypted image within the supported size limit.")
@@ -366,7 +364,7 @@ extension SaveOwner {
             let name=Data(f.name.utf8),path=f.name.hasSuffix("/") ? String(f.name.dropLast()) : f.name
             guard !name.isEmpty,name.count<=1024,!f.name.contains("\\"),!f.name.contains(":"),!f.name.contains("\0"),!path.split(separator:"/",omittingEmptySubsequences:false).contains(where:{$0.isEmpty || $0=="." || $0==".."}),names.insert(path.lowercased()).inserted,
                 f.bytes.count<=limit-archive.count-30-name.count else{throw WorkerError.invalid("Prepared ZIP exceeds the size limit or contains unsafe paths")}
-            let off=UInt32(archive.count),size=UInt32(f.bytes.count),crc=crc32(Array(f.bytes))
+            let off=UInt32(archive.count),size=UInt32(f.bytes.count),crc=DiskSaveIO.checksum(f.bytes)
             u32(0x04034b50,&archive);u16(20,&archive);u16(0x800,&archive);u16(0,&archive);u16(0,&archive);u16(33,&archive)
             u32(crc,&archive);u32(size,&archive);u32(size,&archive);u16(UInt16(name.count),&archive);u16(0,&archive)
             archive.append(name);archive.append(f.bytes)
@@ -389,7 +387,7 @@ extension SaveOwner {
     /// Inspect one decrypted workspace without extracting anything to disk.
     /// The keystone must belong to the same root as the verified title metadata.
     public static func regionSample(_ data:Data)throws->RegionSample {
-        let b=Array(data)
+        let b=Data(data)
         let (entries,offset)=try handoffEntries(b)
         let metadata=entries.filter{!$0.directory && $0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
         guard metadata.count==1,let sfo=metadata.first else {
@@ -421,7 +419,7 @@ extension SaveOwner {
     public static func prepareRegion(_ data:Data,target:String,keystone:Data?,limit:Int)throws->Data {
         guard validTitle(target),keystone.map({[96,1024].contains($0.count)}) ?? true,limit>0,limit<=128*1024*1024 else{throw WorkerError.invalid("Choose a target PPSA and, if provided, its 96- or 1024-byte keystone")}
         try validateEncryptArchive(data)
-        let b=Array(data)
+        let b=Data(data)
         let (entries,offset)=try handoffEntries(b)
         let sfo=entries.filter{!$0.directory && $0.name.hasSuffix("sce_sys/param.sfo")}
         guard sfo.count==1,let metadata=sfo.first else{throw invalid()}
@@ -433,7 +431,7 @@ extension SaveOwner {
         let omitted=Set(["PS5IMAGE","PS5PARAM","PS5KEY","PS5PARAM_SIZE"].map{root+$0})
         var files:[HandoffEntry]=[],total=0
         for e in entries {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             if omitted.contains(e.name) || e.directory {continue}
             guard e.name.hasPrefix(root) else{throw WorkerError.invalid("Unexpected files outside decrypted save root")}
             var bytes:Data
@@ -471,7 +469,7 @@ extension SaveOwner {
     /// wrappers, extract embedded PNG bytes without rendering or executing SVG.
     public static func importSkinPackages(_ data:Data)throws->[SkinPackage] {
         guard data.count<=32*1024*1024 else{throw WorkerError.invalid("Skin ZIP exceeds 32 MiB.")}
-        let b=Array(data)
+        let b=Data(data)
         let (entries,offset)=try handoffEntries(b)
         let files=entries.filter{!$0.directory}
         let manifests=files.filter{
@@ -481,7 +479,7 @@ extension SaveOwner {
         guard !manifests.isEmpty,manifests.count<=20 else{throw WorkerError.invalid("ZIP must contain 1–20 skin.json files.")}
         var result:[SkinPackage]=[]
         for manifest in manifests {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             let json=try entryBytes(b,manifest,offset:offset,limit:65536)
             let definition=try SkinDefinition(json:json)
             var image:Data?
@@ -510,47 +508,62 @@ extension SaveOwner {
               png.starts(with:[137,80,78,71,13,10,26,10]) else{return nil}
         return png
     }
+    private static func streamEntry(_ b:Data,_ entry:Entry,offset:Int,write:(Data)throws->Void)throws {
+        let p=entry.local
+        guard [0,8].contains(entry.method),p<=offset-30,try u32(b,p)==0x04034b50,try u16(b,p+6)==entry.flags,try u16(b,p+8)==entry.method else{throw invalid()}
+        let n=try u16(b,p+26),extra=try u16(b,p+28),start=p+30+n+extra
+        guard start<=offset,entry.packed<=offset-start,b[p+30..<p+30+n].elementsEqual(entry.name.utf8) else{throw invalid()}
+        var written=0,crc=UInt32(0)
+        func emit(_ bytes:Data)throws {
+            guard bytes.count<=entry.size-written else{throw invalid()}
+            crc=DiskSaveIO.checksum(bytes,previous:crc)
+            try write(bytes)
+            written+=bytes.count
+        }
+        if entry.method==0 {
+            guard entry.size==entry.packed else{throw invalid()}
+            var cursor=start
+            while cursor<start+entry.packed {
+                try BlockingIO.checkCancellation()
+                let end=min(cursor+DiskSaveIO.blockSize,start+entry.packed)
+                try emit(b.subdata(in:cursor..<end));cursor=end
+            }
+        } else {
+            try DiskSaveIO.inflateRaw(b,range:start..<(start+entry.packed),emit:emit)
+        }
+        guard written==entry.size,crc==entry.checksum else{throw invalid()}
+    }
+    /// Repack a validated workspace in the stored format consumed by the local helper.
+    static func writeStoredArchive(at source:URL,to destination:URL,staging:URL,limit:Int)throws {
+        let b=try Data(contentsOf:source,options:.alwaysMapped)
+        try validateEncryptArchive(b)
+        let (entries,_)=try handoffEntries(b)
+        let files=entries.filter{!$0.directory}
+        guard files.reduce(0,{$0+$1.size})<=limit else{throw WorkerError.invalid("Expanded local input exceeds 80 MiB.")}
+        try FileManager.default.createDirectory(at:staging,withIntermediateDirectories:false)
+        defer{try? FileManager.default.removeItem(at:staging)}
+        try extractArchive(at:source,to:staging,temporary:true)
+        try DiskSaveIO.storedZIP(files.map{(name:$0.name,url:staging.appendingPathComponent($0.name))},to:destination,limit:limit)
+    }
     /// Map the archive read-only and stream each entry into a fresh private
     /// staging directory. No full-size uncompressed buffer is allocated.
-    public static func extractArchive(at source:URL,to directory:URL)throws {
+    public static func extractArchive(at source:URL,to directory:URL,temporary:Bool=false)throws {
         let fm=FileManager.default
         let size=try source.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
         guard size>0,size<=128*1024*1024 else{throw invalid()}
         let b=try Data(contentsOf:source,options:.alwaysMapped)
         let (entries,offset)=try handoffEntries(b)
         for entry in entries where !entry.directory {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             guard entry.name.utf8.count<=4096,
                   entry.name.split(separator:"/").allSatisfy({$0.utf8.count<=255 && !$0.utf8.contains(where:{$0<32 || $0==127})}) else{throw invalid()}
-            let p=entry.local
-            guard p<=offset-30,try u32(b,p)==0x04034b50,try u16(b,p+6)==entry.flags,try u16(b,p+8)==entry.method else{throw invalid()}
-            let n=try u16(b,p+26),extra=try u16(b,p+28),start=p+30+n+extra
-            guard start<=offset,entry.packed<=offset-start,Array(b[p+30..<p+30+n])==Array(entry.name.utf8) else{throw invalid()}
             let target=directory.appendingPathComponent(entry.name)
             try fm.createDirectory(at:target.deletingLastPathComponent(),withIntermediateDirectories:true)
-            guard !fm.fileExists(atPath:target.path) else{throw invalid()}
             try DiskSaveIO.writeNewFile(target){out in
-                var written=0,crc=UInt32(0)
-                func emit(_ bytes:Data)throws {
-                    guard bytes.count<=entry.size-written else{throw invalid()}
-                    crc=DiskSaveIO.checksum(bytes,previous:crc)
-                    try out.write(contentsOf:bytes);written+=bytes.count
-                }
-                if entry.method==0 {
-                    guard entry.size==entry.packed else{throw invalid()}
-                    var cursor=start
-                    while cursor<start+entry.packed {
-                        try Task.checkCancellation()
-                        let end=min(cursor+DiskSaveIO.blockSize,start+entry.packed)
-                        try emit(b.subdata(in:cursor..<end));cursor=end
-                    }
-                } else {
-                    try DiskSaveIO.inflateRaw(b,range:start..<(start+entry.packed),emit:emit)
-                }
-                guard written==entry.size,crc==entry.checksum else{throw invalid()}
+                try streamEntry(b,entry,offset:offset){try out.write(contentsOf:$0)}
             }
             #if os(iOS)
-            try fm.setAttributes([.protectionKey:FileProtectionType.complete],ofItemAtPath:target.path)
+            if !temporary {try fm.setAttributes([.protectionKey:FileProtectionType.complete],ofItemAtPath:target.path)}
             #endif
         }
     }
@@ -565,6 +578,9 @@ extension SaveOwner {
         let zip=source.pathExtension.lowercased()=="zip" || header==Data([80,75,3,4])
         if !zip {
             guard operation != .encrypt,size<=limit else{throw WorkerError.invalid("Save exceeds the selected worker input limit or is not a decrypted ZIP.")}
+            guard try isPS5EncryptedImageHeader(DiskSaveIO.prefix(source,count:ps5EncryptedImageHeaderSize)) else {
+                throw WorkerError.invalid("Expected a raw encrypted PS5 save image.")
+            }
             return [(source.lastPathComponent,source)]
         }
         let b=try Data(contentsOf:source,options:.alwaysMapped)
@@ -581,15 +597,15 @@ extension SaveOwner {
             guard metadata.isEmpty else{throw WorkerError.invalid("This ZIP contains already decrypted saves. Select Encrypt, then Import files.")}
             var result:[(name:String,url:URL)]=[],names=Set<String>()
             for entry in files {
-                try Task.checkCancellation()
+                try BlockingIO.checkCancellation()
                 let parts=entry.name.split(separator:"/")
                 guard let last=parts.last else{throw invalid()}
                 let name=String(last)
                 if parts.first=="__MACOSX" || name==".DS_Store" {continue}
                 let url=extracted.appendingPathComponent(entry.name)
-                let header=try DiskSaveIO.prefix(url,count:0x808)
-                guard entry.size>=0x808,entry.size<=limit,result.count<512,
-                      header.count==0x808,header[0x800..<0x808].elementsEqual("pfsSKKey".utf8),
+                let header=try DiskSaveIO.prefix(url,count:ps5EncryptedImageHeaderSize)
+                guard entry.size>=ps5EncryptedImageHeaderSize,entry.size<=limit,result.count<512,
+                      isPS5EncryptedImageHeader(header),
                       names.insert(name.lowercased()).inserted else{throw WorkerError.invalid("Invalid, duplicate or oversized encrypted save: "+name)}
                 result.append((name,url))
             }
@@ -643,7 +659,31 @@ extension SaveOwner {
         guard entries.count==1,let entry=entries.first,!entry.directory,!entry.name.contains("/"),
               entry.size>0,entry.size<=limit else{throw WorkerError.invalid("Expected exactly one encrypted image within the supported size limit.")}
         try extractArchive(at:source,to:directory)
-        return (entry.name,directory.appendingPathComponent(entry.name))
+        let image=directory.appendingPathComponent(entry.name)
+        try validateProcessedImage(DiskSaveIO.prefix(image,count:ps5EncryptedImageHeaderSize))
+        return (entry.name,image)
+    }
+    /// Verify a worker result before it becomes a completed queue item.
+    /// The caller owns the private staging directory and removes it afterward.
+    public static func validateSingleResult(at source:URL,operation:Operation,staging:URL,expectedTitle:String?=nil)throws->String? {
+        try BlockingIO.checkCancellation()
+        let extracted=staging.appendingPathComponent("validated",isDirectory:true)
+        if operation == .decrypt {
+            try SaveWorkspace.extractSingleFolder(from:source,to:extracted)
+            let sfo=extracted.appendingPathComponent("sce_sys/param.sfo")
+            let length=try sfo.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+            guard length>0,length<=32768 else{throw invalid()}
+            let bytes=try Data(contentsOf:sfo)
+            if let expectedTitle {
+                let (_,title)=try patchRegionSFO(bytes,target:"PPSA00000")
+                guard title==expectedTitle else{throw WorkerError.invalid("Result title does not match the downloaded save.")}
+            }
+            let owner=try sfoOwner(bytes)
+            return owner=="0000000000000000" ? nil : owner
+        }
+        try FileManager.default.createDirectory(at:extracted,withIntermediateDirectories:false)
+        _=try extractEncryptedResult(at:source,to:extracted,limit:WorkerClient.maxRemoteInput)
+        return nil
     }
     /// Inspect the actual TITLE_ID in a single decrypted ZIP, not its filename.
     public static func archiveTitle(at url:URL)throws->String {
@@ -653,7 +693,7 @@ extension SaveOwner {
         let (entries,offset)=try handoffEntries(bytes)
         let metadata=entries.filter{!$0.directory && $0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
         guard metadata.count==1,let entry=metadata.first else{throw invalid()}
-        let sfo=try entryBytes(Array(bytes),entry,offset:offset,limit:32768)
+        let sfo=try entryBytes(bytes,entry,offset:offset,limit:32768)
         return try patchRegionSFO(sfo,target:"PPSA00000").1
     }
     public static func fromZIP(at url:URL)throws->String? {
@@ -662,10 +702,10 @@ extension SaveOwner {
         return try fromZIP(Data(contentsOf:url,options:.alwaysMapped))
     }
     public static func visitArchiveFiles(_ data:Data,write:(String,Data)throws->Void)throws {
-        let b=Array(data)
+        let b=Data(data)
         let (entries,offset)=try handoffEntries(b)
         for entry in entries where !entry.directory {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             guard entry.name.utf8.count<=4096,
                 entry.name.split(separator:"/").allSatisfy({$0.utf8.count<=255 && !$0.utf8.contains(where:{$0<32 || $0==127})}) else {throw invalid()}
             try write(entry.name,entryBytes(b,entry,offset:offset,limit:128*1024*1024))

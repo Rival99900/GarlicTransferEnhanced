@@ -101,8 +101,7 @@ public enum SaveWorkspace {
         let original_image_size_bytes:Int
     }
     /// Build a single archive with one top-level folder per independently
-    /// decrypted save. The live website uses this folder layout; support
-    /// through the worker-key API must still be verified on device.
+    /// decrypted save, using the same folder layout as the hosted service.
     /// Only combine saves with known distinct names, matching title, and
     /// bounded combined input and expected output sizes.
     public static func prepareEncryptionBatch(_ candidates:[(id:UUID,url:URL)],in staging:URL,to destination:URL,limit:Int)throws->[UUID:EncryptionBatchImage] {
@@ -111,7 +110,7 @@ public enum SaveWorkspace {
         var expected:[UUID:EncryptionBatchImage]=[:]
         var entries:[(name:String,url:URL)]=[]
         var title:String?,names=Set<String>(),inputBytes=0,outputBytes=0
-        for (index,candidate) in candidates.prefix(EncryptionQueueGrouping.experimentalMaxCount).enumerated() {
+        for (index,candidate) in candidates.prefix(EncryptionQueueGrouping.maxCount).enumerated() {
             try Task.checkCancellation()
             let root=staging.appendingPathComponent(candidate.id.uuidString,isDirectory:true)
             do {

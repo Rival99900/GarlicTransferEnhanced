@@ -2,6 +2,11 @@ import Foundation
 
 /// Source-server file records, matching the upstream GarlicTransfer GFP5 layout.
 public enum UploadWire {
+    public static let maxImageSize=80*1024*1024
+
+    public static func supportsImageSize(_ size:UInt64)->Bool {
+        size>0 && size<=UInt64(maxImageSize)
+    }
     public static func record(entry:UInt32,path:String,size:UInt64)throws->Data {
         let parts=path.split(separator:"/",omittingEmptySubsequences:false)
         guard parts.count==7,parts[0].isEmpty,parts[1]=="user",parts[2]=="home",

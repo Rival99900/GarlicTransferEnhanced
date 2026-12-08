@@ -47,6 +47,7 @@ struct ReportLine: Codable, Identifiable {
     let date:Date
     let category:String
     let message:String
+    var hostedJobFingerprint:String?=nil
     var text:String {"\(date.ISO8601Format()) [\(category)] \(message)"}
     func localizedText(language:String)->String {
         let category=AppLocalization.message(self.category,language:language)
@@ -119,9 +120,8 @@ struct ReportLine: Codable, Identifiable {
                             Text("Open")
                         }.foregroundStyle(.green).fixedSize(horizontal:true,vertical:true)
                     }.frame(minHeight:24).accessibilityElement(children:.combine)
-                    Toggle("Batch encryption (Experimental)",isOn:Binding(get:{model.experimentalBatchEncrypt},set:{model.setExperimentalBatchEncrypt($0)}))
+                    Toggle("Folder import (Experimental)",isOn:Binding(get:{model.experimentalFolderImport},set:{model.setExperimentalFolderImport($0)}))
                         .disabled(model.busy || model.useLocalWorker || model.workerOrigin != OnlineNetworkSettings.defaultOrigin)
-                    Text("Attempts one server encryption job for up to eight compatible PS5 saves for the same game and target account. Worker API support is experimental. Incomplete results are rejected; originals and accepted jobs are retained.").garlicFont(.caption).foregroundStyle(.secondary)
                     Toggle("Preview supporter menu",isOn:Binding(get:{updates.supporterPreviewEnabled},set:{updates.setSupporterPreview($0)}))
                     if updates.supporterPreviewEnabled {
                         Picker("Preview plan",selection:$updates.supporterPreviewPlan) {

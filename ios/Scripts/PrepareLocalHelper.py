@@ -15,7 +15,7 @@ def edit(name, old, new, count=1):
         raise RuntimeError(f"{name}: expected {count} anchors, got {text.count(old)}: {old[:100]}")
     path.write_text(text.replace(old, new))
 
-edit("Makefile", "v1.6.6-local3", "v1.7.5-local-ios2")
+edit("Makefile", "v1.6.6-local3", "v1.7.5-local-ios3")
 edit("src/ps5/pfs_rebuild.c", "static legacy_creation_t g_legacy_creation;", "static _Thread_local legacy_creation_t g_legacy_creation;")
 edit("src/ps5/chives_io.c", "static uint8_t sfo[0x8000];", "static _Thread_local uint8_t sfo[0x8000];", 2)
 for name in ("real_sfo", "buf", "actual", "check_sfo"):
@@ -39,7 +39,7 @@ void local_shutdown_set_firmware(unsigned int raw) {
         (minor >> 4) > 9 || (minor & 15) > 9) return;
     snprintf(firmware, sizeof(firmware), "%x.%02x", major, minor);
 }""")
-edit("src/local_shutdown.c", '        "\\"instance_id\\":\\"%s\\",\\"shutdown_port\\":%d,\\"owns_ppr\\":%s,"', '        "\\"helper_version\\":\\"v1.7.5-local-ios2\\",\\"firmware\\":\\"%s\\","\n        "\\"instance_id\\":\\"%s\\",\\"shutdown_port\\":%d,\\"owns_ppr\\":%s,"')
+edit("src/local_shutdown.c", '        "\\"instance_id\\":\\"%s\\",\\"shutdown_port\\":%d,\\"owns_ppr\\":%s,"', '        "\\"helper_version\\":\\"v1.7.5-local-ios3\\",\\"firmware\\":\\"%s\\","\n        "\\"instance_id\\":\\"%s\\",\\"shutdown_port\\":%d,\\"owns_ppr\\":%s,"')
 edit("src/local_shutdown.c", '        instance_id, control_started ? control_port : 0, owns_ppr ? "true" : "false",', '        firmware, instance_id, control_started ? control_port : 0, owns_ppr ? "true" : "false",')
 edit("src/local_main.c", "    local_shutdown_init();", "    local_shutdown_init();\n    local_shutdown_set_firmware(kernel_get_fw_version());")
 # Preserve all existing conversion and verification logic. Report the precise
@@ -92,11 +92,11 @@ edit("src/ps5/worker.c", """    chives_geometry_t original_geometry = {0};
 
     chives_geometry_t original_geometry = {0};
     int has_chives = chives_read_file(files_dir, &original_geometry);""")
-edit("src/local_shutdown.c", '\\"capabilities\\":[\\"target_title_id\\",\\"ps4\\"%s]}', '\\"capabilities\\":[\\"target_title_id\\",\\"ps4\\",\\"original_cow_reuse\\"%s]}')
+edit("src/local_shutdown.c", '\\"capabilities\\":[\\"target_title_id\\",\\"ps4\\"%s]}', '\\"capabilities\\":[\\"target_title_id\\",\\"ps4\\",\\"original_cow_reuse\\",\\"original_cow_resize\\"%s]}')
 # Record local provenance without presenting the upstream binary's metadata as
 # validation of our modified source.
 (root / "GARLICTRANSFER-IOS-PROVENANCE.txt").write_text(
-    "Experimental v1.7.5-local-ios2\n"
+    "Experimental v1.7.5-local-ios3\n"
     "Local base: earthonion/GarlicTransfer dad7aa1d01efaa408ffa85910e44985a1c5a0b11 poc/local_worker\n"
     "Selective shared-engine changes: earthonion/garlic-worker 6426841d58a53dae280b148c0b86b4afc3afb62e (v1.7.5)\n"
     "Server HTTP concurrency and routing are not ported. Local serialization and validation remain.\n"

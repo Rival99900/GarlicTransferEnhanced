@@ -8,6 +8,7 @@ import GarlicCore
 enum NativePairing {
     struct SocketClosed:LocalizedError {
         let detail:String
+        var kind:TransferSocketClosure = .transport
         var errorDescription:String? {"PS5 closed the connection: "+detail}
     }
     static func error(_ stage:String,_ code:Int32 = errno) -> WorkerError {
@@ -50,26 +51,34 @@ enum NativePairing {
         guard flags>=0,fcntl(fd,F_SETFL,flags|O_NONBLOCK)==0 else { throw error("nonblocking") }
     }
     static func ready(_ fd:Int32,_ events:Int16,deadline:Date) throws {
-        while Date()<deadline {
-            try Task.checkCancellation()
+        try ready(fd,events,until:ProcessInfo.processInfo.systemUptime+deadline.timeIntervalSinceNow)
+    }
+    private static func ready(_ fd:Int32,_ events:Int16,until:TimeInterval) throws {
+        while ProcessInfo.processInfo.systemUptime<until {
+            try BlockingIO.checkCancellation()
             var p=pollfd(fd:fd,events:events,revents:0)
             let result=Darwin.poll(&p,1,200)
             if result>0 {
                 if p.revents & events != 0 { return }
-                if p.revents & Int16(POLLHUP) != 0 {throw SocketClosed(detail:"socket hang-up")}
+                if p.revents & Int16(POLLHUP) != 0 {
+                    // A read must ask recv to distinguish orderly EOF from an error.
+                    if events==Int16(POLLIN),p.revents & Int16(POLLERR|POLLNVAL)==0 {return}
+                    throw SocketClosed(detail:"socket hang-up")
+                }
                 if p.revents & Int16(POLLERR|POLLNVAL) != 0 {throw error("Socket poll",EIO)}
             }
             if result<0 && errno != EINTR { throw error("poll") }
         }
         throw WorkerError.invalid("Pairing request timed out.")
     }
-    static func read(_ fd:Int32,count:Int,deadline:Date) throws -> Data {
+    static func read(_ fd:Int32,count:Int,deadline:Date,idleTimeout:TimeInterval?=nil) throws -> Data {
         guard count>=0,count<=0x400010 else { throw WorkerError.invalid("Invalid record size") }
-        var bytes=[UInt8](repeating:0,count:count),offset=0
+        var bytes=Data(count:count),offset=0
+        var timer=TransferProgressDeadline(now:ProcessInfo.processInfo.systemUptime,remaining:deadline.timeIntervalSinceNow,idle:idleTimeout)
         while offset<count {
-            try ready(fd,Int16(POLLIN),deadline:deadline)
+            try ready(fd,Int16(POLLIN),until:timer.cutoff)
             let n=bytes.withUnsafeMutableBytes{Darwin.recv(fd,$0.baseAddress!.advanced(by:offset),count-offset,0)}
-            if n==0 {throw SocketClosed(detail:"received \(offset) of \(count) expected bytes")}
+            if n==0 {throw SocketClosed(detail:"received \(offset) of \(count) expected bytes",kind:.eof(bytesRead:offset))}
             if n<0 {
                 let code=errno
                 if code==EINTR || code==EAGAIN || code==EWOULDBLOCK {continue}
@@ -77,13 +86,15 @@ enum NativePairing {
                 throw error("receive",code)
             }
             offset+=n
+            timer.progressed(at:ProcessInfo.processInfo.systemUptime)
         }
-        return Data(bytes)
+        return bytes
     }
-    static func send(_ fd:Int32,data:Data,deadline:Date) throws {
+    static func send(_ fd:Int32,data:Data,deadline:Date,idleTimeout:TimeInterval?=nil) throws {
         var offset=0
+        var timer=TransferProgressDeadline(now:ProcessInfo.processInfo.systemUptime,remaining:deadline.timeIntervalSinceNow,idle:idleTimeout)
         while offset<data.count {
-            try ready(fd,Int16(POLLOUT),deadline:deadline)
+            try ready(fd,Int16(POLLOUT),until:timer.cutoff)
             let n=data.withUnsafeBytes{Darwin.send(fd,$0.baseAddress!.advanced(by:offset),data.count-offset,0)}
             if n<0 {
                 let code=errno
@@ -93,12 +104,29 @@ enum NativePairing {
             }
             guard n>0 else{throw SocketClosed(detail:"sent \(offset) of \(data.count) bytes")}
             offset+=n
+            timer.progressed(at:ProcessInfo.processInfo.systemUptime)
         }
     }
-    private static func receiveRecord(_ fd:Int32,keys:WorkerClient.DerivedKeys,sequence:UInt64,deadline:Date) throws -> Data {
-        let header=try read(fd,count:24,deadline:deadline)
+    static func readAsync(_ fd:Int32,count:Int,deadline:Date,idleTimeout:TimeInterval?=nil)async throws->Data {
+        try await BlockingIO.run {try read(fd,count:count,deadline:deadline,idleTimeout:idleTimeout)}
+    }
+
+    static func sendAsync(_ fd:Int32,data:Data,deadline:Date,idleTimeout:TimeInterval?=nil)async throws {
+        try await BlockingIO.run {try send(fd,data:data,deadline:deadline,idleTimeout:idleTimeout)}
+    }
+
+    static func pollInput(_ fds:[Int32])async throws->[Bool] {
+        try await BlockingIO.run {
+            var pollers=fds.map{pollfd(fd:$0,events:Int16(POLLIN),revents:0)}
+            let rc=pollers.withUnsafeMutableBufferPointer{Darwin.poll($0.baseAddress,nfds_t($0.count),200)}
+            if rc<0,errno != EINTR {throw error("Console listener poll")}
+            return pollers.map{rc>0 && $0.revents & Int16(POLLIN) != 0}
+        }
+    }
+    private static func receiveRecord(_ fd:Int32,keys:WorkerClient.DerivedKeys,sequence:UInt64,deadline:Date) async throws -> Data {
+        let header=try await readAsync(fd,count:24,deadline:deadline)
         let size=try PairingWire.recordSize(header,sequence:sequence)
-        let bytes=try read(fd,count:size+16,deadline:deadline)
+        let bytes=try await readAsync(fd,count:size+16,deadline:deadline)
         return try PairingWire.openRecord(header:header,encrypted:bytes,key:keys.receiveKey,noncePrefix:keys.receiveNonce,sequence:sequence)
     }
     private static func receiveApproval(_ fd:Int32,hostID:String,api:WorkerClient,key:String,deadline:Date,report:@escaping @Sendable (String) async -> Void) async throws -> Data {
@@ -108,17 +136,17 @@ enum NativePairing {
         var challenge=Data(count:16)
         let rc=challenge.withUnsafeMutableBytes{SecRandomCopyBytes(kSecRandomDefault,16,$0.baseAddress!)}
         guard rc==errSecSuccess else { throw WorkerError.invalid("Could not generate session challenge.") }
-        try send(fd,data:challenge+Data(repeating:0,count:48),deadline:deadline)
-        let client=Data(try read(fd,count:64,deadline:deadline).prefix(16))
+        try await sendAsync(fd,data:challenge+Data(repeating:0,count:48),deadline:deadline)
+        let client=Data(try await readAsync(fd,count:64,deadline:deadline).prefix(16))
         await report("PS5 connected. Deriving session keys…")
         let keys=try await api.derivePairingKeys(client:client,server:challenge,key:key,deadline:deadline,report:report)
-        try Task.checkCancellation()
-        guard try receiveRecord(fd,keys:keys,sequence:0,deadline:deadline).isEmpty else { throw WorkerError.invalid("Unexpected handshake completion.") }
-        let header=try receiveRecord(fd,keys:keys,sequence:1,deadline:deadline)
+        try BlockingIO.checkCancellation()
+        guard try await receiveRecord(fd,keys:keys,sequence:0,deadline:deadline).isEmpty else { throw WorkerError.invalid("Unexpected handshake completion.") }
+        let header=try await receiveRecord(fd,keys:keys,sequence:1,deadline:deadline)
         try PairingWire.validatePower(header:header)
         var body=Data(),sequence:UInt64=2
         while body.count<88 {
-            let chunk=try receiveRecord(fd,keys:keys,sequence:sequence,deadline:deadline)
+            let chunk=try await receiveRecord(fd,keys:keys,sequence:sequence,deadline:deadline)
             guard !chunk.isEmpty,chunk.count<=88-body.count else { throw WorkerError.invalid("Invalid pairing request length.") }
             body.append(chunk);sequence+=1
         }
@@ -138,11 +166,9 @@ enum NativePairing {
         try nonblocking(udp);try nonblocking(tcp)
         await report("Ready. On PS5, open System > System Software > Data Transfer and select GarlicTransfer Pairing. Keep this app open.")
         while Date()<deadline {
-            try Task.checkCancellation()
-            var pollers=[pollfd(fd:udp,events:Int16(POLLIN),revents:0),pollfd(fd:tcp,events:Int16(POLLIN),revents:0)]
-            let rc=pollers.withUnsafeMutableBufferPointer{Darwin.poll($0.baseAddress,nfds_t($0.count),200)}
-            if rc<0 {if errno==EINTR {continue};throw error("pairing poll")}
-            if pollers[0].revents & Int16(POLLIN) != 0 {
+            try BlockingIO.checkCancellation()
+            let ready=try await pollInput([udp,tcp])
+            if ready[0] {
                 var bytes=[UInt8](repeating:0,count:4096),source=sockaddr_in(),size=socklen_t(MemoryLayout<sockaddr_in>.size)
                 let count=bytes.withUnsafeMutableBytes{ buffer in
                     withUnsafeMutablePointer(to:&source){ p in p.withMemoryRebound(to:sockaddr.self,capacity:1){Darwin.recvfrom(udp,buffer.baseAddress,buffer.count,0,$0,&size)} }
@@ -156,7 +182,7 @@ enum NativePairing {
                     if sent==reply.count { await report("Answered PS5 discovery. Select GarlicTransfer Pairing on the console.") }
                 }
             }
-            if pollers[1].revents & Int16(POLLIN) != 0 {
+            if ready[1] {
                 var source=sockaddr_in(),size=socklen_t(MemoryLayout<sockaddr_in>.size)
                 let client=withUnsafeMutablePointer(to:&source){p in p.withMemoryRebound(to:sockaddr.self,capacity:1){Darwin.accept(tcp,$0,&size)}}
                 if client<0 { if errno==EINTR || errno==EAGAIN || errno==EWOULDBLOCK {continue};throw error("accept") }

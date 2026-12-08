@@ -37,12 +37,12 @@ private final class SourceRecords {
         let client:Data
         if command {
             await report("[Command] Sending source hello, expecting 64-byte console hello.")
-            try NativePairing.send(fd,data:random+Data(repeating:0,count:48),deadline:helloEnd)
-            client=Data(try NativePairing.read(fd,count:64,deadline:helloEnd).prefix(16))
+            try await NativePairing.sendAsync(fd,data:random+Data(repeating:0,count:48),deadline:helloEnd)
+            client=Data(try await NativePairing.readAsync(fd,count:64,deadline:helloEnd).prefix(16))
         } else {
             await report("[Data] Waiting for 64-byte console hello.")
-            client=Data(try NativePairing.read(fd,count:64,deadline:helloEnd).prefix(16))
-            try NativePairing.send(fd,data:random+Data(repeating:0,count:48),deadline:helloEnd)
+            client=Data(try await NativePairing.readAsync(fd,count:64,deadline:helloEnd).prefix(16))
+            try await NativePairing.sendAsync(fd,data:random+Data(repeating:0,count:48),deadline:helloEnd)
         }
         await report("[\(channel)] Hello exchanged, requesting session keys.")
         let started=Date()
@@ -57,36 +57,40 @@ private final class SourceRecords {
         }
         await report("[\(channel)] Session keys received after \(Int(Date().timeIntervalSince(started)))s, authenticating completion.")
         let records=SourceRecords(fd,keys)
-        guard try records.receive(end).isEmpty else{throw WorkerError.invalid("Unexpected source handshake completion")}
+        guard try await records.receive(end).isEmpty else{throw WorkerError.invalid("Unexpected source handshake completion")}
         await report("[\(channel)] Encrypted handshake completed.")
         return records
     }
-    func receive(_ end:Date)throws->Data {
-        let header=try NativePairing.read(fd,count:24,deadline:end)
+    func receive(_ end:Date,idleTimeout:TimeInterval?=nil)async throws->Data {
+        let header=try await NativePairing.readAsync(fd,count:24,deadline:end,idleTimeout:idleTimeout)
         let count=try PairingWire.recordSize(header,sequence:rx)
-        let body=try NativePairing.read(fd,count:count+16,deadline:end)
+        let body:Data
+        do {body=try await NativePairing.readAsync(fd,count:count+16,deadline:end,idleTimeout:idleTimeout)}
+        catch let closed as NativePairing.SocketClosed {throw NativePairing.SocketClosed(detail:closed.detail)}
         let data=try PairingWire.openRecord(header:header,encrypted:body,key:keys.receiveKey,noncePrefix:keys.receiveNonce,sequence:rx)
         rx+=1;return data
     }
-    func send(_ data:Data,_ end:Date)throws {
+    func send(_ data:Data,_ end:Date)async throws {
         let record=try PairingWire.sealRecord(plaintext:data,key:keys.sendKey,noncePrefix:keys.sendNonce,sequence:tx)
-        try NativePairing.send(fd,data:record,deadline:end);tx+=1
+        try await NativePairing.sendAsync(fd,data:record,deadline:end,idleTimeout:60);tx+=1
     }
-    func body(_ n:Int,_ end:Date)throws->Data {
+    func body(_ n:Int,_ end:Date)async throws->Data {
         var out=Data()
         while out.count<n {
-            let chunk=try receive(end)
+            let chunk:Data
+            do {chunk=try await receive(end)}
+            catch let closed as NativePairing.SocketClosed {throw NativePairing.SocketClosed(detail:closed.detail)}
             guard !chunk.isEmpty,chunk.count<=n-out.count else{throw WorkerError.invalid("Upload request length mismatch")}
             out.append(chunk)
         }
         return out
     }
-    func response(_ h:SourceHeader,_ result:UInt32=0,_ body:Data=Data(),declared:Int?=nil,end:Date)throws {
-        try send(h.response(result,declared ?? body.count),end)
+    func response(_ h:SourceHeader,_ result:UInt32=0,_ body:Data=Data(),declared:Int?=nil,end:Date)async throws {
+        try await send(h.response(result,declared ?? body.count),end)
         var offset=0
         while offset<body.count {
             let n=min(0x200000,body.count-offset)
-            try send(Data(body.dropFirst(offset).prefix(n)),end);offset+=n
+            try await send(Data(body.dropFirst(offset).prefix(n)),end);offset+=n
         }
     }
 }
@@ -166,7 +170,7 @@ enum NativeUpload {
             try Task.checkCancellation()
             guard let header=PairingWire.hexBytes(item.header),try UploadWire.validateRestoredRecord(header,entry:entry,path:item.path,size:item.size),
                   item.file==item.path.split(separator:"/").last.map(String.init),names.insert(item.file.lowercased()).inserted,
-                  item.size<=UInt64(WorkerClient.maxInput),item.size<=512*1024*1024-total,
+                  UploadWire.supportsImageSize(item.size),item.size<=512*1024*1024-total,
                   let user=UInt32(item.path.split(separator:"/")[2],radix:16),
                   item.path.split(separator:"/")[4]==Substring(package.title) else{throw WorkerError.invalid("Prepared upload file record mismatch")}
             if let uid,uid != user {throw WorkerError.invalid("Prepared upload mixes console users")}
@@ -174,15 +178,14 @@ enum NativeUpload {
             let url=folder.appendingPathComponent(item.file)
             let v=try url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
             guard v.isRegularFile==true,v.isSymbolicLink != true,let count=v.fileSize,count>=0,UInt64(count)==item.size else{throw WorkerError.invalid("Prepared upload image changed")}
-            let data=try Data(contentsOf:url,options:.mappedIfSafe)
-            guard UInt64(data.count)==item.size,PairingWire.hex(Data(SHA256.hash(data:data)))==item.sha256 else{throw WorkerError.invalid("Prepared upload image checksum failed")}
+            _=try DiskSaveIO.verifyDownloadedCopy(url,size:item.size,sha256:item.sha256)
             total+=item.size
         }
         guard total==package.bytes,let uid else{throw WorkerError.invalid("Prepared upload total mismatch")}
         let metadataURL=package.root.appendingPathComponent("metadata.db")
         let size=try metadataURL.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
         guard size>0,size<=64*1024*1024,fm.fileExists(atPath:metadataURL.path) else{throw WorkerError.invalid("Missing prepared catalogue")}
-        let data=try Data(contentsOf:metadataURL)
+        let data=try Data(contentsOf:metadataURL,options:.mappedIfSafe)
         guard data.starts(with:Data("SQLite format 3\0".utf8)) else{throw WorkerError.invalid("Invalid prepared catalogue")}
         return Snapshot(metadata:data,manifest:manifest,folder:folder,userID:uid,user:package.user,bytes:total,entry:entry,login:package.login,region:package.region)
     }
@@ -228,7 +231,7 @@ enum NativeUpload {
     }
     private static func accept(_ fds:[Int32],peer:UInt32,peer6:Data?,end:Date)throws->Int32 {
         while Date()<end {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             var pollers=fds.map{pollfd(fd:$0,events:Int16(POLLIN),revents:0)}
             let rc=pollers.withUnsafeMutableBufferPointer{Darwin.poll($0.baseAddress,nfds_t($0.count),200)}
             if rc<0 {if errno==EINTR{continue};throw NativePairing.error("Upload accept poll")}
@@ -255,10 +258,7 @@ enum NativeUpload {
         var announced=false
         while Date()<end {
             try Task.checkCancellation()
-            var p=pollfd(fd:fd,events:Int16(POLLIN),revents:0)
-            let rc=Darwin.poll(&p,1,200)
-            if rc<0 {if errno==EINTR{continue};throw NativePairing.error("Upload discovery poll")}
-            if p.revents & Int16(POLLIN)==0 {continue}
+            guard try await NativePairing.pollInput([fd])[0] else{continue}
             var bytes=[UInt8](repeating:0,count:4096),addr=sockaddr_in(),len=socklen_t(MemoryLayout<sockaddr_in>.size)
             let n=bytes.withUnsafeMutableBytes{b in withUnsafeMutablePointer(to:&addr){p in p.withMemoryRebound(to:sockaddr.self,capacity:1){Darwin.recvfrom(fd,b.baseAddress,b.count,0,$0,&len)}}}
             guard n>0,UInt32(bigEndian:addr.sin_addr.s_addr)==peer,
@@ -297,42 +297,42 @@ enum NativeUpload {
     private static func command(_ fd:Int32,console:LocatedConsole,approval:Data,local:UInt32,ipv6:Data?,state:SourceState,api:WorkerClient,key:String,end:Date,report:@escaping @Sendable(String)async->Void,waitPower:@escaping @Sendable()async throws->Void)async throws {
         let r=try await SourceRecords.open(fd,command:true,api:api,key:key,state:state,report:report)
         while Date()<end {
-            let h=try SourceHeader(r.receive(end))
+            let h=try await SourceHeader(r.receive(end))
             await state.activity()
             await report("[Command] RX "+h.summary)
-            let body=h.cmd==0x92 && h.size==4_000_000 ? Data() : try r.body(h.size,end)
+            let body=h.cmd==0x92 && h.size==4_000_000 ? Data() : try await r.body(h.size,end)
             switch h.cmd {
             case 0x91,0x93:
                 guard try PairingWire.prefix(body:body,hostID:console.info.hostID)==approval else{throw WorkerError.invalid("Upload approval differs from saved pairing. Pair the selected console again.")}
                 let reply=try info(body,local:local,ipv6:ipv6)
                 await report("[Command] Approval matched, hardware \(DownloadWire.read32(body,44) ?? 0), advertising \(ipv6 == nil ? "IPv4" : "IPv6 available").")
                 if h.cmd==0x91 {
-                    try r.response(h,33,end:end)
+                    try await r.response(h,33,end:end)
                     await report("PS5 requested source power confirmation. Continuing automatically in 1 second, Continue is available as a manual fallback.")
                     try await waitPower()
                     await report("[Command] Source power confirmation released.")
                 }
                 await state.authorize()
-                try r.response(h,0,reply,end:end)
+                try await r.response(h,0,reply,end:end)
                 await report("Paired console authorized. Waiting for save requests.")
             case 0x92:
-                try r.response(h,0,body,end:end)
+                try await r.response(h,0,body,end:end)
                 await report("[Command] Echo response sent, closing echo connection.")
                 return
             case 0xa1:
-                try r.response(h,end:end);try r.send(DownloadWire.le32(1000),end)
+                try await r.response(h,end:end);try await r.send(DownloadWire.le32(1000),end)
             case 0xb3:
                 guard await state.isApproved() else{throw WorkerError.invalid("End-session command before console approval")}
-                try r.response(h,end:end);await state.acknowledgeCommandEnd()
+                try await r.response(h,end:end);await state.acknowledgeCommandEnd()
                 await report("[Command] End-session acknowledgement sent.")
                 return
             case 0x94,0xb0,0xb1,0xb4:
-                try r.response(h,end:end)
+                try await r.response(h,end:end)
                 if h.cmd==0x94 {await state.finishCommand()}
                 await report("[Command] Response sent for "+h.summary+"; closing command connection.")
                 return
             default:
-                try r.response(h,2,end:end)
+                try await r.response(h,2,end:end)
                 throw WorkerError.invalid("Unsupported upload command 0x"+String(h.cmd,radix:16))
             }
         }
@@ -341,72 +341,85 @@ enum NativeUpload {
         let r=try await SourceRecords.open(fd,command:false,api:api,key:key,state:state,report:report)
         var served=false
         while Date()<end {
-            let h=try SourceHeader(r.receive(end))
+            let h=try await SourceHeader(r.receive(end,idleTimeout:served ? 60 : nil))
             await state.activity()
             await report("[Data] RX "+h.summary)
             if h.cmd==0x92 {
-                try r.response(h,declared:h.size,end:end)
+                try await r.response(h,declared:h.size,end:end)
                 var left=h.size
                 while left>0 {
-                    let chunk=try r.receive(end)
+                    let chunk:Data
+                    do {chunk=try await r.receive(end)}
+                    catch let closed as NativePairing.SocketClosed {throw NativePairing.SocketClosed(detail:closed.detail)}
                     guard !chunk.isEmpty,chunk.count<=left else{throw WorkerError.invalid("Invalid upload echo")}
-                    try r.send(chunk,end);left-=chunk.count
+                    try await r.send(chunk,end);left-=chunk.count
                 }
                 await report("[Data] Echo completed.")
                 return false
             }
-            let body=try r.body(h.size,end)
+            let body=try await r.body(h.size,end)
             guard await state.isApproved() else{throw WorkerError.invalid("Source data request preceded console approval")}
             switch h.cmd {
             case 0xa0:
-                for i in 0...6 {try r.response(h,i<6 ? 0x23 : 0,end:end)}
+                for i in 0...6 {try await r.response(h,i<6 ? 0x23 : 0,end:end)}
                 await report("[Data] Preparation responses sent.")
             case 0xb2:
                 guard body.count>=8,let type=DownloadWire.read32(body,0),let id=DownloadWire.read32(body,4) else{throw WorkerError.invalid("Malformed upload file request")}
                 await report("[Data] File request type=\(type) entry=\(id).")
                 if type==1 {
-                    try r.response(h,0,snapshot.metadata,end:end)
+                    try await r.response(h,0,snapshot.metadata,end:end)
                     await report("Sent prepared save catalogue.")
                 } else if [2,3].contains(type),id==snapshot.entry {
                     if type==2 {
                         guard await state.beginPayload() else{throw WorkerError.invalid("Repeated image-transfer request refused. Verify console saves before starting a new upload.")}
                     }
-                    try r.response(h,end:end)
+                    try await r.response(h,end:end)
                     var count:UInt64=0
                     for item in snapshot.manifest.files {
                         guard let header=PairingWire.hexBytes(item.header) else{throw WorkerError.invalid("Missing prepared transfer record")}
-                        // Verify the immutable staged image immediately before transmission.
-                        let bytes=try Data(contentsOf:snapshot.folder.appendingPathComponent(item.file))
-                        guard UInt64(bytes.count)==item.size,PairingWire.hex(Data(SHA256.hash(data:bytes)))==item.sha256 else{throw WorkerError.invalid("Prepared image checksum changed")}
+                        // The app owns this immutable prepared file. Verify
+                        // it before sending and stream the same open handle.
+                        let input=try FileHandle(forReadingFrom:snapshot.folder.appendingPathComponent(item.file))
+                        defer{try? input.close()}
+                        let recordBytes=0x200000
+                        let verified=try await BlockingIO.run {
+                            var hashes:[Data]=[]
+                            _=try DiskSaveIO.verifyDownloadedCopy(input,size:item.size,sha256:item.sha256,blockBytes:recordBytes){hashes.append(Data(SHA256.hash(data:$0)))}
+                            return hashes
+                        }
+                        try input.seek(toOffset:0)
                         await report("[Data] Sending file record — \(item.file), \(item.size) bytes, checksum verified.")
-                        try r.send(header,end)
+                        try await r.send(header,end)
                         if type==2 {
-                            var offset=0
-                            while offset<bytes.count {
+                            var remaining=Int(item.size)
+                            for hash in verified {
                                 try Task.checkCancellation()
-                                let n=min(0x200000,bytes.count-offset)
-                                try r.send(Data(bytes.dropFirst(offset).prefix(n)),end);offset+=n;count+=UInt64(n)
+                                let n=min(recordBytes,remaining)
+                                guard let chunk=try input.read(upToCount:n),chunk.count==n,Data(SHA256.hash(data:chunk))==hash else {
+                                    throw WorkerError.invalid("Prepared image changed during upload.")
+                                }
+                                try await r.send(chunk,end);remaining-=n;count+=UInt64(n)
                             }
                             await state.imageSent(item.size)
                             await report("Sent \(count/1048576) / \(snapshot.bytes/1048576) MiB — \(item.file)")
                         }
                     }
                     guard let final=PairingWire.hexBytes(snapshot.manifest.final_header) else{throw WorkerError.invalid("Missing original transfer end record")}
-                    try r.send(final,end)
+                    try await r.send(final,end)
                     if type==2 {
                         served=true
                         await state.markFinalSent()
                         await report("All prepared images and original end-of-files record sent. Waiting for console transfer completion.")
                     }
                 } else {
-                    try r.response(h,end:end);try r.send(UploadWire.final(entry:id),end)
+                    try await r.response(h,end:end);try await r.send(UploadWire.final(entry:id),end)
                     await report("[Data] No prepared payload for requested entry/type, final record sent.")
                 }
             case 0xb4:
                 guard body.count>=16,let id=DownloadWire.read32(body,0),let n=PairingWire.read64(body,8),n<=0x200000 else{throw WorkerError.invalid("Invalid registry request")}
-                try r.response(h,end:end)
-                try r.send(DownloadWire.le32(0x35505247)+Data(body.prefix(4))+PairingWire.le64(UInt64(body[4]))+Data(body[8..<16]),end)
-                try r.send(id==0x02020000 ? DownloadWire.le32(1) : Data(repeating:0,count:Int(n)),end)
+                try await r.response(h,end:end)
+                try await r.send(DownloadWire.le32(0x35505247)+Data(body.prefix(4))+PairingWire.le64(UInt64(body[4]))+Data(body[8..<16]),end)
+                try await r.send(id==0x02020000 ? DownloadWire.le32(1) : Data(repeating:0,count:Int(n)),end)
                 await report("[Data] Global registry response key=0x"+String(id,radix:16)+" requested bytes=\(n).")
             case 0xb5:
                 guard body.count>=24,let uid=DownloadWire.read32(body,0),let id=DownloadWire.read32(body,4),let type=DownloadWire.read32(body,8),let n=PairingWire.read64(body,16),n<=0x200000 else{throw WorkerError.invalid("Invalid user registry request")}
@@ -422,13 +435,13 @@ enum NativeUpload {
                         value.replaceSubrange(0..<size,with:captured.prefix(size))
                     }
                 }
-                try r.response(h,end:end)
-                try r.send(DownloadWire.le32(0x35525547)+Data(body.prefix(12))+Data(body[16..<24]),end)
-                try r.send(value,end)
+                try await r.response(h,end:end)
+                try await r.send(DownloadWire.le32(0x35525547)+Data(body.prefix(12))+Data(body[16..<24]),end)
+                try await r.send(value,end)
                 await report("[Data] User registry response key=0x"+String(id,radix:16)+" type=\(type) bytes=\(n), matched user=\(uid==snapshot.userID), source=\(origin).")
-            case 0xb1:try r.response(h,end:end)
+            case 0xb1:try await r.response(h,end:end)
             case 0xb3:
-                try r.response(h,end:end)
+                try await r.response(h,end:end)
                 if served {await state.finishData();return true}
                 throw WorkerError.invalid("PS5 ended the session without requesting save images. It may already have this save. Back up and check the destination before retrying.")
             default:throw WorkerError.invalid("Unsupported upload data command 0x"+String(h.cmd,radix:16))
@@ -438,14 +451,15 @@ enum NativeUpload {
     }
     static func run(package:PreparedUpload,console:LocatedConsole,approval:Data,api:WorkerClient,key:String,report:@escaping @Sendable(String)async->Void,waitPower:@escaping @Sendable()async throws->Void)async throws {
         await report("[Preflight] Checking \(package.count) images, \(package.bytes) bytes, catalogue and hashes.")
-        let snap=try snapshot(package)
+        let snap=try await BlockingIO.run {try snapshot(package)}
         await report("[Preflight] Prepared payload integrity verified. Original catalogue entry preserved, login \(snap.login.isEmpty ? "missing" : "present"), account region \(snap.region == nil ? "missing" : "captured").")
         let (local,mask)=try LANDiscovery.wifi()
         guard let peer=IPv4DiscoveryScope.parse(console.ip),IPv4DiscoveryScope.allowed(peer,local:local,mask:mask) else{throw WorkerError.invalid("Selected PS5 is not on the current Wi-Fi network")}
-        let fresh=try LANDiscovery.scan(manualIP:console.ip,cachedIP:nil)
+        let fresh=try await LANDiscovery.scanAsync(manualIP:console.ip,cachedIP:nil)
         guard fresh.count==1,let found=fresh.first,found.info.hostID.lowercased()==console.info.hostID.lowercased(),found.info.firmware==console.info.firmware else{throw WorkerError.invalid("Selected console identity changed. Locate it again.")}
         await report("[Network] Selected console verified, firmware \(found.info.firmware).")
-        let peer6=try? NativeDownload.sourcePeerIPv6(peer:peer,local:local)
+        let peer6=try? await NativeDownload.sourcePeerIPv6(peer:peer,local:local)
+        try Task.checkCancellation()
         await report("[Network] Peer link-local IPv6 \(peer6 == nil ? "not verified" : "verified").")
         var local6:Data?,data6:Int32?
         if peer6 != nil,let (address,scope)=localIPv6() {
@@ -460,11 +474,16 @@ enum NativeUpload {
         await report("[Network] TCP data port 1005 listening.")
         let fds=[payload]+(data6.map{[$0]} ?? [])
         let advertised=local6
-        let end=Date().addingTimeInterval(900),state=SourceState()
+        let approvalTimeout:TimeInterval=900
+        let approvalEnd=ProcessInfo.processInfo.systemUptime+approvalTimeout
+        let end=Date().addingTimeInterval(approvalTimeout+3600),state=SourceState()
         await report("Source listening. On PS5 open Settings > System > System Software > Data Transfer, then select GarlicTransfer iOS. "+(advertised != nil ? "IPv4 and verified IPv6 ready." : "IPv4 only, some firmware may require IPv6."))
         try await withThrowingTaskGroup(of:Int.self){group in
             group.addTask {
                 while !(await state.hasStartedPayload()) {
+                    guard ProcessInfo.processInfo.systemUptime<approvalEnd else {
+                        throw WorkerError.invalid("Timed out waiting for the PS5 to request save images.")
+                    }
                     try await Task.sleep(for:.seconds(1))
                     switch await state.idleDecision() {
                     case .none:break
@@ -479,7 +498,7 @@ enum NativeUpload {
                 var disconnects=0
                 while Date()<end {
                     if await state.payloadComplete() {return 1}
-                    let fd=try accept([cmd],peer:peer,peer6:nil,end:end)
+                    let fd=try await BlockingIO.run {try accept([cmd],peer:peer,peer6:nil,end:end)}
                     await state.activity()
                     do {
                         defer{Darwin.close(fd)}
@@ -508,7 +527,7 @@ enum NativeUpload {
             group.addTask {
                 var disconnects=0
                 while Date()<end {
-                    let fd=try accept(fds,peer:peer,peer6:peer6,end:end)
+                    let fd=try await BlockingIO.run {try accept(fds,peer:peer,peer6:peer6,end:end)}
                     await state.activity()
                     do {
                         defer{Darwin.close(fd)}
@@ -521,7 +540,7 @@ enum NativeUpload {
                                 await report("[Data] All \(images) images (\(bytes) bytes) and end record sent, console closed before data acknowledgement. Waiting briefly for control channel.")
                                 // Only a clean header-boundary EOF can be the
                                 // normal shutdown observed on real hardware.
-                                return closed.detail=="received 0 of 24 expected bytes" ? 3 : 4
+                                return closed.kind.isCleanHeaderEOF(readingHeader:true) ? 3 : 4
                             }
                             throw WorkerError.invalid("Transfer interrupted after \(images)/\(snap.manifest.files.count) complete images (\(bytes) bytes), end record sent=\(final). Check the PS5 before retrying. "+closed.localizedDescription)
                         }

@@ -17,6 +17,14 @@ final class UploadSafetyTests:XCTestCase {
         watch.beginPayload()
         XCTAssertEqual(watch.check(at:2000),.none)
     }
+    func testCredentialRedactionIncludesSchemesAndQuotedHeaders() {
+        let message = #"""Authorization": "Bearer secret-alpha", Proxy-Authorization: Basic secret-beta, bearer secret-gamma, X-Job-Token: secret-delta, "worker_key":"secret-epsilon", echo secret-zeta; timed out"#
+        let output=PrivacyText.redactCredentials(message,known:["secret-zeta"])
+        XCTAssertFalse(output.contains("secret-"))
+        XCTAssertTrue(output.contains("timed out"))
+        XCTAssertFalse(PrivacyText.redact("Authorization: Bearer secret-omega").contains("secret-omega"))
+    }
+
     func testPrivacy(){
         let text=PrivacyText.redact("Uploading PPSA12345 for Demo User at 192.168.0.20, user@example.com, 0123456789abcdef",names:["Demo User"])
         XCTAssertTrue(text.contains("Uploading PPSA12345"))

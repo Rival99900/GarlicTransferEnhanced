@@ -9,6 +9,21 @@ final class DiskSaveIOTests:XCTestCase {
         defer{try? FileManager.default.removeItem(at:root)}
         try body(root)
     }
+    #if canImport(CryptoKit)
+    func testDownloadedCopyRejectsSameSizeChangesAndMissingChecksum()throws {
+        try withFolder {root in
+            let file=root.appendingPathComponent("save")
+            let digest="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            try Data("abc".utf8).write(to:file)
+            XCTAssertEqual(try DiskSaveIO.verifyDownloadedCopy(file,size:3,sha256:digest.uppercased()),digest)
+            XCTAssertThrowsError(try DiskSaveIO.verifyDownloadedCopy(file,size:3,sha256:""))
+            XCTAssertThrowsError(try DiskSaveIO.verifyDownloadedCopy(file,size:2,sha256:digest))
+            try Data("abd".utf8).write(to:file)
+            XCTAssertThrowsError(try DiskSaveIO.verifyDownloadedCopy(file,size:3,sha256:digest))
+            XCTAssertEqual(try Data(contentsOf:file),Data("abd".utf8))
+        }
+    }
+    #endif
     func testStoredArchiveRoundTripAndLimit()throws {
         try withFolder {root in
             let input=root.appendingPathComponent("input")

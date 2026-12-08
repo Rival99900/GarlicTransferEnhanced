@@ -36,4 +36,21 @@ final class GarlicSavesAccountTests:XCTestCase {
         let malformed=try decode(#"{"username":"bad","supporter":true,"supporter_until":"bad"}"#)
         XCTAssertFalse(malformed.activePriority(at:now))
     }
+    func testAuthorizationRequiresLiveVerification() {
+        typealias State = GarlicSavesAuthorizationState
+        XCTAssertEqual(State.resolve(hasCredentials:false,checking:false,verified:false,rejected:false,unavailable:false),.missing)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:false,unavailable:false),.checking)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:true,verified:true,rejected:false,unavailable:false),.checking)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:true,rejected:false,unavailable:false),.verified)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:true,unavailable:true),.rejected)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:false,unavailable:true),.unavailable)
+    }
+    func testAuthorizationRejectionIsNotNetworkFailure() {
+        XCTAssertTrue(GarlicSavesAuthorizationState.isRejection(WorkerError.http(401,"Unauthorized")))
+        XCTAssertTrue(GarlicSavesAuthorizationState.isRejection(WorkerError.http(403,"Forbidden")))
+        for code in [404,429,500,502,503] {
+            XCTAssertFalse(GarlicSavesAuthorizationState.isRejection(WorkerError.http(code,"Unavailable")))
+        }
+        XCTAssertFalse(GarlicSavesAuthorizationState.isRejection(URLError(.notConnectedToInternet)))
+    }
 }

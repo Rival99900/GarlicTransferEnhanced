@@ -27,7 +27,7 @@ enum UpdateIPADownload {
         OnlineNetworkSettings.apply(OnlineNetworkSettings.savedProxy,to:configuration)
         configuration.urlCache=nil;configuration.httpCookieStorage=nil;configuration.httpShouldSetCookies=false
         configuration.urlCredentialStorage=nil
-        configuration.timeoutIntervalForRequest=30;configuration.timeoutIntervalForResource=180
+        configuration.timeoutIntervalForRequest=30;configuration.timeoutIntervalForResource=1800
         let delegate=UpdateDownloadDelegate(limit:limit,progress:progress)
         let session=URLSession(configuration:configuration,delegate:delegate,delegateQueue:nil)
         defer{session.finishTasksAndInvalidate()}
@@ -54,7 +54,7 @@ enum UpdateIPADownload {
             let actual="sha256:"+SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
             guard actual==expected.lowercased() else{throw WorkerError.invalid("Update checksum did not match GitHub. Download discarded.")}
             try Task.checkCancellation()
-            return try build.isActionsArtifact ? SaveOwner.updateIPA(data,expected:build.version) : SaveOwner.validateRawUpdateIPA(data)
+            return try build.isActionsArtifact ? SaveOwner.updateIPA(data,expected:build.version) : SaveOwner.validateRawUpdateIPA(data,expected:build.version)
         }
         let ipa=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
         try Task.checkCancellation()

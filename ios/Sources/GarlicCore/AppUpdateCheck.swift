@@ -46,6 +46,11 @@ public struct AvailableAppBuild:Sendable {
     public var isActionsArtifact:Bool = false
     public var rawIPAArtifactID:Int64? = nil
     public var supportsDirectSigner:Bool {!isActionsArtifact || rawIPAArtifactID != nil}
+    /// Actions build numbers increase independently of marketing version.
+    /// Public releases retain semantic version ordering.
+    public func isNewer(than installed:AppBuildVersion)->Bool {
+        isActionsArtifact ? version.build > installed.build : version > installed
+    }
     public var page:URL {
         if isActionsArtifact {return URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/\(runID)")!}
         return URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS/releases/tag/\(tag)")!
@@ -56,9 +61,12 @@ public enum InstalledReleaseStatus:Equatable,Sendable {
     case unknown, newerUnpublished, outdated, prerelease, devBuild, current
     public static func resolve(installed:AppBuildVersion?,latest:AvailableAppBuild?)->Self {
         guard let installed,let latest else{return .unknown}
-        if installed<latest.version {return .outdated}
+        if latest.isNewer(than:installed) {return .outdated}
+        if latest.isActionsArtifact {
+            if latest.version.build < installed.build {return .newerUnpublished}
+            return latest.version == installed ? .devBuild : .unknown
+        }
         if latest.version<installed {return .newerUnpublished}
-        if latest.isActionsArtifact {return .devBuild}
         return latest.isPrerelease ? .prerelease : .current
     }
 }
@@ -104,9 +112,10 @@ public enum AppUpdateCheck {
         guard data.count<=4*1024*1024 else{throw WorkerError.invalid("Update list too large.")}
         let releases=try JSONDecoder().decode([Release].self,from:data)
         var best:AvailableAppBuild?
+        var bestVersionTagged:AvailableAppBuild?
         for release in releases where !release.draft {
             if !release.tag_name.hasPrefix("ios-build-") {
-                if let candidate=versionTaggedBuild(release),isPreferred(candidate,over:best) {best=candidate}
+                if let candidate=versionTaggedBuild(release),isPreferred(candidate,over:bestVersionTagged) {bestVersionTagged=candidate}
                 continue
             }
             let suffix=release.tag_name.dropFirst("ios-build-".count)
@@ -135,7 +144,10 @@ public enum AppUpdateCheck {
                 if isPreferred(candidate,over:best) {best=candidate}
             }
         }
-        return best
+        // A numbered public release starts the public version sequence. Older
+        // development tags may have a higher marketing version and must not
+        // supersede it. Retain the legacy channel only as a fallback.
+        return bestVersionTagged ?? best
     }
     private static func isPreferred(_ candidate:AvailableAppBuild,over best:AvailableAppBuild?)->Bool {
         guard let best else{return true}
@@ -149,18 +161,25 @@ public enum AppUpdateCheck {
         let fields=tag.dropFirst().components(separatedBy:"-beta.")
         let isBeta=fields.count==2
         guard (release.prerelease == true)==isBeta else{return nil}
-        let filename="GarlicTransfer-iOS-\(fields[0]).ipa"
-        let checksums=release.assets.filter{$0.name==filename+".sha256" && $0.state=="uploaded" && $0.id>0 && $0.size>0 && $0.size<=4096}
-        guard checksums.count==1,let label=checksums[0].label else{return nil}
+        let base="GarlicTransfer-iOS-\(fields[0])"
         let pattern=#"^SHA-256 checksum \(build ([1-9][0-9]*), run ([1-9][0-9]*)\)$"#
-        guard label.range(of:pattern,options:.regularExpression) != nil else{return nil}
-        let metadata=label.dropFirst("SHA-256 checksum (build ".count).dropLast().components(separatedBy:", run ")
-        guard metadata.count==2,let build=Int(metadata[0]),build>=108,let run=Int64(metadata[1]),run>0,
-            let version=AppBuildVersion(ipaFilename:filename,build:build) else{return nil}
-        let assets=release.assets.filter{$0.name==filename && $0.state=="uploaded" && $0.id>0 && $0.size>0 && $0.size<=128*1024*1024}
-        guard assets.count==1,let asset=assets.first,let digest=asset.digest?.lowercased(),
-            digest.range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil else{return nil}
-        return AvailableAppBuild(version:version,runID:run,artifactID:asset.id,digest:digest,size:asset.size,assetName:asset.name,tag:tag,isPrerelease:isBeta)
+        var best:AvailableAppBuild?
+        for checksum in release.assets where checksum.state=="uploaded" && checksum.id>0 && checksum.size>0 && checksum.size<=4096 {
+            guard let label=checksum.label,label.range(of:pattern,options:.regularExpression) != nil else{continue}
+            let metadata=label.dropFirst("SHA-256 checksum (build ".count).dropLast().components(separatedBy:", run ")
+            guard metadata.count==2,let build=Int(metadata[0]),build>=108,let run=Int64(metadata[1]),run>0,
+                  let version=AppBuildVersion(version:fields[0],build:build),version.version==fields[0] else{continue}
+            let filename=String(checksum.name.dropLast(7))
+            guard checksum.name==filename+".sha256",
+                  filename==base+".ipa" || filename==base+"-b\(build).ipa",
+                  release.assets.filter({$0.name==checksum.name && $0.state=="uploaded"}).count==1 else{continue}
+            let assets=release.assets.filter{$0.name==filename && $0.state=="uploaded" && $0.id>0 && $0.size>0 && $0.size<=128*1024*1024}
+            guard assets.count==1,let asset=assets.first,let digest=asset.digest?.lowercased(),
+                  digest.range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil else{continue}
+            let candidate=AvailableAppBuild(version:version,runID:run,artifactID:asset.id,digest:digest,size:asset.size,assetName:asset.name,tag:tag,isPrerelease:isBeta)
+            if isPreferred(candidate,over:best) {best=candidate}
+        }
+        return best
     }
     public static func latest()async throws->AvailableAppBuild? {
         let config=URLSessionConfiguration.ephemeral
@@ -188,6 +207,32 @@ public enum PublicReleaseType:String,Hashable,Sendable {
     case stable, prerelease
 }
 
+public struct PublicPublishingDraft:Sendable {
+    public let version:AppBuildVersion
+    public let notes:String
+    public let updateREADME:Bool
+    public let previewMultipleBuilds:Bool
+    public init?(version:String,build:String,notes:String,updateREADME:Bool,previewMultipleBuilds:Bool=false) {
+        guard let n=Int(build),n>=108,n<=999999999,build==String(n),
+              let parsed=AppBuildVersion(version:version,build:n),parsed.version==version,
+              version.utf8.count<=29,notes.utf8.count<=4000,
+              !notes.contains("<!--"),!notes.contains("-->") else{return nil}
+        guard !previewMultipleBuilds || n>=110 else{return nil}
+        self.version=parsed;self.notes=notes;self.updateREADME=updateREADME;self.previewMultipleBuilds=previewMultipleBuilds
+    }
+    public func inputs(type:PublicReleaseType,preview:Bool,prepare:Bool=false)->[String:String] {
+        ["release_type":type.rawValue,"marketing_version":version.version,"build_number":String(version.build),
+         "release_notes":notes,"update_readme":String(updateREADME),"preview_only":String(preview),
+         "preview_multiple_builds":String(preview && previewMultipleBuilds && type == .stable),
+         "prepare_public_build":String(prepare && !preview)]
+    }
+}
+
+public enum ActionsBuildChannel:String,Hashable,Sendable {
+    case main
+    case candidate="release/public-candidate"
+}
+
 /// Optional authenticated Actions channel. The token is only used on api.github.com.
 public enum ActionsUpdateCheck {
     private static let repo="jxz4y/GarlicTransfer-iOS"
@@ -198,6 +243,7 @@ public enum ActionsUpdateCheck {
             let head_sha:String
             let run_number:Int?
             let head_branch:String?
+            let event:String?
             let conclusion:String?
             let head_repository:Repository?
         }
@@ -262,14 +308,14 @@ public enum ActionsUpdateCheck {
         req.setValue("2022-11-28",forHTTPHeaderField:"X-GitHub-Api-Version")
         return req
     }
-    private static func dispatchRequest(workflow:String,inputs:[String:String],token:String)throws->URLRequest {
+    private static func dispatchRequest(workflow:String,inputs:[String:String],token:String,ref:String="main")throws->URLRequest {
         guard !token.isEmpty,token.utf8.count<=512,token.utf8.allSatisfy({(33...126).contains($0)}) else {
             throw WorkerError.invalid("Add a valid GitHub token.")
         }
         var req=apiRequest("actions/workflows/\(workflow)/dispatches",token:token)
         req.httpMethod="POST"
         req.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        req.httpBody=try JSONSerialization.data(withJSONObject:["ref":"main","inputs":inputs])
+        req.httpBody=try JSONSerialization.data(withJSONObject:["ref":ref,"inputs":inputs])
         return req
     }
     public static func publicReleaseRequest(_ type:PublicReleaseType,token:String)throws->URLRequest {
@@ -298,8 +344,12 @@ public enum ActionsUpdateCheck {
         default:throw WorkerError.invalid("Could not verify publishing access.")
         }
     }
-    public static func dispatchPublicRelease(_ type:PublicReleaseType,token:String)async throws {
-        let req=try publicReleaseRequest(type,token:token)
+    public static func publicReleaseRequest(_ type:PublicReleaseType,draft:PublicPublishingDraft,preview:Bool,prepare:Bool=false,token:String)throws->URLRequest {
+        guard preview != prepare else {throw WorkerError.invalid("Choose preview or prepare. Live publishing is locked.")}
+        return try dispatchRequest(workflow:"ios.yml",inputs:draft.inputs(type:type,preview:preview,prepare:prepare),token:token,ref:"release/public-candidate")
+    }
+    public static func dispatchPublicRelease(_ type:PublicReleaseType,draft:PublicPublishingDraft,preview:Bool,prepare:Bool=false,token:String)async throws {
+        let req=try publicReleaseRequest(type,draft:draft,preview:preview,prepare:prepare,token:token)
         let s=session()
         defer{s.invalidateAndCancel()}
         let (_,response)=try await s.data(for:req)
@@ -368,14 +418,109 @@ public enum ActionsUpdateCheck {
             throw WorkerError.invalid("Actions read access could not be verified.")
         }
     }
-    public static func latest(token:String)async throws->AvailableAppBuild? {
+    private struct ChangelogRelease:Decodable {
+        let tag_name:String
+        let draft:Bool
+        let prerelease:Bool
+        let published_at:String?
+        let body:String?
+    }
+    private struct ChangelogCommit:Decodable {
+        struct Commit:Decodable {let message:String}
+        let sha:String
+        let commit:Commit
+    }
+    private struct ChangelogComparison:Decodable {
+        let status:String
+        let total_commits:Int
+        let commits:[ChangelogCommit]
+    }
+    public static func changelogSourceSHA(_ data:Data,version:String,type:PublicReleaseType)throws->String? {
+        guard data.count<=4*1024*1024 else{throw WorkerError.invalid("Release history is too large. Enter notes manually.")}
+        let releases=try JSONDecoder().decode([ChangelogRelease].self,from:data)
+        guard releases.count<100 else{throw WorkerError.invalid("Release history is too large. Enter notes manually.")}
+        func marker(_ body:String?)->String? {
+            guard let body,let range=body.range(of:"<!-- garlic-source:[a-f0-9]{40} -->",options:.regularExpression) else{return nil}
+            return String(body[range].dropFirst("<!-- garlic-source:".count).dropLast(" -->".count))
+        }
+        if type == .stable,let current=releases.first(where:{$0.tag_name=="v"+version}) {
+            guard !current.draft,!current.prerelease else{throw WorkerError.invalid("Existing release requires manual review.")}
+            return marker(current.body)
+        }
+        return releases.filter{!$0.draft && !$0.prerelease && marker($0.body) != nil}
+            .max{($0.published_at ?? "") < ($1.published_at ?? "")}.flatMap{marker($0.body)}
+    }
+    public static func editableChangelog(_ messages:[String])->String {
+        var notes=""
+        for message in messages {
+            let first=String(message.prefix{!$0.isNewline})
+            guard !first.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
+                  first.range(of:#"^(docs|ci|chore|merge|test|build)(?:[(: ]|$)|\[skip ci\]|^Trigger (?:candidate|development) build"#,options:[.regularExpression,.caseInsensitive]) == nil else{continue}
+            // Never let commit messages introduce hidden source markers.
+            let safe=first.replacingOccurrences(of:"<!--",with:"").replacingOccurrences(of:"-->",with:"")
+            let line=(notes.isEmpty ? "" : "\n")+"- "+safe
+            if notes.utf8.count+line.utf8.count>4000 {
+                // Keep valid Unicode and do not silently add partial bullets.
+                if notes.isEmpty {
+                    for character in line {
+                        guard notes.utf8.count+String(character).utf8.count<=4000 else{break}
+                        notes.append(character)
+                    }
+                }
+                break
+            }
+            notes+=line
+        }
+        return notes.isEmpty ? "- Maintenance and stability improvements." : notes
+    }
+    public static func generateChangelog(version:String,type:PublicReleaseType,token:String)async throws->String {
+        guard let parsed=AppBuildVersion(version:version,build:108),parsed.version==version,version.utf8.count<=29,
+              !token.isEmpty,token.utf8.count<=512,token.utf8.allSatisfy({(33...126).contains($0)}) else {
+            throw WorkerError.invalid("Enter a valid version and GitHub token.")
+        }
         let s=session()
         defer{s.invalidateAndCancel()}
-        let (data,response)=try await s.data(for:apiRequest("actions/workflows/ios.yml/runs?branch=main&status=success&per_page=10",token:token))
+        func load(_ path:String)async throws->Data {
+            let (data,response)=try await s.data(for:apiRequest(path,token:token))
+            try check(response,stage:"Changelog")
+            guard data.count<=4*1024*1024 else{throw WorkerError.invalid("Release history is too large. Enter notes manually.")}
+            return data
+        }
+        let releaseData=try await load("releases?per_page=100")
+        let previous=try changelogSourceSHA(releaseData,version:version,type:type)
+        let recentData=try await load("commits?sha=release%2Fpublic-candidate&per_page=20")
+        let recent=try JSONDecoder().decode([ChangelogCommit].self,from:recentData)
+        guard let head=recent.first?.sha,head.range(of:"^[a-f0-9]{40}$",options:.regularExpression) != nil else {
+            throw WorkerError.invalid("Could not identify the candidate source commit.")
+        }
+        let commits:[ChangelogCommit]
+        if let previous {
+            let data=try await load("compare/\(previous)...\(head)")
+            let comparison=try JSONDecoder().decode(ChangelogComparison.self,from:data)
+            guard ["ahead","identical"].contains(comparison.status),comparison.total_commits<=comparison.commits.count else {
+                throw WorkerError.invalid("Incomplete or divergent commit comparison. Enter notes manually.")
+            }
+            commits=comparison.commits
+        } else {commits=recent}
+        return editableChangelog(commits.map{$0.commit.message})
+    }
+    public static func runsPath(channel:ActionsBuildChannel)->String {
+        switch channel {
+        case .main:return "actions/workflows/ios.yml/runs?branch=main&status=success&per_page=10"
+        case .candidate:return "actions/workflows/ios.yml/runs?branch=release%2Fpublic-candidate&event=push&status=success&per_page=10"
+        }
+    }
+    public static func latest(token:String,channel:ActionsBuildChannel = .main)async throws->AvailableAppBuild? {
+        let s=session()
+        defer{s.invalidateAndCancel()}
+        let (data,response)=try await s.data(for:apiRequest(runsPath(channel:channel),token:token))
         try check(response,stage:"Actions runs")
         guard data.count<=4*1024*1024 else{throw WorkerError.invalid("Actions response too large.")}
         let runs=try JSONDecoder().decode(Runs.self,from:data)
-        for run in runs.workflow_runs where run.id>0 && run.head_branch=="main" && run.conclusion=="success" && run.head_repository?.full_name.lowercased()==repo.lowercased() {
+        for run in runs.workflow_runs where run.id>0 && run.head_branch==channel.rawValue && run.conclusion=="success" && run.head_repository?.full_name.lowercased()==repo.lowercased() {
+            // Prepared public IPAs have explicit, user-selected build numbers.
+            // Only ordinary candidate push builds use the CI build sequence.
+            if channel == .candidate && run.event != "push" {continue}
             try Task.checkCancellation()
             guard run.head_sha.range(of:"^[0-9a-f]{40}$",options:.regularExpression) != nil else{continue}
             let (artifacts,ar)=try await s.data(for:apiRequest("actions/runs/\(run.id)/artifacts?per_page=20",token:token))

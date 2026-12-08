@@ -72,6 +72,20 @@ public enum LocalWorkerArchive {
         entries.append(.init(name:"PS5IMAGE",bytes:image))
         return .init(archive:try SaveOwner.storedZIP(entries,limit:limit),name:name,size:size)
     }
+    public static func writeInput(file:URL,operation:Operation,to destination:URL)throws {
+        let limit=WorkerClient.maxInput
+        let size=try file.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+        guard size>0,size<=limit else{throw WorkerError.invalid("Local input exceeds the 80 MiB save limit.")}
+        if operation == .encrypt {
+            let staging=destination.deletingLastPathComponent().appendingPathComponent(UUID().uuidString,isDirectory:true)
+            try SaveOwner.writeStoredArchive(at:file,to:destination,staging:staging,limit:limit)
+        } else {
+            let prefix=try DiskSaveIO.prefix(file,count:SaveOwner.ps5EncryptedImageHeaderSize)
+            guard SaveOwner.isPS5EncryptedImageHeader(prefix) else{throw WorkerError.invalid("Expected a raw encrypted PS5 save image.")}
+            try DiskSaveIO.storedZIP([(file.lastPathComponent,file)],to:destination,limit:limit+1024)
+        }
+    }
+
     public static func input(file:URL,operation:Operation)throws->Data {
         let limit=WorkerClient.maxInput
         let size=try file.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
@@ -86,7 +100,7 @@ public enum LocalWorkerArchive {
             }
             return try SaveOwner.storedZIP(entries,limit:limit)
         }
-        guard data.count>=0x808,data[0x800..<0x808].elementsEqual("pfsSKKey".utf8) else{throw WorkerError.invalid("Expected a raw encrypted PS5 save image.")}
+        guard SaveOwner.isPS5EncryptedImageHeader(data) else{throw WorkerError.invalid("Expected a raw encrypted PS5 save image.")}
         return try SaveOwner.storedZIP([.init(name:file.lastPathComponent,bytes:data)],limit:limit+1024)
     }
 }

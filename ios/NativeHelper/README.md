@@ -1,6 +1,6 @@
 # Experimental Garlic Local Worker
 
-Development builds that include a verified experimental payload, v1.7.5-local-ios2, select it by default unless the user has explicitly chosen the original helper. Public releases without the candidate continue to use the proven helper. Turn off the experimental option in Configure JB Worker → Local worker controls to revert; stop the existing helper before restarting. The regular server worker is not a drop-in replacement.
+Development builds that include a verified experimental payload, v1.7.5-local-ios3, select it by default unless the user has explicitly chosen the original helper. Public releases without the candidate continue to use the proven helper. Turn off the experimental option in Configure JB Worker → Local worker controls to revert; stop the existing helper before restarting. The regular server worker is not a drop-in replacement.
 
 The build starts from the GPL-3.0 upstream local helper at commit dad7aa1d01efaa408ffa85910e44985a1c5a0b11, and applies selective shared-engine changes from garlic-worker v1.7.5 (6426841d58a53dae280b148c0b86b4afc3afb62e). The original local protocol, mutex, ports 9022–9024, account handling, shutdown and integrity checks remain. Server HTTP concurrency and routing are deliberately not ported.
 
@@ -14,4 +14,8 @@ Test on disposable copies first: discover, verify reported firmware, decrypt, en
 
 ## Experimental original CoW reuse
 
-The candidate advertises `original_cow_reuse`. This explicit local-only path requires a linked original PS5 image and matching CoW geometry and protected source SFO. It permits only same-sized existing game-file edits, rejects any system-file changes or different tree shape, writes the target account through the existing native metadata API, remounts for payload read-back and verifies geometry and protected metadata before returning a result. Originals remain untouched. It is not a replacement for generic encryption and has not been validated on PS5 hardware.
+The candidate advertises `original_cow_reuse`. This explicit local-only path requires a linked original PS5 image and matching CoW geometry and protected source SFO. The new `original_cow_resize` capability permits existing game files to grow or shrink through native filesystem writes. It estimates available capacity after shrinking; if reporting is unavailable, native allocation and read-back checks still apply. It rejects system-file changes or different tree shape, writes the target account through the existing native metadata API, remounts for payload read-back and verifies geometry and protected metadata before returning a result. Originals remain untouched. The previous original-image experiment completed seven jobs on 5.50 with OFW load success reported by the tester. Variable-size edits still require hardware and in-game verification. It is not a replacement for generic encryption. Adding/removing paths and encryption without the original remain unsupported.
+
+## Upstream synchronization
+
+See [upstream worker maintenance](UPSTREAM_SYNC.md) for the read-only review workflow, compatibility gates and contribution plan. Upstream source changes are reviewed rather than automatically installed.

@@ -29,6 +29,7 @@ static int process_original_cow(worker_config_t *cfg,const char *job_id,
     uint8_t account[8];
     const char *stage="input";
     int staged=0,rc=-1,len;
+    cow_detail[0]=0;
     memset(&expected,0,sizeof(expected));memset(&actual,0,sizeof(actual));
     if(!g_local_job_active||is_ps4_job||change_title||save_is_mounted()||
        account_id_to_sfo_bytes(account_id,account)<0||
@@ -55,7 +56,12 @@ static int process_original_cow(worker_config_t *cfg,const char *job_id,
     stage="workspace shape and system files";
     if(cow_tree(files_dir,mnt,COW_SHAPE)<0) goto failed;
     stage="write and verify existing game files";
-    if(cow_tree(files_dir,mnt,COW_APPLY)<0||cow_tree(files_dir,mnt,COW_VERIFY)<0) goto failed;
+    if(cow_tree(files_dir,mnt,COW_APPLY)<0) goto failed;
+    if(cow_plan.known)
+        worker_logf(cfg,job_id,"INFO","Original CoW capacity: estimated growth=%llu reported available=%llu bytes",
+                    (unsigned long long)cow_plan.growth,(unsigned long long)cow_plan.available);
+    else worker_log(cfg,job_id,"WARNING","Mounted PFS capacity report unavailable; native allocation and read-back checks remain enforced.");
+    if(cow_tree(files_dir,mnt,COW_VERIFY)<0) goto failed;
     stage="account metadata";
     if(snprintf(mounted_sfo,sizeof(mounted_sfo),"%s/sce_sys/param.sfo",mnt)>=(int)sizeof(mounted_sfo)||
        patch_sfo_account_bytes(sfo,(size_t)len,account)<0||
@@ -83,6 +89,7 @@ failed:
     if(rc<0) {
         if(staged&&save_is_mounted()) save_unmount();
         if(staged) local_discard_staged(img);
+        if(cow_detail[0]) worker_logf(cfg,job_id,"ERROR","Original CoW detail: %s",cow_detail);
         worker_logf(cfg,job_id,"ERROR","Original CoW image experiment rejected at %s; no verified result published",stage);
     }
     return rc;

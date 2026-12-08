@@ -20,6 +20,28 @@ final class LocalWorkerArchiveTests:XCTestCase {
         try image.write(to:file)
         let zip=try LocalWorkerArchive.input(file:file,operation:.resign)
         XCTAssertEqual(try SaveOwner.encryptedImage(zip,limit:8192).bytes,image)
+        let staged=folder.appendingPathComponent("staged.zip")
+        try LocalWorkerArchive.writeInput(file:file,operation:.resign,to:staged)
+        XCTAssertEqual(try Data(contentsOf:staged),zip)
+        XCTAssertEqual(try Data(contentsOf:file),image)
+    }
+
+    func testDiskWorkspaceRepackingMatchesStoredWorkerFormat()throws {
+        let fm=FileManager.default
+        let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        defer{try? fm.removeItem(at:root)}
+        var metadata=Data([0,80,83,70])
+        for value:UInt32 in [0x101,36,48,1] {metadata.append(DownloadWire.le32(value))}
+        metadata.append(contentsOf:[0,0,4,0])
+        for value:UInt32 in [8,8,0] {metadata.append(DownloadWire.le32(value))}
+        metadata.append(Data("ACCOUNT_ID".utf8));metadata.append(contentsOf:[0,0,1,2,3,4,5,6,7,8])
+        let zip=try SaveOwner.storedZIP([.init(name:"slot/sce_sys/param.sfo",bytes:metadata),.init(name:"slot/data.bin",bytes:Data(repeating:1,count:70000))],limit:100000)
+        let source=root.appendingPathComponent("source.zip"),result=root.appendingPathComponent("result.zip")
+        try zip.write(to:source)
+        try LocalWorkerArchive.writeInput(file:source,operation:.encrypt,to:result)
+        XCTAssertEqual(try Data(contentsOf:result),try LocalWorkerArchive.input(file:source,operation:.encrypt))
+        XCTAssertEqual(try Data(contentsOf:source),zip)
     }
 
     func testOriginalReuseRequiresMatchingImageAndNoEmbeddedSidecars()throws {

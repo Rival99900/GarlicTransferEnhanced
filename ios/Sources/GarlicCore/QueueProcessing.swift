@@ -59,6 +59,7 @@ public struct WorkerSubmissionRateLimit:LocalizedError,Sendable {
     public init(header:String?,now:Date=Date()) {
         retryAfter=RetryPolicy.delay(attempt:0,retryAfter:header ?? "60",now:now)
     }
+    init(retryAfter:TimeInterval) {self.retryAfter=retryAfter}
     public var errorDescription:String? {
         "GarlicSaves job rate limit reached. Wait before resuming. Accepted jobs are preserved."
     }
@@ -82,6 +83,12 @@ public struct AdaptiveQueuePolicy:Sendable {
 }
 
 public enum QueueRecovery {
+    /// An explicit Encrypt/Resign handoff can repeat a completed result.
+    /// Keep the existing failed-job behavior; every other phase (including
+    /// unknown future phases) still participates in duplicate detection.
+    public static func blocksExplicitResultHandoff(phase:String)->Bool {
+        phase != "done" && phase != "failed"
+    }
     public static func isUnconfirmed(phase:String,hasJob:Bool)->Bool {
         phase=="submitting" && !hasJob
     }
@@ -135,8 +142,12 @@ public enum BatchDecryptPolicy {
 /// Client-side groups only: encryption continues to submit exactly one
 /// complete save root per job. Never combine roots into a shared image.
 public enum EncryptionQueueGrouping {
-    /// Experimental encryption only; decrypt/resign retain their existing ceiling.
-    public static let experimentalMaxCount=9
+    /// Hosted encryption uses its own existing archive ceiling.
+    public static let maxCount=9
+
+    public static func eligible(officialHosted:Bool,account:String,hasTitleOverride:Bool,retryIndividually:Bool)->Bool {
+        officialHosted && AccountID.valid(account) && !hasTitleOverride && !retryIndividually
+    }
     public struct Entry:Sendable {
         public let id:UUID
         public let account:String
@@ -164,5 +175,113 @@ public enum TransferOraclePolicy {
     public static func initialChoice(saved:Bool?,legacyLocal:Bool)->Bool {saved ?? legacyLocal}
     public static func ready(local:Bool,localConfigured:Bool,remoteAuthorized:Bool)->Bool {
         local ? localConfigured : remoteAuthorized
+    }
+}
+
+public protocol QueueSubmissionEntry:Identifiable where ID == UUID {
+    var phase:String {get set}
+    var job:Job? {get set}
+}
+
+public enum QueueSubmissionCheckpoint {
+    public struct Acceptance:Codable {
+        public let ids:Set<UUID>
+        public let job:Job
+
+        public init(ids:Set<UUID>,job:Job) {self.ids=ids;self.job=job}
+
+        public func applying<Entry:QueueSubmissionEntry>(to items:[Entry])throws->[Entry]? {
+            var next=items
+            let indices=next.indices.filter{ids.contains(next[$0].id) && QueueRecovery.isUnconfirmed(phase:next[$0].phase,hasJob:next[$0].job != nil)}
+            // A checkpoint already containing the accepted or completed work
+            // takes precedence over a receipt left behind after a successful write.
+            guard !indices.isEmpty else{return nil}
+            guard Set(indices.map{next[$0].id})==ids else {
+                throw WorkerError.invalid("Cannot reconcile the accepted job receipt with the queue.")
+            }
+            for i in indices {next[i].job=job;next[i].phase="known"}
+            return next
+        }
+    }
+
+    public struct WriteFailure:LocalizedError {
+        public let receiptSaved:Bool
+        public var errorDescription:String? {
+            receiptSaved
+                ? "Queue checkpoint could not be saved. The accepted job is recoverable when you reopen or resume the queue."
+                : "Queue checkpoint and recovery receipt could not be saved. Keep the app open and resume to save the accepted job identifier."
+        }
+    }
+
+    public static func reset<Entry:QueueSubmissionEntry>(
+        _ items:[Entry],ids:Set<UUID>,clearBatch:(inout Entry)->Void,write:([Entry])throws->Void
+    )throws->[Entry] {
+        var next=items
+        for i in next.indices where ids.contains(next[i].id) {
+            next[i].phase="pending"
+            clearBatch(&next[i])
+        }
+        try write(next)
+        return next
+    }
+
+    /// Retain the accepted state in memory even if neither durable write succeeds.
+    /// The already-written submitting checkpoint still prevents duplicate POSTs.
+    public static func record<Entry:QueueSubmissionEntry>(
+        _ acceptance:Acceptance,items:[Entry],publish:([Entry])->Void,
+        write:([Entry])throws->Void,writeReceipt:(Acceptance)throws->Void
+    )throws {
+        guard let next=try acceptance.applying(to:items) else{throw WorkerError.invalid("Accepted job is missing from the queue.")}
+        do {try write(next)}
+        catch {
+            publish(next)
+            do {try writeReceipt(acceptance)}
+            catch {throw WriteFailure(receiptSaved:false)}
+            throw WriteFailure(receiptSaved:true)
+        }
+        publish(next)
+    }
+}
+
+/// Display uses committed batch membership. Completed members share the exact
+/// accepted job and the timestamp assigned by their atomic result checkpoint.
+public enum QueueBatchDisplay {
+    private enum Key:Hashable {
+        case active(UUID)
+        case completed(Job,Date)
+        case single(UUID)
+    }
+
+    public static func groups<Entry:QueueSubmissionEntry>(
+        _ entries:[Entry],batchID:KeyPath<Entry,UUID?>,completedAt:KeyPath<Entry,Date?>
+    )->[[Entry]] {
+        var indices:[Key:Int]=[:]
+        var groups:[[Entry]]=[]
+        for entry in entries {
+            let key:Key
+            if let batch=entry[keyPath:batchID] {key = .active(batch)}
+            else if entry.phase=="done",let job=entry.job,let stamp=entry[keyPath:completedAt] {
+                key = .completed(job,stamp)
+            } else {key = .single(entry.id)}
+            if let index=indices[key] {groups[index].append(entry)}
+            else {indices[key]=groups.count;groups.append([entry])}
+        }
+        return groups
+    }
+}
+
+/// Keep fixed queue status labels available in Privacy Mode without exposing
+/// detailed messages supplied by a remote worker.
+public struct QueueDisplayMessage: Equatable, Sendable {
+    private let detail: String
+    private let privateText: String
+
+    public init(detail: String, privateText: String) {
+        self.detail = detail
+        self.privateText = privateText
+    }
+
+    public func text(privateMode: Bool) -> String {
+        privateMode ? privateText : detail
     }
 }
