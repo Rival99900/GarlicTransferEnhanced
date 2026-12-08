@@ -502,10 +502,10 @@ class ConsoleManifestFlowTests(unittest.TestCase):
         saved = self.library / "Saves" / ACCOUNT / "PPSA12345"
         stage = self.root / "unsupported-save-file"
         with patch("poc.dt_download.recv_record", side_effect=self.records(84, "PPSA12345", {"bad?name": b"no system can write this name"})), \
-                redirect_stdout(io.StringIO()):
+                redirect_stdout(io.StringIO()), \
+                self.assertRaisesRegex(ValueError, "unsupported encrypted save filename: 'bad\\?name' \\(PPSA12345\\)\\."):
             download_entry(FakeChannel(), 84, stage)
-        with self.assertRaisesRegex(ValueError, "unsupported encrypted save filename"):
-            publish_save(self.source, stage, 84)
+        self.assertFalse(list(stage.rglob("bad*")), "nothing is written for a name Windows refuses")
         self.assertEqual({path.name: path.read_bytes() for path in saved.iterdir()}, {"sdimg_DATA": b"original"})
         self.assertFalse(list(saved.parent.glob(".PPSA12345-download-*")))
 

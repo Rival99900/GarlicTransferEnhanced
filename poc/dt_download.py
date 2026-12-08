@@ -12,6 +12,7 @@ from collections import deque
 from contextlib import closing
 from pathlib import Path
 
+from poc.dt_console_manifest import safe_save_name
 from poc.dt_layout import payload_directory, metadata_file, entry_manifest
 from poc.dt_ppr_client import derive_with_oracle
 from poc.dt_ppr_power import CAPTURED_BODY
@@ -221,6 +222,12 @@ def download_entry(channel, entry_id, output, package_only=False, on_progress=No
         if not name:
             raise ValueError(f"invalid source path: {source_path!r}")
         keep = not package_only or source_path.lower().endswith(".pkg")
+        if keep and not safe_save_name(name):
+            # Windows cannot even create such a file ("bad?name"): stop with
+            # the same message on every system, before writing anything.
+            shown = "".join("?" if ord(char) < 32 else char for char in name)[:80]
+            title = next((part for part in source_path.split("/") if len(part) == 9 and part[:4] in ("PPSA", "CUSA") and part[4:].isdigit()), "")
+            raise ValueError(f"The download contains an unsupported encrypted save filename: {shown!r}{f' ({title})' if title else ''}.")
         entry_output = payload_directory(output, entry_id, source_path)
         entry_output.mkdir(parents=True, exist_ok=True)
         destination = entry_output / name
