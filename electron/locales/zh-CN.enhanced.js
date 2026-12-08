@@ -479,5 +479,10 @@
     "{0} file": "{0} 个文件",
     "{0} files": "{0} 个文件",
     "Could not use this ZIP: {0}": "无法使用这个 ZIP：{0}",
+    "Keys now come from GarlicWorker on your jailbroken PS5 at the local oracle IP (port 9022). Without one, or if pairing stops with \"closed the connection without keys\", turn Use remote oracle back on.": "密钥现在来自本地密钥服务 IP 上你的破解 PS5 中运行的 GarlicWorker（端口 9022）。如果没有，或者配对停在“closed the connection without keys”，请重新打开“使用远程密钥服务”。",
+    "Finish the current transfer first, then drop the save here.": "请先完成当前传输，再把存档拖到这里。",
+    "Preparing the upload with the dropped save…": "正在用拖入的存档准备上传…",
+    "The key oracle closed the connection without sending keys. With your own jailbroken PS5 (Use remote oracle off), check that GarlicWorker runs on it at the local oracle IP, or turn Use remote oracle on in Settings → Oracle. With GarlicSaves, try again later.": "密钥服务没有发送密钥就关闭了连接。如果使用你自己的破解 PS5（关闭“使用远程密钥服务”），请检查它在本地密钥服务 IP 上运行着 GarlicWorker，或在 设置 → Oracle 中打开“使用远程密钥服务”。使用 GarlicSaves 时，请稍后重试。",
+    "Pairing stopped: the key oracle closed the connection without sending keys ({0}/40 bytes). With your own jailbroken PS5 (Use remote oracle off), check that GarlicWorker runs on it at the local oracle IP, or turn Use remote oracle on in Settings → Oracle.": "配对已停止：密钥服务没有发送密钥就关闭了连接（{0}/40 字节）。如果使用你自己的破解 PS5（关闭“使用远程密钥服务”），请检查它在本地密钥服务 IP 上运行着 GarlicWorker，或在 设置 → Oracle 中打开“使用远程密钥服务”。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
