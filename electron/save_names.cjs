@@ -15,7 +15,9 @@ const EXTENSIONS = new Set(['', '.bin', '.img', '.save', '.dat']);
 // archives, programs, backup or temporary copies, system files).
 const NOT_SAVE = new Set(['.md', '.html', '.htm', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.ico',
   '.zip', '.7z', '.rar', '.gz', '.tar', '.exe', '.dll', '.lnk', '.url', '.ds_store', '.py', '.js', '.bat', '.ps1', '.sh']);
-const SYSTEM_FILES = new Set(['desktop.ini', 'thumbs.db', '.ds_store']);
+// Files the system or GarlicTransfer itself keep next to the saves.
+const SYSTEM_FILES = new Set(['desktop.ini', 'thumbs.db', '.ds_store', 'manifest.json',
+  'metadata.db', 'metadata.db-journal', 'metadata.db-wal', 'metadata.db-shm']);
 
 // Function = Safe Save Name
 // No folder separators, control or Windows-reserved characters, no name made

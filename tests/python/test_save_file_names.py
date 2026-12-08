@@ -13,7 +13,8 @@ class SaveFileNameTests(unittest.TestCase):
 
     def test_files_that_are_not_saves_stay_out(self):
         for name in ("readme.md", "cover.png", "old.bak", "part.tmp", ".hidden", "a/b", "desktop.ini", "Thumbs.db",
-                     "bad?name", "trailing.", "con:x", "backup.zip"):
+                     "bad?name", "trailing.", "con:x", "backup.zip", "manifest.json", "metadata.db",
+                     "metadata.db-journal"):
             self.assertFalse(ready_file_name(name), name)
 
     def test_txt_saves_are_saves_and_notes_stay_out(self):

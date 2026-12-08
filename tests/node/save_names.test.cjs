@@ -17,7 +17,7 @@ test('the Library and the PS5 manifest read the same save names', async () => {
   const { execFileSync } = require('node:child_process');
   const path = require('node:path');
   const names = ['GameSave.txt', 'sdimg_Profile.txt', 'SLOT.1', 'save 1.sav', 'notes.md', 'x.verylongsuffix', 'DATA.part', 'save.json',
-    'options.ini', 'desktop.ini', 'Thumbs.db', 'bad?name', 'trailing.', 'cover.PNG', 'Phasmophobia.settings', '.hidden'];
+    'options.ini', 'desktop.ini', 'Thumbs.db', 'manifest.json', 'METADATA.DB', 'metadata.db-wal', 'bad?name', 'trailing.', 'cover.PNG', 'Phasmophobia.settings', '.hidden'];
   const python = process.platform === 'win32' ? 'python' : 'python3';
   const out = execFileSync(python, ['-c', `import json,sys; from poc.dt_console_manifest import ready_file_name; print(json.dumps([ready_file_name(n) for n in json.loads(sys.argv[1])]))`, JSON.stringify(names)],
     { cwd: path.join(__dirname, '../..'), encoding: 'utf8' });

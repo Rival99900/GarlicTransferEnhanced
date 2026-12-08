@@ -31,7 +31,11 @@ NOT_SAVE_EXTENSIONS = {
     ".zip", ".7z", ".rar", ".gz", ".tar", ".exe", ".dll", ".lnk", ".url", ".ds_store",
     ".py", ".js", ".bat", ".ps1", ".sh",
 }
-SYSTEM_FILES = {"desktop.ini", "thumbs.db", ".ds_store"}
+# Files the system or GarlicTransfer itself keep next to the saves.
+SYSTEM_FILES = {
+    "desktop.ini", "thumbs.db", ".ds_store", "manifest.json",
+    "metadata.db", "metadata.db-journal", "metadata.db-wal", "metadata.db-shm",
+}
 
 
 # Function = Console Path
