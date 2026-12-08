@@ -225,6 +225,7 @@
     'Server key': '服务器密钥',
     'Pre-filled — change only if you have your own': '已预填，拥有自己的密钥时才需更改',
     'Local oracle IP (when remote is off)': '本地密钥服务 IP（关闭远程服务时）',
+    'Keys now come from GarlicWorker on your jailbroken PS5 at the local oracle IP (port 9022). Without one, or if pairing stops with "closed the connection without keys", turn Use remote oracle back on.': '密钥现在来自本地密钥服务 IP 上你的破解 PS5 中运行的 GarlicWorker（端口 9022）。如果没有，或者配对停在“closed the connection without keys”，请重新打开“使用远程密钥服务”。',
     'Saved accounts': '已保存的账号',
     "The selected target account applies to Encrypt and Resign. Use current ID keeps the save's current account. Names save automatically as you type.": '所选目标账号用于加密与重新签名。“使用当前 ID”会保留存档内的账号。名称在输入时自动保存。',
     'Show saved accounts as': '已保存账号的显示方式',
