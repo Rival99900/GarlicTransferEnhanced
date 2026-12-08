@@ -162,12 +162,39 @@ test('cache read failures leave the original file intact', async t => {
   assert.deepEqual(await fs.readdir(f.root), ['console-names.json']);
 });
 
-test('invalid cache data is preserved instead of being overwritten during discovery', async t => {
+test('invalid cache data is replaced instead of breaking discovery', async t => {
+  // Issue #57: a corrupt console-names.json killed discovery with
+  // "SyntaxError: Unexpected token ''". The cache is disposable, so a corrupt
+  // file is treated as empty and replaced with the fresh names.
   const f = await cacheFixture(t);
   for (const original of ['{broken JSON', '[]', 'null']) {
     await fs.writeFile(f.file, original);
-    await assert.rejects(recordConsoleNames(f.root, [{ hostId: 'bbb', name: 'New PS5' }]));
-    assert.equal(await fs.readFile(f.file, 'utf8'), original);
+    await recordConsoleNames(f.root, [{ hostId: 'bbb', name: 'New PS5' }]);
+    assert.deepEqual(loadConsoleNames(f.root), { bbb: { name: 'New PS5', firmware: '' } });
     assert.deepEqual(await fs.readdir(f.root), ['console-names.json']);
   }
+});
+
+// Function = Corrupt Cache
+test('an empty or corrupt console-name cache loads as empty and is overwritten', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'garlic-console-names-corrupt-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const cache = path.join(root, 'console-names.json');
+  for (const content of ['', '{not json', '[1,2]', '"text"', 'null']) {
+    await fs.writeFile(cache, content);
+    assert.deepEqual(loadConsoleNames(root), {}, `content: ${JSON.stringify(content)}`);
+    await recordConsoleNames(root, [{ hostId: 'aaa', name: 'My PS5', firmware: '14.23' }]);
+    assert.deepEqual(loadConsoleNames(root), { aaa: { name: 'My PS5', firmware: '14.23' } });
+  }
+});
+
+// Function = Genuine Errors
+test('genuine filesystem errors still surface instead of reading as an empty cache', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'garlic-console-names-eacces-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const cache = path.join(root, 'console-names.json');
+  await fs.writeFile(cache, '{"aaa":{"name":"My PS5","firmware":"14.23"}}\n');
+  await fs.chmod(cache, 0o000);
+  t.after(async () => { await fs.chmod(cache, 0o600).catch(() => {}); });
+  assert.throws(() => loadConsoleNames(root), /EACCES/);
 });

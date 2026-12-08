@@ -20,10 +20,21 @@ function parseNames(data) {
   return names;
 }
 
+// Function = Read Cache
+// The cache is disposable: an empty or corrupt file (for example after a
+// crash mid-write) means "no saved names", not a fatal error (issue #57).
+function readNames(data) {
+  try {
+    return parseNames(data);
+  } catch {
+    return {};
+  }
+}
+
 // Function = Load Names
 function loadConsoleNames(root) {
   try {
-    return parseNames(fs.readFileSync(namesPath(root), 'utf8'));
+    return readNames(fs.readFileSync(namesPath(root), 'utf8'));
   } catch (error) {
     if (error.code === 'ENOENT') return {};
     throw error;
@@ -43,7 +54,7 @@ async function writeConsoleNames(filename, consoles, fileSystem) {
   if (!entries.size) return false;
 
   let saved;
-  try { saved = parseNames(await fileSystem.readFile(filename, 'utf8')); }
+  try { saved = readNames(await fileSystem.readFile(filename, 'utf8')); }
   catch (error) {
     if (error.code !== 'ENOENT') throw error;
     saved = {};
