@@ -1104,6 +1104,27 @@ ipcMain.handle('dialog:external-folder', async () => {
   return result.canceled ? null : result.filePaths[0];
 });
 
+// Function = External Save Info
+// Names and sizes of the external save files (one file, or the files of a
+// folder), so the Upload page shows them instead of "0.0 MiB".
+ipcMain.handle('upload:external-info', async (_event, { image } = {}) => {
+  if (typeof image !== 'string' || !image.trim()) return null;
+  const target = path.resolve(image);
+  const stat = await fs.promises.stat(target).catch(() => null);
+  if (!stat) return null;
+  const items = stat.isDirectory()
+    ? (await fs.promises.readdir(target, { withFileTypes: true })).filter(item => item.isFile()).slice(0, 500)
+      .map(item => ({ name: item.name, full: path.join(target, item.name) }))
+    : [{ name: path.basename(target), full: target }];
+  const files = [];
+  for (const item of items) {
+    const info = await fs.promises.stat(item.full).catch(() => null);
+    if (info?.isFile()) files.push({ file: item.name, size: info.size, modifiedAt: info.mtimeMs });
+  }
+  files.sort((a, b) => a.file.localeCompare(b.file));
+  return { bytes: files.reduce((sum, file) => sum + file.size, 0), files };
+});
+
 ipcMain.handle('dialog:external-save', async () => {
   const result = await dialog.showOpenDialog(window, {
     properties: ['openFile'],

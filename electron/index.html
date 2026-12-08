@@ -331,6 +331,7 @@
               <input id="externalTitleId" placeholder="PPSA12345 / CUSA12345" spellcheck="false" maxlength="9" autocomplete="off" aria-describedby="externalTitleHint">
             </label>
             <p id="externalTitleHint" class="card-hint external-title-hint" role="status" aria-live="polite"></p>
+            <p class="card-hint external-resign-hint">The save must be resigned for the destination user's Account ID (Library → Resign). Otherwise the PS5 keeps it but the game does not show it, and the next uploads of it are skipped.</p>
             <p class="upload-drop-note">You can also drop a save file, save folder or save ZIP on this page.</p>
           </div>
           <button id="confirmUploadBtn" class="btn-primary upload-confirm" hidden type="button">Upload</button>
@@ -795,6 +796,8 @@
             <dd>The Library already has a save with this name. Choose “Replace it (keep a backup)” when the app asks.</dd>
             <dt>The save is not on the PS5 after an upload</dt>
             <dd>The PS5 already had this save and skipped it. Delete it on the PS5, then upload again.</dd>
+            <dt>The game does not show the uploaded save</dt>
+            <dd>The save was made for another account. Resign it for the destination user (Library → Resign), delete the copy on the PS5 (Settings → Storage → Saved data), then upload it again.</dd>
             <dt>CE-112069-9 on the PS5 after an upload</dt>
             <dd>Some native PS5 saves are refused after a round trip. Keep your backup and report the game on the project page.</dd>
             <dt>Windows SmartScreen warns about the app</dt>

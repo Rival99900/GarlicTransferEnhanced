@@ -21,6 +21,7 @@ re-typing the PPSA title ID.
 """
 import argparse
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -32,6 +33,7 @@ MARKER_NAME = "_export_info.json"
 MANIFEST_NAME = "_export_manifest.json"
 PAYLOAD_PREFIX = "payload/"
 MAX_EXTRACT_BYTES = 8 * 1024 * 1024 * 1024
+TITLE_IN_NAME = re.compile(r"(?:PPSA|CUSA)[0-9]{5}")
 
 
 def export_entry(root, entry_id, archive_path):
@@ -72,13 +74,36 @@ def export_entry(root, entry_id, archive_path):
 
 
 def _safe_relative_name(name):
-    """Strip our payload/ prefix and reject anything that isn't a single,
-    unnested file name -- defends extraction against a crafted zip that
-    tries to write outside the destination folder."""
+    """Strip our payload/ prefix and reject anything that could write outside
+    the destination folder. A plain ZIP may keep its files in folders (the
+    usual "PPSA01234/sdimg_..." layout): only the file name is kept."""
     relative = name[len(PAYLOAD_PREFIX):] if name.startswith(PAYLOAD_PREFIX) else name
-    if not relative or relative in (".", "..") or "/" in relative or "\\" in relative or "\x00" in relative:
+    parts = relative.replace("\\", "/").split("/")
+    if (not relative or "\x00" in relative or relative.startswith(("/", "\\")) or ":" in parts[0]
+            or any(part in (".", "..") for part in parts) or not parts[-1]):
         raise ValueError(f"unsafe archive path: {name!r}")
-    return relative
+    return parts[-1]
+
+
+# Function = Archive Clutter
+# Files added by the system that zipped the save, never part of a save.
+JUNK_NAMES = {".ds_store", "thumbs.db", "desktop.ini"}
+
+
+def _is_clutter(name):
+    parts = name.replace("\\", "/").split("/")
+    leaf = parts[-1].lower()
+    return parts[0] == "__MACOSX" or leaf in JUNK_NAMES or leaf.startswith("._")
+
+
+# Function = Title From Path
+# A PS5 (PPSA) or PS4 (CUSA) game ID in a folder or file name of the ZIP.
+def _title_from_names(names):
+    for name in names:
+        match = TITLE_IN_NAME.search(name.upper())
+        if match:
+            return match.group(0)
+    return ""
 
 
 def extract_for_upload(archive_path, workspace):
@@ -105,16 +130,18 @@ def extract_for_upload(archive_path, workspace):
         extracted = 0
         total_size = 0
         output_names = set()
+        kept = []
         for info in zf.infolist():
             name = info.filename
-            if name in (MARKER_NAME, MANIFEST_NAME) or name.endswith("/"):
+            if name in (MARKER_NAME, MANIFEST_NAME) or name.endswith("/") or _is_clutter(name):
                 continue
             if has_payload_prefix and not name.startswith(PAYLOAD_PREFIX):
                 continue  # ignore anything outside payload/ once our own layout is present
             relative = _safe_relative_name(name)
-            if relative in output_names:
-                raise ValueError(f"duplicate archive path: {relative!r}")
-            output_names.add(relative)
+            if relative.casefold() in output_names:
+                raise ValueError(f"duplicate archive path: {relative!r} (keep one save per ZIP)")
+            output_names.add(relative.casefold())
+            kept.append(name)
             total_size += info.file_size
             if total_size > MAX_EXTRACT_BYTES:
                 raise ValueError("the ZIP expands beyond the 8 GiB extraction limit")
@@ -127,7 +154,7 @@ def extract_for_upload(archive_path, workspace):
 
     if not extracted:
         raise ValueError("the ZIP contained no save files")
-    return title_id
+    return title_id or _title_from_names(kept) or _title_from_names([archive_path.name])
 
 
 def main():

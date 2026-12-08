@@ -973,10 +973,12 @@ test('an external PS4 save is uploaded with its CUSA game ID', async () => {
     document.getElementById('uploadSaveBtn').click();
     await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Storage selection did not open');
     window.saveTransfer.chooseExternalSave = async () => '/user/CUSA12345/sdimg_SAVEDATA00';
+    window.saveTransfer.externalInfo = async image => ({ bytes: 2 * 1048576, files: [{ file: image.split('/').pop(), size: 2 * 1048576, modifiedAt: 0 }] });
     document.getElementById('addExternalSaveBtn').click();
     await until(() => [...document.getElementById('uploadSaveSelect').selectedOptions].some(option => option.value === 'external'), 'External save was not added');
     const field = document.getElementById('externalTitleId');
     assert.equal(field.value, 'CUSA12345', 'read from the path');
+    await until(() => document.querySelector('#uploadSaveSelect option[value="external"]').title === '1 file · 2.0 MiB', 'External save size was not shown');
     field.value = 'cusa-5432'; field.dispatchEvent(new window.Event('input'));
     assert.equal(field.value, 'CUSA5432', 'capitals, letters and digits only');
     assert.equal(document.getElementById('externalTitleHint').dataset.state, 'bad');
