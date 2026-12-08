@@ -129,7 +129,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   assert.equal(select.options[0].textContent, '自动（跟随系统）');
   assert.equal(byId('rememberPairing').checked, false);
   assert.match(byId('rememberPairingLabel').textContent, /记住 PS5 配对/);
-  assert.match(byId('rememberPairingHint').textContent, /下次启动自动复用/);
+  assert.match(byId('rememberPairingHint').textContent, /下次无需再次配对此 PS5/);
   assert.equal(byId('rememberPairing').closest('.page').id, 'consolePage');
   assert.equal(byId('settingsPage').querySelector('#rememberPairing'), null);
   assert.equal(byId('proxyTestBtn').textContent, '测试代理');

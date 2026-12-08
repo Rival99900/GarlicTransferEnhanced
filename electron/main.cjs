@@ -2,7 +2,7 @@ const { loadSkins, getSkinMascot, getSkinTheme, resolveSkinAsset, externalSkinsF
 const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs');
 const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest } = require('./download_layout.cjs');
 const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, session } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
@@ -14,10 +14,12 @@ const { startRemoteOracle, stopRemoteOracle } = require('./remote_oracle.cjs');
 const { loadSettings, saveSettings } = require('./config.cjs');
 const { authorizeDevice } = require('./device_auth.cjs');
 const { checkForUpdates, isUpdateUrl } = require('./updates.cjs');
-const { normalizeProxyUrl, testProxy } = require('./proxy.cjs');
+const { normalizeProxyUrl, testProxy, fetchRemote } = require('./proxy.cjs');
+const { publicSupportLinks, supportLink } = require('./support_links.cjs');
+const { createAccountReader, createPriorityWindow } = require('./priority_queue.cjs');
 const i18n = require('./i18n.js');
 const { titleName } = require('./titles.cjs');
-const { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings } = require('./pairing_store.cjs');
+const { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings, clearPairings } = require('./pairing_store.cjs');
 const { registerSaveEditor, stopSaveJobs, hasActiveSaveJob } = require('./save_editor.cjs');
 const { LocalPcStore } = require('./local_pc.cjs');
 const { LocalFolderStore } = require('./local_folder.cjs');
@@ -1032,6 +1034,14 @@ ipcMain.handle('transfer:forget-pairing', (_event, identity) => {
   for (const root of roots) removed += forgetPairings(root, identity);
   return { status: 'unpaired', removed };
 });
+// Function = Clear Remembered Pairings
+ipcMain.handle('transfer:clear-pairings', () => {
+  requireTransferAvailable();
+  const roots = new Set([app.getPath('userData'), pairingSessionDirectory].filter(Boolean));
+  let cleared = 0;
+  for (const root of roots) cleared = Math.max(cleared, clearPairings(root));
+  return { cleared };
+});
 ipcMain.handle('transfer:select', (_event, entryIds) => {
   if (!active || active.kind !== 'download' || !active.awaitingSelection || !active.process) {
     throw new Error('no download session is waiting for a selection');
@@ -1150,6 +1160,36 @@ ipcMain.handle('device:authorize', async (_event, options) => {
   }
 });
 ipcMain.handle('settings:get', () => loadSettings());
+// Function = Support Links
+ipcMain.handle('support:links', () => publicSupportLinks());
+ipcMain.handle('support:open', (_event, id) => {
+  const link = typeof id === 'string' ? supportLink(id) : null;
+  if (!link) throw new Error('Unknown support link');
+  return shell.openExternal(link.url);
+});
+// Function = Priority Queue
+// The GarlicSaves priority status of the authorized installation (Settings),
+// and the GarlicSaves pages to get, renew, manage or cancel it, in a window
+// of the app. The promise of priority:open ends when that window closes.
+const priorityAccount = createAccountReader({
+  fetchImpl: (url, options) => fetchRemote(url, options, loadSettings().proxyUrl),
+  settings: () => loadSettings(),
+});
+const priorityWindow = createPriorityWindow({
+  BrowserWindow, session, shell,
+  parent: () => window,
+  settings: () => {
+    const settings = loadSettings();
+    let proxyUrl = '';
+    try { proxyUrl = normalizeProxyUrl(settings.proxyUrl); } catch { proxyUrl = ''; }
+    return { serverUrl: settings.serverUrl, proxyUrl };
+  },
+});
+ipcMain.handle('priority:status', () => priorityAccount.read());
+ipcMain.handle('priority:open', (_event, kind) => {
+  if (!['get', 'manage'].includes(kind)) throw new Error('Unknown GarlicSaves page.');
+  return priorityWindow.open(kind);
+});
 // Function = Save Privacy Mode
 ipcMain.handle('settings:youtube-mode', (_event, enabled) => {
   if (typeof enabled !== 'boolean') throw new TypeError('Choose whether Privacy mode is enabled.');
