@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP kibontva és hozzáadva (cím: {0}). Ellenőrizd a célfelhasználót, majd kattints a Feltöltés gombra.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP kicsomagolva és hozzáadva. Add meg a játék azonosítóját (PPSA vagy CUSA) és a célfelhasználót, majd kattints a Feltöltés gombra.",
     "Drop the save file, save folder or save ZIP to add it": "Engedd el a mentésfájlt, -mappát vagy -ZIP-et a hozzáadáshoz",
-    "Click Prepare Upload first, then drop the save here.": "Előbb kattints a Feltöltés előkészítése gombra, majd ide húzd a mentést.",
     "Finish the current transfer first, then drop the save here.": "Előbb fejezd be a folyamatban lévő átvitelt, aztán engedd ide a mentést.",
     "Drop one save file, save folder or save ZIP at a time.": "Egyszerre csak egy mentésfájlt, -mappát vagy -ZIP-et húzz ide.",
     "Extracting the dropped ZIP…": "A ráhúzott ZIP kibontása…",

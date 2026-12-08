@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "已解壓並添加 ZIP（遊戲 ID：{0}）。請確認目標使用者，再點選上傳。",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP 已解壓並添加。請輸入遊戲 ID（PPSA 或 CUSA）和目標使用者，然後點選上傳。",
     "Drop the save file, save folder or save ZIP to add it": "放開存檔檔案、資料夾或 ZIP 即可新增",
-    "Click Prepare Upload first, then drop the save here.": "請先點擊「準備上傳」，再把存檔拖放到這裡。",
     "Finish the current transfer first, then drop the save here.": "請先完成當前傳輸，再把存檔拖到這裡。",
     "Drop one save file, save folder or save ZIP at a time.": "每次只能拖放一個存檔檔案、資料夾或 ZIP。",
     "Extracting the dropped ZIP…": "正在解壓縮拖放的 ZIP…",

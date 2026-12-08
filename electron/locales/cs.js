@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP rozbalen a přidán (titul {0}). Zkontrolujte cílového uživatele a klikněte na Nahrát.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP rozbalen a přidán. Zadejte ID hry (PPSA nebo CUSA) a cílového uživatele a klikněte na Nahrání.",
     "Drop the save file, save folder or save ZIP to add it": "Pusťte soubor, složku nebo ZIP uložené pozice a přidejte ji",
-    "Click Prepare Upload first, then drop the save here.": "Nejprve klikněte na Připravit nahrání a pak sem uloženou pozici přetáhněte.",
     "Finish the current transfer first, then drop the save here.": "Nejdřív dokončete probíhající přenos a pak sem pusťte uloženou pozici.",
     "Drop one save file, save folder or save ZIP at a time.": "Přetahujte vždy jen jeden soubor, složku nebo ZIP uložené pozice.",
     "Extracting the dropped ZIP…": "Rozbalování přetaženého ZIP…",

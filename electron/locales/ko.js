@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP을 풀어 추가했습니다(타이틀 {0}). 대상 사용자를 확인한 뒤 「업로드」를 누르세요.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP을 풀어 추가했습니다. 게임 ID(PPSA 또는 CUSA)와 대상 사용자를 입력한 뒤 업로드를 클릭하세요.",
     "Drop the save file, save folder or save ZIP to add it": "세이브 파일, 폴더 또는 ZIP을 놓아서 추가",
-    "Click Prepare Upload first, then drop the save here.": "먼저 업로드 준비를 클릭한 뒤 여기에 세이브를 놓으세요.",
     "Finish the current transfer first, then drop the save here.": "먼저 진행 중인 전송을 끝낸 다음 여기에 세이브를 놓으세요.",
     "Drop one save file, save folder or save ZIP at a time.": "세이브 파일, 폴더 또는 ZIP은 한 번에 하나만 놓으세요.",
     "Extracting the dropped ZIP…": "놓은 ZIP 압축 푸는 중…",

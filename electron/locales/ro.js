@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP-ul a fost extras și adăugat (titlu {0}). Verifică utilizatorul destinație, apoi apasă Încarcă.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP extras și adăugat. Introdu ID-ul jocului (PPSA sau CUSA) și utilizatorul de destinație, apoi dă clic pe Încărcare.",
     "Drop the save file, save folder or save ZIP to add it": "Plasează fișierul, folderul sau ZIP-ul salvării pentru a-l adăuga",
-    "Click Prepare Upload first, then drop the save here.": "Fă clic întâi pe Pregătește încărcarea, apoi plasează salvarea aici.",
     "Finish the current transfer first, then drop the save here.": "Termină mai întâi transferul în curs, apoi plasează salvarea aici.",
     "Drop one save file, save folder or save ZIP at a time.": "Plasează câte un singur fișier, folder sau ZIP de salvare.",
     "Extracting the dropped ZIP…": "Se extrage ZIP-ul plasat…",

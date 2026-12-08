@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP diekstrak dan ditambahkan (judul {0}). Periksa pengguna tujuan, lalu klik Unggah.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP diekstrak dan ditambahkan. Masukkan ID gim (PPSA atau CUSA) dan pengguna tujuan, lalu klik Unggah.",
     "Drop the save file, save folder or save ZIP to add it": "Jatuhkan file, folder, atau ZIP save untuk menambahkannya",
-    "Click Prepare Upload first, then drop the save here.": "Klik Siapkan unggahan terlebih dahulu, lalu jatuhkan save di sini.",
     "Finish the current transfer first, then drop the save here.": "Selesaikan dulu transfer yang sedang berjalan, lalu jatuhkan save di sini.",
     "Drop one save file, save folder or save ZIP at a time.": "Jatuhkan satu file, folder, atau ZIP save setiap kali.",
     "Extracting the dropped ZIP…": "Mengekstrak ZIP yang dijatuhkan…",

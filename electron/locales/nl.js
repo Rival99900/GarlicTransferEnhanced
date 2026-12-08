@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP uitgepakt en toegevoegd (titel {0}). Controleer de doelgebruiker en klik dan op Uploaden.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP uitgepakt en toegevoegd. Vul de game-ID (PPSA of CUSA) en de doelgebruiker in, en klik dan op Uploaden.",
     "Drop the save file, save folder or save ZIP to add it": "Zet het savebestand, de savemap of de save-ZIP neer om toe te voegen",
-    "Click Prepare Upload first, then drop the save here.": "Klik eerst op Upload voorbereiden en zet de save daarna hier neer.",
     "Finish the current transfer first, then drop the save here.": "Rond eerst de lopende overdracht af en zet de save dan hier neer.",
     "Drop one save file, save folder or save ZIP at a time.": "Zet één savebestand, savemap of save-ZIP tegelijk neer.",
     "Extracting the dropped ZIP…": "Neergezette ZIP wordt uitgepakt…",

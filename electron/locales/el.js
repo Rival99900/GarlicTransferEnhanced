@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "Το ZIP αποσυμπιέστηκε και προστέθηκε (τίτλος {0}). Ελέγξτε τον χρήστη προορισμού και πατήστε Αποστολή.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "Το ZIP αποσυμπιέστηκε και προστέθηκε. Γράψτε το ID του παιχνιδιού (PPSA ή CUSA) και τον χρήστη προορισμού και πατήστε Αποστολή.",
     "Drop the save file, save folder or save ZIP to add it": "Αφήστε το αρχείο, τον φάκελο ή το ZIP αποθήκευσης για να προστεθεί",
-    "Click Prepare Upload first, then drop the save here.": "Κάντε πρώτα κλικ στην Προετοιμασία αποστολής και μετά αφήστε εδώ την αποθήκευση.",
     "Finish the current transfer first, then drop the save here.": "Ολοκληρώστε πρώτα την τρέχουσα μεταφορά και μετά αφήστε εδώ την αποθήκευση.",
     "Drop one save file, save folder or save ZIP at a time.": "Αφήστε ένα αρχείο, φάκελο ή ZIP αποθήκευσης κάθε φορά.",
     "Extracting the dropped ZIP…": "Αποσυμπίεση του ZIP…",

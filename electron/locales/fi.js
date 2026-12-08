@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP purettu ja lisätty (nimi {0}). Tarkista kohdekäyttäjä ja valitse sitten Lähetä.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP purettu ja lisätty. Kirjoita pelin tunnus (PPSA tai CUSA) ja kohdekäyttäjä ja napsauta sitten Lähetys.",
     "Drop the save file, save folder or save ZIP to add it": "Pudota tallennustiedosto, -kansio tai -ZIP lisätäksesi sen",
-    "Click Prepare Upload first, then drop the save here.": "Napsauta ensin Valmistele lähetys ja pudota tallennus sitten tähän.",
     "Finish the current transfer first, then drop the save here.": "Viimeistele ensin käynnissä oleva siirto ja pudota tallennus sitten tähän.",
     "Drop one save file, save folder or save ZIP at a time.": "Pudota yksi tallennustiedosto, -kansio tai -ZIP kerrallaan.",
     "Extracting the dropped ZIP…": "Puretaan pudotettua ZIPiä…",

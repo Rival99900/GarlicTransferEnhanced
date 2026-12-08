@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP pakket ud og tilføjet (titel {0}). Tjek modtagerbrugeren, og klik på Send.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP udpakket og tilføjet. Indtast spillets ID (PPSA eller CUSA) og modtagerbrugeren, og klik så på Send.",
     "Drop the save file, save folder or save ZIP to add it": "Slip den gemte fil, mappe eller ZIP for at tilføje den",
-    "Click Prepare Upload first, then drop the save here.": "Klik først på Forbered afsendelse, og træk så det gemte spil hertil.",
     "Finish the current transfer first, then drop the save here.": "Gør først den igangværende overførsel færdig, og slip så den gemte fil her.",
     "Drop one save file, save folder or save ZIP at a time.": "Træk én gemt fil, mappe eller ZIP ad gangen.",
     "Extracting the dropped ZIP…": "Pakker den trukne ZIP ud…",

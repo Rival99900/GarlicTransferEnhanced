@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP estratto e aggiunto (titolo {0}). Controlla l’utente di destinazione, poi fai clic su Carica.",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP estratto e aggiunto. Inserisci l’ID del gioco (PPSA o CUSA) e l’utente di destinazione, poi fai clic su Upload.",
     "Drop the save file, save folder or save ZIP to add it": "Rilascia il file, la cartella o lo ZIP del salvataggio per aggiungerlo",
-    "Click Prepare Upload first, then drop the save here.": "Fai prima clic su Prepara upload, poi rilascia qui il salvataggio.",
     "Finish the current transfer first, then drop the save here.": "Termina prima il trasferimento in corso, poi rilascia qui il salvataggio.",
     "Drop one save file, save folder or save ZIP at a time.": "Rilascia un solo file, cartella o ZIP di salvataggio alla volta.",
     "Extracting the dropped ZIP…": "Estrazione dello ZIP rilasciato…",

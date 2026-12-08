@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIP розпаковано й додано (назва {0}). Перевірте цільового користувача, потім натисніть «Надіслати».",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP розпаковано й додано. Введіть ID гри (PPSA або CUSA) і користувача-отримувача, потім натисніть «Надсилання на PS5».",
     "Drop the save file, save folder or save ZIP to add it": "Відпустіть файл, теку або ZIP збереження, щоб додати його",
-    "Click Prepare Upload first, then drop the save here.": "Спершу натисніть «Підготувати надсилання», потім перетягніть збереження сюди.",
     "Finish the current transfer first, then drop the save here.": "Спершу завершіть поточну передачу, потім перетягніть сюди збереження.",
     "Drop one save file, save folder or save ZIP at a time.": "Перетягуйте по одному файлу, теці або ZIP збереження.",
     "Extracting the dropped ZIP…": "Розпакування перетягнутого ZIP…",

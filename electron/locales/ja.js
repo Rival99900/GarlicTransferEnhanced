@@ -877,7 +877,6 @@
     "ZIP extracted and added (title {0}). Check the destination user, then click Upload.": "ZIPを展開して追加しました（タイトル {0}）。転送先ユーザーを確認して「アップロード」をクリックしてください。",
     "ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.": "ZIP を展開して追加しました。ゲーム ID（PPSA または CUSA）とアップロード先のユーザーを入力して、アップロードをクリックしてください。",
     "Drop the save file, save folder or save ZIP to add it": "セーブファイル、フォルダー、ZIP をドロップして追加",
-    "Click Prepare Upload first, then drop the save here.": "まず「アップロードを準備」をクリックしてから、ここにセーブをドロップしてください。",
     "Finish the current transfer first, then drop the save here.": "先に実行中の転送を終えてから、ここにセーブをドロップしてください。",
     "Drop one save file, save folder or save ZIP at a time.": "ドロップできるセーブファイル、フォルダー、ZIP は一度に 1 つです。",
     "Extracting the dropped ZIP…": "ドロップした ZIP を展開しています…",
