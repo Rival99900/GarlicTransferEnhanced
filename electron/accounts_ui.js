@@ -4,6 +4,27 @@
   else root.SavedAccounts = api;
 })(typeof window === 'object' ? window : globalThis, function build() {
   const { t: uiText } = typeof module === 'object' && module.exports ? require('./i18n.js') : globalThis.GarlicI18n;
+  const MANUAL = '__garlic_new_account__';
+
+  // Function Parse Account ID
+  // GarlicTransfer Enhanced: an Account ID typed by hand. Accepts the 16
+  // hexadecimal characters (with or without 0x) and the decimal PSN account
+  // ID shown by account ID lookup sites (any other length of digits),
+  // converted exactly with BigInt.
+  // Returns the 16 lowercase hexadecimal characters, or '' when invalid.
+  function parseAccountId(value) {
+    const text = String(value ?? '').trim().replace(/[\s_]/g, '');
+    let number;
+    if (/^0x[0-9a-f]{1,16}$/i.test(text)) number = BigInt(text);
+    // Exactly 16 characters is the hexadecimal form the app shows everywhere,
+    // even when it holds only digits; decimal PSN IDs are longer.
+    else if (/^[0-9a-f]{16}$/i.test(text)) number = BigInt(`0x${text}`);
+    else if (/^[0-9]{1,20}$/.test(text)) number = BigInt(text);
+    else return '';
+    if (number <= 0n || number > 0xffffffffffffffffn) return '';
+    return number.toString(16).padStart(16, '0');
+  }
+
   // Function Account Controls
   function create(document, bridge, { onTargetChange = () => {}, onAccountsRemoved = () => {}, isBusy = () => false, onStatus = () => {} } = {}) {
     const byId = id => document.getElementById(id);
@@ -24,6 +45,10 @@
     const nameCancel = byId('accountNameCancelBtn');
     const nameHeading = byId('accountNameHeading');
     const nameDescription = byId('accountNameDescription');
+    const nameIdField = byId('accountNameIdField');
+    const nameIdInput = byId('accountNameIdInput');
+    const nameIdLine = nameId?.closest('.account-name-current');
+    const addManual = byId('addAccountIdBtn');
     let state = { accounts: [], selectedId: '', displayMode: 'name', useCurrent: true };
     let currentId = '', loaded = false, pending = false, busy = false;
     let pendingChange = null, loadError = null;
@@ -77,6 +102,8 @@
         control.disabled = control.tagName === 'INPUT' ? !loaded || busy || isBusy() : disabled;
       }
       if (nameInput) nameInput.disabled = disabled;
+      if (nameIdInput) nameIdInput.disabled = disabled;
+      if (addManual) addManual.disabled = disabled || !available;
       if (nameSave) nameSave.disabled = disabled;
       if (nameCancel) nameCancel.disabled = pending;
     }
@@ -84,28 +111,35 @@
     // Function Account Naming
     function openNameDialog(id, opener, offer = null) {
       if (blocked() || naming) return false;
+      const manual = offer?.manual === true;
       const account = state.accounts.find(item => item.id === id);
-      if (!accountId(id) || account) return false;
+      if (!manual && (!accountId(id) || account)) return false;
       if (!nameDialog || !nameForm || !nameInput) {
         report(uiText('Account naming is unavailable. Restart GarlicTransfer and try again.'), true);
         return false;
       }
-      naming = { id, opener, resolve: offer?.resolve };
-      if (nameId) nameId.textContent = id;
+      naming = { id: manual ? '' : id, opener, resolve: offer?.resolve, manual, select: offer?.select === true };
+      if (nameId) nameId.textContent = manual ? '' : id;
+      if (nameIdLine) nameIdLine.hidden = manual;
+      if (nameIdField) nameIdField.hidden = !manual;
+      if (nameIdInput) nameIdInput.value = '';
       if (nameError) nameError.textContent = '';
-      if (nameHeading) nameHeading.textContent = uiText(offer ? offer.kind === 'resign' ? 'Save account' : 'Save downloaded account' : 'Add account');
-      if (nameDescription) nameDescription.textContent = uiText(offer
+      if (nameHeading) nameHeading.textContent = uiText(manual ? 'Add an Account ID' : offer ? offer.kind === 'resign' ? 'Save account' : 'Save downloaded account' : 'Add account');
+      if (nameDescription) nameDescription.textContent = uiText(manual ? 'Enter the Account ID of the PSN account to encrypt or resign saves for.' : offer
         ? offer.kind === 'resign' ? 'Save this Account ID for later use?' : 'Save this downloaded account for resigning?'
         : 'Choose a display name for this account.');
-      if (nameCancel) nameCancel.textContent = uiText(offer ? 'Not now' : 'Cancel');
+      if (nameCancel) nameCancel.textContent = uiText(offer && !manual ? 'Not now' : 'Cancel');
       nameInput.value = typeof offer?.name === 'string' ? offer.name.trim().slice(0, nameInput.maxLength > 0 ? nameInput.maxLength : 64) : '';
       updateBusy();
       if (!nameDialog.open) {
         if (typeof nameDialog.showModal === 'function') nameDialog.showModal();
         else nameDialog.setAttribute('open', '');
       }
-      nameInput.focus();
-      nameInput.select();
+      if (manual && nameIdInput) nameIdInput.focus();
+      else {
+        nameInput.focus();
+        nameInput.select();
+      }
       return true;
     }
 
@@ -121,6 +155,8 @@
       if (nameHeading) nameHeading.textContent = uiText('Add account');
       if (nameDescription) nameDescription.textContent = uiText('Choose a display name for this account.');
       if (nameCancel) nameCancel.textContent = uiText('Cancel');
+      if (nameIdLine) nameIdLine.hidden = false;
+      if (nameIdField) nameIdField.hidden = true;
       let opener = previous.opener;
       if (!opener?.isConnected || opener.disabled || opener.hidden) opener = add;
       if (!opener || opener.disabled || opener.hidden) opener = [useCurrent, target, display].find(control => control && !control.disabled && !control.hidden);
@@ -239,6 +275,12 @@
           option.title = account.name ? `${account.name} · ${account.id}` : account.id;
           target.appendChild(option);
         }
+        if (available) {
+          const manualOption = document.createElement('option');
+          manualOption.value = MANUAL;
+          manualOption.textContent = uiText('Enter another Account ID…');
+          target.appendChild(manualOption);
+        }
         target.value = state.selectedId;
       }
       if (display) display.value = state.displayMode;
@@ -313,11 +355,27 @@
     async function saveDialogName(event) {
       event.preventDefault();
       if (blocked() || !naming) return;
-      const { id } = naming;
-      const value = nameInput.value;
       if (nameError) nameError.textContent = '';
+      if (naming.manual) {
+        const typed = parseAccountId(nameIdInput?.value);
+        if (!typed) {
+          if (nameError) nameError.textContent = uiText('Enter 16 hexadecimal characters or a decimal PSN account ID.');
+          nameIdInput?.focus();
+          return;
+        }
+        if (state.accounts.some(account => account.id === typed)) {
+          if (nameError) nameError.textContent = uiText('This account is already saved.');
+          nameIdInput?.focus();
+          return;
+        }
+        naming.id = typed;
+      }
+      const { id, select } = naming;
+      const value = nameInput.value;
       try {
         await mutate(() => bridge.add(id, value), 'Account name saved.');
+        // From the Library target list: use the new account right away.
+        if (select && !state.useCurrent) await mutate(() => bridge.select(id), 'Target account selected.');
         closeNameDialog('saved');
       } catch (error) {
         if (nameError) nameError.textContent = uiText(error?.message || 'Could not save the account name.');
@@ -348,6 +406,11 @@
 
     target?.addEventListener('change', () => {
       if (state.useCurrent) { render(); return; }
+      if (target.value === MANUAL) {
+        target.value = state.selectedId;
+        openNameDialog('', target, { manual: true, select: true });
+        return;
+      }
       const selected = target.value;
       mutate(() => bridge.select(selected), selected ? 'Target account selected.' : 'Enter the target account ID in the save action.');
     });
@@ -355,6 +418,7 @@
       const enabled = useCurrent.checked;
       mutate(() => bridge.setUseCurrent(enabled), enabled ? 'Using each save’s current account.' : 'Choose the target account.');
     });
+    addManual?.addEventListener('click', () => openNameDialog('', addManual, { manual: true }));
     // Function Add Account
     function addCurrentAccount(opener = add) {
       if (currentId && !state.accounts.some(account => account.id === currentId)) {
@@ -425,6 +489,7 @@
     return {
       ready,
       addCurrentAccount,
+      addAccountId: (opener = document.activeElement, select = false) => openNameDialog('', opener, { manual: true, select }),
       offerAccount,
       waitForChanges,
       prepareClose,
@@ -441,5 +506,5 @@
       setBusy(value) { busy = Boolean(value); updateBusy(); },
     };
   }
-  return { create };
+  return { create, parseAccountId };
 });

@@ -6,6 +6,7 @@ import com.garlictransfer.core.source.UploadServer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 sealed interface UploadState {
     data object Idle : UploadState
@@ -76,8 +77,9 @@ object UploadController {
         _state.value = state
     }
 
+    // update {} is atomic: log lines from the command and data threads are never lost.
     fun appendLog(line: String) {
-        _log.value = (_log.value + line).takeLast(MAX_LOG_LINES)
+        _log.update { (it + line).takeLast(MAX_LOG_LINES) }
     }
 
     fun signalPower() {
@@ -140,7 +142,8 @@ object UploadController {
         if (transferFinished && !rebootRequested && line.contains("response complete cmd=0x94")) {
             _state.value = UploadState.Done("Save upload completed. The client may reboot to finish.")
         }
-        if (rebootAuthenticated && line.contains("[cmd] session ended:")) {
+        // The PS5 may close the data channel last (desktop: electron/main.cjs).
+        if (rebootAuthenticated && (line.contains("[cmd] session ended:") || line.contains("[data] session ended:"))) {
             _state.value = UploadState.Done("Save upload and reboot authentication completed.")
         }
     }

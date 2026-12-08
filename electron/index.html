@@ -22,6 +22,7 @@
       <button id="cmpCryptoNav" class="cmp-nav-btn cmp-only" type="button">Encrypt / Decrypt</button>
       <div class="nav-divider"></div>
       <button class="nav-item" data-page="settings" type="button">Settings</button>
+      <button class="nav-item" data-page="help" type="button">Help</button>
     </nav>
     <div id="cmpUserPanel" class="cmp-only cmp-user-panel">
       <label for="cmpUserSelect">USER · source saves</label>
@@ -52,6 +53,13 @@
           <span id="sidebarConsoleDetail">Discover a PS5 to begin</span>
         </div>
       </div>
+      <button id="garlicStatus" class="console-badge garlic-status" type="button" hidden title="GarlicSaves volunteer workers. Click for the statistics.">
+        <span class="status-dot"></span>
+        <span class="console-info">
+          <span id="garlicStatusName">GarlicSaves</span>
+          <span id="garlicStatusDetail">Checking…</span>
+        </span>
+      </button>
       <span id="appVersion" class="version"></span>
     </div>
   </aside>
@@ -213,7 +221,10 @@
         <section id="uploadDestination" class="card upload-dest" hidden>
           <h3>Upload destination</h3>
           <label id="userSelectLabel" hidden>Upload to user
-            <select id="userSelect"></select>
+            <span class="upload-user-row">
+              <select id="userSelect"></select>
+              <button id="refreshUploadUsersBtn" type="button" class="btn-secondary upload-users-refresh" title="Read the user list on the PS5 again (restart needed)">Refresh users</button>
+            </span>
           </label>
           <p id="cmpUploadSummary" class="cmp-only card-hint">No entries selected.</p>
           <div id="cmpUploadTree" class="cmp-only"></div>
@@ -228,8 +239,10 @@
               <button id="exportZipBtn" type="button">Export selected as ZIP…</button>
             </div>
             <label>Game title ID (for external save)
-              <input id="externalTitleId" placeholder="PPSA12345" spellcheck="false" maxlength="9">
+              <input id="externalTitleId" placeholder="PPSA12345 / CUSA12345" spellcheck="false" maxlength="9" autocomplete="off" aria-describedby="externalTitleHint">
             </label>
+            <p id="externalTitleHint" class="card-hint external-title-hint" role="status" aria-live="polite"></p>
+            <p class="card-hint external-resign-hint">The save must be resigned for the destination user's Account ID (Library → Resign). Otherwise the PS5 keeps it but the game does not show it, and the next uploads of it are skipped.</p>
           </div>
           <button id="confirmUploadBtn" class="btn-primary upload-confirm" hidden type="button">Upload</button>
         </section>
@@ -460,13 +473,16 @@
                 <option value="id">Account ID</option>
               </select>
             </label>
+            <div class="settings-actions">
+              <button id="addAccountIdBtn" type="button">Add an Account ID…</button>
+            </div>
             <div class="table-wrap saved-account-table" role="region" aria-label="Saved account list" tabindex="0">
               <table aria-label="Saved accounts">
                 <thead><tr><th scope="col">Account ID</th><th scope="col">Name</th><th scope="col">Remove</th></tr></thead>
                 <tbody id="savedAccountRows"></tbody>
               </table>
             </div>
-            <p id="savedAccountEmpty" class="hint">No saved accounts yet. Use Add current ID in the save editor.</p>
+            <p id="savedAccountEmpty" class="hint">No saved accounts yet. Use Add an Account ID, or Add current ID in the save editor.</p>
             <p id="savedAccountStatus" class="hint" role="status" aria-live="polite"></p>
           </div>
         </details>
@@ -491,6 +507,151 @@
           <button id="updateCheckBtn" type="button">Check for updates</button>
           <button id="updateOpenBtn" type="button" hidden>Open download</button>
           <p id="updateStatus" class="settings-hint" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="helpPage" class="page help-page" hidden>
+        <div class="page-header">
+          <h2>Help</h2>
+          <p class="page-desc">Plain answers to the questions people ask most. Search, or click a question to open it.</p>
+        </div>
+
+        <div class="help-search">
+          <input id="helpSearch" type="search" placeholder="Search the help" aria-label="Search the help" spellcheck="false" autocomplete="off">
+          <p id="helpNoResult" class="hint" role="status" hidden>No answer matches your search. Try other words, or report the problem below.</p>
+        </div>
+
+        <h3 class="help-group">Getting started</h3>
+        <details class="card faq" open>
+          <summary>What do I need?</summary>
+          <ul>
+            <li>A PS5 and this PC on the same network (Wi-Fi or cable).</li>
+            <li>A free GarlicSaves account, or a jailbroken PS5 that replaces it.</li>
+            <li>Nothing to install on the PS5. It stays on its normal system software.</li>
+          </ul>
+        </details>
+
+        <details class="card faq">
+          <summary>How do I make my first transfer?</summary>
+          <ol>
+            <li>Settings → Oracle: authorize this installation with your GarlicSaves account.</li>
+            <li>Console: click “Find PlayStations”, choose your PS5 and pair it if the app asks.</li>
+            <li>Download: browse the saves of the PS5 and download the ones you want. They go to the Library.</li>
+            <li>Upload: choose the PS5 user and the saves, then click “Upload”.</li>
+          </ol>
+        </details>
+
+        <details class="card faq">
+          <summary>Is it safe for my PS5?</summary>
+          <p>The app uses the PS5's own Data Transfer feature, the one Sony made to move data between consoles. It does not jailbreak or modify the PS5.</p>
+          <p>Keep a copy of your saves before uploading: an upload replaces save data on the PS5. Never turn off the PS5 or this PC during a transfer.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>What is GarlicSaves and why must I authorize the app?</summary>
+          <p>A transfer needs keys that only a PS5 can create. GarlicSaves is a free service where volunteer consoles create them for you. Authorizing links this installation to your GarlicSaves account.</p>
+          <p>For a transfer, only a small key request is sent. To decrypt, encrypt or resign a save, the save itself is processed by a volunteer console.</p>
+          <p>The GarlicSaves badge at the bottom of the sidebar shows the jobs waiting and the workers online. Click it for the statistics: they refresh every 5 seconds.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>What do OFW and JB mean?</summary>
+          <p>“OFW” (official firmware) is a normal PS5: the console you copy saves from or to. “JB” (jailbroken) is a modified PS5 that can create the keys itself instead of GarlicSaves. A JB console is optional.</p>
+        </details>
+
+        <h3 class="help-group">Transfers</h3>
+        <details class="card faq">
+          <summary>The app asks me to press the PS5 power button</summary>
+          <p>Press the power button briefly, until the PS5 beeps once, then let go. Do not hold it down: holding it turns the PS5 off. The PS5 must be on its home screen.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>Why must I delete a save on the PS5 before uploading?</summary>
+          <p>The PS5's Data Transfer never replaces data that is already on the console: it skips it. To replace a save, download a copy of it, delete it on the PS5, then upload.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>Can I upload a PS4 save?</summary>
+          <p>Yes. On the Upload page, click “Add external save…”, choose the save, then enter its game ID: CUSA and five digits, for example CUSA12345. The PS5 keeps it as a PS4 save, for the PS4 version of the game. PS5 games use PPSA.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>Which user gets the uploaded save?</summary>
+          <p>The one chosen in “Upload to user”. The saves are grouped by the account they belong to. If a user of the PS5 is missing, click “Refresh users”.</p>
+        </details>
+
+        <h3 class="help-group">Library and save editing</h3>
+        <details class="card faq">
+          <summary>Where are my saves on this PC?</summary>
+          <p>In “Documents\GarlicTransfer” by default. You can choose another folder in “Settings → Save storage”.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>What do Decrypt, Encrypt and Resign do?</summary>
+          <dl class="faq-errors">
+            <dt>Decrypt</dt>
+            <dd>Opens a save so you can edit its files.</dd>
+            <dt>Encrypt</dt>
+            <dd>Turns an edited save back into a save the PS5 accepts. If the Library already has a save with this name, the app asks before replacing it and keeps the old file in the backup folder.</dd>
+            <dt>Resign</dt>
+            <dd>Makes a copy of a save for another account, given by its Account ID.</dd>
+          </dl>
+          <p>They use GarlicSaves, or your jailbroken PS5 when “Use remote oracle” is off.</p>
+        </details>
+
+        <details class="card faq">
+          <summary>What is an Account ID?</summary>
+          <p>Sixteen characters (0–9 and a–f) that identify a PSN account on the PS5. Each save belongs to one. Add one by hand in “Settings → Saved accounts”: the hexadecimal ID and the decimal PSN number both work.</p>
+        </details>
+
+        <h3 class="help-group">When something goes wrong</h3>
+        <details class="card faq">
+          <summary>Common messages and what to do</summary>
+          <dl class="faq-errors">
+            <dt>The PS5 refused the connection</dt>
+            <dd>The PSN account does not match a user on this PS5, or the saved pairing is old. Pair the PS5 again on the Console page.</dd>
+            <dt>The PS5 closed the connection</dt>
+            <dd>Return the PS5 to its home screen, check that both devices are on the same network, then try again.</dd>
+            <dt>Waiting for metadata download does not finish</dt>
+            <dd>Press the PS5 power button briefly when the app asks. On Windows, allow GarlicTransfer through the firewall.</dd>
+            <dt>GarlicSaves is busy</dt>
+            <dd>All volunteer consoles are working. The app tries again by itself; if it keeps failing, try later.</dd>
+            <dt>Unsupported encrypted save filename</dt>
+            <dd>Some games give their saves unusual names, such as “.txt”. This version accepts them. If the message still appears, report the problem with the game's name.</dd>
+            <dt>An encrypted save with this name already exists</dt>
+            <dd>The Library already has a save with this name. Confirm when the app asks to replace it: the old file is kept in the backup folder.</dd>
+            <dt>The save is not on the PS5 after an upload</dt>
+            <dd>The PS5 already had this save and skipped it. Delete it on the PS5, then upload again.</dd>
+            <dt>The game does not show the uploaded save</dt>
+            <dd>The save was made for another account. Resign it for the destination user (Library → Resign), delete the copy on the PS5 (Settings → Storage → Saved data), then upload it again.</dd>
+          </dl>
+        </details>
+
+        <div id="reportCard" class="card report-card">
+          <h3>Report a problem</h3>
+          <p class="hint">Say what happened, then export the report and attach it to an issue. Names, IDs, network addresses and file paths are replaced by [hidden].</p>
+          <div class="report-grid">
+            <label>What were you doing?
+              <select id="reportArea">
+                <option value="download">Download</option>
+                <option value="upload">Upload</option>
+                <option value="pairing">Finding or pairing the PS5</option>
+                <option value="library">Library: decrypt, encrypt, resign</option>
+                <option value="garlicsaves">GarlicSaves</option>
+                <option value="other" selected>Something else</option>
+              </select>
+            </label>
+            <label class="report-text">What happened?
+              <textarea id="reportText" rows="4" maxlength="4000" spellcheck="true" placeholder="What did you expect, and what did the app do instead?"></textarea>
+            </label>
+          </div>
+          <label class="checkbox"><input id="reportIncludeLog" type="checkbox" checked> Include the activity log</label>
+          <div class="settings-actions report-actions">
+            <button id="bugReportBtn" class="btn-primary" type="button">Export a bug report</button>
+            <button id="bugSummaryBtn" type="button">Copy a short summary</button>
+            <button id="openIssueBtn" type="button">Open a new issue</button>
+          </div>
+          <p id="bugReportStatus" class="hint" role="status" aria-live="polite"></p>
         </div>
       </section>
     </div>
@@ -641,6 +802,10 @@
       <h2 id="accountNameHeading">Add account</h2>
       <p id="accountNameDescription" class="modal-hint">Choose a display name for this account.</p>
       <p class="account-name-current">Account ID: <span id="accountNameId"></span></p>
+      <label id="accountNameIdField" hidden>Account ID
+        <input id="accountNameIdInput" name="psnAccount" maxlength="24" autocomplete="off" spellcheck="false" placeholder="62ab595a5643ca0b or 7110289404124461579" aria-describedby="accountNameIdHint">
+        <span id="accountNameIdHint" class="hint">16 hexadecimal characters, or the decimal PSN account ID from an account ID lookup site.</span>
+      </label>
       <label>Name
         <input id="accountNameInput" name="accountName" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Account name" autofocus>
       </label>
@@ -651,6 +816,20 @@
       </div>
     </form>
   </dialog>
+  <dialog id="garlicStatsDialog" class="modal garlic-stats-dialog" aria-labelledby="garlicStatsHeading">
+    <div class="gs-title">
+      <h2 id="garlicStatsHeading">GarlicSaves statistics</h2>
+      <button id="garlicStatsClose" class="gs-close" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="gs-intro">Volunteer consoles create the keys for transfers, decrypt, encrypt and resign. These figures come from garlicsaves.com.</p>
+    <div id="garlicStatsBody" class="gs-body"></div>
+    <div class="gs-actions">
+      <button id="garlicStatsRefresh" class="btn-primary" type="button">Refresh</button>
+      <button id="garlicStatsSite" type="button">Full history on garlicsaves.com</button>
+    </div>
+    <p class="gs-note"><span id="garlicStatsChecked" data-i18n-skip></span> <span>Refreshed every 5 seconds, also when the app is in the background.</span></p>
+  </dialog>
+
   <dialog id="powerModal" class="modal">
     <h2>Console action required</h2>
     <p>Navigate to the home screen then press the power until it beeps then release</p>
@@ -722,5 +901,9 @@
   <script src="editor_scroll.js"></script>
   <script src="save_inspector.js"></script>
   <script src="my_saves.js"></script>
+  <script src="garlic_stats_view.js"></script>
+  <script src="garlic_status_ui.js"></script>
+  <script src="private_text.js"></script>
+  <script src="help.js"></script>
 </body>
 </html>

@@ -790,9 +790,10 @@ async function runSaveJob(options, trustedInspection) {
       if (batchError) throw new Error(batchError);
       checkCanceled(signal);
       if (saves.length > 1) {
-        if (!local) throw new Error(platform === 'ps4'
-          ? 'Publish these PS4 saves from LocalFolder or encrypt them one at a time.'
-          : 'Encrypting multiple saves requires the local PS5 worker.');
+        // GarlicSaves workers encrypt a batch too, one save per job
+        // (runBatchSaveJob), instead of refusing it.
+        if (!local && platform === 'ps4') throw new Error('Publish these PS4 saves from LocalFolder or encrypt them one at a time.');
+        if (!local && targetTitleId) throw new Error('ReRegion a batch with the local worker, or encrypt the saves one at a time.');
         if (options.singleSaveOnly) throw new Error('Export multiple saves as a new ZIP.');
         return await runBatchSaveJob({ ...options, targetTitleId }, saves, temporary, temps, emit);
       }
@@ -1610,7 +1611,7 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
       } else {
         if (typeof options.storageRoot !== 'string' || !options.storageRoot) throw new Error('Choose Save storage before moving the resigned save.');
         result = await storageAccess(async paths => ({ action: 'move', accountId: record.accountId,
-          saveCount: record.files.length, paths: await pcStore.importEncrypted(paths.root, record.files, signal) }), undefined, options.storageRoot);
+          saveCount: record.files.length, paths: await pcStore.importEncrypted(paths.root, record.files, signal, { replace: options.replace === true }) }), undefined, options.storageRoot);
       }
       record.finishing = null;
       await releaseJobFiles(event, () => record.release(false));
@@ -1727,6 +1728,12 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
       const folderChoice = await pcStore.checkImportFolder(options.localRoot, outputs);
       checkCanceled(signal);
       if (folderChoice) return folderChoice;
+      // A save with this name already in Save storage is reported before the
+      // encryption job, so the app can ask to replace it instead of failing
+      // after the work is done.
+      const replace = options.replace === true;
+      if (!replace) await pcStore.planImport(options.localRoot, outputs);
+      checkCanceled(signal);
 
       const temp = await temporaryStore.create('external-result-');
       try {
@@ -1749,7 +1756,7 @@ function registerSaveEditor({ ipcMain, app, dialog, shell, python, resourceRoot,
         }
         const files = outputs.map(file => ({ ...file, source: single || path.join(images, file.titleId, file.filename) }));
         checkCanceled(signal);
-        const paths = await pcStore.importEncrypted(options.localRoot, files, signal);
+        const paths = await pcStore.importEncrypted(options.localRoot, files, signal, { replace });
         return { saveCount: paths.length, paths };
       } finally {
         await releaseJobFiles(event, () => temporaryStore.release(temp.id));
