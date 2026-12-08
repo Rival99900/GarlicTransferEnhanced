@@ -7,7 +7,41 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Fails in seconds, before any build, when the tag does not match the
+  # version in package.json or its release notes are missing or too long
+  # for the app's update window.
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tag, package.json and release notes agree
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version (expected v$version)"
+            exit 1
+          fi
+          notes=".github/release-notes/v$version.md"
+          [ -f "$notes" ] || { echo "::error::Missing $notes"; exit 1; }
+          node -e '
+            const text = require("fs").readFileSync(process.argv[1], "utf8");
+            const start = text.indexOf("### In short\n");
+            if (start < 0) { console.log("::error::No ### In short section"); process.exit(1); }
+            const body = text.slice(start + 13);
+            const end = body.indexOf("\n### ");
+            const size = (end < 0 ? body : body.slice(0, end)).trim().length;
+            if (size > 700) { console.log(`::error::In short is ${size} characters (700 at most)`); process.exit(1); }
+            console.log(`In short: ${size} characters`);
+          ' "$notes"
+          code="$(grep -oE 'versionCode = [0-9]+' android/app/build.gradle.kts | grep -oE '[0-9]+')"
+          name="$(grep -oE 'versionName = "[^"]+"' android/app/build.gradle.kts | cut -d'"' -f2)"
+          [[ "$name" == "$version" ]] || { echo "::error::Android versionName $name is not $version"; exit 1; }
+          echo "Version $version, Android $name ($code)"
+
   build-linux:
+    needs: check-version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -32,6 +66,7 @@ jobs:
         run: bash .github/scripts/publish-forgejo.sh dist/*.AppImage dist/*.deb dist/latest-linux.yml
 
   build-windows:
+    needs: check-version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -70,6 +105,7 @@ jobs:
         run: bash .github/scripts/publish-forgejo.sh dist/*.exe dist/*.blockmap dist/latest.yml
 
   build-macos:
+    needs: check-version
     # Intel runner: the build downloads both Python runtimes and makes a
     # universal app, and GitHub's arm64 macOS runners are often out of capacity.
     runs-on: macos-15-intel
@@ -135,6 +171,7 @@ jobs:
           python build/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch '${{ matrix.arch }}'
 
   build-ios:
+    needs: check-version
     # Unsigned IPA (iOS port, alpha). Same build as ios.yml, named like the other downloads.
     if: ${{ github.server_url == 'https://github.com' }}
     uses: ./.github/workflows/ios.yml
@@ -142,6 +179,7 @@ jobs:
       release: true
 
   build-android:
+    needs: check-version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
