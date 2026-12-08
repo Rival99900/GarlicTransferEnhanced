@@ -19,6 +19,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from poc.dt_ppr_client import read_oracle_keys
 from poc.dt_psk_client import recv_exact, recv_record
 
 
@@ -82,7 +83,7 @@ def derive_receive_key(oracle_host, oracle_port, client_value, server_value, dea
         raise TimeoutError("pairing timed out before key derivation")
     with socket.create_connection((oracle_host, oracle_port), timeout=min(5, remaining)) as oracle:
         oracle.sendall(client_value + server_value)
-        derived = recv_exact(DeadlineReader(oracle, deadline), 40)
+        derived = read_oracle_keys(DeadlineReader(oracle, deadline))
     return derived[:16], derived[32:36]
 
 
