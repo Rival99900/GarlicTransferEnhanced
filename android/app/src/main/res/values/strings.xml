@@ -19,7 +19,7 @@
     <string name="console_back">Back</string>
     <string name="console_identity_title">Identify the console owner</string>
     <string name="console_identity_body">The PS5 only answers a Data Transfer request that names one of its users. The decimal PSN account ID identifies the owner profile on this console.</string>
-    <string name="console_identity_account">PSN account ID (decimal)</string>
+    <string name="console_identity_account">PSN account ID</string>
     <string name="console_identity_account_hint">e.g. 1234567890123456789</string>
     <string name="console_identity_pairing">Use saved pairing prefix</string>
     <string name="console_identity_metadata">Use metadata owner</string>
@@ -33,9 +33,31 @@
     <string name="console_pair">Pair this PS5 once (experimental)</string>
     <string name="console_pair_cancel">Cancel pairing</string>
     <string name="console_pair_hint">Pairing listens on the transfer ports; on most devices that needs the same root access as uploading.</string>
-    <string name="console_account_invalid">Enter the owner\'s decimal PSN account ID (digits only).</string>
+    <string name="console_account_invalid">Enter the owner\'s PSN account ID: the decimal number, or the 16 hexadecimal characters from the desktop app.</string>
+    <string name="console_identity_account_support">Decimal, or 16 hexadecimal characters. Kept for this PS5.</string>
+    <string name="console_done">Session closed. The console is rebooting. Browse again when it is back on its home screen.</string>
+    <string name="console_select_all">Select all</string>
+    <string name="console_select_all_saves">Select all saves</string>
+    <string name="console_no_saves">No saves on this PS5 for these users.</string>
+    <string name="console_other_title">Other content (experimental) · %1$d</string>
+    <string name="console_other_hint">Applications, profiles, media and system folders. They are not saves; downloading them may not work.</string>
+    <string name="console_other_show">Show other content</string>
+    <string name="console_other_hide">Hide other content</string>
+    <string name="console_kind_apps">Applications</string>
+    <string name="console_kind_profiles">Profiles</string>
+    <string name="console_kind_media">Media</string>
+    <string name="console_kind_other">Miscellaneous</string>
+    <string name="garlic_key_missing">No GarlicSaves key yet. Open Settings and tap Connect GarlicSaves, then try again.</string>
+    <string name="pair_needs_root">This device does not let apps listen on ports 1004 and 1006 without root (Android reserves ports below 1024). Pairing is optional: browse with the owner\'s PSN account ID instead, or pair once with root.</string>
+    <string name="console_select_none">Select none</string>
+    <string name="console_selected_count">%1$d of %2$d selected</string>
+    <string name="console_header_details">Firmware %1$s · Console ID %2$s</string>
 
     <string name="library_title">Downloaded saves</string>
+    <plurals name="library_entry_details">
+        <item quantity="one">Owner %1$s · %2$d file · %3$s</item>
+        <item quantity="other">Owner %1$s · %2$d files · %3$s</item>
+    </plurals>
     <string name="library_profile">Console profile</string>
     <string name="library_empty">Nothing downloaded yet. Browse a console from Discover and pull some saves first.</string>
     <string name="library_export">Export</string>
@@ -84,6 +106,14 @@
     <string name="settings_system_version">System version override</string>
     <string name="settings_save">Save settings</string>
     <string name="settings_saved">Settings saved</string>
+    <string name="settings_authorize">Connect GarlicSaves</string>
+    <string name="settings_authorize_again">Connect GarlicSaves again</string>
+    <string name="settings_not_authorized">Not connected to GarlicSaves: connect it so volunteer consoles can create the transfer keys.</string>
+    <string name="settings_authorized_as">Connected to GarlicSaves as %1$s.</string>
+    <string name="settings_has_key">A GarlicSaves worker key is set.</string>
+    <string name="settings_authorized">GarlicSaves connected. The key is saved.</string>
+    <string name="settings_auth_code_hint">Approve this code on the GarlicSaves page that just opened (sign in there if asked):</string>
+    <string name="settings_auth_open">Open the approval page</string>
 
     <string name="notification_channel">Transfers</string>
     <string name="notification_hosting">Hosting transfer…</string>

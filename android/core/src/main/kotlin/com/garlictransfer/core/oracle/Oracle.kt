@@ -128,18 +128,27 @@ class HtosDeriver(
 ) : KeyDeriver {
     override fun derive(clientValue: ByteArray, serverValue: ByteArray): SessionKeys {
         require(clientValue.size == 16 && serverValue.size == 16) { "client/server values are 16 bytes" }
+        // Without a key GarlicSaves answers "HTTP 401: Missing X-Worker-Key header":
+        // say what to do before the request instead.
+        if (workerKey.isBlank()) throw DtException(MISSING_KEY)
         val base = serverUrl.trimEnd('/')
         val headers = mapOf("X-Worker-Key" to workerKey)
         val submit = parseObject(
-            transport.postMultipart(
-                "$base/api/v1/jobs",
-                headers,
-                linkedMapOf(
-                    "operation" to "ppr_derive",
-                    "client_value" to clientValue.toHex(),
-                    "server_value" to serverValue.toHex(),
-                ),
-            ),
+            try {
+                transport.postMultipart(
+                    "$base/api/v1/jobs",
+                    headers,
+                    linkedMapOf(
+                        "operation" to "ppr_derive",
+                        "client_value" to clientValue.toHex(),
+                        "server_value" to serverValue.toHex(),
+                    ),
+                )
+            } catch (failure: Exception) {
+                val message = failure.message.orEmpty()
+                if (Regex("HTTP 40[13]\\b").containsMatchIn(message)) throw DtException(REFUSED_KEY, failure)
+                throw failure
+            },
         )
         raiseOnError(submit)
         val jobId = submit["job_id"]?.jsonPrimitive?.contentOrNull
@@ -203,7 +212,9 @@ class HtosDeriver(
         return value.hexToBytes()
     }
 
-    private companion object {
-        val hexFieldPattern = Regex("[0-9a-fA-F]+")
+    companion object {
+        const val MISSING_KEY = "No GarlicSaves key yet. Open Settings and tap Connect GarlicSaves, then try again."
+        const val REFUSED_KEY = "GarlicSaves refused the saved key. Open Settings and tap Connect GarlicSaves again."
+        private val hexFieldPattern = Regex("[0-9a-fA-F]+")
     }
 }

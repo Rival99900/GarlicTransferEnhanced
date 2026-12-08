@@ -221,6 +221,28 @@ test('local tree opens Garlic actions and external-folder upload stays supported
   } finally { dom.window.close(); }
 });
 
+test('Prepare Upload keeps the open Download list and offers the users the PS5 just gave', async () => {
+  const { dom, window, document, errors } = await app();
+  try {
+    await discoverConsole(document);
+    document.querySelector('[data-page="download"]').click();
+    document.getElementById('downloadBtn').click(); await tick(); await tick();
+    const newUser = { id: '1d79dda6', name: 'Sam' };
+    window.cmpFixture.emit({ type: 'entries', entries: window.cmpFixture.entries, users: [...window.cmpFixture.users, newUser] }); await tick();
+    let cancelled = 0;
+    window.saveTransfer.cancel = async () => { cancelled++; };
+    document.querySelector('[data-page="upload"]').click();
+    document.getElementById('uploadBtn').click(); await tick(); await tick();
+    assert.equal(cancelled, 0, 'preparing an upload does not end the Download session');
+    assert.ok([...document.getElementById('userSelect').options].some(option => option.value === '1d79dda6'));
+    assert.ok(!document.getElementById('refreshUploadUsersBtn').hidden);
+    document.getElementById('uploadSaveSelect').options[0].selected = true;
+    document.getElementById('confirmUploadBtn').click(); await tick(); await tick();
+    assert.equal(cancelled, 1, 'the Download session ends when the upload starts');
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
 test('external skins reload, persist and render names as plain text', async () => {
   const { dom, window, document, errors } = await app();
   try {

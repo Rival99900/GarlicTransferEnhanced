@@ -51,6 +51,8 @@ let consoleLocator = null;
 let currentPage = 'console';
 let pendingImport = null;
 let externalUploadImage = null;
+// Files and size of the external save, shown on the Upload page.
+let externalUploadInfo = null;
 let availableUsers = [];
 let availableEntries = [];
 let requestedDownloadIds = [];
@@ -99,6 +101,7 @@ const cmpLayout = window.CmpSkin.createController(document, {
 const uploadTree = window.SaveTreeBridge.upload({
   layout: cmpLayout, select: controls.uploadSaveSelect, title: controls.externalTitleId,
   summary: byId('cmpUploadSummary'), getEntries: () => availableUploadEntries,
+  externalInfo: () => externalUploadInfo,
 });
 function renderCmpUpload() { uploadTree.render(); }
 controls.uploadSaveSelect.addEventListener('change', uploadTree.updateSelection);
@@ -132,7 +135,32 @@ byId('cmpCryptoNav').addEventListener('click', () => {
   document.querySelector('.nav-item[data-page="library"]').click();
   byId('decryptExternalBtn')?.focus();
 });
-controls.externalTitleId.addEventListener('input', renderCmpUpload);
+// Function = External Title
+// An external save is uploaded for a PS5 game (PPSA) or a PS4 game (CUSA,
+// kept by the PS5 as a PS4 save). The field writes capitals as you type and
+// says which one it is.
+const EXTERNAL_TITLE = /^(?:PPSA|CUSA)[0-9]{5}$/;
+function renderExternalTitleHint() {
+  const hint = document.getElementById('externalTitleHint');
+  if (!hint) return;
+  const value = controls.externalTitleId.value.trim().toUpperCase();
+  hint.dataset.state = !value ? '' : EXTERNAL_TITLE.test(value) ? 'ok' : 'bad';
+  hint.textContent = !value ? ''
+    : /^PPSA[0-9]{5}$/.test(value) ? uiText('PS5 game.')
+      : /^CUSA[0-9]{5}$/.test(value) ? uiText('PS4 game: the PS5 keeps it as a PS4 save.')
+        : uiText('Enter PPSA or CUSA followed by five digits, for example PPSA12345 or CUSA12345.');
+}
+controls.externalTitleId.addEventListener('input', () => {
+  const field = controls.externalTitleId;
+  const cleaned = field.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9);
+  if (cleaned !== field.value) {
+    const end = field.selectionEnd;
+    field.value = cleaned;
+    try { field.setSelectionRange(Math.min(end, cleaned.length), Math.min(end, cleaned.length)); } catch {}
+  }
+  renderExternalTitleHint();
+  renderCmpUpload();
+});
 
 
 // Function = Confirmation
@@ -202,7 +230,8 @@ async function loadUploadInventory(current) {
   const inventory = await window.saveTransfer.inventory(current.consoleManifest
     ? current.storage ? { metadata, storage: true } : { metadata, assets: current.assets } : metadata);
   if (accountClosing || pendingUploadOptions !== current || transferStartLocked()) return false;
-  if (!inventory.users?.length) throw new Error('the console profile contains no users');
+  inventory.users = mergeBrowseUsers(current, inventory.users || []);
+  if (!inventory.users.length) throw new Error('the console profile contains no users');
   if (current.storage && inventory.root) current.storageRoot = inventory.root;
   current.metadata = metadata;
   controls.metadata.value = metadata;
@@ -733,6 +762,8 @@ function busy(value, { keepDialogs = false } = {}) {
   controls.confirmImportBtn.disabled = disabled;
   controls.confirmUploadBtn.disabled = disabled || targetIdentityChanged;
   controls.userSelect.disabled = disabled;
+  const refreshUsers = byId('refreshUploadUsersBtn');
+  if (refreshUsers) refreshUsers.disabled = disabled || targetIdentityChanged;
   controls.uploadSaveSelect.disabled = disabled;
   controls.powerBtn.disabled = accountClosing;
   controls.cancelBtn.disabled = !value;
@@ -873,6 +904,7 @@ function resetUploadUI() {
   pendingUploadAccountId = null;
   pendingExternalUpload = null;
   externalUploadImage = null;
+  externalUploadInfo = null;
   controls.externalUploadControls.hidden = true;
   dataTransferArmedHost = null;
   hideUploadModal();
@@ -1151,8 +1183,8 @@ async function startUploadSource() {
   const selectedSaves = [...controls.uploadSaveSelect.selectedOptions].filter(option => option.value !== 'external');
   const entryIds = selectedSaves.map(uploadEntryId);
   const titleId = controls.externalTitleId.value.trim().toUpperCase();
-  if (externalSelected && (entryIds.length || !externalUploadImage || !/^PPSA[0-9]{5}$/.test(titleId))) {
-    status(uiText('Select the external save by itself and enter its PPSA title ID (for example PPSA12345).'));
+  if (externalSelected && (entryIds.length || !externalUploadImage || !EXTERNAL_TITLE.test(titleId))) {
+    status(uiText('Select the external save by itself and enter its game ID: PPSA12345 for a PS5 game, CUSA12345 for a PS4 game.'));
     return;
   }
   if (!selectedUser || (!entryIds.length && !externalSelected)) {
@@ -1183,6 +1215,8 @@ async function startUploadSource() {
     externalImage: externalSelected ? externalUploadImage : undefined,
     titleId: externalSelected ? titleId : undefined,
   };
+  await endBrowseSessionForUpload();
+  if (transferStartLocked() || activeTransfer) return;
   activeTransfer = 'upload';
   showUploadModal();
   busy(true);
@@ -1203,7 +1237,9 @@ async function startUploadSource() {
 function showUploadConfirmation({ entries = availableEntries, users = availableUsers } = {}) {
   availableUploadEntries = entries;
   externalUploadImage = null;
+  externalUploadInfo = null;
   controls.externalTitleId.value = '';
+  renderExternalTitleHint();
   controls.externalUploadControls.hidden = !users.length;
   controls.userSelect.replaceChildren();
   for (const user of users) {
@@ -1248,7 +1284,9 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
   }
   if (pendingExternalUpload && users.length) {
     externalUploadImage = pendingExternalUpload.folder;
+    void readExternalInfo(externalUploadImage);
     controls.externalTitleId.value = pendingExternalUpload.titleId;
+    renderExternalTitleHint();
     const option = document.createElement('option'); option.value = 'external';
     option.textContent = uiText`External save: ${pendingExternalUpload.titleId}`;
     option.dataset.privacyLabel = option.textContent;
@@ -1269,9 +1307,31 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
 }
 
 // Function = Upload Selection
+// The open Download session stays open while an upload is only being
+// prepared, so going back to Download keeps the save list. It ends when the
+// PS5 is really needed: the upload itself, or reading the user list again.
+async function endBrowseSessionForUpload() {
+  if (!browseSessionActive) return;
+  await window.saveTransfer.cancel();
+  browseSessionActive = false;
+  browseSessionVersion++;
+  dataTransferArmedHost = null;
+  clearDownloadBrowser();
+}
+
+// Users of the open Download session on the same PS5: the list the PS5 just
+// gave, so a user the saved console profile does not know yet is offered too.
+function mergeBrowseUsers(current, users = []) {
+  if (!browseSessionActive || pendingBrowserHost !== current.clientHost) return users;
+  const known = new Set(users.map(user => String(user.id).toLowerCase()));
+  return [...users, ...availableUsers.filter(user => !known.has(String(user.id).toLowerCase()))];
+}
+
+let lastUploadRequest = null;
 async function startUpload({ entryIds = null, userId = null, accountId = null, sourceAssets = null, external = null,
-  storage = null, storageRoot = null } = {}) {
+  storage = null, storageRoot = null, refreshUsers = false } = {}) {
   if (transferStartLocked()) return;
+  lastUploadRequest = { entryIds, userId, accountId, sourceAssets, external, storage, storageRoot };
   pendingUploadEntryIds = entryIds;
   pendingUploadUserId = userId;
   pendingUploadAccountId = accountId;
@@ -1298,30 +1358,27 @@ async function startUpload({ entryIds = null, userId = null, accountId = null, s
     return;
   }
   byId('uploadDestination').hidden = false;
-  if (browseSessionActive) {
-    await window.saveTransfer.cancel();
-    browseSessionActive = false;
-    browseSessionVersion++;
-    dataTransferArmedHost = null;
-    clearDownloadBrowser();
-  }
   if (transferStartLocked()) return;
   current.entryIds = [];
   pendingUploadOptions = current;
-  const hasExplicitMetadata = Boolean(current.metadata) && !current.consoleManifest;
+  const hasExplicitMetadata = Boolean(current.metadata) && !current.consoleManifest && !refreshUsers;
   const previousMetadata = transferMetadata(current);
-  try {
-    await loadUploadInventory(current);
-    return;
-  } catch (error) {
-    if (transferStartLocked()) return;
-    if (hasExplicitMetadata) {
-      resetUploadUI();
-      status(uiText`Could not read metadata inventory: ${error.message}`);
+  if (!refreshUsers) {
+    try {
+      await loadUploadInventory(current);
       return;
+    } catch (error) {
+      if (transferStartLocked()) return;
+      if (hasExplicitMetadata) {
+        resetUploadUI();
+        status(uiText`Could not read metadata inventory: ${error.message}`);
+        return;
+      }
+      appendLog(`[metadata] no usable previous metadata at ${previousMetadata}; fetching from console`);
     }
-    appendLog(`[metadata] no usable previous metadata at ${previousMetadata}; fetching from console`);
   }
+  await endBrowseSessionForUpload();
+  if (transferStartLocked() || pendingUploadOptions !== current) return;
   pendingBrowserHost = current.clientHost;
   pendingBrowserOutput = current.output;
   activeTransfer = 'upload-metadata';
@@ -1943,6 +2000,15 @@ controls.selectAllEntries.addEventListener('change', () => {
   renderEntries();
 });
 controls.uploadBtn.addEventListener('click', () => startUpload());
+// Read the user list on the PS5 again (a user added to the PS5, or one the
+// saved console profile does not know yet).
+byId('refreshUploadUsersBtn')?.addEventListener('click', () => {
+  if (transferStartLocked() || activeTransfer) return;
+  const request = lastUploadRequest || {};
+  const selected = [...controls.uploadSaveSelect.selectedOptions].filter(option => option.value !== 'external').map(uploadEntryId);
+  startUpload({ ...request, entryIds: selected.length ? selected : request.entryIds,
+    userId: controls.userSelect.value || request.userId, accountId: null, refreshUsers: true });
+});
 controls.confirmUploadBtn.addEventListener('click', startUploadSource);
 // Function = Finish Download Session
 async function finishDownloadSession() {
@@ -2141,12 +2207,32 @@ window.saveTransfer.onEvent((event) => {
   }
 });
 
+// Function = External Info
+// Reads the names and sizes of the external save files, then shows them.
+function externalSizeText(bytes) {
+  const value = Number(bytes) || 0;
+  return value >= 0x40000000 ? `${(value / 0x40000000).toFixed(2)} GiB` : `${(value / 0x100000).toFixed(1)} MiB`;
+}
+async function readExternalInfo(image) {
+  externalUploadInfo = null;
+  let info = null;
+  try { info = await window.saveTransfer.externalInfo?.(image); } catch {}
+  if (externalUploadImage !== image) return;
+  externalUploadInfo = info && Array.isArray(info.files) ? info : null;
+  const option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
+  if (option && externalUploadInfo) {
+    const count = externalUploadInfo.files.length;
+    option.title = `${count === 1 ? uiText`${count} file` : uiText`${count} files`} · ${externalSizeText(externalUploadInfo.bytes)}`;
+  }
+  renderCmpUpload();
+}
 async function addExternalUpload(folder = false) {
   if (accountClosing) return;
   const image = folder ? await window.saveTransfer.chooseExternalFolder() : await window.saveTransfer.chooseExternalSave();
   if (accountClosing || !image) return;
   pendingExternalUpload = null;
   externalUploadImage = image;
+  void readExternalInfo(image);
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
   if (!option) {
     option = document.createElement('option');
@@ -2157,18 +2243,29 @@ async function addExternalUpload(folder = false) {
   option.textContent = uiText`External: ${image.split(/[\\/]/).pop()}`;
   option.dataset.privacyLabel = option.textContent;
   option.selected = true;
-  const title = image.toUpperCase().match(/PPSA[0-9]{5}/);
+  const title = image.toUpperCase().match(/(?:PPSA|CUSA)[0-9]{5}/);
   controls.externalTitleId.value = title ? title[0] : '';
   renderCmpUpload();
-  status(uiText('External save added. Check the PPSA title ID and destination user, then click Upload.'));
+  renderExternalTitleHint();
+  status(uiText('External save added. Check the game ID (PPSA or CUSA) and destination user, then click Upload.'));
 }
 controls.addExternalSaveBtn.addEventListener('click', () => addExternalUpload(false));
 controls.addExternalFolderBtn.addEventListener('click', () => addExternalUpload(true));
 
 async function addExternalZip() {
-  const result = await window.saveTransfer.chooseExternalZip(options().output);
+  let result;
+  try {
+    result = await window.saveTransfer.chooseExternalZip(options().output);
+  } catch (error) {
+    // Say why the ZIP was refused instead of doing nothing.
+    const reason = String(error?.message || error).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
+    status(uiText`Could not use this ZIP: ${reason}`);
+    return;
+  }
   if (!result) return;
+  pendingExternalUpload = null;
   externalUploadImage = result.folder;
+  void readExternalInfo(result.folder);
   let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
   if (!option) {
     option = document.createElement('option');
@@ -2183,7 +2280,8 @@ async function addExternalZip() {
   renderCmpUpload();
   status(result.titleId
     ? uiText`ZIP extracted and added (title ${result.titleId}). Check the destination user, then click Upload.`
-    : uiText('ZIP extracted and added. Enter the PPSA title ID and destination user, then click Upload.'));
+    : uiText('ZIP extracted and added. Enter the game ID (PPSA or CUSA) and destination user, then click Upload.'));
+  renderExternalTitleHint();
 }
 controls.addExternalZipBtn.addEventListener('click', () => addExternalZip());
 

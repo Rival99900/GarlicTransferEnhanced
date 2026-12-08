@@ -63,7 +63,7 @@ class ExportZipTests(unittest.TestCase):
     def test_unsafe_and_duplicate_paths_are_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for name in ("../escape", "nested/save", "payload/../escape"):
+            for name in ("../escape", "nested/../../escape", "payload/../escape", "/abs/save"):
                 with zipfile.ZipFile(root / "bad.zip", "w") as archive:
                     archive.writestr(name, b"bad")
                 with self.assertRaisesRegex(ValueError, "unsafe archive path"):
@@ -73,6 +73,30 @@ class ExportZipTests(unittest.TestCase):
                 archive.writestr("payload/sdimg_TEST", b"two")
             with self.assertRaisesRegex(ValueError, "duplicate archive path"):
                 extract_for_upload(root / "duplicate.zip", root / "out")
+
+    def test_zip_with_folders_and_system_files_is_accepted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with zipfile.ZipFile(root / "GTA.zip", "w") as archive:
+                archive.writestr("My GTA save/PPSA01547/sdimg_SAVEDATASARC0004", b"save")
+                archive.writestr("My GTA save/.DS_Store", b"x")
+                archive.writestr("__MACOSX/My GTA save/._sdimg_SAVEDATASARC0004", b"x")
+                archive.writestr("My GTA save/Thumbs.db", b"x")
+            self.assertEqual(extract_for_upload(root / "GTA.zip", root / "out"), "PPSA01547")
+            self.assertEqual(sorted(item.name for item in (root / "out").iterdir()), ["sdimg_SAVEDATASARC0004"])
+            with zipfile.ZipFile(root / "CUSA12345-save.zip", "w") as archive:
+                archive.writestr("save/SAVEDATA00", b"a")
+                archive.writestr("save/SAVEDATA00.bin", b"b")
+            self.assertEqual(extract_for_upload(root / "CUSA12345-save.zip", root / "out2"), "CUSA12345")
+            with zipfile.ZipFile(root / "two.zip", "w") as archive:
+                archive.writestr("one/sdimg_A", b"a")
+                archive.writestr("two/sdimg_A", b"b")
+            with self.assertRaisesRegex(ValueError, "keep one save per ZIP"):
+                extract_for_upload(root / "two.zip", root / "out3")
+            with zipfile.ZipFile(root / "empty.zip", "w") as archive:
+                archive.writestr("__MACOSX/._x", b"x")
+            with self.assertRaisesRegex(ValueError, "no save files"):
+                extract_for_upload(root / "empty.zip", root / "out4")
 
     def test_expansion_limit_is_enforced(self):
         with tempfile.TemporaryDirectory() as folder:

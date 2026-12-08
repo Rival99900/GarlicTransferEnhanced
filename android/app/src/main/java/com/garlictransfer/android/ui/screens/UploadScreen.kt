@@ -82,7 +82,18 @@ class UploadViewModel(application: Application) : AndroidViewModel(application) 
     var ui by mutableStateOf(UploadUiState())
         private set
 
+    // Changes come from the main thread and from IO work: one lock for all.
+    private val lock = Any()
+    private fun update(change: (UploadUiState) -> UploadUiState) {
+        synchronized(lock) { ui = change(ui) }
+    }
+
+    // Reads the profile's metadata.db and manifests: off the main thread.
     fun refresh() {
+        viewModelScope.launch(Dispatchers.IO) { load() }
+    }
+
+    private fun load() {
         val context = getApplication<Application>()
         val profiles = Profiles.available(context)
         val selected = ui.selectedProfile?.takeIf { it in profiles } ?: profiles.firstOrNull()
@@ -102,36 +113,44 @@ class UploadViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
         }
-        ui = ui.copy(
-            profiles = profiles,
-            selectedProfile = selected,
-            users = users,
-            saves = saves,
-            selectedUser = ui.selectedUser?.takeIf { id -> users.any { it.id == id } },
-            selectedSaves = ui.selectedSaves.filter { id -> saves.any { it.id == id } }.toSet(),
-            lowPortsBlocked = Ports.lowPortsBlocked(),
-        )
+        val blocked = Ports.lowPortsBlocked()
+        update { current ->
+            current.copy(
+                profiles = profiles,
+                selectedProfile = selected,
+                users = users,
+                saves = saves,
+                selectedUser = current.selectedUser?.takeIf { id -> users.any { it.id == id } } ?: users.singleOrNull()?.id,
+                selectedSaves = current.selectedSaves.filter { id -> saves.any { it.id == id } }.toSet(),
+                lowPortsBlocked = blocked,
+            )
+        }
     }
 
     fun selectProfile(hostId: String) {
-        ui = ui.copy(selectedProfile = hostId, selectedUser = null, selectedSaves = emptySet())
+        update { it.copy(selectedProfile = hostId, selectedUser = null, selectedSaves = emptySet()) }
         refresh()
     }
 
     fun selectUser(id: String) {
-        ui = ui.copy(selectedUser = id)
+        update { it.copy(selectedUser = id) }
     }
 
     fun toggleSave(id: Long) {
-        ui = ui.copy(selectedSaves = if (id in ui.selectedSaves) ui.selectedSaves - id else ui.selectedSaves + id)
+        update { it.copy(selectedSaves = if (id in it.selectedSaves) it.selectedSaves - id else it.selectedSaves + id) }
     }
 
     fun onStartClicked() {
         val settings = AppSettings.load(getApplication())
+        // Volunteer workers need the GarlicSaves key: say so before anything.
+        if (settings.useRemoteOracle && settings.workerKey.isBlank()) {
+            update { it.copy(message = getApplication<Application>().getString(R.string.garlic_key_missing)) }
+            return
+        }
         val blocked = Ports.lowPortsBlocked()
-        ui = ui.copy(lowPortsBlocked = blocked)
+        update { it.copy(lowPortsBlocked = blocked) }
         if (blocked || !settings.rootNoticeHidden) {
-            ui = ui.copy(showRootDialog = true)
+            update { it.copy(showRootDialog = true) }
         } else {
             launchService()
         }
@@ -139,14 +158,14 @@ class UploadViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onDialogRoot(dontShowAgain: Boolean) {
         persistRootNotice(dontShowAgain)
-        ui = ui.copy(showRootDialog = false)
+        update { it.copy(showRootDialog = false) }
         viewModelScope.launch(Dispatchers.IO) {
             if (!RootHelper.isRootAvailable()) {
-                ui = ui.copy(message = getApplication<Application>().getString(R.string.root_not_available))
+                update { it.copy(message = getApplication<Application>().getString(R.string.root_not_available)) }
                 return@launch
             }
             if (!RootHelper.allowLowPorts()) {
-                ui = ui.copy(message = getApplication<Application>().getString(R.string.root_open_failed))
+                update { it.copy(message = getApplication<Application>().getString(R.string.root_open_failed)) }
                 return@launch
             }
             UploadController.portsOpenedByUs = true
@@ -156,12 +175,12 @@ class UploadViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onDialogTryWithoutRoot(dontShowAgain: Boolean) {
         persistRootNotice(dontShowAgain)
-        ui = ui.copy(showRootDialog = false)
+        update { it.copy(showRootDialog = false) }
         launchService()
     }
 
     fun onDialogCancel() {
-        ui = ui.copy(showRootDialog = false)
+        update { it.copy(showRootDialog = false) }
     }
 
     fun stopTransfer() {
@@ -169,7 +188,7 @@ class UploadViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun consumeMessage() {
-        ui = ui.copy(message = null)
+        update { it.copy(message = null) }
     }
 
     private fun persistRootNotice(hidden: Boolean) {
@@ -231,6 +250,7 @@ fun UploadScreen(vm: UploadViewModel = viewModel()) {
                             stringResource(R.string.upload_banner),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -246,6 +266,7 @@ fun UploadScreen(vm: UploadViewModel = viewModel()) {
                         Text(
                             stringResource(R.string.upload_instructions),
                             style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -281,13 +302,15 @@ fun UploadScreen(vm: UploadViewModel = viewModel()) {
                                 selected = ui.selectedUser == user.id,
                                 onClick = if (uploadState.isActive()) null else ({ vm.selectUser(user.id) }),
                             )
-                            Text(user.name, style = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                user.id,
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            // Name above the ID: a long PSN name never pushes the ID off screen.
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(user.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    user.id,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -314,10 +337,10 @@ fun UploadScreen(vm: UploadViewModel = viewModel()) {
                                 checked = save.id in ui.selectedSaves,
                                 onCheckedChange = if (uploadState.isActive()) null else ({ vm.toggleSave(save.id) }),
                             )
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(save.title, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    "${save.owner} · ${formatBytes(save.size)}",
+                                    "${formatBytes(save.size)} · ${ownerName(ui.users, save.owner)}",
                                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -331,18 +354,18 @@ fun UploadScreen(vm: UploadViewModel = viewModel()) {
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = vm::onStartClicked,
                     enabled = !uploadState.isActive() && ui.selectedUser != null && ui.selectedSaves.isNotEmpty(),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.upload_start))
                 }
                 if (uploadState.isActive()) {
-                    OutlinedButton(onClick = vm::stopTransfer) {
+                    OutlinedButton(onClick = vm::stopTransfer, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.upload_stop))
                     }
                 }

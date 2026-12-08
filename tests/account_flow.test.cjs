@@ -356,17 +356,15 @@ test('an unchanged PPSA across all batch saves exports a bundle without a title-
   assert.deepEqual(f.errors, []);
 });
 
-test('batch encryption explains that the local worker is required before choosing an output', async t => {
+test('a hosted batch is encrypted one GarlicSaves job per save instead of being refused', async t => {
   const f = await app(t, true, TARGET, true);
   const { document, calls, info } = f;
   batchWorkspace(info);
   await f.selectAndDecrypt();
   document.getElementById('encryptSaveBtn').click();
   await f.idle();
-  assert.match(document.getElementById('mySavesStatus').textContent, /local worker.*batch/i);
-  assert.equal(calls.jobs.some(job => job.operation === 'encrypt'), false);
-  assert.equal(calls.encrypt.length, 0);
-  assert.deepEqual(calls.outputs, []);
+  assert.doesNotMatch(document.getElementById('mySavesStatus').textContent, /requires the local|Use the local worker/i);
+  assert.match(document.getElementById('mySavesStatus').textContent, /5 encrypted saves/);
   assert.deepEqual(f.errors, []);
 });
 
@@ -2017,13 +2015,13 @@ test('remote batch ReRegion explains its limit before configuration and leaves s
   await f.selectAndDecrypt();
   const region = document.getElementById('reRegionBtn');
   assert.equal(region.disabled, true);
-  assert.match(region.title, /local worker.*batch/);
-  assert.match(document.getElementById('targetTitleIdHint').textContent, /local worker.*batch/);
+  assert.match(region.title, /ReRegion a batch with the local worker/);
+  assert.match(document.getElementById('targetTitleIdHint').textContent, /ReRegion a batch with the local worker/);
   region.click();
   assert.equal(document.getElementById('reRegionDialog').open, false);
   window.eval('openReRegion()');
   assert.equal(document.getElementById('reRegionDialog').open, false);
-  assert.match(document.getElementById('mySavesStatus').textContent, /local worker.*batch/);
+  assert.match(document.getElementById('mySavesStatus').textContent, /ReRegion a batch with the local worker/);
   const leaf = document.querySelector('#workspaceFiles tr[data-file-path]');
   leaf.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
   const contextRegion = document.querySelector('#workspaceFileContextMenu [data-action="reregion"]');
@@ -2065,7 +2063,7 @@ test('switching an open batch ReRegion to GarlicWorker restores the committed dr
   assert.equal(dialog.open, false);
   assert.equal(input.value, 'PPSA54321');
   assert.equal(region.disabled, true);
-  assert.match(document.getElementById('mySavesStatus').textContent, /local worker.*batch/);
+  assert.match(document.getElementById('mySavesStatus').textContent, /ReRegion a batch with the local worker/);
   finishPick({ name: 'late-keystone', data: Buffer.alloc(96, 1).toString('base64') });
   await pause();
   assert.match(document.getElementById('regionKeystoneName').textContent, /No replacement/);
@@ -3119,5 +3117,34 @@ test('a staged save exports its edited workspace and releases it only after conf
   f.el('closeWorkspaceBtn').click();
   await until(() => f.calls.releases.length === 1, 'Closing the staged save did not release its temp folder');
   assert.deepEqual(f.calls.releases, ['external-workspace-1']);
+  assert.deepEqual(f.errors, []);
+});
+
+test('a save with the same name in Save storage is replaced after one question, not refused', async t => {
+  const f = await externalEncryptFixture(t);
+  const questions = [];
+  f.window.GarlicDialog = { supported: () => true, choose: async (message, options) => { questions.push({ message, options }); return 'replace'; } };
+  f.window.saveEditor.encryptExternal = async value => {
+    f.externalCalls.encrypted.push(plain(value));
+    if (!value.replace) throw new Error('Error invoking remote method \'save-editor:encrypt-external\': Error: An encrypted save with this name already exists: /pc/Saves/PPSA12345/sdimg_DATA');
+    return { saveCount: 1, paths: ['/pc/Saves/PPSA12345/sdimg_DATA'] };
+  };
+  const folder = new f.window.File([], 'DecryptedFolder');
+  Object.defineProperty(folder, 'path', { value: '/external/DecryptedFolder' });
+  dropEvent(f, 'drop', [folder], 'encryptExternalDropZone');
+  await f.editor();
+  openWorkspaceLeaf(f, 'DATA/save.dat');
+  await until(() => f.el('fileEditorDialog').open, 'The file editor did not open');
+  await f.idle();
+  chooseEditorMode(f, 'text');
+  f.el('fileEditor').value = 'edited again';
+  f.el('fileEditor').dispatchEvent(new f.window.Event('input', { bubbles: true }));
+  f.el('saveEncryptFileBtn').click();
+  await until(() => f.externalCalls.encrypted.length === 2, 'The replacement was not asked and retried');
+  await f.idle();
+  assert.equal(questions.length, 1);
+  assert.match(questions[0].message, /already has a save with this name/);
+  assert.deepEqual(f.externalCalls.encrypted.map(job => job.replace), [false, true]);
+  assert.match(f.el('myStatus')?.textContent || f.document.body.textContent, /Saved 1 encrypted save/);
   assert.deepEqual(f.errors, []);
 });

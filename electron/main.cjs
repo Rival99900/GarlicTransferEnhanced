@@ -14,7 +14,9 @@ const { startRemoteOracle, stopRemoteOracle } = require('./remote_oracle.cjs');
 const { loadSettings, saveSettings } = require('./config.cjs');
 const { authorizeDevice } = require('./device_auth.cjs');
 const { checkForUpdates, isUpdateUrl } = require('./updates.cjs');
-const { normalizeProxyUrl, testProxy } = require('./proxy.cjs');
+const { normalizeProxyUrl, testProxy, fetchRemote } = require('./proxy.cjs');
+const { createStatusReader, createStatusWatch } = require('./garlic_status.cjs');
+const { buildBugReport, summaryText } = require('./bug_report.cjs');
 const i18n = require('./i18n.js');
 const { titleName } = require('./titles.cjs');
 const { pairingPrefixPath, existingPairingPrefix, setAsideRefusedPairing, pairingInfo, pairingInfos, forgetPairings } = require('./pairing_store.cjs');
@@ -929,6 +931,27 @@ ipcMain.handle('dialog:external-folder', async () => {
   return result.canceled ? null : result.filePaths[0];
 });
 
+// Function = External Save Info
+// Names and sizes of the external save files (one file, or the files of a
+// folder), so the Upload page shows them instead of "0.0 MiB".
+ipcMain.handle('upload:external-info', async (_event, { image } = {}) => {
+  if (typeof image !== 'string' || !image.trim()) return null;
+  const target = path.resolve(image);
+  const stat = await fs.promises.stat(target).catch(() => null);
+  if (!stat) return null;
+  const items = stat.isDirectory()
+    ? (await fs.promises.readdir(target, { withFileTypes: true })).filter(item => item.isFile()).slice(0, 500)
+      .map(item => ({ name: item.name, full: path.join(target, item.name) }))
+    : [{ name: path.basename(target), full: target }];
+  const files = [];
+  for (const item of items) {
+    const info = await fs.promises.stat(item.full).catch(() => null);
+    if (info?.isFile()) files.push({ file: item.name, size: info.size, modifiedAt: info.mtimeMs });
+  }
+  files.sort((a, b) => a.file.localeCompare(b.file));
+  return { bytes: files.reduce((sum, file) => sum + file.size, 0), files };
+});
+
 ipcMain.handle('dialog:external-save', async () => {
   const result = await dialog.showOpenDialog(window, {
     properties: ['openFile'],
@@ -1060,6 +1083,55 @@ ipcMain.handle('local:import', (_event, { assets, entryId, filename, source, loc
   return runLocalSaveOperation('import', [assets, String(entryId), filename, source]);
 });
 ipcMain.handle('app:version', () => app.getVersion());
+// GarlicSaves queue and workers online (sidebar), from its public statistics.
+const garlicStatus = createStatusReader({
+  fetchImpl: (url, options) => fetchRemote(url, options, loadSettings().proxyUrl),
+  serverUrl: () => loadSettings().serverUrl,
+});
+ipcMain.handle('garlic:open-stats', () => shell.openExternal('https://garlicsaves.com/stats'));
+ipcMain.handle('garlic:status', async (_event, { force = false } = {}) => {
+  if (force === true) return garlicStatusWatch.refresh();
+  try { return await garlicStatus.read(); }
+  catch (error) { return { error: error.name === 'AbortError' ? 'GarlicSaves did not answer in time.' : error.message }; }
+});
+// Every 5 seconds while the window asks for it, also in the background.
+const garlicStatusWatch = createStatusWatch({
+  reader: garlicStatus,
+  send: update => { if (window && !window.isDestroyed()) window.webContents.send('garlic:status-update', update); },
+});
+ipcMain.handle('garlic:status-watch', (_event, { on = false } = {}) => garlicStatusWatch.watch(on === true));
+// Help → Report a problem: a ZIP to attach to a GitHub issue, without
+// personal details (bug_report.cjs), and a short summary to paste in it.
+function bugReportApp() {
+  return { version: app.getVersion(), packaged: app.isPackaged, portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+    language: interfaceLanguage, systemLanguages: app.getPreferredSystemLanguages() };
+}
+async function bugReportGarlic() {
+  try {
+    return await Promise.race([garlicStatus.read(), new Promise(resolve => setTimeout(() => resolve(null), 2500))]);
+  } catch (error) { return { error: error.message }; }
+}
+ipcMain.handle('help:bug-summary', (_event, problem) => summaryText({ app: bugReportApp(), problem }));
+ipcMain.handle('help:bug-report', async (event, log, problem) => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) || window, {
+    defaultPath: path.join(app.getPath('downloads'), `GarlicTransfer-bug-report-${stamp}.zip`),
+    filters: [{ name: 'ZIP', extensions: ['zip'] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  const settings = loadSettings();
+  const data = buildBugReport({
+    app: bugReportApp(),
+    settings,
+    log: typeof log === 'string' ? log.slice(-2_000_000) : '',
+    problem,
+    garlic: settings.useRemoteOracle === false ? null : await bugReportGarlic(),
+  });
+  fs.writeFileSync(result.filePath, data);
+  shell.showItemInFolder(result.filePath);
+  return { name: path.basename(result.filePath), bytes: data.length };
+});
+ipcMain.handle('help:open-issues', () => shell.openExternal('https://github.com/earthonion/GarlicTransfer/issues/new'));
 ipcMain.handle('updates:check', () => checkForUpdates(app.getVersion(), { proxyUrl: loadSettings().proxyUrl }));
 ipcMain.handle('updates:open', (_event, downloadUrl) => {
   if (!isUpdateUrl(downloadUrl)) {
