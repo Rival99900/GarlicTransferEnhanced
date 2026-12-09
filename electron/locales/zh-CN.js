@@ -993,5 +993,7 @@
     "{0} file": "{0} 个文件",
     "{0} files": "{0} 个文件",
     "Could not use this ZIP: {0}": "无法使用这个 ZIP：{0}",
+    'The free queue takes up to {0} waiting jobs.': '免费队列最多容纳 {0} 个等待中的任务。',
+    'Over the free queue limit': '超出免费队列上限',
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

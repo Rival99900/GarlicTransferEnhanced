@@ -1080,3 +1080,18 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
 @media (max-width: 720px) {
   .garlic-stats-dialog .gs-grid > .gs-tile { flex-basis: calc((100% - 8px) / 2); }
 }
+
+/* GarlicSaves statistics: "Jobs waiting" above the free queue limit (250). */
+.gs-tile-hero.gs-over {
+  border-color: #e5484d;
+}
+
+.gs-tile-hero.gs-over .gs-value,
+.gs-tile-hero.gs-over .gs-limit {
+  color: #e5484d;
+}
+
+.gs-tile-hero .gs-limit {
+  font-size: 11px;
+  font-weight: 600;
+}
