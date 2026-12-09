@@ -4,6 +4,8 @@ import GarlicCore
 @MainActor struct DestinationTitleField:View {
     @ObservedObject var model:Model
     @Binding var title:String
+    var sourceTitle:String?=nil
+    var strictRelated=false
     private var normalized:String {title.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()}
     var body:some View {
         TextField("Title ID (PPSA12345)",text:$title)
@@ -11,12 +13,12 @@ import GarlicCore
             .disabled(model.busy)
         if SaveOwner.validTitle(normalized) {
             Text(GameTitles.name(normalized)+" ("+normalized+")")
-                .font(.caption).foregroundStyle(.secondary)
+                .garlicFont(.caption).foregroundStyle(.secondary)
         } else if !normalized.isEmpty {
-            Text("Use PPSA followed by five digits.").font(.caption).foregroundStyle(.orange)
+            Text("Use PPSA followed by five digits.").garlicFont(.caption).foregroundStyle(.orange)
         }
         NavigationLink {
-            DestinationGamePicker(title:$title,console:model.destinationConsoleTitles,downloaded:model.destinationDownloadedTitles)
+            DestinationGamePicker(title:$title,console:model.destinationConsoleTitles,downloaded:model.destinationDownloadedTitles,sourceTitle:sourceTitle,strictRelated:strictRelated)
         } label:{
             Label("Choose from PS5 games",systemImage:"gamecontroller")
         }.disabled(model.busy)
@@ -27,14 +29,34 @@ import GarlicCore
     @Binding var title:String
     let console:[String]
     let downloaded:[String]
+    var sourceTitle:String?=nil
+    var strictRelated=false
+    @State private var showAll=false
     @Environment(\.dismiss) private var dismiss
     @State private var search=""
-    private var visibleConsole:[String] {DestinationTitles.matching(console,query:search,index:GameTitles.index)}
+    private func allowed(_ ids:[String])->[String] {
+        guard let sourceTitle else{return strictRelated ? [] : ids}
+        if showAll {return strictRelated ? DestinationTitles.normalized(ids).filter{$0 != sourceTitle} : ids}
+        if strictRelated {
+            return DestinationTitles.normalized(ids).filter {
+                let match=GameTitles.regionMatch($0,source:sourceTitle)
+                return match == .matching || match == .review || match == .unverified
+            }
+        }
+        return DestinationTitles.related(ids,source:sourceTitle,index:GameTitles.index)
+    }
+    private var visibleConsole:[String] {DestinationTitles.matching(allowed(console),query:search,index:GameTitles.index)}
     private var visibleDownloaded:[String] {
-        DestinationTitles.matching(DestinationTitles.localOnly(console:console,downloaded:downloaded),query:search,index:GameTitles.index)
+        DestinationTitles.matching(allowed(DestinationTitles.localOnly(console:console,downloaded:downloaded)),query:search,index:GameTitles.index)
     }
     var body:some View {
         List {
+            if sourceTitle != nil {
+                Section {
+                    Toggle("Show all games",isOn:$showAll)
+                    Text("Matching game names are suggestions only. Verify the destination version.").garlicFont(.caption).foregroundStyle(.secondary)
+                }
+            }
             if !visibleConsole.isEmpty {
                 Section("Last browsed PS5 save list") {
                     ForEach(visibleConsole,id:\.self){id in gameRow(id)}
@@ -47,11 +69,11 @@ import GarlicCore
             }
             if visibleConsole.isEmpty && visibleDownloaded.isEmpty {
                 Section {
-                    Text(console.isEmpty && downloaded.isEmpty ? "Browse PS5 to iPhone once to populate this list, or enter a Title ID manually." : "No matching games.").foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(console.isEmpty && downloaded.isEmpty ? "Browse saves on your PS5 once to populate this list, or enter a Title ID manually." : "No matching games.")).foregroundStyle(.secondary)
                 }
             }
             Section {
-                Text("This is a saved list of games with PS5 saves, not a live list of installed games. Verify the destination region and account before transferring.").font(.caption).foregroundStyle(.secondary)
+                Text("This is a saved list of games with PS5 saves, not a live list of installed games. Verify the destination region and account before transferring.").garlicFont(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Destination game")
             .navigationBarTitleDisplayMode(.inline)
@@ -69,9 +91,10 @@ import GarlicCore
                 }
                 Spacer()
                 if title.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()==id {
-                    Image(systemName:"checkmark").foregroundStyle(Color.accentColor)
+                    Image(systemName:"checkmark").foregroundStyle(Color.accentColor).accessibilityHidden(true)
                 }
-            }.contentShape(Rectangle())
+            }.frame(minHeight:44).contentShape(Rectangle())
         }.buttonStyle(.plain)
+            .accessibilityAddTraits(title.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()==id ? .isSelected : [])
     }
 }

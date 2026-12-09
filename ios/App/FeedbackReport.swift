@@ -81,7 +81,7 @@ import Darwin
         }
     }
 
-    private static var hardwareModel: String {
+    static var hardwareModel: String {
         #if targetEnvironment(simulator)
         let identifier = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? ""
         let name = modelName(identifier) ?? (identifier.isEmpty ? UIDevice.current.model : identifier)
@@ -96,6 +96,27 @@ import Darwin
         #endif
     }
 
+    static func workerIssueURL()->URL? {
+        URL(string:"https://github.com/earthonion/garlic-worker/issues/new")
+    }
+
+    static func bugMetadata(backend:String,transferBackend:String,proxyEnabled:Bool)->String {
+        let version=Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "Unknown"
+        let build=Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "Unknown"
+        return """
+        ### Device Information
+        - Device: \(hardwareModel)
+        - OS Version: \(UIDevice.current.systemVersion)
+        - App Version: \(version)
+        - Build: \(build)
+
+        ### App Configuration
+        - Oracle Backend: \(backend)
+        - Transfer Oracle: \(transferBackend)
+        - Network Proxy Enabled: \(proxyEnabled ? "Yes" : "No")
+        """
+    }
+
     static func issueURL(bug: Bool, backend: String, proxyEnabled: Bool) -> URL? {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "Unknown"
@@ -104,7 +125,7 @@ import Darwin
             body = """
             ### Device Information
             - Device: \(hardwareModel)
-            - iOS Version: \(UIDevice.current.systemVersion)
+            - OS Version: \(UIDevice.current.systemVersion)
             - App Version: \(version)
             - Build: \(build)
 
@@ -114,15 +135,6 @@ import Darwin
 
             ### Issue Description
             <!-- Describe your issue here -->
-
-            ### Steps to Reproduce
-            1.
-            2.
-            3.
-
-            ### Expected Behavior
-
-            ### Actual Behavior
 
             ### Additional Information
             <!-- Optional screenshots or redacted logs. Do not include account IDs, IP addresses, keys or save files. -->

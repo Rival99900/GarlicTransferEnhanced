@@ -1,6 +1,29 @@
 import SwiftUI
 import UIKit
 
+// Shared palette for secondary app screens and sheets. Keep system dialogs
+// and external document pickers native; do not change global UIKit appearance.
+struct GarlicScreenPalette {
+    var card:Color? = nil
+    var background:Color? = nil
+    var button:Color? = nil
+}
+private struct GarlicScreenPaletteKey:EnvironmentKey {
+    static let defaultValue=GarlicScreenPalette()
+}
+extension EnvironmentValues {
+    var garlicScreenPalette:GarlicScreenPalette {
+        get {self[GarlicScreenPaletteKey.self]}
+        set {self[GarlicScreenPaletteKey.self]=newValue}
+    }
+}
+extension View {
+    func garlicListBackground(_ color:Color?)->some View {
+        self.scrollContentBackground(color == nil ? .automatic : .hidden)
+            .background {if let color {color.ignoresSafeArea()}}
+    }
+}
+
 // Native interpretation of the EBT v2 desktop skin. No HTML or JavaScript
 // runs on iOS; all existing SwiftUI actions and accessibility remain intact.
 struct EBTColors {
@@ -45,7 +68,6 @@ struct EBTCardStyle:ViewModifier {
             if enabled {
                 RoundedRectangle(cornerRadius:18)
                     .fill(LinearGradient(colors:quickAction ? [colors.quickTop,colors.quickBottom] : [colors.panelTop,colors.panelBottom],startPoint:.topLeading,endPoint:.bottomTrailing))
-                    .overlay {RoundedRectangle(cornerRadius:18).strokeBorder(quickAction ? colors.gold.opacity(0.75) : colors.border,lineWidth:1)}
                     .shadow(color:colors.gold.opacity(quickAction ? 0.10 : 0.04),radius:10)
             } else {
                 RoundedRectangle(cornerRadius:18).fill(fallback)
@@ -56,12 +78,18 @@ struct EBTCardStyle:ViewModifier {
 struct EBTListStyle:ViewModifier {
     let enabled:Bool
     var skinBackground:Color?=nil
-    @ViewBuilder func body(content:Content)->some View {
-        if enabled {
-            content.scrollContentBackground(.hidden).background(EBTBackdrop().ignoresSafeArea())
-        } else if let skinBackground {
-            content.scrollContentBackground(.hidden).background(skinBackground.ignoresSafeArea())
-        } else {content}
+    func body(content:Content)->some View {
+        // Keep the list and its presented controls at the same structural
+        // identity when a custom color first replaces the system/EBT backdrop.
+        content
+            .scrollContentBackground(enabled || skinBackground != nil ? .hidden : .automatic)
+            .background {
+                if enabled {
+                    EBTBackdrop().ignoresSafeArea()
+                } else if let skinBackground {
+                    skinBackground.ignoresSafeArea()
+                }
+            }
     }
 }
 struct EBTBrand:View {
@@ -80,9 +108,9 @@ struct EBTBrand:View {
                 .accessibilityHidden(true)
                 .shadow(color:colors.gold.opacity(0.20),radius:9)
             VStack(alignment:.leading,spacing:2) {
-                Text("EBT").font(.custom("Rajdhani-Bold",size:38,relativeTo:.largeTitle)).foregroundStyle(colors.text)
-                Text("PS5 SAVE MANAGEMENT").font(.custom("Rajdhani-SemiBold",size:12,relativeTo:.caption)).tracking(2).foregroundStyle(colors.gold)
-                Text("GarlicTransfer · iOS").font(.custom("Rajdhani-Regular",size:14,relativeTo:.caption)).foregroundStyle(colors.muted)
+                Text("EBT").garlicBrandFont("Rajdhani-Bold",size:38,relativeTo:.largeTitle,weight:.bold).foregroundStyle(colors.text)
+                Text("PS5 SAVE MANAGEMENT").tracking(2).garlicBrandFont("Rajdhani-SemiBold",size:12,relativeTo:.caption,weight:.semibold).foregroundStyle(colors.gold)
+                Text("GarlicTransfer · iOS").garlicBrandFont("Rajdhani-Regular",size:14,relativeTo:.caption,weight:.regular).foregroundStyle(colors.muted)
             }
             Spacer(minLength:0)
         }.padding(.vertical,5)
@@ -103,8 +131,8 @@ struct EBTSectionTitle:View {
                 .overlay {RoundedRectangle(cornerRadius:11).strokeBorder(colors.border,lineWidth:1)}
                 .accessibilityHidden(true)
             VStack(alignment:.leading,spacing:2) {
-                Text(LocalizedStringKey(kicker)).font(.custom("Rajdhani-SemiBold",size:10,relativeTo:.caption2)).tracking(1.5).foregroundStyle(colors.gold)
-                Text(LocalizedStringKey(title)).font(.custom("Rajdhani-Bold",size:22,relativeTo:.headline)).foregroundStyle(colors.text)
+                Text(LocalizedStringKey(kicker)).tracking(1.5).garlicBrandFont("Rajdhani-SemiBold",size:10,relativeTo:.caption2,weight:.semibold).foregroundStyle(colors.gold)
+                Text(LocalizedStringKey(title)).garlicBrandFont("Rajdhani-Bold",size:22,relativeTo:.headline,weight:.bold).foregroundStyle(colors.text)
             }
         }.accessibilityElement(children:.combine)
     }
@@ -132,47 +160,49 @@ struct EBTRadar:View {
                 .shadow(color:colors.gold.opacity(0.20),radius:16)
                 .accessibilityHidden(true)
             Text(LocalizedStringKey(searching ? "SCANNING LOCAL NETWORK" : connected ? "CONSOLE DISCOVERED" : "LOCAL NETWORK"))
-                .font(.custom("Rajdhani-SemiBold",size:12,relativeTo:.caption)).tracking(1.4).foregroundStyle(colors.muted)
+                .tracking(1.4).garlicBrandFont("Rajdhani-SemiBold",size:12,relativeTo:.caption,weight:.semibold).foregroundStyle(colors.muted)
         }.frame(maxWidth:.infinity).padding(.vertical,8)
     }
 }
 struct EBTLibraryAction:View {
+    @Environment(\.garlicScreenPalette) private var palette
     @Environment(\.colorScheme) private var scheme
     private var colors:EBTColors {EBTColors(scheme:scheme)}
     var body:some View {
         HStack(spacing:12) {
-            Image(systemName:"folder.fill").font(.title2).foregroundStyle(colors.gold)
+            Image(systemName:"folder.fill").garlicFont(.title2).foregroundStyle(colors.gold)
             VStack(alignment:.leading) {
-                Text("Browse local saves").font(.custom("Rajdhani-Bold",size:21,relativeTo:.headline)).foregroundStyle(colors.text)
-                Text("Manage downloaded files").font(.custom("Rajdhani-Regular",size:15,relativeTo:.subheadline)).foregroundStyle(colors.muted)
+                Text("Browse local saves").garlicBrandFont("Rajdhani-Bold",size:21,relativeTo:.headline,weight:.bold).foregroundStyle(colors.text)
+                Text("Manage downloaded files").garlicBrandFont("Rajdhani-Regular",size:15,relativeTo:.subheadline,weight:.regular).foregroundStyle(colors.muted)
             }
             Spacer()
             Image(systemName:"chevron.right").foregroundStyle(colors.gold)
-        }.padding(14).modifier(EBTCardStyle(enabled:true,fallback:colors.base,quickAction:true))
+        }.padding(14).modifier(EBTCardStyle(enabled:palette.card==nil,fallback:palette.card ?? colors.base,quickAction:true))
     }
 }
 struct EBTGuide:View {
+    @Environment(\.garlicScreenPalette) private var palette
     @Environment(\.colorScheme) private var scheme
     private var colors:EBTColors {EBTColors(scheme:scheme)}
     var body:some View {
         VStack(alignment:.leading,spacing:12) {
-            Text("GETTING STARTED").font(.custom("Rajdhani-SemiBold",size:11,relativeTo:.caption)).tracking(1.8).foregroundStyle(colors.gold)
-            Text("Three steps to a transfer").font(.custom("Rajdhani-Bold",size:22,relativeTo:.headline)).foregroundStyle(colors.text)
+            Text("GETTING STARTED").tracking(1.8).garlicBrandFont("Rajdhani-SemiBold",size:11,relativeTo:.caption,weight:.semibold).foregroundStyle(colors.gold)
+            Text("Three steps to a transfer").garlicBrandFont("Rajdhani-Bold",size:22,relativeTo:.headline,weight:.bold).foregroundStyle(colors.text)
             step("1","Find your PS5","Connect to the same local network.")
             step("2","Pair it once","Follow the pairing instructions on your console.")
             step("3","Download or upload","Keep a backup before transferring saves.")
             Divider().overlay(colors.border)
-            Text("EBT · PS5 SAVE MANAGEMENT").font(.custom("Rajdhani-SemiBold",size:10,relativeTo:.caption2)).tracking(1).foregroundStyle(colors.muted)
-            Text("Based on GarlicTransfer · GPL-3.0").font(.caption2).foregroundStyle(colors.muted)
-        }.padding(16).frame(maxWidth:.infinity,alignment:.leading).modifier(EBTCardStyle(enabled:true,fallback:colors.base))
+            Text("EBT · PS5 SAVE MANAGEMENT").tracking(1).garlicBrandFont("Rajdhani-SemiBold",size:10,relativeTo:.caption2,weight:.semibold).foregroundStyle(colors.muted)
+            Text("Based on GarlicTransfer · GPL-3.0").garlicFont(.caption2).foregroundStyle(colors.muted)
+        }.padding(16).frame(maxWidth:.infinity,alignment:.leading).modifier(EBTCardStyle(enabled:palette.card==nil,fallback:palette.card ?? colors.base))
     }
     private func step(_ number:String,_ title:String,_ detail:String)->some View {
         HStack(alignment:.top,spacing:10) {
-            Text(number).font(.custom("Rajdhani-Bold",size:16,relativeTo:.body)).foregroundStyle(colors.gold)
+            Text(number).garlicBrandFont("Rajdhani-Bold",size:16,relativeTo:.body,weight:.bold).foregroundStyle(colors.gold)
                 .frame(width:24,height:24).overlay{Circle().strokeBorder(colors.gold.opacity(0.7),lineWidth:1)}
             VStack(alignment:.leading,spacing:2) {
-                Text(LocalizedStringKey(title)).font(.custom("Rajdhani-SemiBold",size:17,relativeTo:.body)).foregroundStyle(colors.text)
-                Text(LocalizedStringKey(detail)).font(.custom("Rajdhani-Regular",size:15,relativeTo:.subheadline)).foregroundStyle(colors.muted)
+                Text(LocalizedStringKey(title)).garlicBrandFont("Rajdhani-SemiBold",size:17,relativeTo:.body,weight:.semibold).foregroundStyle(colors.text)
+                Text(LocalizedStringKey(detail)).garlicBrandFont("Rajdhani-Regular",size:15,relativeTo:.subheadline,weight:.regular).foregroundStyle(colors.muted)
             }
         }
     }

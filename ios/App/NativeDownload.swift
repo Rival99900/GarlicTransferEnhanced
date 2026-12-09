@@ -30,6 +30,11 @@ struct DownloadedFile: Codable, Identifiable, Sendable {
     let sha256: String
     let wireHeader: Data
     var ownerName: String? = nil
+    // Optional for backwards compatibility with existing download manifests.
+    var downloadSelectionID: UUID? = nil
+    var downloadedAt: Date? = nil
+    var sourceHostID: String? = nil
+    var sourceAccountID: String? = nil
     var gameName:String { GameTitles.name(title) }
     var owner:String {sourcePath.split(separator:"/").dropFirst(2).first.map(String.init) ?? "Unknown"}
     var displayOwner:String { ownerName ?? "User \(owner)" }
@@ -48,6 +53,7 @@ private enum TransferHost: Sendable {
 private enum ConnectFailure: Error { case refused, other(String), handshake(String) }
 private final class DownloadChannel: @unchecked Sendable {
     private let fd:Int32
+    private var closed=false
     private let keys:WorkerClient.DerivedKeys
     private let version:UInt16
     private var outgoing:UInt64=0
@@ -56,7 +62,12 @@ private final class DownloadChannel: @unchecked Sendable {
     private init(fd:Int32,keys:WorkerClient.DerivedKeys,version:UInt16) {
         self.fd=fd;self.keys=keys;self.version=version
     }
-    deinit {Darwin.close(fd)}
+    func close() {
+        guard !closed else{return}
+        closed=true
+        Darwin.close(fd)
+    }
+    deinit {close()}
     static func connectSocket(_ host:TransferHost,port:UInt16,local:UInt32) throws -> Int32 {
         let fd:Int32
         switch host {
@@ -87,7 +98,7 @@ private final class DownloadChannel: @unchecked Sendable {
             guard initial==EINPROGRESS else {throw ConnectFailure.other("TCP \(port): \(String(cString:strerror(initial)))")}
             let deadline=Date().addingTimeInterval(8)
             while Date()<deadline {
-                try Task.checkCancellation()
+                try BlockingIO.checkCancellation()
                 var p=pollfd(fd:fd,events:Int16(POLLOUT),revents:0)
                 let result=Darwin.poll(&p,1,200)
                 if result<0 {if errno==EINTR {continue};throw NativePairing.error("Connect poll")}
@@ -106,46 +117,51 @@ private final class DownloadChannel: @unchecked Sendable {
     static func open(fd:Int32,version:UInt16,api:WorkerClient,key:String,report:@escaping @Sendable (String) async -> Void) async throws -> DownloadChannel {
         var owned=true
         defer{if owned{Darwin.close(fd)}}
-        let deadline=Date().addingTimeInterval(180)
+        let startedAt=Date()
         var challenge=Data(count:16)
         guard challenge.withUnsafeMutableBytes({SecRandomCopyBytes(kSecRandomDefault,16,$0.baseAddress!)})==errSecSuccess else {throw WorkerError.invalid("Session challenge failed")}
         let server:Data
         let helloDeadline=Date().addingTimeInterval(10)
         do {
-            try NativePairing.send(fd,data:challenge+Data(repeating:0,count:48),deadline:helloDeadline)
-            server=Data(try NativePairing.read(fd,count:64,deadline:helloDeadline).prefix(16))
+            try await NativePairing.sendAsync(fd,data:challenge+Data(repeating:0,count:48),deadline:helloDeadline)
+            server=Data(try await NativePairing.readAsync(fd,count:64,deadline:helloDeadline).prefix(16))
         } catch is CancellationError {throw CancellationError()}
         catch {throw ConnectFailure.handshake(error.localizedDescription)}
+        let deadline=api.downloadKeyDeadline(startedAt:startedAt,helloReceivedAt:Date())
+        let keyRequestStarted=ProcessInfo.processInfo.systemUptime
         await report("PS5 handshake received. Requesting session keys…")
-        let keys=try await api.derivePairingKeys(client:challenge,server:server,key:key,deadline:deadline,report:report)
+        let keys=try await NativePairing.deriveWhileConnected(fd,api:api,client:challenge,server:server,key:key,deadline:deadline,adaptiveDownloadQueue:true,report:report)
+        let completionDeadline=api.downloadHandshakeCompletionDeadline(keyDeadline:deadline,keysReceivedAt:Date())
+        await report("Session keys received after \(Int(ProcessInfo.processInfo.systemUptime-keyRequestStarted)) seconds. Sending handshake completion…")
         let channel=DownloadChannel(fd:fd,keys:keys,version:version);owned=false
-        try channel.sendRecord(Data(),deadline:deadline)
+        try await channel.sendRecord(Data(),deadline:completionDeadline)
+        await report("Handshake completion sent to PS5.")
         return channel
     }
-    private func sendRecord(_ d:Data,deadline:Date)throws {
+    private func sendRecord(_ d:Data,deadline:Date)async throws {
         // For an outgoing client, key1/nonce1 are the sending direction.
         let record=try PairingWire.sealRecord(plaintext:d,key:keys.receiveKey,noncePrefix:keys.receiveNonce,sequence:outgoing)
-        try NativePairing.send(fd,data:record,deadline:deadline);outgoing+=1
+        try await NativePairing.sendAsync(fd,data:record,deadline:deadline);outgoing+=1
     }
-    func receiveRecord(deadline:Date)throws->Data {
-        let header=try NativePairing.read(fd,count:24,deadline:deadline)
+    func receiveRecord(deadline:Date,idleTimeout:TimeInterval?=nil)async throws->Data {
+        let header=try await NativePairing.readAsync(fd,count:24,deadline:deadline,idleTimeout:idleTimeout)
         let size=try PairingWire.recordSize(header,sequence:incoming)
-        let bytes=try NativePairing.read(fd,count:size+16,deadline:deadline)
+        let bytes=try await NativePairing.readAsync(fd,count:size+16,deadline:deadline,idleTimeout:idleTimeout)
         let d=try PairingWire.openRecord(header:header,encrypted:bytes,key:keys.sendKey,noncePrefix:keys.sendNonce,sequence:incoming)
         incoming+=1;return d
     }
-    func request(_ command:UInt8,body:Data,deadline:Date)throws->UInt8 {
+    func request(_ command:UInt8,body:Data,deadline:Date)async throws->UInt8 {
         let current=sub;sub &+= 1
-        try sendRecord(DownloadWire.request(command,sub:current,version:version,size:body.count),deadline:deadline)
-        if !body.isEmpty {try sendRecord(body,deadline:deadline)}
+        try await sendRecord(DownloadWire.request(command,sub:current,version:version,size:body.count),deadline:deadline)
+        if !body.isEmpty {try await sendRecord(body,deadline:deadline)}
         return current
     }
-    func response(_ command:UInt8,sub:UInt8,limit:Int,deadline:Date)throws->(UInt32,Data) {
-        let header=try receiveRecord(deadline:deadline)
+    func response(_ command:UInt8,sub:UInt8,limit:Int,deadline:Date)async throws->(UInt32,Data) {
+        let header=try await receiveRecord(deadline:deadline)
         let (result,size)=try DownloadWire.response(header,cmd:command,sub:sub,limit:limit)
         var d=Data();d.reserveCapacity(size)
         while d.count<size {
-            let chunk=try receiveRecord(deadline:deadline)
+            let chunk=try await receiveRecord(deadline:deadline)
             guard !chunk.isEmpty,chunk.count<=size-d.count else {throw WorkerError.invalid("Transfer response length mismatch")}
             d.append(chunk)
         }
@@ -154,7 +170,7 @@ private final class DownloadChannel: @unchecked Sendable {
 }
 
 enum NativeDownload {
-    private static func launchAddress(peer:UInt32,local:UInt32)throws->TransferHost? {
+    private static func launchAddress(peer:UInt32,local:UInt32)async throws->TransferHost? {
         let fd=try NativePairing.socket(true);defer{Darwin.close(fd)}
         try NativePairing.bind(fd,ip:local,port:0)
         try NativePairing.nonblocking(fd)
@@ -162,8 +178,8 @@ enum NativeDownload {
         let rc=withUnsafePointer(to:&addr){p in p.withMemoryRebound(to:sockaddr.self,capacity:1){Darwin.connect(fd,$0,socklen_t(MemoryLayout<sockaddr_in>.size))}}
         guard rc==0 else {throw NativePairing.error("DDP route")}
         let deadline=Date().addingTimeInterval(5)
-        try NativePairing.send(fd,data:Data("LAUNCH4 * HTTP/1.1\ndevice-discovery-protocol-version:00030000\n".utf8),deadline:deadline)
-        do {try NativePairing.ready(fd,Int16(POLLIN),deadline:deadline)} catch is CancellationError {throw CancellationError()} catch {return nil}
+        try await NativePairing.sendAsync(fd,data:Data("LAUNCH4 * HTTP/1.1\ndevice-discovery-protocol-version:00030000\n".utf8),deadline:deadline)
+        do {try await BlockingIO.run {try NativePairing.ready(fd,Int16(POLLIN),deadline:deadline)}} catch is CancellationError {throw CancellationError()} catch {return nil}
         var b=[UInt8](repeating:0,count:4096)
         let n=b.withUnsafeMutableBytes{Darwin.recv(fd,$0.baseAddress,$0.count,0)}
         guard n>0 else {return nil}
@@ -178,8 +194,8 @@ enum NativeDownload {
         }
         return nil
     }
-    static func sourcePeerIPv6(peer:UInt32,local:UInt32)throws->Data? {
-        if case .linkLocal(let address,_)? = try launchAddress(peer:peer,local:local) {
+    static func sourcePeerIPv6(peer:UInt32,local:UInt32)async throws->Data? {
+        if case .linkLocal(let address,_)? = try await launchAddress(peer:peer,local:local) {
             var normalized=address
             normalized[2]=0;normalized[3]=0
             return normalized
@@ -192,9 +208,9 @@ enum NativeDownload {
         var attempts=0
         repeat {
             for host in hosts {
-                try Task.checkCancellation()
+                try BlockingIO.checkCancellation()
                 let fd:Int32
-                do {fd=try DownloadChannel.connectSocket(host,port:port,local:local)}
+                do {fd=try await BlockingIO.run {try DownloadChannel.connectSocket(host,port:port,local:local)}}
                 catch is CancellationError {throw CancellationError()}
                 catch ConnectFailure.refused {lastError="Connection refused";continue}
                 catch ConnectFailure.other(let detail) {lastError=detail;continue}
@@ -275,16 +291,16 @@ enum NativeDownload {
     }
     private static func readCatalogue(_ channel:DownloadChannel,folder:URL,report:@escaping @Sendable (String) async -> Void) async throws->(entries:[ConsoleSaveEntry],profiles:[ConsoleDownloadProfile]) {
         let deadline=Date().addingTimeInterval(600)
-        let a=try channel.request(0xa0,body:PairingWire.le64(11),deadline:deadline)
+        let a=try await channel.request(0xa0,body:PairingWire.le64(11),deadline:deadline)
         while true {
-            let (result,_)=try channel.response(0xa0,sub:a,limit:1024*1024,deadline:deadline)
+            let (result,_)=try await channel.response(0xa0,sub:a,limit:1024*1024,deadline:deadline)
             if result==0 {break}
             guard result==0x23 else {throw WorkerError.invalid("Preparing saves failed: \(String(result,radix:16))")}
             await report("PS5 preparing save catalogue…")
             try await Task.sleep(for:.milliseconds(250))
         }
-        let b=try channel.request(0xb2,body:DownloadWire.le32(1)+DownloadWire.le32(1),deadline:deadline)
-        let (result,data)=try channel.response(0xb2,sub:b,limit:64*1024*1024,deadline:deadline)
+        let b=try await channel.request(0xb2,body:DownloadWire.le32(1)+DownloadWire.le32(1),deadline:deadline)
+        let (result,data)=try await channel.response(0xb2,sub:b,limit:64*1024*1024,deadline:deadline)
         guard result==0 else {throw WorkerError.invalid("Save catalogue request rejected")}
         return try catalogue(data,folder:folder)
     }
@@ -293,21 +309,21 @@ enum NativeDownload {
         var regions:[String:Data]=[:]
         let owners=Set(entries.map{$0.owner.lowercased()}).sorted()
         for owner in owners {
-            try Task.checkCancellation()
+            try BlockingIO.checkCancellation()
             guard let uid=UInt32(owner,radix:16) else{continue}
             let deadline=Date().addingTimeInterval(15)
             let body=DownloadWire.le32(uid)+DownloadWire.le32(0x8c0)+DownloadWire.le32(1)+DownloadWire.le32(0)+PairingWire.le64(3)
-            let sub=try channel.request(0xb5,body:body,deadline:deadline)
-            let (result,response)=try channel.response(0xb5,sub:sub,limit:4096,deadline:deadline)
+            let sub=try await channel.request(0xb5,body:body,deadline:deadline)
+            let (result,response)=try await channel.response(0xb5,sub:sub,limit:4096,deadline:deadline)
             if result != 0 {continue}
             guard response.isEmpty else{throw WorkerError.invalid("Unexpected account registry response")}
-            let descriptor=try channel.receiveRecord(deadline:deadline)
+            let descriptor=try await channel.receiveRecord(deadline:deadline)
             guard descriptor.count==24,DownloadWire.read32(descriptor,0)==0x35525547,
                 DownloadWire.read32(descriptor,4)==uid,DownloadWire.read32(descriptor,8)==0x8c0,
                 DownloadWire.read32(descriptor,12)==1,let size=PairingWire.read64(descriptor,16),size<=4096 else{throw WorkerError.invalid("Invalid account registry descriptor")}
             var value=Data()
             while value.count<Int(size) {
-                let chunk=try channel.receiveRecord(deadline:deadline)
+                let chunk=try await channel.receiveRecord(deadline:deadline)
                 guard !chunk.isEmpty,chunk.count<=Int(size)-value.count else{throw WorkerError.invalid("Account registry length mismatch")}
                 value.append(chunk)
             }
@@ -317,7 +333,7 @@ enum NativeDownload {
         await report("Captured original account region for \(regions.count) of \(owners.count) console users.")
         return regions
     }
-    private static func download(_ entry:ConsoleSaveEntry,channel:DownloadChannel,root:URL,report:@escaping @Sendable (String) async -> Void) async throws->[DownloadedFile] {
+    private static func download(_ entry:ConsoleSaveEntry,channel:DownloadChannel,root:URL,selectionID:UUID,selectedAt:Date,sourceHostID:String,sourceAccountID:String?,report:@escaping @Sendable (String) async -> Void) async throws->[DownloadedFile] {
         let limit:UInt64=512*1024*1024
         guard UInt64(entry.size)<=limit else {throw WorkerError.invalid("Entry exceeds the 512 MiB download preview limit")}
         let batch=UUID(),folder=root.appendingPathComponent(batch.uuidString,isDirectory:true)
@@ -325,16 +341,17 @@ enum NativeDownload {
         var committed=false
         defer{if !committed {try? FileManager.default.removeItem(at:folder)}}
         let deadline=Date().addingTimeInterval(900)
-        let sub=try channel.request(0xb2,body:DownloadWire.le32(2)+DownloadWire.le32(entry.id),deadline:deadline)
-        let (result,_)=try channel.response(0xb2,sub:sub,limit:1024*1024,deadline:deadline)
+        let sub=try await channel.request(0xb2,body:DownloadWire.le32(2)+DownloadWire.le32(entry.id),deadline:deadline)
+        let (result,_)=try await channel.response(0xb2,sub:sub,limit:1024*1024,deadline:deadline)
         guard result==0 else {throw WorkerError.invalid("Download request rejected for \(entry.title)")}
+        let payloadEnd=Date().addingTimeInterval(3600)
         var files:[DownloadedFile]=[],total:UInt64=0,paths=Set<String>()
         let started=ProcessInfo.processInfo.systemUptime
         var lastReport=started
         let prefix=entry.path.hasSuffix("/") ? entry.path : entry.path+"/"
         while true {
-            try Task.checkCancellation()
-            let header=try channel.receiveRecord(deadline:deadline)
+            try BlockingIO.checkCancellation()
+            let header=try await channel.receiveRecord(deadline:payloadEnd,idleTimeout:60)
             let record=try DownloadWire.fileRecord(header,entry:entry.id)
             if record.final {
                 guard !files.isEmpty else {throw WorkerError.invalid("PS5 sent no files")}
@@ -350,8 +367,8 @@ enum NativeDownload {
             do {
                 defer{try? handle.close()}
                 while remaining>0 {
-                    try Task.checkCancellation()
-                    let chunk=try channel.receiveRecord(deadline:deadline)
+                    try BlockingIO.checkCancellation()
+                    let chunk=try await channel.receiveRecord(deadline:payloadEnd,idleTimeout:60)
                     guard !chunk.isEmpty,UInt64(chunk.count)<=remaining else {throw WorkerError.invalid("Save file length mismatch")}
                     try handle.write(contentsOf:chunk);digest.update(data:chunk);remaining-=UInt64(chunk.count)
                     let now=ProcessInfo.processInfo.systemUptime
@@ -372,7 +389,7 @@ enum NativeDownload {
             }
             try FileManager.default.moveItem(at:part,to:final)
             let hash=digest.finalize().map{String(format:"%02x",Int($0))}.joined()
-            files.append(DownloadedFile(id:fileID,entryID:entry.id,title:entry.titleID,name:record.name,relativePath:"Downloads/\(batch.uuidString)/\(fileID.uuidString)",sourcePath:record.path,size:record.size,sha256:hash,wireHeader:header,ownerName:entry.ownerName))
+            files.append(DownloadedFile(id:fileID,entryID:entry.id,title:entry.titleID,name:record.name,relativePath:"Downloads/\(batch.uuidString)/\(fileID.uuidString)",sourcePath:record.path,size:record.size,sha256:hash,wireHeader:header,ownerName:entry.ownerName,downloadSelectionID:selectionID,downloadedAt:selectedAt,sourceHostID:sourceHostID,sourceAccountID:sourceAccountID))
             total+=record.size
         }
     }
@@ -380,22 +397,25 @@ enum NativeDownload {
         let (local,mask)=try LANDiscovery.wifi()
         guard let peer=IPv4DiscoveryScope.parse(console.ip),IPv4DiscoveryScope.allowed(peer,local:local,mask:mask) else {throw WorkerError.invalid("Selected PS5 is no longer on this Wi-Fi network")}
         await report("Verifying paired console…")
-        let fresh=try LANDiscovery.scan(manualIP:console.ip,cachedIP:nil)
+        let fresh=try await LANDiscovery.scanAsync(manualIP:console.ip,cachedIP:nil)
         guard fresh.count==1,let match=fresh.first,match.info.hostID.lowercased()==console.info.hostID.lowercased(),match.info.firmware==console.info.firmware else {throw WorkerError.invalid("Console identity changed. Locate your PS5 again.")}
         let version=try DownloadWire.version(match.info.firmware)
         var hosts:[TransferHost]=[]
-        if let ipv6=try launchAddress(peer:peer,local:local) {hosts.append(ipv6)}
+        if let ipv6=try await launchAddress(peer:peer,local:local) {hosts.append(ipv6)}
         hosts.append(.ipv4(peer))
         let command=try await openChannel(hosts:hosts,port:1004,local:local,version:version,api:api,key:key,retry:false,report:report)
         let power=try DownloadWire.powerBody(approval:approval,hostID:match.info.hostID,firmware:match.info.firmware,hardware:hardware)
         let deadline=Date().addingTimeInterval(310)
-        let sub=try command.request(0x91,body:power,deadline:deadline)
-        var (result,_)=try command.response(0x91,sub:sub,limit:4096,deadline:deadline)
+        await report("Requesting PS5 transfer approval…")
+        let sub=try await command.request(0x91,body:power,deadline:deadline)
+        await report("Waiting for PS5 transfer approval response…")
+        var (result,_)=try await command.response(0x91,sub:sub,limit:4096,deadline:deadline)
         if result==33 {
             await report("Press the PS5 power button briefly until it beeps, then release. Keep the app open.")
-            (result,_)=try command.response(0x91,sub:sub,limit:4096,deadline:deadline)
+            (result,_)=try await command.response(0x91,sub:sub,limit:4096,deadline:deadline)
         }
         guard result==0 else {throw WorkerError.invalid("PS5 rejected transfer approval: 0x\(String(result,radix:16)). Check hardware setting or pair again.")}
+        await report("PS5 transfer approval accepted. Opening data channel…")
         let data=try await openChannel(hosts:hosts,port:1005,local:local,version:version,api:api,key:key,retry:true,report:report)
         let meta=root.appendingPathComponent("catalogue-\(UUID().uuidString)",isDirectory:true)
         try FileManager.default.createDirectory(at:meta,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
@@ -417,20 +437,26 @@ enum NativeDownload {
             if selected.isEmpty {break}
             let requested=Set(selected)
             guard requested.isSubset(of:Set(remaining.map(\.id))) else {throw WorkerError.invalid("Selected save is no longer available in this session")}
+            // Every press of Download gets a distinct ID, even within the same PS5 connection.
+            let selectionID=UUID(),selectedAt=Date()
             for entry in remaining where requested.contains(entry.id) {
-                let files=try await download(entry,channel:data,root:root,report:report)
+                let files=try await download(entry,channel:data,root:root,selectionID:selectionID,selectedAt:selectedAt,sourceHostID:match.info.hostID.lowercased(),sourceAccountID:catalogue.profiles.first(where:{$0.id.lowercased()==entry.owner.lowercased()})?.accountID,report:report)
                 completed.insert(entry.id)
                 await onDownloaded(files)
             }
         }
-        await report("Closing download session. Originals are stored on your iPhone.")
+        // Complete the data connection before asking the command channel to end Data Transfer.
+        // The user's finish intent is latched by the model; never replay the end command.
+        data.close()
+        let closingMessage=await MainActor.run {DeviceCopy.text("Closing download session. Originals are stored on this device.")}
+        await report(closingMessage)
         if try await finish() {
             await report("Ending Data Transfer mode, PS5 will reboot.")
             let end=Date().addingTimeInterval(20)
-            let sub=try command.request(0x94,body:PairingWire.le64(0),deadline:end)
+            let sub=try await command.request(0x94,body:PairingWire.le64(0),deadline:end)
             // The console may close the socket as it reboots. No retry is sent.
             let acknowledgement:(UInt32,Data)?
-            do {acknowledgement=try command.response(0x94,sub:sub,limit:4096,deadline:end)}
+            do {acknowledgement=try await command.response(0x94,sub:sub,limit:4096,deadline:end)}
             catch is CancellationError {throw CancellationError()}
             catch {acknowledgement=nil}
             if let acknowledgement,acknowledgement.0 != 0 {

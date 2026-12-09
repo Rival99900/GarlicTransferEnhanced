@@ -52,3 +52,36 @@ extension WorkspaceTests {
         XCTAssertNil(files["remove.dat"])
     }
 }
+
+extension WorkspaceTests {
+    func testExperimentalFolderNormalizesRootWithoutChangingArchive()throws {
+        let fm=FileManager.default
+        let parent=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:parent,withIntermediateDirectories:true)
+        defer{try? fm.removeItem(at:parent)}
+        let entries:[SaveOwner.HandoffEntry]=[
+            .init(name:"outer/slot/chives.json",bytes:Data("{}".utf8)),
+            .init(name:"outer/slot/sce_sys/param.sfo",bytes:Data([1])),
+            .init(name:"outer/slot/sce_sys/keystone",bytes:Data([2])),
+            .init(name:"outer/slot/save.dat",bytes:Data([3,4]))
+        ]
+        let archive=try SaveOwner.storedZIP(entries,limit:65536)
+        let source=parent.appendingPathComponent("original.zip")
+        try archive.write(to:source)
+        let folder=parent.appendingPathComponent("Test save",isDirectory:true)
+        try SaveWorkspace.extractSingleFolder(from:source,to:folder)
+        XCTAssertEqual(try SaveWorkspace.roots(folder).map{$0.standardizedFileURL.path},[folder.standardizedFileURL.path])
+        XCTAssertEqual(try Data(contentsOf:folder.appendingPathComponent("save.dat")),Data([3,4]))
+        XCTAssertEqual(try Data(contentsOf:source),archive)
+        try Data([9]).write(to:folder.appendingPathComponent("save.dat"))
+        XCTAssertThrowsError(try SaveWorkspace.extractSingleFolder(from:source,to:folder))
+        XCTAssertEqual(try Data(contentsOf:folder.appendingPathComponent("save.dat")),Data([9]))
+        XCTAssertEqual(try Data(contentsOf:source),archive)
+        let invalid=parent.appendingPathComponent("invalid.zip")
+        try SaveOwner.storedZIP(entries+[.init(name:"unrelated.dat",bytes:Data([5]))],limit:65536).write(to:invalid)
+        let rejected=parent.appendingPathComponent("Rejected")
+        XCTAssertThrowsError(try SaveWorkspace.extractSingleFolder(from:invalid,to:rejected))
+        XCTAssertFalse(fm.fileExists(atPath:rejected.path))
+        XCTAssertFalse(try fm.contentsOfDirectory(atPath:parent.path).contains(where:{$0.hasPrefix("extract-")}))
+    }
+}

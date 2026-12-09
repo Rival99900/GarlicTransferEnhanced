@@ -36,8 +36,8 @@ import GarlicCore
         }
         Button("Save server"){confirming=true}.disabled(!model.canChangeWorkerOrigin || server==model.workerOrigin.absoluteString)
         Button("Restore default server"){server=OnlineNetworkSettings.defaultOrigin.absoluteString;confirming=true}.disabled(!model.canChangeWorkerOrigin)
-        if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).font(.caption).foregroundStyle(.secondary)}
-        if !model.canChangeWorkerOrigin {Text("Finish queued jobs before switching servers or keys.").font(.caption).foregroundStyle(.secondary)}
+        if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
+        if !model.canChangeWorkerOrigin {Text("Finish queued jobs before switching servers or keys.").garlicFont(.caption).foregroundStyle(.secondary)}
     }
 }
 @MainActor struct OnlineProxyView:View {
@@ -51,7 +51,7 @@ import GarlicCore
         Group {
                 PrivacyTextField("http://127.0.0.1:7890",text:$draft).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(testing || model.busy)
                     .onAppear{draft=model.proxyAddress}
-                Text("Optional HTTP, HTTPS or SOCKS5 proxy for in-app authorization requests, online save tools and update checks. PS5 transfers stay on the local network. Blank uses iOS networking defaults.").font(.caption).foregroundStyle(.secondary)
+                Text("Optional HTTP, HTTPS or SOCKS5 proxy for in-app authorization requests, online save tools and update checks. PS5 transfers stay on the local network. Blank uses iOS networking defaults.").garlicFont(.caption).foregroundStyle(.secondary)
                 Button("Test proxy"){test()}.disabled(testing || model.busy)
                 if testing {ProgressView()}
                 Button("Save proxy"){
@@ -62,8 +62,8 @@ import GarlicCore
                     do {try model.setOnlineProxy("");draft="";tested=nil;message="Proxy cleared."}
                     catch {message=error.localizedDescription}
                 }.disabled(testing || model.busy)
-                if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).font(.caption).foregroundStyle(.secondary)}
-                Text("Only unauthenticated proxies are supported. External Safari and signing apps use their own network settings.").font(.caption).foregroundStyle(.secondary)
+                if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
+                Text("Only unauthenticated proxies are supported. External Safari and signing apps use their own network settings.").garlicFont(.caption).foregroundStyle(.secondary)
         }
     }
     private func test() {
@@ -81,9 +81,11 @@ import GarlicCore
     }
 }
 @MainActor struct LanguageSettingsView:View {
+    @Environment(\.garlicScreenPalette) private var palette
     @ObservedObject var model:Model
     var body:some View {
         List {
+            Group {
             Section("Language") {
                 languageButton("auto",name:model.localized("Automatic (system language)"))
                 languageButton("en",name:"English")
@@ -91,9 +93,10 @@ import GarlicCore
                 languageButton("fr",name:"Français")
                 languageButton("pt-BR",name:"Português (Brasil)")
                 languageButton("zh-Hans",name:"简体中文")
-                Text("Common app messages are translated. Original server and system diagnostics may remain in their original language.").font(.caption).foregroundStyle(.secondary)
+                Text("Common app messages are translated. Original server and system diagnostics may remain in their original language.").garlicFont(.caption).foregroundStyle(.secondary)
             }
-        }.navigationTitle("Language")
+            }.listRowBackground(palette.card)
+        }.garlicListBackground(palette.background).navigationTitle("Language")
     }
     private func languageButton(_ code:String,name:String)->some View {
         Button {
@@ -103,7 +106,7 @@ import GarlicCore
                 Text(verbatim:name).foregroundStyle(.primary)
                 Spacer()
                 if model.uiLanguage==code {
-                    Image(systemName:"checkmark").foregroundStyle(Color.accentColor)
+                    Image(systemName:"checkmark")
                 }
             }.contentShape(Rectangle())
         }.buttonStyle(.plain)

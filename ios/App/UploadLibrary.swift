@@ -7,6 +7,7 @@ struct UploadPreparationInput:Sendable {
     let original:DownloadedFile
     let result:URL
     let originalManifest:URL
+    var unchangedOriginal:Bool=false
 }
 struct ExternalUploadInput:Sendable {
     let result:URL
@@ -38,9 +39,9 @@ enum UploadLibrary {
     }
     private static func hex(_ data:Data)->String {data.map{String(format:"%02x",Int($0))}.joined()}
     private static func sqlQuote(_ value:String)->String {"'"+value.replacingOccurrences(of:"'",with:"''")+"'"}
-    private static func createMetadata(context:ConsoleUploadContext.Context,output:URL,user:String,title:String,size:UInt64,backup:UInt64,external:Bool=false)throws->(UInt32,String) {
+    private static func createMetadata(context:ConsoleUploadContext.Context,output:URL,user:String,title:String,size:UInt64,backup:UInt64,external:Bool=false,expectedAccount:String?=nil)throws->(UInt32,String) {
         guard let numeric=UInt32(user,radix:16) else{throw WorkerError.invalid("Invalid console user")}
-        try context.metadata.write(to:output,options:[.atomic,.completeFileProtection])
+        try context.metadata.write(to:output,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
         var handle:OpaquePointer?
         let rc=sqlite3_open_v2(output.path,&handle,SQLITE_OPEN_READWRITE|SQLITE_OPEN_NOMUTEX,nil)
         defer{if let handle{sqlite3_close(handle)}}
@@ -52,7 +53,7 @@ enum UploadLibrary {
             var stmt:OpaquePointer?
             guard sqlite3_prepare_v2(db,sql,-1,&stmt,nil)==SQLITE_OK,let stmt else{throw WorkerError.invalid("Original console catalogue schema not supported")}
             defer{sqlite3_finalize(stmt)}
-            guard sqlite3_step(stmt)==SQLITE_ROW else{throw WorkerError.invalid("Original console user or save is missing. Refresh metadata in PS5 to iPhone.")}
+            guard sqlite3_step(stmt)==SQLITE_ROW else{throw WorkerError.invalid("Original console user or save is missing. Refresh metadata using Download Saves.")}
             let values=(0..<sqlite3_column_count(stmt)).map{index in sqlite3_column_text(stmt,index).map{String(cString:$0)} ?? ""}
             guard sqlite3_step(stmt)==SQLITE_DONE else{throw WorkerError.invalid("Ambiguous original console catalogue row")}
             return values
@@ -63,6 +64,12 @@ enum UploadLibrary {
         try exec("PRAGMA trusted_schema=OFF;")
         let userRow=try row("SELECT * FROM user_info_tbl WHERE user_id="+uid)
         guard userRow.count==14 else{throw WorkerError.invalid("Unsupported original user row")}
+        if let expectedAccount {
+            let account=try row("SELECT uuid,account_id FROM user_info_tbl WHERE user_id="+uid)
+            guard account.count==2,ConsoleAccountIdentity.matchesWorkerID(expectedAccount,uuid:account[0],numeric:account[1]) else {
+                throw WorkerError.invalid("Original save account does not match the destination console user.")
+            }
+        }
         let entry:UInt32
         if external {
             entry=0x10000
@@ -109,8 +116,11 @@ enum UploadLibrary {
         let files:[DownloadedFile]
         let finalHeader:Data
     }
-    static func prepare(_ inputs:[UploadPreparationInput],root:URL,context:ConsoleUploadContext.Context)throws->PreparedUpload {
+    static func prepare(_ inputs:[UploadPreparationInput],root:URL,context:ConsoleUploadContext.Context,expectedAccount:String?)throws->PreparedUpload {
         guard let first=inputs.first,inputs.count<=512 else{throw WorkerError.invalid("Select at least one and at most 512 images")}
+        guard expectedAccount != nil || inputs.allSatisfy(\.unchangedOriginal) else {
+            throw WorkerError.invalid("Processed saves require a verified destination console account.")
+        }
         guard inputs.allSatisfy({$0.originalManifest==first.originalManifest}) else{throw WorkerError.invalid("Select saves from the same original download session")}
         let manifestSize=try first.originalManifest.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
         guard manifestSize>0,manifestSize<=4*1024*1024 else{throw WorkerError.invalid("Original download manifest unavailable")}
@@ -127,7 +137,7 @@ enum UploadLibrary {
         let fm=FileManager.default
         let stage=root.appendingPathComponent(UUID().uuidString,isDirectory:true)
         let assets=stage.appendingPathComponent("assets",isDirectory:true).appendingPathComponent(String(entry),isDirectory:true)
-        try fm.createDirectory(at:assets,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.complete])
+        try fm.createDirectory(at:assets,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
         var completed=false
         defer{if !completed {try? fm.removeItem(at:stage)}}
         var total:UInt64=0,backup:UInt64=0,paths=Set<String>(),payloads:[Payload]=[]
@@ -140,16 +150,35 @@ enum UploadLibrary {
             let sourceHeader=try DownloadWire.fileRecord(original.wireHeader,entry:original.entryID)
             guard !sourceHeader.final,sourceHeader.path==original.sourcePath,sourceHeader.size==original.size else{throw WorkerError.invalid("Original transfer record does not match")}
             let v=try input.result.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
-            guard v.isRegularFile==true,v.isSymbolicLink != true,let size=v.fileSize,size>0,size<=128*1024*1024 else{throw WorkerError.invalid("Invalid result ZIP")}
-            let image=try SaveOwner.encryptedImage(Data(contentsOf:input.result,options:.mappedIfSafe),limit:WorkerClient.maxInput)
-            // Never guess a destination from a worker-generated filename.
-            // This stage only allows restoring the exact original save slot.
-            guard image.name==original.name else{throw WorkerError.invalid("Encrypted image name differs from original slot: "+original.name)}
-            let bytes=UInt64(image.bytes.count)
-            guard bytes<=512*1024*1024-total else{throw WorkerError.invalid("Upload library exceeds 512 MiB")}
+            guard v.isRegularFile==true,v.isSymbolicLink != true,let size=v.fileSize,size>0,
+                  BatchDecryptPolicy.safeName(original.name),original.name.lowercased() != "manifest.json" else{throw WorkerError.invalid("Invalid original or result file")}
+            let destination=assets.appendingPathComponent(original.name)
+            let bytes:UInt64,digest:String
+            if input.unchangedOriginal {
+                guard UploadWire.supportsImageSize(original.size) else {
+                    throw WorkerError.invalid("Original save image exceeds the 80 MiB upload limit.")
+                }
+                guard UInt64(size)==original.size,original.size<=512*1024*1024-total,
+                      let saved=captured.files.first(where:{$0.id==original.id}),
+                      saved.sha256==original.sha256,saved.size==original.size,
+                      saved.sourceHostID==original.sourceHostID,saved.sourceAccountID==original.sourceAccountID else {
+                    throw WorkerError.invalid("Original download metadata or size changed.")
+                }
+                try fm.copyItem(at:input.result,to:destination)
+                try fm.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:destination.path)
+                digest=try DiskSaveIO.verifyDownloadedCopy(destination,size:original.size,sha256:original.sha256)
+                bytes=original.size
+            } else {
+                guard size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Invalid result ZIP")}
+                let image=try SaveOwner.encryptedRestoreImage(Data(contentsOf:input.result,options:.mappedIfSafe),limit:UploadWire.maxImageSize)
+                guard image.name==original.name else{throw WorkerError.invalid("Encrypted image name differs from original slot: "+original.name)}
+                bytes=UInt64(image.bytes.count)
+                guard bytes<=512*1024*1024-total else{throw WorkerError.invalid("Upload library exceeds 512 MiB")}
+                try image.bytes.write(to:destination,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+                digest=hex(Data(SHA256.hash(data:image.bytes)))
+            }
             let header=try UploadWire.restoredRecord(original.wireHeader,originalEntry:original.entryID,entry:entry,path:path,size:bytes)
-            try image.bytes.write(to:assets.appendingPathComponent(original.name),options:[.atomic,.completeFileProtection])
-            payloads.append(Payload(path:path,file:original.name,size:bytes,sha256:hex(Data(SHA256.hash(data:image.bytes))),header:hex(header)))
+            payloads.append(Payload(path:path,file:original.name,size:bytes,sha256:digest,header:hex(header)))
             total+=bytes
             if original.name.hasPrefix("sdimg_sce_bu_") || (original.name.hasPrefix("sce_bu_") && original.name.hasSuffix(".bin")) {backup+=bytes}
         }
@@ -157,9 +186,9 @@ enum UploadLibrary {
         let manifest=[String(entry):Entry(files:payloads,final_header:hex(final))]
         let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys]
         let data=try encoder.encode(manifest)
-        try data.write(to:stage.appendingPathComponent("metadata.manifest.json"),options:[.atomic,.completeFileProtection])
-        try data.write(to:assets.appendingPathComponent("manifest.json"),options:[.atomic,.completeFileProtection])
-        let (actual,login)=try createMetadata(context:context,output:stage.appendingPathComponent("metadata.db"),user:user,title:title,size:total,backup:backup)
+        try data.write(to:stage.appendingPathComponent("metadata.manifest.json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+        try data.write(to:assets.appendingPathComponent("manifest.json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+        let (actual,login)=try createMetadata(context:context,output:stage.appendingPathComponent("metadata.db"),user:user,title:title,size:total,backup:backup,expectedAccount:expectedAccount)
         guard actual==entry else{throw WorkerError.invalid("Original catalogue entry changed. Download this game's saves again before restoring.")}
         completed=true
         return PreparedUpload(root:stage,count:payloads.count,bytes:total,title:title,user:name,entryID:entry,login:login,region:context.regions[user])
@@ -167,22 +196,33 @@ enum UploadLibrary {
     /// Resolve the worker's little-endian PSN account bytes to a real user
     /// row from the paired console. Never fabricate a user or account.
     private static func externalUser(_ account:String,context:ConsoleUploadContext.Context,stage:URL)throws->(id:String,name:String) {
-        guard let reversed=AccountID.reversed(account),let numeric=UInt64(reversed,radix:16),numeric != 0 else{throw WorkerError.invalid("Invalid target account.")}
+        guard AccountID.valid(account),account != "0000000000000000" else{throw WorkerError.invalid("Invalid target account.")}
         let catalogue=stage.appendingPathComponent("account-check.db")
-        try context.metadata.write(to:catalogue,options:[.atomic,.completeFileProtection])
+        try context.metadata.write(to:catalogue,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
         defer{try? FileManager.default.removeItem(at:catalogue)}
         var db:OpaquePointer?
         let rc=sqlite3_open_v2(catalogue.path,&db,SQLITE_OPEN_READONLY|SQLITE_OPEN_NOMUTEX,nil)
         defer{if let db{sqlite3_close(db)}}
         guard rc==SQLITE_OK,let db else{throw WorkerError.invalid("Cannot read paired PS5 catalogue.")}
+        guard sqlite3_exec(db,"PRAGMA trusted_schema=OFF;",nil,nil,nil)==SQLITE_OK else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
         var stmt:OpaquePointer?
-        guard sqlite3_prepare_v2(db,"SELECT user_id,user_name FROM user_info_tbl WHERE account_id = ?",-1,&stmt,nil)==SQLITE_OK,let stmt else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
+        guard sqlite3_prepare_v2(db,"SELECT user_id,user_name,uuid,account_id FROM user_info_tbl",-1,&stmt,nil)==SQLITE_OK,let stmt else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
         defer{sqlite3_finalize(stmt)}
-        sqlite3_bind_int64(stmt,1,Int64(bitPattern:numeric))
-        guard sqlite3_step(stmt)==SQLITE_ROW,let uid=UInt32(exactly:sqlite3_column_int64(stmt,0)),let raw=sqlite3_column_text(stmt,1) else{throw WorkerError.invalid("Target account not found on paired PS5. Refresh metadata or encrypt/resign for the correct PSN account.")}
-        let name=String(cString:raw)
-        guard sqlite3_step(stmt)==SQLITE_DONE,!name.isEmpty,name.utf8.count<=512 else{throw WorkerError.invalid("Ambiguous or invalid target PS5 user.")}
-        return (String(format:"%08x",uid),name)
+        func text(_ column:Int32)->String? {
+            guard let raw=sqlite3_column_text(stmt,column) else{return nil}
+            let count=Int(sqlite3_column_bytes(stmt,column))
+            guard count<=512 else{return nil}
+            return String(bytes:UnsafeBufferPointer(start:raw,count:count),encoding:.utf8)
+        }
+        var rows:[ConsoleAccountIdentity.CatalogueUser]=[]
+        while true {
+            try Task.checkCancellation()
+            let step=sqlite3_step(stmt)
+            if step==SQLITE_DONE {break}
+            guard step==SQLITE_ROW,rows.count<4096 else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
+            rows.append(.init(userID:text(0),name:text(1),uuid:text(2),numeric:text(3)))
+        }
+        return try ConsoleAccountIdentity.uniqueUploadUser(account,rows:rows)
     }
     static func prepareExternal(_ inputs:[ExternalUploadInput],title:String,root:URL,context:ConsoleUploadContext.Context)throws->PreparedUpload {
         guard let first=inputs.first,inputs.count<=512,SaveOwner.validTitle(title),
@@ -191,7 +231,7 @@ enum UploadLibrary {
         let stage=root.appendingPathComponent(UUID().uuidString,isDirectory:true)
         let entry:UInt32=0x10000
         let assets=stage.appendingPathComponent("assets",isDirectory:true).appendingPathComponent(String(entry),isDirectory:true)
-        try fm.createDirectory(at:assets,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.complete])
+        try fm.createDirectory(at:assets,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
         var completed=false
         defer{if !completed {try? fm.removeItem(at:stage)}}
         let user=try externalUser(first.account,context:context,stage:stage)
@@ -199,15 +239,15 @@ enum UploadLibrary {
         for input in inputs {
             try Task.checkCancellation()
             let v=try input.result.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
-            guard v.isRegularFile==true,v.isSymbolicLink != true,let size=v.fileSize,size>0,size<=128*1024*1024 else{throw WorkerError.invalid("Invalid result ZIP.")}
-            let image=try SaveOwner.encryptedImage(Data(contentsOf:input.result,options:.mappedIfSafe),limit:WorkerClient.maxInput)
+            guard v.isRegularFile==true,v.isSymbolicLink != true,let size=v.fileSize,size>0,size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Invalid result ZIP.")}
+            let image=try SaveOwner.encryptedRestoreImage(Data(contentsOf:input.result,options:.mappedIfSafe),limit:UploadWire.maxImageSize)
             let name=image.name
             guard name.lowercased() != "manifest.json",names.insert(name.lowercased()).inserted else{throw WorkerError.invalid("Duplicate or reserved encrypted image filename.")}
             let path="/user/home/\(user.id)/savedata_prospero/\(title)/\(name)"
             let bytes=UInt64(image.bytes.count)
             guard bytes<=512*1024*1024-total else{throw WorkerError.invalid("Upload library exceeds 512 MiB.")}
             let header=try UploadWire.record(entry:entry,path:path,size:bytes)
-            try image.bytes.write(to:assets.appendingPathComponent(name),options:[.atomic,.completeFileProtection])
+            try image.bytes.write(to:assets.appendingPathComponent(name),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
             payloads.append(Payload(path:path,file:name,size:bytes,sha256:hex(Data(SHA256.hash(data:image.bytes))),header:hex(header)))
             total+=bytes
             if name.hasPrefix("sdimg_sce_bu_") || (name.hasPrefix("sce_bu_") && name.hasSuffix(".bin")) {backup+=bytes}
@@ -215,9 +255,9 @@ enum UploadLibrary {
         let manifest=[String(entry):Entry(files:payloads,final_header:hex(UploadWire.final(entry:entry)))]
         let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys]
         let data=try encoder.encode(manifest)
-        try data.write(to:stage.appendingPathComponent("metadata.manifest.json"),options:[.atomic,.completeFileProtection])
-        try data.write(to:assets.appendingPathComponent("manifest.json"),options:[.atomic,.completeFileProtection])
-        let (actual,login)=try createMetadata(context:context,output:stage.appendingPathComponent("metadata.db"),user:user.id,title:title,size:total,backup:backup,external:true)
+        try data.write(to:stage.appendingPathComponent("metadata.manifest.json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+        try data.write(to:assets.appendingPathComponent("manifest.json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+        let (actual,login)=try createMetadata(context:context,output:stage.appendingPathComponent("metadata.db"),user:user.id,title:title,size:total,backup:backup,external:true,expectedAccount:first.account)
         guard actual==entry else{throw WorkerError.invalid("External catalogue entry mismatch.")}
         completed=true
         return PreparedUpload(root:stage,count:payloads.count,bytes:total,title:title,user:user.name,entryID:entry,login:login,region:context.regions[user.id])

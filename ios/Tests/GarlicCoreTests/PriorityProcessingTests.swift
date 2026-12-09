@@ -6,7 +6,11 @@ final class PriorityProcessingTests:XCTestCase {
         XCTAssertEqual(QueueProcessingMode.preferred(priority:true,manual:nil),.fast)
         XCTAssertEqual(QueueProcessingMode.preferred(priority:false,manual:nil),.standard)
         XCTAssertEqual(QueueProcessingMode.preferred(priority:true,manual:.standard),.standard)
-        XCTAssertEqual(QueueProcessingMode.preferred(priority:false,manual:.fast),.fast)
+        XCTAssertEqual(QueueProcessingMode.preferred(priority:false,manual:.fast),.standard)
+        XCTAssertEqual(QueueProcessingMode.preferred(priority:false,manual:.fast,developerOverride:true),.fast)
+        XCTAssertEqual(QueueProcessingMode.preferred(priority:false,manual:nil,developerOverride:true),.standard)
+        XCTAssertEqual(QueueProcessingMode.preferred(priority:true,manual:.fast),.fast)
+        XCTAssertEqual(QueueProcessingMode.preferred(priority:false,manual:.standard,developerOverride:true),.standard)
     }
     func testOnlyActiveAuthorizedPriorityQualifies()throws {
         let now=Date(timeIntervalSince1970:0)

@@ -17,6 +17,24 @@ final class DiscoveryScopeTests: XCTestCase {
         XCTAssertLessThanOrEqual(targets.count, 254)
         XCTAssertTrue(targets.allSatisfy { IPv4DiscoveryScope.allowed($0, local: ip, mask: 0xffff0000) })
     }
+    func testWorkerDiscoveryUsesOnlyExplicitTarget() {
+        let local=IPv4DiscoveryScope.parse("192.168.4.70")!
+        let peer=IPv4DiscoveryScope.parse("192.168.4.71")!
+        let external=IPv4DiscoveryScope.parse("192.168.5.71")!
+        XCTAssertEqual(IPv4DiscoveryScope.workerTargets(local:local,mask:0xffffff00,manual:peer,preferred:nil,discovered:[]),[peer])
+        XCTAssertTrue(IPv4DiscoveryScope.workerTargets(local:local,mask:0xffffff00,manual:external,preferred:peer,discovered:[]).isEmpty)
+    }
+    func testWorkerDiscoveryPrioritizesAndDeduplicates() {
+        let local=IPv4DiscoveryScope.parse("192.168.4.70")!
+        let cached=IPv4DiscoveryScope.parse("192.168.5.71")!
+        let discovered=IPv4DiscoveryScope.parse("192.168.6.72")!
+        let outside=IPv4DiscoveryScope.parse("8.8.8.8")!
+        let result=IPv4DiscoveryScope.workerTargets(local:local,mask:0xfffffc00,manual:nil,preferred:cached,discovered:[discovered,cached,outside])
+        XCTAssertEqual(Array(result.prefix(2)),[cached,discovered])
+        XCTAssertEqual(result.count,Set(result).count)
+        XCTAssertLessThanOrEqual(result.count,1022)
+        XCTAssertTrue(result.allSatisfy{IPv4DiscoveryScope.allowed($0,local:local,mask:0xfffffc00)})
+    }
     func testRejectInvalidOrExternalAddresses() {
         let ip = IPv4DiscoveryScope.parse("192.168.4.210")!
         XCTAssertNil(IPv4DiscoveryScope.parse("1.2.3.256"))

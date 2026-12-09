@@ -36,3 +36,20 @@ extension View {
         searchable(text:text,prompt:Text(prompt))
     }
 }
+
+@MainActor extension Model {
+    func privateReport(_ message:String,enabled:Bool)->String {
+        var safe=PrivacyText.redactCredentials(message,known:diagnosticCredentials)
+        guard enabled else{return safe}
+        let names=psnAccounts.accounts.map(\.name)+located.map{$0.info.name}+downloadProfiles.map(\.name)+[selectedConsole?.info.name ?? "",garlicSavesAccount?.username ?? ""]
+        var secrets=items.flatMap{[$0.account,$0.ownerID ?? ""]}
+        secrets.append(contentsOf:psnAccounts.accounts.map(\.accountID))
+        for secret in Set(secrets) where !secret.isEmpty {
+            safe=safe.replacingOccurrences(of:secret,with:"[hidden]",options:.caseInsensitive)
+        }
+        return PrivacyText.redact(safe,names:names)
+    }
+    func displayStatus(_ message:String,privateMode:Bool)->String {
+        AppLocalization.displayCopy(privateReport(AppLocalization.translatedMessage(privateReport(message,enabled:privateMode),language:uiLanguage),enabled:privateMode))
+    }
+}
