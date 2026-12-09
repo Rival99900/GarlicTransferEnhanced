@@ -603,3 +603,37 @@ test('other content stays available in tree mode', async () => {
     assert.equal(document.getElementById('entries').querySelectorAll('.entry-check').length, 0);
   } finally { dom.window.close(); }
 });
+
+test('a Library save re-signed for another account asks before it goes to a PS5 user', async () => {
+  const { dom, window, document, errors } = await app(window => {
+    window.cmpFixture.users[0].accountId = '136217b182100f2c';
+    window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
+      { id: 'a1', owner: '136217b182100f2c', accountId: '136217b182100f2c', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
+      { id: 'b1', owner: '62ab595a5643ca0b', accountId: '62ab595a5643ca0b', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
+    ] });
+  });
+  try {
+    await discoverConsole(document);
+    const uploads = [];
+    window.saveTransfer.upload = value => { uploads.push(JSON.parse(JSON.stringify(value))); return new Promise(() => {}); };
+    const asked = [];
+    window.saveTransfer.confirm = async message => { asked.push([message, 'Save for another account']); return false; };
+    document.querySelector('[data-page="upload"]').click();
+    document.getElementById('uploadBtn').click(); await tick(); await tick();
+    const users = document.getElementById('userSelect');
+    users.value = [...users.options].find(option => option.dataset.accountId === '136217b182100f2c').value;
+    const pick = id => { for (const option of document.getElementById('uploadSaveSelect').options) option.selected = option.value === id; };
+    pick('b1');
+    document.getElementById('confirmUploadBtn').click(); await tick(); await tick();
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0][1], 'Save for another account');
+    assert.match(asked[0][0], /Racing Game \(PPSA54321\) is re-signed for Account ID 62ab595a5643ca0b, not for Alex \(Account ID 136217b182100f2c\)/);
+    assert.deepEqual(uploads, [], 'nothing is sent without a yes');
+    assert.match(document.getElementById('status').textContent, /Re-sign the save for the Account ID of this PS5 user/);
+    pick('a1');
+    document.getElementById('confirmUploadBtn').click(); await tick(); await tick();
+    assert.equal(asked.length, 1, 'no question when the accounts match');
+    assert.equal(uploads.length, 1);
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});

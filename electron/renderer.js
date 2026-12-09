@@ -1143,6 +1143,22 @@ function uploadEntryId(option) {
   return availableUploadEntries.find(entry => String(entry.id) === option.value)?.id ?? Number(option.value);
 }
 
+// Function = Saves For Another Account
+// Library saves whose Account ID (the account they were re-signed for) is not
+// the Account ID of the chosen PS5 user. Unknown IDs are not checked.
+function savesForAnotherAccount(saves, userAccountId) {
+  const target = String(userAccountId || '').toLowerCase();
+  if (!/^[0-9a-f]{16}$/.test(target)) return [];
+  return saves.filter(save => /^[0-9a-f]{16}$/i.test(String(save.accountId || '')) && save.accountId.toLowerCase() !== target);
+}
+async function confirmUploadForAnotherAccount(saves, user) {
+  const names = saves.map(save => save.name && save.name !== save.title ? `${save.name} (${save.title})` : save.title).join(', ');
+  const accounts = [...new Set(saves.map(save => save.accountId.toLowerCase()))].join(', ');
+  const userName = user.dataset.name || user.value;
+  const message = uiText`${names} is re-signed for Account ID ${accounts}, not for ${userName} (Account ID ${user.dataset.accountId.toLowerCase()}). The PS5 refuses such a save ("Can't transfer data."). Re-sign it for this Account ID first, or send it anyway.`;
+  return confirmAction(message);
+}
+
 async function startUploadSource() {
   if (transferStartLocked()) return;
   if (targetIdentityChanged) { status(uiText('Choose the OFW console again before starting a transfer.')); return; }
@@ -1172,6 +1188,19 @@ async function startUploadSource() {
       !== selectedUser.dataset.accountId?.toLowerCase())) {
     status(uiText('Select saves belonging to the chosen account. Resign other saves before uploading them.'));
     return;
+  }
+  // A save re-signed for another account is refused by the PS5 ("Can't
+  // transfer data."): ask before sending it to this user.
+  if (!externalSelected) {
+    const uploadSaves = entryIds.map(id => availableUploadEntries.find(entry => entry.id === id)).filter(Boolean);
+    const otherAccount = savesForAnotherAccount(uploadSaves, selectedUser.dataset.accountId);
+    if (otherAccount.length) {
+      if (!await confirmUploadForAnotherAccount(otherAccount, selectedUser)) {
+        status(uiText('Re-sign the save for the Account ID of this PS5 user, then send it.'));
+        return;
+      }
+      if (transferStartLocked() || activeTransfer) return;
+    }
   }
   const current = {
     ...(pendingUploadOptions || options()),
@@ -2008,7 +2037,28 @@ function transferStatus(event) {
   return uiText(event.message);
 }
 
+// Function = PS5 Errors
+// ps5_errors.js: when the PS5 stops a transfer, the log and a window show the
+// error code and what to do (English, like the PS5's codes).
+const ps5Errors = window.GarlicPs5Errors?.tracker() || null;
+let ps5ErrorsKind = null;
+function trackPs5Errors(event) {
+  if (!ps5Errors) return null;
+  if (activeTransfer && activeTransfer !== ps5ErrorsKind) {
+    ps5ErrorsKind = activeTransfer;
+    ps5Errors.start(activeTransfer);
+  }
+  if (event.type === 'log') return ps5Errors.line(event.message);
+  if (event.type === 'error') {
+    ps5ErrorsKind = null;
+    return ps5Errors.error(event.message);
+  }
+  if (event.type === 'done') ps5ErrorsKind = null;
+  return null;
+}
+
 window.saveTransfer.onEvent((event) => {
+  const ps5Error = trackPs5Errors(event);
   if (event.type === 'log') appendLog(event.message);
   if (event.type === 'file-progress') updateFileProgress(event);
   if (event.type === 'pairingStarted') {
@@ -2139,6 +2189,10 @@ window.saveTransfer.onEvent((event) => {
     clearDownloadBrowser();
     status(uiText`Stopped: ${event.message}\nCheck the log and the current step, then retry.`);
     appendLog(`[error] ${event.message}`);
+    if (ps5Error) {
+      appendLog(`PS5 error ${ps5Error.code}: ${ps5Error.title}`);
+      void window.GarlicPs5Errors.show(ps5Error);
+    }
     busy(false);
     controls.powerBtn.hidden = true;
   }
