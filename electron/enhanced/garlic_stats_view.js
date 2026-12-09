@@ -8,6 +8,9 @@
   if (root) root.GarlicStatsView = api;
 })(typeof window !== 'undefined' ? window : null, function () {
   const SVG = 'http://www.w3.org/2000/svg';
+  // GarlicSaves takes up to 250 jobs in its free queue: "Jobs waiting" shows
+  // XX/250 and turns red only above it.
+  const FREE_QUEUE_LIMIT = 250;
   // 24 × 24 outline icons (stroke only, so they follow the skin's colors).
   const ICONS = {
     queue: 'M4 7h16M4 12h16M4 17h10',
@@ -118,15 +121,23 @@
     const details = shown.details || {};
     const totals = details.totals || {};
     const hero = el(document, 'div', 'gs-hero');
+    const overLimit = shown.queued > FREE_QUEUE_LIMIT;
     for (const [name, label, amount, tone] of [
-      ['queue', t('Jobs waiting'), shown.queued, shown.level === 'ok' ? '' : 'gs-warn'],
+      ['queue', t('Jobs waiting'), shown.queued, overLimit ? 'gs-over' : ''],
       ['workers', t('Workers online'), shown.workersOnline, shown.workersOnline ? '' : 'gs-bad'],
       ['online', t('Users online now'), shown.onlineNow, ''],
     ]) {
       // "Users online now" is left out when the server does not send it.
       if (name === 'online' && (amount === null || amount === undefined)) continue;
       const tile = el(document, 'div', `gs-tile gs-tile-hero ${tone}`.trim());
-      tile.append(icon(document, name), el(document, 'strong', 'gs-value', value(amount)), el(document, 'span', 'gs-label', label));
+      const shownValue = name === 'queue' && amount !== null && amount !== undefined
+        ? `${value(amount)}/${number.format(FREE_QUEUE_LIMIT)}` : value(amount);
+      tile.append(icon(document, name), el(document, 'strong', 'gs-value', shownValue), el(document, 'span', 'gs-label', label));
+      if (name === 'queue') {
+        tile.dataset.limit = String(FREE_QUEUE_LIMIT);
+        tile.title = t`The free queue takes up to ${number.format(FREE_QUEUE_LIMIT)} waiting jobs.`;
+        if (overLimit) tile.append(el(document, 'span', 'gs-limit', t('Over the free queue limit')));
+      }
       hero.append(tile);
     }
     nodes.push(hero);
@@ -198,5 +209,5 @@
     container.replaceChildren(...nodes);
   }
 
-  return { render, operationLabel, levelText, relative };
+  return { render, operationLabel, levelText, relative, FREE_QUEUE_LIMIT };
 });
