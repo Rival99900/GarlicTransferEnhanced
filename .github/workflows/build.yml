@@ -38,7 +38,23 @@ jobs:
           code="$(grep -oE 'versionCode = [0-9]+' android/app/build.gradle.kts | grep -oE '[0-9]+')"
           name="$(grep -oE 'versionName = "[^"]+"' android/app/build.gradle.kts | cut -d'"' -f2)"
           [[ "$name" == "$version" ]] || { echo "::error::Android versionName $name is not $version"; exit 1; }
-          echo "Version $version, Android $name ($code)"
+          # iOS: ios/ synced with GarlicTransfer iOS (scripts/sync-ios.cjs), its
+          # release version for the IPA, and our icon override applied.
+          ios="$(node -e '
+            const fs = require("fs");
+            const record = JSON.parse(fs.readFileSync("ios/UPSTREAM.json", "utf8"));
+            const ios = record.release || record.version;
+            if (!/^\d+\.\d+\.\d+$/.test(ios || "")) { console.log("::error::ios/UPSTREAM.json has no release version"); process.exit(1); }
+            for (const file of record.overrides || []) {
+              const ours = fs.readFileSync("build/ios-overrides/" + file);
+              if (!ours.equals(fs.readFileSync("ios/" + file))) { console.log(`::error::ios/${file} differs from build/ios-overrides: run scripts/sync-ios.cjs`); process.exit(1); }
+            }
+            console.log(ios);
+          ')"
+          # README badge and Settings > Support name the same GarlicTransfer version.
+          upstream="$(node -p "require('./electron/enhanced/project.cjs').PROJECT.upstreamVersion")"
+          grep -q "GarlicTransfer%20$upstream" README.md || { echo "::error::README badge does not say GarlicTransfer $upstream"; exit 1; }
+          echo "Version $version, Android $name ($code), iOS $ios, based on GarlicTransfer $upstream"
 
   build-linux:
     needs: check-version

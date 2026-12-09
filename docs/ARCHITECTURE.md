@@ -175,8 +175,10 @@ order in `index.html` matters. `npm run lint` checks them together.
 - `ios/`: Swift/SwiftUI port by jxz4y (upstream pull request #70). It is a
   copy of [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS):
   `node scripts/sync-ios.cjs <checkout>` refreshes it, applies
-  `build/ios-overrides/` (the Enhanced icon) and writes the commit in
-  `ios/UPSTREAM.json`. It cannot be built or tested on Linux; see `ios/README.md`.
+  `build/ios-overrides/` (the Enhanced icon as `Branding/AngelGarlic.webp`, the
+  port's default icon) and writes the commit, the `project.yml` version and the
+  latest release tag in `ios/UPSTREAM.json`. `ios.yml` builds with that release
+  version (`MARKETING_VERSION`) and runs the port's `VerifyAppIcons.py`. It cannot be built or tested on Linux; see `ios/README.md`.
 
 ## Tests and checks
 

@@ -27,6 +27,16 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
 ### Modifications
 
+- iOS: `ios/` synced with jxz4y/GarlicTransfer-iOS release 0.4.24 (9bb57bc:
+  worker live log, bug report drafts, signed updates, Angel Garlic / Classic /
+  Enhanced app icons). The override moves to
+  `build/ios-overrides/Branding/AngelGarlic.webp` (the port's default icon), so
+  Classic is the original again. `sync-ios.cjs` records the release tag in
+  `ios/UPSTREAM.json` (`release`); `ios.yml` builds with it as
+  `MARKETING_VERSION` and runs `Scripts/VerifyAppIcons.py` before signing and on
+  the IPA, like the port's workflow.
+- Credits (README and release notes): GitHub handles (`@earthonion`,
+  `@jxz4y`, `@SkillerCMP`, `@Rival99900`…).
 - Merged earthonion/GarlicTransfer v0.4.24; `upstreamVersion` 0.4.24,
   version 0.4.51, Android versionCode 451.
 - Android `HtosDeriver`: `X-Job-Token` from the submit answer, step and queue
