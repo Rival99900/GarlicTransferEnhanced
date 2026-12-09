@@ -222,7 +222,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
         pairingJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val deriver = if (settings.useRemoteOracle && settings.serverUrl.isNotBlank()) {
-                    HtosDeriver(settings.serverUrl, settings.workerKey)
+                    HtosDeriver(settings.serverUrl, settings.workerKey, onLog = { appendLog(it) })
                 } else {
                     OracleDeriver(settings.oracleHost, settings.oraclePort)
                 }

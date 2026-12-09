@@ -37,12 +37,30 @@ class OracleDeriver(
     override fun derive(clientValue: ByteArray, serverValue: ByteArray): SessionKeys {
         val socket = Socket()
         try {
-            socket.connect(InetSocketAddress(host, port), connectTimeoutMs)
+            try {
+                socket.connect(InetSocketAddress(host, port), connectTimeoutMs)
+            } catch (failure: java.io.IOException) {
+                throw DtException(
+                    "Could not reach the local key oracle at $host:$port (GarlicWorker on a jailbroken PS5): " +
+                        "${failure.message}. Without a jailbroken PS5, turn on Use remote oracle in Settings " +
+                        "to get the keys from GarlicSaves.",
+                    failure,
+                )
+            }
             socket.soTimeout = readTimeoutMs
             val output = socket.getOutputStream()
             output.write(clientValue + serverValue)
             output.flush()
-            val response = recvExact(socket.getInputStream(), 40)
+            val response = try {
+                recvExact(socket.getInputStream(), 40)
+            } catch (failure: java.io.EOFException) {
+                val got = Regex("after (\\d+)/40").find(failure.message.orEmpty())?.groupValues?.get(1) ?: "0"
+                throw DtException(
+                    "The key oracle closed the connection without keys ($got/40 bytes). Check that GarlicWorker " +
+                        "runs on your jailbroken PS5 at $host, or turn on Use remote oracle in Settings.",
+                    failure,
+                )
+            }
             return SessionKeys(
                 response.copyOfRange(0, 16),
                 response.copyOfRange(16, 32),
@@ -114,69 +132,139 @@ class HttpUrlConnectionTransport(val timeoutMs: Int = 30000) : HttpTransport {
 }
 
 /**
- * HTOS volunteer worker oracle. Submits one ppr_derive job per derivation:
- * POST {serverUrl}/api/v1/jobs (X-Worker-Key header, fields operation/client_value/server_value),
- * polls GET /api/v1/jobs/{id} until done/failed, then GET /api/v1/jobs/{id}/result
- * which returns JSON {key1, key2, nonce1, nonce2} (hex).
+ * HTOS volunteer worker oracle (GarlicSaves), the same exchange as the PC
+ * relay (electron/remote_oracle.cjs) and the iOS port. Submits one ppr_derive
+ * job per derivation: POST {serverUrl}/api/v1/jobs (X-Worker-Key header,
+ * fields operation/client_value/server_value), polls GET /api/v1/jobs/{id}
+ * with the job token (X-Job-Token) until done/failed, then reads
+ * GET /api/v1/jobs/{id}/result: JSON {key1, key2, nonce1, nonce2} (hex).
+ * The queue position and the worker messages go to [onLog]; gateway errors,
+ * rate limits and short network cuts are tried again.
  */
 class HtosDeriver(
     val serverUrl: String,
     val workerKey: String,
     val transport: HttpTransport = HttpUrlConnectionTransport(),
     val pollIntervalMs: Long = 1000,
-    val deadlineMs: Long = 120000,
+    val deadlineMs: Long = 600000,
+    val onLog: (String) -> Unit = {},
+    val sleeper: (Long) -> Unit = { Thread.sleep(it) },
 ) : KeyDeriver {
     override fun derive(clientValue: ByteArray, serverValue: ByteArray): SessionKeys {
         require(clientValue.size == 16 && serverValue.size == 16) { "client/server values are 16 bytes" }
+        // Without a key GarlicSaves answers "HTTP 401: Missing X-Worker-Key header":
+        // say what to do before the request instead.
+        if (workerKey.isBlank()) throw DtException(MISSING_KEY)
         val base = serverUrl.trimEnd('/')
-        val headers = mapOf("X-Worker-Key" to workerKey)
+        val keyHeader = mapOf("X-Worker-Key" to workerKey)
+        onLog("Getting the transfer keys from GarlicSaves")
         val submit = parseObject(
-            transport.postMultipart(
-                "$base/api/v1/jobs",
-                headers,
-                linkedMapOf(
-                    "operation" to "ppr_derive",
-                    "client_value" to clientValue.toHex(),
-                    "server_value" to serverValue.toHex(),
-                ),
-            ),
+            try {
+                withRetries("job submission", attempts = 3, statuses = GATEWAY_STATUS, retryIo = ::neverSent) {
+                    transport.postMultipart(
+                        "$base/api/v1/jobs",
+                        keyHeader,
+                        linkedMapOf(
+                            "operation" to "ppr_derive",
+                            "client_value" to clientValue.toHex(),
+                            "server_value" to serverValue.toHex(),
+                        ),
+                    )
+                }
+            } catch (failure: Exception) {
+                if (httpStatus(failure) in setOf(401, 403)) throw DtException(REFUSED_KEY, failure)
+                throw failure
+            },
         )
         raiseOnError(submit)
         val jobId = submit["job_id"]?.jsonPrimitive?.contentOrNull
             ?: throw DtException("HTOS did not return a job ID")
+        val token = submit["job_token"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val headers = if (token.isEmpty()) keyHeader else keyHeader + ("X-Job-Token" to token)
+        onLog("[oracle] submitted PPR job")
 
         var completed = false
+        var logCount = 0
+        var queuePosition = 0L
         val deadline = System.currentTimeMillis() + deadlineMs
         while (System.currentTimeMillis() < deadline) {
-            val job = parseObject(transport.get("$base/api/v1/jobs/$jobId", headers))
+            val job = parseObject(
+                withRetries("job status", attempts = 5, statuses = TRANSIENT_STATUS, retryIo = { true }) {
+                    transport.get("$base/api/v1/jobs/$jobId", headers)
+                },
+            )
             raiseOnError(job)
-            when (job["status"]?.jsonPrimitive?.contentOrNull) {
+            val logs = (job["logs"] as? JsonArray)
+                ?.mapNotNull { (it as? JsonObject)?.get("msg")?.jsonPrimitive?.contentOrNull }
+                ?: emptyList()
+            logs.drop(logCount).forEach { onLog("[worker] $it") }
+            logCount = maxOf(logCount, logs.size)
+            val status = job["status"]?.jsonPrimitive?.contentOrNull
+            val position = job["queue_position"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+            val total = job["queue_total"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+            if (status == "queued" && position > 0 && position != queuePosition) {
+                queuePosition = position
+                onLog("Waiting for a GarlicSaves worker: position $position of $total")
+            }
+            when (status) {
                 "done" -> {
                     completed = true
                     break
                 }
                 "failed" -> {
-                    val logs = (job["logs"] as? JsonArray)
-                        ?.mapNotNull { (it as? JsonObject)?.get("msg")?.jsonPrimitive?.contentOrNull }
-                        ?: emptyList()
                     val detail = logs.joinToString("; ").ifEmpty {
                         job["error"]?.jsonPrimitive?.contentOrNull ?: "the volunteer worker failed"
                     }
                     throw DtException("HTOS derivation failed: $detail")
                 }
             }
-            Thread.sleep(pollIntervalMs)
+            sleeper(pollIntervalMs)
         }
-        if (!completed) throw DtException("HTOS derivation job $jobId did not finish within $deadlineMs ms")
+        if (!completed) {
+            throw DtException(
+                "No GarlicSaves worker finished the transfer keys within ${deadlineMs / 60000} minutes " +
+                    "(job $jobId). Try again later.",
+            )
+        }
 
-        val result = parseObject(transport.get("$base/api/v1/jobs/$jobId/result", headers))
+        val result = parseObject(
+            withRetries("job result", attempts = 3, statuses = TRANSIENT_STATUS, retryIo = { true }) {
+                transport.get("$base/api/v1/jobs/$jobId/result", headers)
+            },
+        )
         raiseOnError(result)
+        onLog("Transfer keys received from GarlicSaves")
         return SessionKeys(
             hexField(result, "key1", 32),
             hexField(result, "key2", 32),
             hexField(result, "nonce1", 8),
             hexField(result, "nonce2", 8),
         )
+    }
+
+    /** Runs [request], trying again on the given HTTP statuses and network errors. */
+    private fun withRetries(
+        label: String,
+        attempts: Int,
+        statuses: Set<Int>,
+        retryIo: (Exception) -> Boolean,
+        request: () -> String,
+    ): String {
+        var attempt = 1
+        while (true) {
+            try {
+                return request()
+            } catch (failure: Exception) {
+                val status = httpStatus(failure)
+                val retryable = if (status != null) status in statuses else failure is java.io.IOException && retryIo(failure)
+                if (!retryable || attempt >= attempts) throw failure
+                val delay = minOf(1000L shl (attempt - 1), 15000L)
+                val reason = status?.let { "HTTP $it" } ?: "network error"
+                onLog("[oracle] GarlicSaves $label: $reason, retrying in ${delay / 1000} s ($attempt/${attempts - 1})")
+                sleeper(delay)
+                attempt++
+            }
+        }
     }
 
     private fun parseObject(body: String): JsonObject {
@@ -203,7 +291,23 @@ class HtosDeriver(
         return value.hexToBytes()
     }
 
-    private companion object {
-        val hexFieldPattern = Regex("[0-9a-fA-F]+")
+    companion object {
+        /** Statuses that mean "try again": rate limit, server or gateway trouble. */
+        val TRANSIENT_STATUS = setOf(429, 500, 502, 503, 504)
+        /** A gateway status means the job server never saw the request: safe to submit again. */
+        val GATEWAY_STATUS = setOf(429, 502, 503, 504)
+
+        /** The HTTP status in a transport error ("... failed with HTTP 503: ..."), or null. */
+        fun httpStatus(failure: Throwable): Int? =
+            Regex("HTTP (\\d{3})\\b").find(failure.message.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
+
+        /** Connection failures before any byte reached the server: a POST is safe to repeat. */
+        fun neverSent(failure: Exception): Boolean =
+            failure is java.net.ConnectException || failure is java.net.UnknownHostException ||
+                failure is java.net.NoRouteToHostException
+
+        const val MISSING_KEY = "No GarlicSaves key yet. Enter your GarlicSaves worker key in Settings, then try again."
+        const val REFUSED_KEY = "GarlicSaves refused the saved worker key. Check it in Settings, then try again."
+        private val hexFieldPattern = Regex("[0-9a-fA-F]+")
     }
 }

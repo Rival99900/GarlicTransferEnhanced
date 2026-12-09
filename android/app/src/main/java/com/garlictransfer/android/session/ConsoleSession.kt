@@ -213,7 +213,7 @@ class ConsoleSession(
 
     private fun deriver(host: String): KeyDeriver = when {
         ':' in host -> LocalPskDeriver()
-        settings.useRemoteOracle -> HtosDeriver(settings.serverUrl, settings.workerKey)
+        settings.useRemoteOracle -> HtosDeriver(settings.serverUrl, settings.workerKey, onLog = { log(it) })
         else -> OracleDeriver(settings.oracleHost, settings.oraclePort)
     }
 }
