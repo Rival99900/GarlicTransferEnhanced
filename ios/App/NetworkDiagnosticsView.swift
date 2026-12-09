@@ -84,7 +84,7 @@ struct DiagnosticCheckRow:View {
                 Spacer()
                 Text(check.state).garlicFont(.caption,weight:.medium)
             }
-            Text(check.detail).garlicFont(.caption).foregroundStyle(.secondary)
+            Text(AppLocalization.displayCopy(check.detail)).garlicFont(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -227,7 +227,7 @@ struct DiagnosticCheckRow:View {
         return HStack(alignment:.top) {
             VStack(alignment:.leading,spacing:4) {
                 Text(probe.id)
-                if let result { Text((privacyMode ? "Hidden in Privacy mode" : result.detail)).garlicFont(.caption).foregroundStyle(.secondary) }
+                if let result { Text((privacyMode ? "Hidden in Privacy mode" : AppLocalization.displayCopy(result.detail))).garlicFont(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             if let result {

@@ -32,6 +32,8 @@ struct Item: Codable, QueueSubmissionEntry {
     let account: String
     var phase: String = "pending"
     var job: Job?
+    // A 404 is not evidence of terminal failure. Preserve the accepted job.
+    var remoteJobUnavailable:Bool?
     var output: String?
     var ownerID: String?
     var ownerChecked: Bool?
@@ -47,6 +49,9 @@ struct Item: Codable, QueueSubmissionEntry {
     var completedAt: Date?
     var importSessionID: UUID?
     var importedAt: Date?
+    // Local-only encrypted upload imports use the existing image result
+    // storage format, but have never been submitted to a processing worker.
+    var directUploadImport: Bool?
 }
 @MainActor final class Model: ObservableObject {
     @Published var credentials = Keychain.load(origin:OnlineNetworkSettings.savedOrigin)
@@ -54,6 +59,7 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published private(set) var accountStatusLoading=false
     @Published private(set) var accountStatusUnavailable=false
     @Published private(set) var accountStatusRejected=false
+    @Published private(set) var revocationCleanupPending=UserDefaults.standard.bool(forKey:"garlicRevocationCleanupPending")
     var garlicSavesAuthorizationState:GarlicSavesAuthorizationState {
         .resolve(hasCredentials:credentials != nil,checking:accountStatusLoading,verified:garlicSavesAccount != nil,rejected:accountStatusRejected,unavailable:accountStatusUnavailable)
     }
@@ -82,13 +88,15 @@ struct Item: Codable, QueueSubmissionEntry {
     var supporterAPICheckedAt:Date? {accountStatusChecked}
     private var accountRefreshTask:Task<Void,Never>?
     private var accountRefreshID=UUID()
-    private func invalidateAccountStatus() {
+    private func invalidateAccountStatus(preserveRejection:Bool=false) {
         accountRefreshID=UUID()
         accountRefreshTask?.cancel();accountRefreshTask=nil
         garlicSavesAccount=nil;accountStatusChecked=nil
-        accountStatusLoading=false;accountStatusUnavailable=false;accountStatusRejected=false
+        accountStatusLoading=false;accountStatusUnavailable=false
+        if !preserveRejection {accountStatusRejected=false}
     }
-    func refreshAccountStatus(force:Bool=false)async {
+    func refreshAccountStatus(force:Bool=false,duringAuthorization:Bool=false)async {
+        guard !authorizationInProgress || duringAuthorization else{return}
         guard let credential=credentials else{invalidateAccountStatus();return}
         if let existing=accountRefreshTask {await existing.value;return}
         if !force,let checked=accountStatusChecked,Date().timeIntervalSince(checked)<60{return}
@@ -107,15 +115,91 @@ struct Item: Codable, QueueSubmissionEntry {
                 guard self.accountRefreshID==id,self.workerOrigin==origin,self.credentials?.worker_key==key else{return}
                 self.garlicSavesAccount=account
                 self.accountStatusChecked=Date();self.accountStatusUnavailable=false;self.accountStatusRejected=false
+                self.authorizationFeedback=nil
+                if self.status==GarlicSavesAuthorizationState.reauthorizeMessage {self.status="Authorized"}
             } catch {
                 guard !Task.isCancelled,self.accountRefreshID==id,self.workerOrigin==origin,self.credentials?.worker_key==key else{return}
                 self.garlicSavesAccount=nil
                 self.accountStatusChecked=Date();self.accountStatusUnavailable=true
-                self.accountStatusRejected=GarlicSavesAuthorizationState.isRejection(error)
+                if GarlicSavesAuthorizationState.isRejection(error) {self.handleConfirmedRevocation()}
             }
         }
         accountRefreshTask=task
         await task.value
+    }
+    private var remoteWorkAllowed:Bool {
+        !revocationCleanupPending && GarlicSavesAuthorizationState.allowsRemoteWork(hasCredentials:credentials != nil,rejected:accountStatusRejected)
+    }
+    private func requireRemoteAuthorization(key:String,refresh:Bool=false)async throws {
+        if refresh {await refreshAccountStatus(force:true)}
+        try Task.checkCancellation()
+        guard credentials?.worker_key==key,remoteWorkAllowed else {
+            throw WorkerError.invalid(GarlicSavesAuthorizationState.reauthorizeMessage)
+        }
+    }
+    // A generic job-level 403 may mean the operation or job token was
+    // denied, not that the account was revoked. Verify the account separately.
+    private func noteRemoteAuthorizationFailure(_ error:Error)async {
+        guard !Task.isCancelled,GarlicSavesAuthorizationState.needsAccountVerification(error) else{return}
+        if GarlicSavesAuthorizationState.isInstallationMismatch(error) {
+            invalidateAccountStatus(preserveRejection:true)
+            accountStatusChecked=Date();handleConfirmedRevocation()
+        } else {
+            await refreshAccountStatus(force:true)
+        }
+    }
+    private func handleConfirmedRevocation() {
+        let first = !accountStatusRejected
+        accountStatusRejected=true
+        guard first || revocationCleanupPending else{return}
+        revocationCleanupPending=true
+        UserDefaults.standard.set(true,forKey:"garlicRevocationCleanupPending")
+        if runningOperation != nil && !useLocalWorker {task?.cancel()}
+        clearRevokedJobsIfIdle()
+    }
+    // Drain active tasks before removing hosted job records. Keep every input
+    // and completed result, including imported files with no other local copy.
+    private func clearRevokedJobsIfIdle() {
+        guard revocationCleanupPending,!busy,queueAvailable else{return}
+        var next=items
+        let ids=Set(next.filter{QueueRecovery.shouldArchiveRevokedInput(phase:$0.phase,hasRemoteBinding:$0.job != nil || $0.remoteBatchID != nil || $0.remoteEncryptImage != nil,hasOutput:$0.output != nil,localSelected:useLocalWorker)}.map(\.id))
+        do {
+            for index in next.indices where ids.contains(next[index].id) {
+                next[index].phase=QueueRecovery.savedInputPhase
+                next[index].job=nil;next[index].remoteJobUnavailable=nil
+                next[index].remoteBatchID=nil;next[index].remoteEncryptImage=nil
+                next[index].batchID=nil;next[index].retryEncryptIndividually=nil
+            }
+            try persist(next)
+            items=next;acceptanceNeedsCheckpoint=false
+            try flushAcceptedJobCheckpoint()
+            for id in ids {queueMessages.removeValue(forKey:id)}
+            revocationCleanupPending=false
+            UserDefaults.standard.removeObject(forKey:"garlicRevocationCleanupPending")
+            if !ids.isEmpty {
+                status="Authorization revoked. Queue cleared. Saves kept."
+                recordLog("Queue",status)
+            }
+        }catch {
+            status="Could not clear revoked jobs. Saves kept. Retry authorization after checking storage."
+            recordLog("Queue",status)
+        }
+    }
+    var savedRevokedInputs:[Item] {items.filter{$0.phase==QueueRecovery.savedInputPhase && $0.operation==operation}}
+    func savedInputURL(_ item:Item)->URL {directory.appendingPathComponent(item.localPath)}
+    func queueSavedInput(_ id:UUID) {
+        guard !busy,queueAvailable,backendReady,!revocationCleanupPending,
+              let index=items.firstIndex(where:{$0.id==id && $0.phase==QueueRecovery.savedInputPhase}) else{return}
+        let item=items[index]
+        guard let size=try? savedInputURL(item).resourceValues(forKeys:[.fileSizeKey]).fileSize,size>0,size<=saveInputLimit else {
+            status="Input exceeds the selected worker size limit.";return
+        }
+        let previous=items
+        items.remove(at:index)
+        var queued=item;queued.phase="pending"
+        appendToQueue(queued)
+        do {try persist();status="Saved input queued. Tap Start / resume queue."}
+        catch {items=previous;status="Queue removal failed: "+error.localizedDescription}
     }
     private func refreshAccountSoon(force:Bool=false) {
         Task { [weak self] in await self?.refreshAccountStatus(force:force) }
@@ -137,6 +221,7 @@ struct Item: Codable, QueueSubmissionEntry {
         guard let data=UserDefaults.standard.data(forKey:"volunteerWorkerReceipt") else{return nil}
         return try? JSONDecoder().decode(VolunteerWorkerReceipt.self,from:data)
     }()
+    @Published private(set) var volunteerPortReachable:Bool?=nil
     @Published private(set) var volunteerStatus=UserDefaults.standard.data(forKey:"volunteerWorkerReceipt")==nil ? "Not started from this app." : "Previous worker launch recorded. Check your PS5 to confirm its status."
     @Published private(set) var volunteerLogs:[ReportLine]=[]
     @Published private(set) var volunteerLogStorageError=false
@@ -183,6 +268,7 @@ struct Item: Codable, QueueSubmissionEntry {
             UserDefaults.standard.set(encoded,forKey:"volunteerWorkerReceipt")
         }else{UserDefaults.standard.removeObject(forKey:"volunteerWorkerReceipt")}
         volunteerReceipt=receipt
+        volunteerPortReachable=nil
     }
     @Published private(set) var volunteerFTPSettings:VolunteerWorkerConfig?
     @Published private(set) var volunteerFTPRevision=UUID()
@@ -193,6 +279,10 @@ struct Item: Codable, QueueSubmissionEntry {
               workerKey==nil || canStartVolunteer else{
             volunteerFTPStatus="FTP request blocked. Check the selected PS5 and worker state."
             recordLog("Volunteer worker warning",volunteerFTPStatus)
+            return
+        }
+        guard VolunteerWorkerConfig.permitsFTPKey(workerKey,personalKey:credentials?.worker_key) else{
+            volunteerFTPStatus="Generate a separate volunteer worker key on GarlicSaves."
             return
         }
         let existingSession=volunteerMayBeRunning
@@ -243,10 +333,27 @@ struct Item: Codable, QueueSubmissionEntry {
                 volunteerStatus="Payload sent. Check your PS5 to confirm startup. Server registration is not verified."
                 recordLog("Volunteer worker success","Payload transmission completed.")
                 recordLog("Volunteer worker warning",volunteerStatus)
+                // A delivered ELF is not evidence of server registration.
+                // Probe briefly without sending another payload or a stop command.
+                for attempt in 0..<3 {
+                    if Task.isCancelled {break}
+                    do {
+                        try await Task.sleep(nanoseconds:1_000_000_000)
+                        let reachable=try await session.volunteerKillPortReachable()
+                        volunteerPortReachable=reachable
+                        if reachable {
+                            volunteerStatus="Emergency stop port reachable. Worker identity and server status are not verified."
+                            recordLog("Volunteer worker success","Worker port reachable.")
+                            break
+                        }
+                        if attempt==2 {recordLog("Volunteer worker warning","Payload sent. Check your PS5 to confirm startup. Server registration is not verified.")}
+                    } catch {break}
+                }
             }catch{
                 volunteerStatus=error.localizedDescription
                 recordLog("Volunteer worker error",volunteerStatus)
-                recordLog("Volunteer worker warning","Launch not confirmed. Check the PS5 before retrying.")
+                if volunteerReceipt != nil {recordLog("Volunteer worker warning","Launch not confirmed. Check the PS5 before retrying.")}
+                else {recordLog("Volunteer worker warning","Preflight blocked. No payload was sent.")}
                 throw error
             }
         }
@@ -258,10 +365,11 @@ struct Item: Codable, QueueSubmissionEntry {
             do {
                 recordLog("Volunteer worker","Checking worker port…")
                 let reachable=try await LocalJBSession(configuration:config).volunteerKillPortReachable()
+                volunteerPortReachable=reachable
                 volunteerStatus=reachable ? "Emergency stop port reachable. Worker identity and server status are not verified." : "Emergency stop port refused the connection. Check your PS5 to confirm the worker has stopped."
                 if reachable {recordLog("Volunteer worker success","Worker port reachable.")}
                 recordLog("Volunteer worker warning",volunteerStatus)
-            }catch{volunteerStatus=error.localizedDescription;recordLog("Volunteer worker error",volunteerStatus);throw error}
+            }catch{volunteerPortReachable=nil;volunteerStatus=error.localizedDescription;recordLog("Volunteer worker error",volunteerStatus);throw error}
         }
     }
     func stopVolunteer(confirmed:VolunteerWorkerReceipt) {
@@ -273,17 +381,40 @@ struct Item: Codable, QueueSubmissionEntry {
                 var receipt=confirmed
                 receipt.stopRequested=true
                 saveVolunteerReceipt(receipt)
-                try await LocalJBSession(configuration:config).emergencyStopVolunteer()
+                let session=LocalJBSession(configuration:config)
+                guard try await session.volunteerKillPortReachable() else {
+                    volunteerPortReachable=false
+                    volunteerStatus="Emergency stop port refused the connection. Check your PS5 to confirm the worker has stopped."
+                    recordLog("Volunteer worker warning",volunteerStatus)
+                    return
+                }
+                try await session.emergencyStopVolunteer()
                 volunteerStatus="Emergency stop sent. Confirm shutdown on the PS5 before clearing the session."
                 recordLog("Volunteer worker warning",volunteerStatus)
             }catch{volunteerStatus=error.localizedDescription;recordLog("Volunteer worker error",volunteerStatus);throw error}
         }
     }
     func confirmVolunteerStopped(confirmed:VolunteerWorkerReceipt) {
-        guard canInspectLocalWorker,volunteerReceipt==confirmed else{return}
-        saveVolunteerReceipt(nil)
-        volunteerStatus="Console shutdown confirmed by user."
-        recordLog("Volunteer worker success",volunteerStatus)
+        guard canInspectLocalWorker,volunteerReceipt==confirmed,let config=localConfig,
+              confirmed.ip==config.ip,confirmed.hostID==config.hostID.lowercased() else{return}
+        launch(localHelperControl:true){[self] in
+            do {
+                let reachable=try await LocalJBSession(configuration:config).volunteerKillPortReachable()
+                volunteerPortReachable=reachable
+                guard !reachable,volunteerReceipt==confirmed else {
+                    volunteerStatus="Worker port is still reachable. Session retained."
+                    recordLog("Volunteer worker warning",volunteerStatus)
+                    return
+                }
+                saveVolunteerReceipt(nil)
+                volunteerStatus="Console shutdown confirmed by user."
+                recordLog("Volunteer worker success",volunteerStatus)
+            } catch {
+                volunteerPortReachable=nil
+                volunteerStatus="Shutdown could not be verified. Session retained."
+                recordLog("Volunteer worker warning",volunteerStatus)
+            }
+        }
     }
     private var backendSwitchIdle:Bool {!busy && !searching && !pairing && queueAvailable}
     private func isRestartableLocalItem(_ item:Item)->Bool {
@@ -293,11 +424,11 @@ struct Item: Codable, QueueSubmissionEntry {
         useLocalWorker ? items.filter{isRestartableLocalItem($0)}.count : 0
     }
     private var hasBackendBoundJobs:Bool {
-        items.contains{$0.phase != "done" && ($0.job != nil || $0.phase != "pending")}
+        items.contains{QueueRecovery.isActivePhase($0.phase) && ($0.job != nil || $0.phase != "pending")}
     }
     var canSwitchBackend:Bool {
         backendSwitchIdle && !items.contains{item in
-            item.phase != "done" && (item.job != nil || item.phase != "pending") &&
+            QueueRecovery.isActivePhase(item.phase) && (item.job != nil || item.phase != "pending") &&
             !(useLocalWorker && isRestartableLocalItem(item))
         }
     }
@@ -313,7 +444,7 @@ struct Item: Codable, QueueSubmissionEntry {
     var canInspectLocalWorker:Bool {!busy && !searching && !pairing}
     var canConfigureLocalWorker:Bool {!volunteerMayBeRunning && canInspectLocalWorker && (!useLocalWorker || (backendSwitchIdle && !hasBackendBoundJobs))}
     var canStartLocalHelper:Bool {!volunteerMayBeRunning && canInspectLocalWorker && queueAvailable && (!useLocalWorker || !items.contains{item in
-        item.phase != "done" && (item.job != nil || item.phase != "pending") && !isRestartableLocalItem(item)
+        QueueRecovery.isActivePhase(item.phase) && (item.job != nil || item.phase != "pending") && !isRestartableLocalItem(item)
     })}
     var localWorkerConfigurationBlockReason:String? {
         if volunteerMayBeRunning {return "Confirm the volunteer worker has stopped before using or configuring the personal local helper."}
@@ -324,10 +455,11 @@ struct Item: Codable, QueueSubmissionEntry {
         return nil
     }
     var localConfig:LocalJBConfiguration? {LocalJBConfiguration.saved}
-    var backendReady:Bool {useLocalWorker ? (localConfig != nil && !volunteerMayBeRunning) : credentials != nil}
-    var transferBackendReady:Bool {!volunteerTransferConflict && TransferOraclePolicy.ready(local:useLocalTransferOracle,localConfigured:localConfig != nil && !volunteerMayBeRunning,remoteAuthorized:credentials != nil)}
+    var backendReady:Bool {useLocalWorker ? (localConfig != nil && !volunteerMayBeRunning) : remoteWorkAllowed}
+    var transferBackendReady:Bool {!volunteerTransferConflict && TransferOraclePolicy.ready(local:useLocalTransferOracle,localConfigured:localConfig != nil && !volunteerMayBeRunning,remoteAuthorized:remoteWorkAllowed)}
+    var transferOracleVolunteerBlocked:Bool {volunteerTransferConflict || (useLocalTransferOracle && volunteerMayBeRunning)}
     var canSwitchTransferOracle:Bool {!busy && !searching && !pairing && !uploadReviewActive}
-    private var transferKey:String? {useLocalTransferOracle ? (localConfig == nil ? nil : "") : credentials?.worker_key}
+    private var transferKey:String? {useLocalTransferOracle ? (localConfig == nil ? nil : "") : (remoteWorkAllowed ? credentials?.worker_key : nil)}
     func selectTransferOracle(local:Bool)throws {
         guard local != useLocalTransferOracle else{return}
         guard canSwitchTransferOracle else{throw WorkerError.invalid("Finish active transfers before changing the transfer Oracle.")}
@@ -337,8 +469,130 @@ struct Item: Codable, QueueSubmissionEntry {
         UserDefaults.standard.set(local,forKey:"useLocalTransferOracle")
         recordLog("Transfer",local ? "Local transfer Oracle selected." : "GarlicSaves transfer Oracle selected.")
     }
-    private func prepareTransferOracle()async throws {
-        guard useLocalTransferOracle else{return}
+    @Published private var recentTransferQueue:TransferOracleQueueSnapshot?
+    private var recentTransferQueueAt=Date.distantPast
+    private var freeQueueLastAttempt=Date.distantPast
+    private var freeQueueRefreshTask:Task<Void,Never>?
+    private var freeQueueMonitor:Task<Void,Never>?
+    @Published private(set) var freeQueueRefreshing=false
+    @Published private(set) var freeQueueRefreshFailed=false
+    var officialHostedQueue:Bool {workerOrigin==OnlineNetworkSettings.defaultOrigin}
+    var freeQueueCount:Int? {
+        guard let snapshot=recentTransferQueue else{return nil}
+        return FreeQueuePolicy.freshCount(snapshot.freeQueued,timestamp:snapshot.updatedAt,now:Date())
+    }
+    var lastFreeQueueCount:Int? {recentTransferQueue?.freeQueued}
+    var freeQueueUpdatedAt:Date? {recentTransferQueue?.updatedAt}
+    var freeQueueFull:Bool {officialHostedQueue && !hasVerifiedPriority && (freeQueueCount.map{$0>=FreeQueuePolicy.limit} ?? false)}
+    var showTransferFreeQueueNotice:Bool {officialHostedQueue && !useLocalTransferOracle && !hasVerifiedPriority}
+    var transferFreeQueueBlocked:Bool {
+        FreeQueuePolicy.blocksNewTransfer(official:officialHostedQueue,local:useLocalTransferOracle,freeCount:freeQueueCount,priority:hasVerifiedPriority)
+    }
+    private func rememberFreeQueue(_ snapshot:TransferOracleQueueSnapshot) {
+        guard officialHostedQueue else{return}
+        if let previous=recentTransferQueue, snapshot.timestamp<previous.timestamp {return}
+        recentTransferQueue=snapshot;recentTransferQueueAt=Date()
+        freeQueueRefreshFailed=false
+    }
+    func refreshFreeQueue(force:Bool=false)async {
+        guard officialHostedQueue,!Task.isCancelled else{return}
+        if let existing=freeQueueRefreshTask {await existing.value;return}
+        let age=Date().timeIntervalSince(freeQueueLastAttempt)
+        if !force,age>=0,age<8 {return}
+        freeQueueLastAttempt=Date()
+        freeQueueRefreshing=true
+        let client=api,origin=workerOrigin,proxy=proxyAddress
+        // Independent read-only refresh. Keep the three-second transfer
+        // preflight deadline, but allow the display probe more time.
+        let work=Task { [weak self] in
+            guard let self else{return}
+            defer{self.freeQueueRefreshing=false;self.freeQueueRefreshTask=nil}
+            do {
+                let snapshot=try await client.transferQueueSnapshot(timeout:10)
+                try Task.checkCancellation()
+                guard self.workerOrigin==origin,self.proxyAddress==proxy else{return}
+                self.rememberFreeQueue(snapshot)
+            } catch {
+                guard !Task.isCancelled,self.workerOrigin==origin,self.proxyAddress==proxy else{return}
+                self.freeQueueRefreshFailed=true
+            }
+        }
+        freeQueueRefreshTask=work
+        await work.value
+    }
+    private func monitorFreeQueue(_ active:Bool) {
+        freeQueueMonitor?.cancel();freeQueueMonitor=nil
+        guard active else{return}
+        freeQueueMonitor=Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else{return}
+                if self.officialHostedQueue && (!self.useLocalWorker || !self.useLocalTransferOracle) {
+                    await self.refreshFreeQueue()
+                }
+                do {try await Task.sleep(for:.seconds(FreeQueuePolicy.refreshInterval(count:self.freeQueueCount,failed:self.freeQueueRefreshFailed)))} catch{return}
+            }
+        }
+    }
+    private func prepareTransferOracle(report:(String)->Void)async throws {
+        guard useLocalTransferOracle else {
+            guard let key=credentials?.worker_key else{throw WorkerError.invalid(GarlicSavesAuthorizationState.reauthorizeMessage)}
+            // Reuse a recent account verification and avoid a redundant job-list GET.
+            try await api.checkPairingSubmissionAvailable()
+            guard workerOrigin==OnlineNetworkSettings.defaultOrigin else {
+                try await requireRemoteAuthorization(key:key,refresh:true)
+                return
+            }
+            report("Checking GarlicSaves queue before connecting to PS5…")
+            async let authorization:Void = refreshAccountStatus()
+            let now=Date()
+            var snapshot:TransferOracleQueueSnapshot?
+            if let cached=recentTransferQueue,now.timeIntervalSince(recentTransferQueueAt)>=0,
+               now.timeIntervalSince(recentTransferQueueAt)<15,
+               TransferOraclePreflight.decision(queued:cached.queued,workers:cached.workersOnline,timestamp:cached.updatedAt,now:now) != .unknown {
+                snapshot=cached
+            } else {
+                do {
+                    let fresh=try await api.transferQueueSnapshot(timeout:3)
+                    rememberFreeQueue(fresh)
+                    snapshot=fresh
+                } catch {
+                    try Task.checkCancellation()
+                    if let cached=recentTransferQueue,
+                       TransferOraclePreflight.decision(queued:cached.queued,workers:cached.workersOnline,timestamp:cached.updatedAt,now:Date()) == .deferTransfer {snapshot=cached}
+                }
+            }
+            await authorization
+            try await requireRemoteAuthorization(key:key)
+            try Task.checkCancellation()
+            if let snapshot {
+                if FreeQueuePolicy.blocksNew(freeQueued:snapshot.freeQueued,timestamp:snapshot.updatedAt,now:Date(),priority:hasVerifiedPriority) {
+                    throw WorkerError.invalid(FreeQueuePolicy.fullMessage)
+                }
+                switch TransferOraclePreflight.decision(queued:snapshot.queued,workers:snapshot.workersOnline,timestamp:snapshot.updatedAt,now:Date(),priority:hasVerifiedPriority) {
+                case .unknown:break
+                case .ready:report("GarlicSaves queue checked: \(snapshot.queued) queued.")
+                case .warn:report("GarlicSaves is busy: \(snapshot.queued) queued. PS5 session keys may arrive too late.")
+                case .deferTransfer:
+                    throw WorkerError.invalid("GarlicSaves is overloaded (\(snapshot.queued) queued, \(snapshot.workersOnline) workers online). No PS5 transfer started. Try again when the queue settles.")
+                }
+            }
+            let hasFreshLoad=snapshot.map{TransferOraclePreflight.decision(queued:$0.queued,workers:$0.workersOnline,timestamp:$0.updatedAt,now:Date()) != .unknown} ?? false
+            if !hasFreshLoad {report("Queue statistics unavailable. Checking Oracle availability…")}
+            if garlicSavesAuthorizationState != .verified {
+                guard hasFreshLoad else{throw WorkerError.invalid("GarlicSaves account and queue checks unavailable. Try again when the server responds.")}
+                do {try await api.verifyTransferJobEndpoint(key:key,timeout:4)}
+                catch {
+                    try Task.checkCancellation()
+                    if GarlicSavesAuthorizationState.isRejection(error) {throw error}
+                    throw WorkerError.invalid("GarlicSaves job endpoint is unavailable. No PS5 transfer started. Try again when the server responds.")
+                }
+            } else if !hasFreshLoad {
+                report("GarlicSaves account verified. Continuing without a queue estimate.")
+            }
+            try await api.checkPairingSubmissionAvailable()
+            try Task.checkCancellation()
+            return
+        }
         let session=try sessionForLocal()
         do{try await session.prepare()}
         catch is CancellationError {throw CancellationError()}
@@ -363,7 +617,6 @@ struct Item: Codable, QueueSubmissionEntry {
             for id in ids {queueMessages.removeValue(forKey:id)}
             recordLog("Queue","Requeued \(count) interrupted local save(s) for manual restart. Original files retained.")
         }
-        resumeAfterBackground=nil
         useLocalWorker=local;UserDefaults.standard.set(local,forKey:"useLocalJBWorker")
         status=local ? "Local JB worker selected." : "Remote Oracle selected."
     }
@@ -416,7 +669,7 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published private(set) var proxyAddress=OnlineNetworkSettings.savedProxy?.address ?? ""
     @Published private(set) var uiLanguage=UserDefaults.standard.string(forKey:"uiLanguage") ?? "auto"
     var workerDashboard:URL {workerOrigin.appendingPathComponent("dashboard")}
-    var canChangeWorkerOrigin:Bool {!busy && queueAvailable && !items.contains(where:{$0.phase != "done"})}
+    var canChangeWorkerOrigin:Bool {!busy && queueAvailable && !revocationCleanupPending && !items.contains(where:{QueueRecovery.isActivePhase($0.phase)})}
     func setUILanguage(_ value:String) {
         guard AppLocalization.languages.contains(value) else{return}
         uiLanguage=value;UserDefaults.standard.set(value,forKey:"uiLanguage")
@@ -430,10 +683,11 @@ struct Item: Codable, QueueSubmissionEntry {
         let origin=try OnlineNetworkSettings.origin(raw)
         guard origin != workerOrigin else{return}
         workerOrigin=origin
+        recentTransferQueue=nil;recentTransferQueueAt = .distantPast;freeQueueLastAttempt = .distantPast;freeQueueRefreshFailed=false
         UserDefaults.standard.set(origin.absoluteString,forKey:OnlineNetworkSettings.originKey)
         invalidateAccountStatus()
         credentials=Keychain.load(origin:origin);authorization=nil
-        api=WorkerClient(origin:origin,proxy:OnlineNetworkSettings.savedProxy)
+        api=WorkerClient(origin:origin,proxy:OnlineNetworkSettings.savedProxy,credentials:credentials)
         refreshAccountSoon(force:true)
         status=credentials==nil ? "Authorize this installation on the selected server." : "Server changed."
     }
@@ -446,6 +700,7 @@ struct Item: Codable, QueueSubmissionEntry {
         try Keychain.save(value,origin:workerOrigin)
         invalidateAccountStatus()
         credentials=value;authorization=nil
+        api=WorkerClient(origin:workerOrigin,proxy:OnlineNetworkSettings.savedProxy,credentials:value)
         refreshAccountSoon(force:true)
         status="Manual server key saved. Not yet verified by the server."
     }
@@ -454,10 +709,12 @@ struct Item: Codable, QueueSubmissionEntry {
         let proxy=try OnlineNetworkSettings.proxy(raw)
         proxyAddress=proxy?.address ?? ""
         UserDefaults.standard.set(proxyAddress,forKey:OnlineNetworkSettings.proxyKey)
-        api=WorkerClient(origin:workerOrigin,proxy:proxy)
-        invalidateAccountStatus();refreshAccountSoon(force:true)
+        api=WorkerClient(origin:workerOrigin,proxy:proxy,credentials:credentials)
+        invalidateAccountStatus(preserveRejection:true);refreshAccountSoon(force:true)
     }
     @Published var authorization: DeviceCode?
+    @Published private(set) var authorizationInProgress=false
+    @Published private(set) var authorizationFeedback:String?
     @Published var operation: GarlicCore.Operation = .decrypt
     @Published var account = ""
     @Published private(set) var psnAccounts = PSNAccounts()
@@ -577,13 +834,16 @@ struct Item: Codable, QueueSubmissionEntry {
         return false
     }
     func startDownload() {
+        if transferFreeQueueBlocked {downloadStatus=FreeQueuePolicy.fullMessage;return}
         guard canDownload,let selected=selectedConsole,let approval=ConsoleApprovalStore.load(selected.info.hostID),let key=transferKey else {return}
         launch(usesLocalHelper:useLocalTransferOracle) { [self] in
             downloading=true;downloadPhase="connecting";downloadEntries=[];downloadProfiles=[];chosenEntries=nil;finishDownload=nil
             defer{downloading=false;downloadPhase="idle";downloadEntries=[];downloadProfiles=[]}
             do {
                 try FileManager.default.createDirectory(at:downloadsRoot,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
-                try await prepareTransferOracle()
+                try await prepareTransferOracle {message in
+                    downloadStatus=message;workLease.subtitle(message)
+                }
                 let hw=transferHardware
                 try await NativeDownload.run(console:selected,approval:approval,hardware:hw,root:downloadsRoot,api:try transferAPI(),key:key,report:{[weak self] message in
                     await MainActor.run {self?.downloadStatus=message;self?.workLease.subtitle(message)}
@@ -599,6 +859,7 @@ struct Item: Codable, QueueSubmissionEntry {
                 downloadStatus=finishDownload==true ? "End-session request sent. Wait for the PS5 home screen before reconnecting. Downloaded originals are in Saves." : "Session closed without reboot. If the console is still in Data Transfer mode, restart it before reconnecting. Downloaded originals are in Saves."
                 status=downloadStatus
             } catch {
+                if !useLocalTransferOracle {await noteRemoteAuthorizationFailure(error)}
                 downloadStatus=error is CancellationError ? "Download stopped. Completed originals are preserved. If the PS5 remains in Data Transfer mode, restart it before reconnecting." : error.localizedDescription
                 throw error
             }
@@ -649,6 +910,16 @@ struct Item: Codable, QueueSubmissionEntry {
         guard let console=selectedConsole else{return false}
         return ConsoleApprovalStore.exists(console.info.hostID)
     }
+    var uploadMetadataAvailable:Bool {
+        guard UIApplication.shared.isProtectedDataAvailable,let host=selectedConsole?.info.hostID else{return false}
+        return ConsoleUploadContext.isAvailable(root:downloadsRoot,host:host)
+    }
+    func didReturnFromMetadataBrowse() {
+        guard uploadMetadataAvailable else{return}
+        if uploadStatus.hasPrefix("No saved catalogue for the selected PS5") || uploadStatus.hasPrefix("Refresh PS5 metadata first") {
+            uploadStatus="Ready to start a prepared transfer."
+        }
+    }
     func uploadBlockers(_ ids:Set<UUID>)->[String] {
         var reasons:[String]=[]
         if ids.isEmpty {reasons.append("Select at least one save.")}
@@ -667,6 +938,7 @@ struct Item: Codable, QueueSubmissionEntry {
         if searching {reasons.append("PS5 discovery is running.")}
         if selectedConsole==nil {reasons.append("Locate and select your PS5.")}
         else if !uploadConsolePaired {reasons.append("Pair the selected PS5 first.")}
+        else if !uploadMetadataAvailable {reasons.append("Refresh PS5 metadata before transferring.")}
         if volunteerTransferConflict {reasons.append("Stop the volunteer worker before transferring saves to or from that PS5.")}
         else if !transferBackendReady {reasons.append(useLocalTransferOracle ? "Select a JB PS5 in Oracle settings." : "Authorize GarlicSaves in Settings.")}
         if busy {reasons.append("Another operation is running.")}
@@ -753,6 +1025,7 @@ struct Item: Codable, QueueSubmissionEntry {
         })).sorted()
     }
     func startUpload(_ ids:Set<UUID>,destinationTitle:String="",allowTitleOverride:Bool=false,confirmOriginalAccount:Bool=false) {
+        if transferFreeQueueBlocked {uploadStatus=FreeQueuePolicy.fullMessage;return}
         guard canStartUpload(ids),let console=selectedConsole,let approval=ConsoleApprovalStore.load(console.info.hostID),let key=transferKey else{return}
         lastUploadSelection=ids
         resetUploadDisplay()
@@ -767,7 +1040,9 @@ struct Item: Codable, QueueSubmissionEntry {
                 try Task.checkCancellation()
                 recordLog("Upload","Prepared \(package.count) images, \(package.bytes) bytes, catalogue integrity check passed.")
                 recordLog("Upload",useLocalTransferOracle ? "Transfer Oracle: Local JB Worker" : "Transfer Oracle: GarlicSaves")
-                try await prepareTransferOracle()
+                try await prepareTransferOracle {message in
+                    uploadStatus=message;recordLog("Upload",message);workLease.subtitle(message)
+                }
                 transferStarted=true
                 try await NativeUpload.run(package:package,console:console,approval:approval,api:try transferAPI(),key:key,report:{[weak self] message in
                     await MainActor.run {self?.uploadStatus=message;self?.recordLog("Upload",message);self?.workLease.subtitle(message)}
@@ -777,6 +1052,7 @@ struct Item: Codable, QueueSubmissionEntry {
                 })
                 status=uploadStatus
             } catch {
+                if !useLocalTransferOracle {await noteRemoteAuthorizationFailure(error)}
                 uploadStatus=error is CancellationError ? "Upload stopped. Console may contain partial changes. Check PS5 before trying again." : error.localizedDescription
                 recordLog("Upload",uploadStatus)
                 if !transferStarted && !(error is CancellationError) && !Task.isCancelled {
@@ -875,7 +1151,7 @@ struct Item: Codable, QueueSubmissionEntry {
             guard file.size>0,file.size<=UInt64(saveInputLimit),!file.name.isEmpty,file.name != ".",file.name != "..",!file.name.contains("/"),!file.name.contains("\\") else {throw WorkerError.invalid("This file exceeds the selected worker's input limit or has an invalid name.")}
             let original=downloadedURL(file)
             guard let size=try original.resourceValues(forKeys:[.fileSizeKey]).fileSize,UInt64(size)==file.size else {throw WorkerError.invalid("Downloaded original missing or size changed.")}
-            if items.contains(where:{$0.sourceResultID==file.id && $0.operation == .decrypt}) {status="This download is already queued for decryption.";return}
+            if items.contains(where:{$0.sourceResultID==file.id && $0.operation == .decrypt && $0.phase != QueueRecovery.savedInputPhase}) {status="This download is already queued for decryption.";return}
             let id=UUID(),folder=directory.appendingPathComponent(id.uuidString,isDirectory:true)
             try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
             let local=folder.appendingPathComponent(file.name)
@@ -912,35 +1188,38 @@ struct Item: Codable, QueueSubmissionEntry {
     @Published var items: [Item] = []
     @Published private(set) var queueAddFailureCount=0
     @Published var status = "Ready" { didSet { queueAddFailureCount=0;recordLog("Activity",status) } }
-    @Published var busy = false
+    @Published var busy = false {didSet {if !busy {clearRevokedJobsIfIdle()}}}
     @Published private(set) var keepAwake = UserDefaults.standard.object(forKey:"keepAwakeDuringWork") as? Bool ?? true
     @Published private(set) var backgroundWork = UserDefaults.standard.object(forKey:"backgroundWork") as? Bool ?? true
     @Published private(set) var manualProcessingMode=QueueProcessingMode(rawValue:UserDefaults.standard.string(forKey:"queueProcessingMode") ?? "")
-    var hasVerifiedPriority:Bool {garlicSavesAccount?.activePriority() ?? false}
+    var hasVerifiedPriority:Bool {
+        guard garlicSavesAuthorizationState == .verified,
+              let checked=accountStatusChecked,Date().timeIntervalSince(checked)<300 else{return false}
+        return garlicSavesAccount?.activePriority() ?? false
+    }
     var accountDefaultProcessingMode:QueueProcessingMode { .accountDefault(priority:hasVerifiedPriority) }
     @Published private(set) var loadCongested=false
     @Published private(set) var loadAvailable=false
     private var usesOfficialLoadPolicy:Bool {!useLocalWorker && workerOrigin==OnlineNetworkSettings.defaultOrigin}
-    var congestionLocksFast:Bool {
-        guard usesOfficialLoadPolicy else{return false}
-        let store=GarlicStatsStore.shared
-        return !ServerLoadPolicy.allowsFast(priority:hasVerifiedPriority,congested:store.congested,statsAvailable:store.loadAvailable(),developerOverride:UpdateMonitor.shared.canOverrideFast)
+    var fastProcessingLocked:Bool {
+        useLocalWorker || !QueueProcessingMode.allowsFast(priority:hasVerifiedPriority,developerOverride:UpdateMonitor.shared.canOverrideFast)
     }
     var processingMode:QueueProcessingMode {
-        if congestionLocksFast || useLocalWorker {return .standard}
-        return .preferred(priority:hasVerifiedPriority,manual:manualProcessingMode)
+        if useLocalWorker {return .standard}
+        return .preferred(priority:hasVerifiedPriority,manual:manualProcessingMode,developerOverride:UpdateMonitor.shared.canOverrideFast)
     }
     func refreshProcessingLoad()async {
+        guard !useLocalWorker else{return}
+        await UpdateMonitor.shared.refreshReadAccess()
         guard usesOfficialLoadPolicy else{return}
         let store=GarlicStatsStore.shared
-        await UpdateMonitor.shared.refreshReadAccess()
         await store.refresh()
         loadCongested=store.congested
         loadAvailable=store.loadAvailable()
     }
     @Published private(set) var queueMessages:[UUID:QueueDisplayMessage]=[:]
     func setProcessingMode(_ mode:QueueProcessingMode) {
-        guard !busy,!congestionLocksFast,!useLocalWorker else{return}
+        guard !busy,!useLocalWorker,mode == .standard || !fastProcessingLocked else{return}
         manualProcessingMode=mode
         UserDefaults.standard.set(mode.rawValue,forKey:"queueProcessingMode")
     }
@@ -957,17 +1236,29 @@ struct Item: Codable, QueueSubmissionEntry {
         if let message=queueMessages[item.id] {return message.text(privateMode:privateMode)}
         if QueueRecovery.isUnconfirmed(phase:item.phase,hasJob:item.job != nil) {return busy ? "Submitting…" : "Submission unconfirmed"}
         if item.phase=="local-interrupted" {return busy ? "Processing locally…" : "Local job interrupted · restart from input"}
+        if item.phase=="known" && item.remoteJobUnavailable==true {return "Job unavailable · review required"}
         if item.phase=="known" {return busy ? "Accepted" : "Accepted · resumable"}
         return item.phase.capitalized
     }
     var queueAddFailureMessage:String {
         queueAddFailureCount==1 ? "Failed adding 1 save" : "Failed adding \(queueAddFailureCount) saves"
     }
+    var visibleHostedQueuePositions:[String] {
+        guard busy,runningOperation==operation,!useLocalWorker else{return []}
+        return queueDisplayGroups(operation).compactMap { group in
+            guard group.leader.job != nil,group.leader.phase=="known" else{return nil}
+            let label=queueMessage(group.leader,privateMode:true)
+            return label.hasPrefix("Queued ") ? label : nil
+        }
+    }
     var queueDisplayStatus:String {
         let pending=pendingQueue(operation)
         if !busy && status=="Ready" && !pending.isEmpty {
             if pending.contains(where:{QueueRecovery.isUnconfirmed(phase:$0.phase,hasJob:$0.job != nil)}) {
                 return "Submission needs recovery. Resume accepted jobs or resolve the unconfirmed file below."
+            }
+            if pending.contains(where:{$0.phase=="known" && $0.remoteJobUnavailable==true}) {
+                return "An accepted job is unavailable. Check the GarlicSaves dashboard before requeuing."
             }
             return "\(pending.count) save(s) waiting to resume."
         }
@@ -979,7 +1270,6 @@ struct Item: Codable, QueueSubmissionEntry {
         for member in ids where queueMessages[member] != display {queueMessages[member]=display}
     }
     private let workLease=WorkExecutionLease()
-    private var resumeAfterBackground:GarlicCore.Operation?
     private var expiredWork=false
     func setKeepAwake(_ value:Bool) {
         keepAwake=value;UserDefaults.standard.set(value,forKey:"keepAwakeDuringWork")
@@ -988,19 +1278,18 @@ struct Item: Codable, QueueSubmissionEntry {
     func setBackgroundWork(_ value:Bool) {
         guard !busy else{return}
         backgroundWork=value;UserDefaults.standard.set(value,forKey:"backgroundWork")
-        if !value {resumeAfterBackground=nil}
-    }
-    private func resumeIfInterrupted() {
-        guard foreground,!busy,backgroundWork,let op=resumeAfterBackground else{return}
-        resumeAfterBackground=nil
-        let pending=currentBatch(op).filter{$0.phase != "done"}
-        guard !useLocalWorker,credentials != nil,!pending.isEmpty else{return}
-        guard pending.contains(where:{$0.job != nil}) else{return}
-        operation=op
-        recordLog("Background","Resuming known worker job after background interruption")
-        runQueue(op)
     }
     @Published private(set) var logs: [ReportLine] = []
+    // Local display details are intentionally memory-only. Persisted reports,
+    // clipboard exports and feedback keep the existing redacted representation.
+    private var localActivityDetails:[UUID:String]=[:]
+    func activityDisplayText(_ line:ReportLine,privateMode:Bool)->String {
+        guard !privateMode,let detail=localActivityDetails[line.id] else {
+            return privateReport(line.localizedText(language:uiLanguage),enabled:privateMode)
+        }
+        let display=ReportLine(date:line.date,category:line.category,message:detail)
+        return privateReport(display.localizedText(language:uiLanguage),enabled:false)
+    }
     @Published private(set) var activityLogRetention=ActivityLogRetention(rawValue:UserDefaults.standard.string(forKey:"activityLogRetention") ?? "") ?? .threeHours
     private var activityLogCleanupTask:Task<Void,Never>?
     private var activityLogNeedsPersist=false
@@ -1024,6 +1313,8 @@ struct Item: Codable, QueueSubmissionEntry {
         let retained=activityLogRetention.retained(logs,now:now,date:{ $0.date })
         if retained.count != logs.count {
             logs=retained
+            let ids=Set(retained.map(\.id))
+            localActivityDetails=localActivityDetails.filter{ids.contains($0.key)}
             activityLogNeedsPersist=true
         }
         if activityLogNeedsPersist {persistActivityLogs()}
@@ -1214,15 +1505,23 @@ struct Item: Codable, QueueSubmissionEntry {
         resetCustomPalette()
         if value == .neon {setAppearanceMode(.dark)}
     }
-    private func recordLog(_ category:String,_ message:String,hostedJobFingerprint:String?=nil,persist:Bool=true) {
+    var diagnosticCredentials:[String] {
+        var values=items.compactMap { $0.job?.job_token }
+        values.append(contentsOf:items.compactMap { $0.job?.job_id })
+        if let credentials {
+            values.append(credentials.worker_key)
+            values.append(credentials.installation_id)
+        }
+        if let authorization {
+            values.append(authorization.user_code)
+            values.append(authorization.device_code)
+        }
+        return values
+    }
+    private func recordLog(_ category:String,_ message:String,hostedJobFingerprint:String?=nil,persist:Bool=true,localDetail:String?=nil) {
         guard !message.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
-        var safe=message.trimmingCharacters(in:.whitespacesAndNewlines)
-        var secrets=items.flatMap{[$0.account,$0.ownerID ?? "",$0.job?.job_token ?? ""]}
-        secrets.append(contentsOf:[credentials?.worker_key ?? "",authorization?.user_code ?? "",authorization?.device_code ?? ""])
-        safe=PrivacyText.redactCredentials(safe,known:secrets)
-        safe=ReportLine.redact(safe)
-        // Preserve useful diagnostics but do not store recognized personal names or addresses.
-        safe=privateReport(safe,enabled:true)
+        // Filter recognized secrets and personal details before shortening the log line.
+        let safe=ReportLine.redact(privateReport(message.trimmingCharacters(in:.whitespacesAndNewlines),enabled:true))
         let line=ReportLine(date:Date(),category:category,message:safe,hostedJobFingerprint:hostedJobFingerprint)
         if category=="Volunteer worker" || category.hasPrefix("Volunteer worker ") {
             volunteerLogs.append(line)
@@ -1245,6 +1544,10 @@ struct Item: Codable, QueueSubmissionEntry {
         if let hostedJobFingerprint {
             if logs.contains(where:{$0.hostedJobFingerprint==hostedJobFingerprint && $0.message==safe}) {return}
         } else if logs.last?.category==category && logs.last?.message==safe {return}
+        // Sanitize again before retaining the local display representation.
+        // Never retain a raw credential or keep unredacted details on disk.
+        let detail=PrivacyText.redactCredentials(localDetail ?? message,known:diagnosticCredentials)
+        localActivityDetails[line.id]=String(detail.prefix(1000))
         logs.append(line)
         if persist {persistActivityLogs()}
     }
@@ -1258,16 +1561,23 @@ struct Item: Codable, QueueSubmissionEntry {
         }
         let names=[credentials?.username ?? ""]
         let safe=messages.map{
-            privateReport(PrivacyText.redact(PrivacyText.redactCredentials($0,known:known),names:names),enabled:true)
+            let masked=PrivacyText.redact(PrivacyText.redactCredentials($0,known:known),names:names)
+                .replacingOccurrences(of:#"(?i)\bsdimg_[A-Za-z0-9_.-]+"#,with:"[hidden]",options:.regularExpression)
+            return privateReport(masked,enabled:true)
         }
         let lastLogID=logs.last?.id
-        for message in safe {
-            recordLog(item.operation.rawValue.capitalized,message,hostedJobFingerprint:fingerprint,persist:false)
+        for (detail,message) in zip(messages,safe) {
+            recordLog(item.operation.rawValue.capitalized,message,hostedJobFingerprint:fingerprint,persist:false,localDetail:detail)
         }
         if logs.last?.id != lastLogID {persistActivityLogs()}
-        if running,let latest=safe.last {reportQueueItem(id,latest,privateText:"Processing…")}
+        if running,let latest=messages.last {
+            // Keep the live card consistent with the memory-only local activity
+            // details. Privacy Mode still uses a fixed, non-identifying label.
+            let detail=PrivacyText.redactCredentials(latest,known:diagnosticCredentials)
+            reportQueueItem(id,String(detail.prefix(1000)),privateText:"Processing…")
+        }
     }
-    func clearLogs() {logs=[];persistActivityLogs()}
+    func clearLogs() {logs=[];localActivityDetails=[:];persistActivityLogs()}
     func clearUploadHistory() {
         guard canClearCache else{return}
         do {
@@ -1283,7 +1593,7 @@ struct Item: Codable, QueueSubmissionEntry {
         return "GarlicTransfer iOS \(version) | \(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS") \(UIDevice.current.systemVersion)\n"+logs.map{$0.localizedText(language:uiLanguage)}.joined(separator:"\n")
     }
     func currentBatch(_ op:GarlicCore.Operation)->[Item] {
-        let matching=items.filter{$0.operation==op}
+        let matching=items.filter{$0.operation==op && $0.phase != QueueRecovery.savedInputPhase && $0.directUploadImport != true}
         guard let latest=matching.last else{return []}
         if let id=latest.batchID {return matching.filter{$0.batchID==id}}
         let incomplete=matching.filter{$0.phase != "done"}
@@ -1292,9 +1602,24 @@ struct Item: Codable, QueueSubmissionEntry {
     func batchProgress(_ op:GarlicCore.Operation)->QueueBatchProgress {
         QueueBatchProgress(phases:currentBatch(op).map(\.phase))
     }
+    @Published private var dismissedActivityBatches:[String:String] =
+        UserDefaults.standard.dictionary(forKey:"dismissedActivityBatches") as? [String:String] ?? [:]
+    private func completedActivityID(_ batch:[Item])->UUID? {
+        QueueBatchProgress(phases:batch.map(\.phase)).completedDisplayID(batchID:batch.last?.batchID,lastItemID:batch.last?.id)
+    }
+    func activityBatch(_ op:GarlicCore.Operation)->[Item] {
+        let batch=currentBatch(op)
+        if let id=completedActivityID(batch),dismissedActivityBatches[op.rawValue]==id.uuidString {return []}
+        return batch
+    }
+    func dismissCompletedActivityBatch(_ op:GarlicCore.Operation) {
+        guard !busy,let id=completedActivityID(currentBatch(op)) else{return}
+        dismissedActivityBatches[op.rawValue]=id.uuidString
+        UserDefaults.standard.set(dismissedActivityBatches,forKey:"dismissedActivityBatches")
+    }
     private func appendToQueue(_ item:Item) {
         var next=item
-        let pending=items.indices.filter{items[$0].operation==item.operation && items[$0].phase != "done"}
+        let pending=items.indices.filter{items[$0].operation==item.operation && QueueRecovery.isActivePhase(items[$0].phase)}
         let batch=pending.compactMap{items[$0].batchID}.last ?? UUID()
         for i in pending {items[i].batchID=batch}
         next.batchID=batch;items.append(next)
@@ -1320,8 +1645,21 @@ struct Item: Codable, QueueSubmissionEntry {
     }
     func canRetryFailedBatch(_ item:Item)->Bool {
         !busy && queueAvailable && remoteBatchMembers(item).allSatisfy {
-            QueueRecovery.canRetryFailed(phase:$0.phase,hasJob:$0.job != nil,hasOutput:$0.output != nil)
+            QueueRecovery.canRetryFailed(phase:$0.phase,hasJob:$0.job != nil,hasOutput:$0.output != nil) ||
+            ($0.phase=="known" && $0.remoteJobUnavailable==true && $0.job != nil && $0.output==nil && garlicSavesAuthorizationState == .verified)
         }
+    }
+    func retryUnavailableJob(_ id:UUID)->Bool {
+        items.first(where:{$0.id==id}).map{$0.phase=="known" && $0.remoteJobUnavailable==true} ?? false
+    }
+    func retryQueueLabel(_ id:UUID)->String {
+        retryUnavailableJob(id) ? "Requeue unavailable job" : (retryUsesSingleEncryption(id) ? "Retry individually" : "Retry batch")
+    }
+    func retryQueueDescription(_ id:UUID)->String {
+        if retryUnavailableJob(id) {
+            return "GarlicSaves cannot find this accepted job. Check the dashboard first. Requeuing may create a duplicate job if the original still exists. Your saved inputs are kept."
+        }
+        return retryUsesSingleEncryption(id) ? "The server rejected this encryption batch. Requeue each save as an individual encryption job instead? Original files are kept." : "The server confirmed this batch failed. Requeue its saves for a new attempt? Original files are kept."
     }
     func retryUsesSingleEncryption(_ id:UUID)->Bool {
         guard let item=items.first(where:{$0.id==id}),item.operation == .encrypt else{return false}
@@ -1332,15 +1670,16 @@ struct Item: Codable, QueueSubmissionEntry {
         let old=items
         let ids=queueRemovalGroup(item)
         let individual=retryUsesSingleEncryption(id)
+        let unavailable=retryUnavailableJob(id)
         for index in items.indices where ids.contains(items[index].id) {
-            items[index].phase="pending";items[index].job=nil;items[index].remoteBatchID=nil;items[index].remoteEncryptImage=nil
+            items[index].phase="pending";items[index].job=nil;items[index].remoteJobUnavailable=nil;items[index].remoteBatchID=nil;items[index].remoteEncryptImage=nil
             if individual {items[index].retryEncryptIndividually=true}
         }
         do {
             try persist()
             for member in ids {queueMessages.removeValue(forKey:member)}
-            status=individual ? "Failed encryption batch requeued as individual saves. Tap Start / resume queue." : "Failed saves requeued. Tap Start / resume queue."
-            recordLog("Queue","Requeued \(ids.count) saves after confirmed worker failure. Original files retained.")
+            status=unavailable ? "Saves requeued. Tap Start / resume queue." : (individual ? "Failed encryption batch requeued as individual saves. Tap Start / resume queue." : "Failed saves requeued. Tap Start / resume queue.")
+            recordLog("Queue",unavailable ? "Explicitly requeued \(ids.count) saves from an unavailable accepted job. Inputs retained." : "Requeued \(ids.count) saves after confirmed worker failure. Original files retained.")
         } catch {items=old;status="Recovery failed: "+error.localizedDescription}
     }
     func canCancelQueueBatch(_ item:Item)->Bool {
@@ -1406,7 +1745,7 @@ struct Item: Codable, QueueSubmissionEntry {
     }
     var canQueueDownloads:Bool {!busy && queueAvailable}
     var queueableDownloads:[DownloadedFile] {
-        let queued=Set(items.filter{$0.operation == .decrypt}.compactMap(\.sourceResultID))
+        let queued=Set(items.filter{$0.operation == .decrypt && $0.phase != QueueRecovery.savedInputPhase}.compactMap(\.sourceResultID))
         return downloadedFiles.filter{file in
             file.size>0 && file.size<=UInt64(saveInputLimit) && !queued.contains(file.id)
         }
@@ -1452,7 +1791,7 @@ struct Item: Codable, QueueSubmissionEntry {
     func exportResults(_ op:GarlicCore.Operation)->[URL] {
         items.filter{$0.operation==op && $0.phase=="done"}.compactMap{resultURL($0)}
     }
-    private lazy var api = WorkerClient(origin:workerOrigin,proxy:OnlineNetworkSettings.savedProxy)
+    private lazy var api = WorkerClient(origin:workerOrigin,proxy:OnlineNetworkSettings.savedProxy,credentials:credentials)
     private var task: Task<Void,Never>?
     private var probeGeneration = UUID()
     private var discoveryTask:Task<Void,Never>?
@@ -1506,7 +1845,8 @@ struct Item: Codable, QueueSubmissionEntry {
     func setForeground(_ active:Bool) {
         foreground=active
         UIApplication.shared.isIdleTimerDisabled=active && busy && keepAwake
-        if active {pruneActivityLogs();refreshAccountSoon(force:true);resumeIfInterrupted()}
+        if active {pruneActivityLogs();refreshAccountSoon(force:true)}
+        monitorFreeQueue(active)
         scheduleActivityLogCleanup()
         reconnectLoop?.cancel()
         reconnectLoop=nil
@@ -1619,7 +1959,7 @@ struct Item: Codable, QueueSubmissionEntry {
                 try await publicLibrary.publishWorkspace(id:item.id,source:url,label:item.filename,gameGroup:group,slot:slot)
                 return true
             }
-            if let warning=try await publicLibrary.publishResult(id:item.id,source:url,operation:item.operation.rawValue,label:item.filename,gameGroup:decryptedGroup(item)) {
+            if let warning=try await publicLibrary.publishResult(id:item.id,source:url,operation:item.operation.rawValue,label:item.filename,gameGroup:decryptedGroup(item),regionTitle:item.targetTitleID) {
                 recordLog("Files",warning);filesStatus=warning;return false
             }
             return true
@@ -1693,6 +2033,7 @@ struct Item: Codable, QueueSubmissionEntry {
         }
         pruneActivityLogs()
         recordLog("App","Opened")
+        clearRevokedJobsIfIdle()
     }
     func canSaveAccount(id:UUID?,allowDownloadSession:Bool=false)->Bool {
         PSNAccountWritePolicy.allowsSave(accountsAvailable:accountsAvailable,busy:busy,downloading:downloading,phase:downloadPhase,adding:id==nil,allowDownloadSession:allowDownloadSession)
@@ -1752,12 +2093,11 @@ struct Item: Codable, QueueSubmissionEntry {
         if backgroundWork && !localImport {
             workLease.start(onStatus:{[weak self] message in
                 self?.recordLog("Background",message)
-            },onExpire:{[weak self] systemContinuedTask in
+            },onExpire:{[weak self] _ in
                 guard let self,self.busy else{return}
                 self.expiredWork=true
-                // A continued-task expiration can be a user cancellation in
-                // system UI. Never automatically restart that operation.
-                if !systemContinuedTask {self.resumeAfterBackground=self.runningOperation}
+                // Expiration always pauses work. Only an explicit Start / resume
+                // queue action may restart polling or submit pending work.
                 self.recordLog("Background","Execution expired. Preserving completed work and known job IDs.")
                 self.task?.cancel()
             })
@@ -1769,14 +2109,13 @@ struct Item: Codable, QueueSubmissionEntry {
                 self.workLease.finish(success:success)
                 UIApplication.shared.isIdleTimerDisabled=false
                 self.busy=false;self.task=nil
-                self.resumeIfInterrupted()
             }
             do {
                 try await work()
                 try Task.checkCancellation()
                 success=true
             } catch is CancellationError {
-                self.status=localImport ? "Import cancelled. Any saves already queued are preserved. Select the remaining files again." : (self.expiredWork ? "Background time ended. Completed saves and known jobs are preserved. Reopen the app to continue." : "Paused. Known jobs can resume.")
+                self.status=localImport ? "Import cancelled. Any saves already queued are preserved. Select the remaining files again." : (self.expiredWork ? "Background time ended. Completed saves and known jobs are preserved. Tap Start / resume queue to continue." : "Paused. Known jobs can resume.")
                 if localImport {self.recordLog("Import",self.status)}
             } catch {
                 self.status=localImport ? "Import failed: "+error.localizedDescription : error.localizedDescription
@@ -1820,7 +2159,7 @@ struct Item: Codable, QueueSubmissionEntry {
             }
         }
     }
-    func cancel() {resumeAfterBackground=nil;task?.cancel()}
+    func cancel() {task?.cancel()}
     private func prepareWorkingFiles(_ batch:[Item])throws {
         // Existing installs used complete protection. Only job data needed
         // by active work is migrated; Keychain and account records stay locked.
@@ -1834,24 +2173,52 @@ struct Item: Codable, QueueSubmissionEntry {
         if fm.fileExists(atPath:checkpoint.path) {try fm.setAttributes(protection,ofItemAtPath:checkpoint.path)}
     }
     func authorize() {
+        clearRevokedJobsIfIdle()
+        guard !revocationCleanupPending else{return}
         launch { [self] in
             guard queueAvailable else{throw WorkerError.invalid("Open the existing queue before changing authorization.")}
             let previous=credentials
             let bound=items.filter{item in
                 item.phase != "done" && (item.job != nil || item.remoteBatchID != nil || item.remoteEncryptImage != nil || item.phase=="submitting" || item.phase=="known" || item.phase=="failed")
             }
-            defer{authorization=nil}
+            authorizationInProgress=true;authorizationFeedback=nil
+            invalidateAccountStatus(preserveRejection:true)
+            defer{authorization=nil;authorizationInProgress=false}
+            do {
+            // Device-code requests must be independent of the revoked client's
+            // active requests, connection state and installation credentials.
+            let authorizationClient=WorkerClient(origin:workerOrigin,proxy:OnlineNetworkSettings.savedProxy)
             status="Requesting authorization"
-            let code=try await api.authorize()
+            let code=try await authorizationClient.authorize()
             authorization=code
             status="Approve the displayed code in Safari"
-            let replacement=try await api.waitForAuthorization(code)
-            try await api.verifyReplacement(replacement,previous:previous,jobs:bound.compactMap(\.job),
-                                            hasBoundWork:!bound.isEmpty,hasUnidentifiedWork:bound.contains(where:{$0.job==nil}))
+            let replacement=try await authorizationClient.waitForAuthorization(code)
+            authorization=nil
+            status="Checking account…"
+            let missing=try await authorizationClient.verifyReplacement(replacement,previous:previous,jobs:bound.compactMap(\.job),
+                                            hasBoundWork:!bound.isEmpty,hasUnidentifiedWork:bound.contains(where:{$0.job==nil}),allowMissingJobs:true)
             try Task.checkCancellation()
+            // Retain every job ID and token. Persist review flags before changing
+            // credentials. A successful approval is not proof of job migration.
+            let before=items
+            let boundIDs=Set(bound.map(\.id))
+            for index in items.indices where boundIDs.contains(items[index].id) {
+                if let job=items[index].job {
+                    items[index].remoteJobUnavailable=missing.contains(job) ? true : nil
+                }
+            }
+            do {try persist()} catch {items=before;throw error}
             try Keychain.save(replacement,origin:workerOrigin)
             invalidateAccountStatus();credentials=replacement;authorization=nil;status="Authorized"
-            await refreshAccountStatus(force:true)
+            api=WorkerClient(origin:workerOrigin,proxy:OnlineNetworkSettings.savedProxy,credentials:replacement)
+            await refreshAccountStatus(force:true,duringAuthorization:true)
+            if accountStatusRejected {status=GarlicSavesAuthorizationState.reauthorizeMessage}
+            else if garlicSavesAuthorizationState == .verified {status="Authorized"}
+            else {status="Not verified"}
+            } catch {
+                if !(error is CancellationError) {authorizationFeedback=error.localizedDescription}
+                throw error
+            }
         }
     }
     func reportImportEvent(_ message:String) {
@@ -1861,6 +2228,60 @@ struct Item: Codable, QueueSubmissionEntry {
     func importTarget(for op:GarlicCore.Operation)throws->String {
         guard !busy,queueAvailable else{throw WorkerError.invalid("Finish active work or check queue availability before importing.")}
         return op == .decrypt ? "" : try psnAccounts.target(manual:account)
+    }
+    @Published private(set) var uploadImportStatus=""
+    func importUploadImages(_ urls:[URL],account:String) {
+        guard canManageSaves,!urls.isEmpty,AccountID.valid(account),account != "0000000000000000" else{return}
+        let scoped=urls.filter{$0.startAccessingSecurityScopedResource()}
+        uploadImportStatus="Preparing selected files…"
+        launch(localImport:true) { [self] in
+            defer{scoped.forEach{$0.stopAccessingSecurityScopedResource()}}
+            var added:[Item]=[],created:[URL]=[]
+            let session=UUID(),date=Date()
+            var committed=false
+            defer{if !committed {for folder in created {try? FileManager.default.removeItem(at:folder)}}}
+            do {
+                for url in urls {
+                    try Task.checkCancellation()
+                    let staging=try makeSaveIOStaging()
+                    defer{try? FileManager.default.removeItem(at:staging)}
+                    let work=Task.detached(priority:.utility){
+                        let snapshot=try SaveImportSnapshot.copy(url,into:staging)
+                        return try SaveOwner.prepareUploadImports(snapshot,staging:staging)
+                    }
+                    let entries=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
+                    for entry in entries {
+                        try Task.checkCancellation()
+                        let id=UUID(),folder=directory.appendingPathComponent(id.uuidString,isDirectory:true)
+                        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
+                        created.append(folder)
+                        let image=folder.appendingPathComponent("input.bin")
+                        let archive=folder.appendingPathComponent("imported.zip")
+                        try FileManager.default.copyItem(at:entry.image,to:image)
+                        try FileManager.default.copyItem(at:entry.archive,to:archive)
+                        for local in [image,archive] {
+                            try FileManager.default.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:local.path)
+                        }
+                        var item=Item(id:id,filename:entry.name,localPath:"\(id.uuidString)/input.bin",operation:.resign,account:account)
+                        item.phase="done";item.output="\(id.uuidString)/imported.zip"
+                        item.directUploadImport=true;item.importSessionID=session;item.importedAt=date;item.completedAt=date
+                        added.append(item)
+                    }
+                }
+                try Task.checkCancellation()
+                let replacement=items+added
+                try persist(replacement)
+                items=replacement;committed=true
+                uploadImportStatus="Imported \(added.count) encrypted saves."
+                recordLog("Import",uploadImportStatus)
+                if UIApplication.shared.isProtectedDataAvailable {
+                    for item in added {await publishResult(item)}
+                }
+            } catch {
+                uploadImportStatus=error is CancellationError ? "File selection cancelled." : "Import failed: "+error.localizedDescription
+                throw error
+            }
+        }
     }
     func importFiles(_ urls:[URL],operation op:GarlicCore.Operation,target:String) {
         guard !busy,queueAvailable,!urls.isEmpty else {reportImportEvent("No files imported, finish active work or select files again.");return}
@@ -1929,18 +2350,61 @@ struct Item: Codable, QueueSubmissionEntry {
         try FileManager.default.createDirectory(at:url,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
         return url
     }
+    /// Imported decrypted workspaces take the same validated region rewrite
+    /// as a completed decrypt result. Never modify the user's selected ZIP.
+    func queueImportedRegion(_ url:URL,sourceTitle:String,target:String,region:String,keystone:Data?,regionConfirmed:Bool) {
+        guard canManageSaves,AccountID.valid(target),SaveOwner.validTitle(region) else{return}
+        let access=url.startAccessingSecurityScopedResource()
+        launch(localImport:true) { [self] in
+            defer{if access{url.stopAccessingSecurityScopedResource()}}
+            let staging=try makeSaveIOStaging()
+            defer{try? FileManager.default.removeItem(at:staging)}
+            let limit=saveInputLimit
+            let converted=staging.appendingPathComponent("converted.zip")
+            let work=Task.detached(priority:.utility){
+                let snapshot=try SaveImportSnapshot.copy(url,into:staging)
+                let size=try snapshot.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+                guard size>0,SaveInputBudget.canBuffer(size,ceiling:limit) else{throw WorkerError.invalid("Not enough available device memory for ReRegion.")}
+                let original=try Data(contentsOf:snapshot,options:.mappedIfSafe)
+                let info=try SaveOwner.regionSample(original)
+                guard info.titleID==sourceTitle,GameTitles.regionMatch(region,source:info.titleID).allowsConversion(confirmed:regionConfirmed) else {
+                    throw WorkerError.invalid("Choose a different regional title ID and verify any catalogue warning.")
+                }
+                let bytes=try SaveOwner.prepareRegion(original,target:region,keystone:keystone,limit:limit)
+                try bytes.write(to:converted,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+            }
+            try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
+            try Task.checkCancellation()
+            let id=UUID(),folder=directory.appendingPathComponent(id.uuidString,isDirectory:true)
+            try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
+            let old=items
+            do {
+                let local=folder.appendingPathComponent("workspace.zip")
+                try FileManager.default.copyItem(at:converted,to:local)
+                try FileManager.default.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:local.path)
+                let label=SaveGameGrouping.regionLabel(url.lastPathComponent,source:sourceTitle,target:region)
+                var item=Item(id:id,filename:label,localPath:"\(id.uuidString)/workspace.zip",operation:.encrypt,account:target)
+                item.targetTitleID=region
+                item.importSessionID=UUID();item.importedAt=Date()
+                appendToQueue(item)
+                try persist()
+                status="Queued 1 encrypt job(s). Tap Start / resume queue."
+            } catch {items=old;try? FileManager.default.removeItem(at:folder);throw error}
+        }
+    }
     func queueHandoff(_ ids:[UUID], operation next:GarlicCore.Operation, target:String, region:String? = nil, keystone:Data? = nil,regionConfirmed:Bool=false) {
         guard !busy,queueAvailable else { return }
         launch { [self] in
-            guard AccountID.valid(target), !ids.isEmpty else { throw WorkerError.invalid("Choose a valid target account and at least one result.") }
-            guard next == .encrypt || next == .resign else { throw WorkerError.invalid("Unsupported result operation.") }
+            guard !ids.isEmpty, (next == .decrypt ? target.isEmpty : AccountID.valid(target)) else { throw WorkerError.invalid("Choose a valid target account and at least one result.") }
+            guard next == .encrypt || next == .resign || next == .decrypt else { throw WorkerError.invalid("Unsupported result operation.") }
+            guard next != .decrypt || (region == nil && keystone == nil) else {throw WorkerError.invalid("Unsupported result operation.")}
             var added = 0
             for id in Array(Set(ids)).sorted(by:{$0.uuidString < $1.uuidString}) {
                 try Task.checkCancellation()
                 let source=items.first(where:{$0.id==id && $0.phase=="done" && (next == .encrypt ? $0.operation == .decrypt : ($0.operation == .encrypt || $0.operation == .resign))})
                 let original=next == .resign ? downloadedFiles.first(where:{$0.id==id}) : nil
                 guard let url=original.map({downloadedURL($0)}) ?? source.flatMap({resultURL($0)}) else{throw WorkerError.invalid("Selected result is unavailable or incompatible.")}
-                let filename=original.map{"\($0.gameName) / \($0.name)"} ?? source?.filename ?? ""
+                var filename=original.map{"\($0.gameName) / \($0.name)"} ?? source?.filename ?? ""
                 status = "Preparing \(filename) for \(next.rawValue)"
                 // Read the live editable copy, not the private original ZIP.
                 let inputLimit=saveInputLimit
@@ -1967,8 +2431,10 @@ struct Item: Codable, QueueSubmissionEntry {
                             }
                             let bytes=try SaveOwner.prepareRegion(original,target:region,keystone:keystone,limit:inputLimit)
                             try bytes.write(to:converted,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+                            return sourceTitle
                         }
-                        try await withTaskCancellationHandler(operation:{try await rewrite.value},onCancel:{rewrite.cancel()})
+                        let sourceTitle=try await withTaskCancellationHandler(operation:{try await rewrite.value},onCancel:{rewrite.cancel()})
+                        filename=SaveGameGrouping.regionLabel(filename,source:sourceTitle,target:region)
                         prepared=("workspace.zip",converted)
                     } else {prepared=("workspace.zip",staged)}
                 } else if let original {
@@ -1983,7 +2449,7 @@ struct Item: Codable, QueueSubmissionEntry {
                 }
                 try Task.checkCancellation()
                 if items.contains(where:{
-                    $0.sourceResultID==id && $0.operation==next && $0.account==target && $0.targetTitleID==(region ?? (next == .resign ? source?.targetTitleID : nil)) && QueueRecovery.blocksExplicitResultHandoff(phase:$0.phase) &&
+                    $0.sourceResultID==id && $0.operation==next && $0.account==target && $0.targetTitleID==(region ?? (next != .encrypt ? source?.targetTitleID : nil)) && QueueRecovery.blocksExplicitResultHandoff(phase:$0.phase) &&
                     FileManager.default.contentsEqual(atPath:directory.appendingPathComponent($0.localPath).path,andPath:prepared.url.path)
                 }) {continue}
                 let newID=UUID(), folder=directory.appendingPathComponent(newID.uuidString,isDirectory:true)
@@ -2001,7 +2467,7 @@ struct Item: Codable, QueueSubmissionEntry {
                     try FileManager.default.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:local.path)
                     var item=Item(id:newID,filename:filename,localPath:"\(newID.uuidString)/\(prepared.name)",operation:next,account:target)
                     item.sourceResultID=id
-                    item.targetTitleID=region ?? (next == .resign ? source?.targetTitleID : nil)
+                    item.targetTitleID=region ?? (next != .encrypt ? source?.targetTitleID : nil)
                     appendToQueue(item)
                     do { try persist() } catch { items.removeLast(); throw error }
                     added += 1
@@ -2022,7 +2488,7 @@ struct Item: Codable, QueueSubmissionEntry {
         let staging=try makeSaveIOStaging()
         defer{try? FileManager.default.removeItem(at:staging)}
         let staged=staging.appendingPathComponent("workspace-export.zip")
-        let work=Task.detached(priority:.utility){try SaveWorkspace.archive(url,to:staged,limit:128*1024*1024,single:false)}
+        let work=Task.detached(priority:.utility){try SaveWorkspace.archive(url,to:staged,limit:WorkerClient.maxRemoteInput,single:false)}
         try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
         try Task.checkCancellation()
         let target=try await publicLibrary.writeWorkspaceExport(staged,name:url.lastPathComponent)
@@ -2058,7 +2524,7 @@ struct Item: Codable, QueueSubmissionEntry {
                     workspaces.append((id,try await publicLibrary.workspaceURL(id)))
                 }
                 let selected=workspaces,staged=staging.appendingPathComponent("workspace-export.zip")
-                let work=Task.detached(priority:.utility){try SaveWorkspace.archiveSelected(selected,to:staged,limit:128*1024*1024)}
+                let work=Task.detached(priority:.utility){try SaveWorkspace.archiveSelected(selected,to:staged,limit:WorkerClient.maxRemoteInput)}
                 try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
                 try Task.checkCancellation()
                 let target=try await publicLibrary.writeWorkspaceExport(staged,name:name)
@@ -2187,7 +2653,7 @@ struct Item: Codable, QueueSubmissionEntry {
         if let job=items[i].job {return job}
         guard items[i].phase=="pending" else{throw WorkerError.ambiguousSubmission}
         try await waitForSubmissionWindow()
-        try Task.checkCancellation()
+        try await requireRemoteAuthorization(key:key)
         let item=items[i]
         var ids=Set(item.operation == .resign ? batchResignIDs(item) : batchDecryptIDs(item))
         var file=directory.appendingPathComponent(item.localPath)
@@ -2233,6 +2699,12 @@ struct Item: Codable, QueueSubmissionEntry {
         let size=try file.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
         guard size>0,size<=saveInputLimit else{throw WorkerError.invalid("Input exceeds the selected worker size limit.")}
         try Task.checkCancellation()
+        try await requireRemoteAuthorization(key:key)
+        if usesOfficialLoadPolicy {
+            await refreshFreeQueue()
+            try Task.checkCancellation()
+            if freeQueueFull {throw WorkerError.invalid(FreeQueuePolicy.fullMessage)}
+        }
         // Commit ALL members before the POST. A lost response cannot cause
         // the remaining members to be silently submitted again.
         var staged=items
@@ -2251,7 +2723,9 @@ struct Item: Codable, QueueSubmissionEntry {
         }
         let job:Job
         do {
-            job=try await api.submit(operation:item.operation,account:item.account,file:file,key:key)
+            job=try await api.submit(operation:item.operation,account:item.account,file:file,key:key,report:{[weak self] message in
+                await self?.reportQueueItem(id,message)
+            })
         } catch let error as WorkerSubmissionRateLimit {
             submissionRetryDate=Date().addingTimeInterval(error.retryAfter)
             try resetSubmission()
@@ -2274,8 +2748,8 @@ struct Item: Codable, QueueSubmissionEntry {
             acceptanceNeedsCheckpoint=true
             throw error
         }
-        reportQueueItem(id,"Accepted")
-        if members.count>1 {recordLog("Queue","Accepted one \(item.operation.rawValue) job for \(members.count) saves.")}
+        reportQueueItem(id,"Accepted · checking queue position…")
+        recordLog("Queue","Accepted one \(item.operation.rawValue) job for \(members.count) saves.")
         return job
     }
     private func completeQueueFile(_ id:UUID,staged:URL,op:GarlicCore.Operation,total:Int)async throws {
@@ -2291,7 +2765,7 @@ struct Item: Codable, QueueSubmissionEntry {
         try await commitSingleQueueResult(item,staged:staged,validationFolder:folder,op:op,total:total)
     }
     private func commitSingleQueueResult(_ item:Item,staged:URL,validationFolder:URL,op:GarlicCore.Operation,total:Int)async throws {
-        let expectedTitle=downloadedFiles.first(where:{$0.id==item.sourceResultID})?.title
+        let expectedTitle=downloadedFiles.first(where:{$0.id==item.sourceResultID})?.title ?? (item.operation == .decrypt ? item.targetTitleID : nil)
         let operation=item.operation
         let work=Task.detached(priority:.utility){
             try SaveOwner.validateSingleResult(at:staged,operation:operation,staging:validationFolder,expectedTitle:expectedTitle)
@@ -2391,7 +2865,12 @@ struct Item: Codable, QueueSubmissionEntry {
         recordLog("Queue","Verified and separated \(members.count) results from one decrypt job.")
     }
     private func commitQueueResults(_ files:[QueueResultCommit.ResultFile],owners:[UUID:String])throws {
-        try QueueResultCommit.commit(files,in:directory){paths in
+        let byID=Dictionary(items.map{($0.id,$0)},uniquingKeysWith:{first,_ in first})
+        let namedFiles=files.map{file in
+            QueueResultCommit.ResultFile(id:file.id,source:file.source,operation:file.operation,
+                                         regionTitle:byID[file.id]?.targetTitleID,label:byID[file.id]?.filename ?? "")
+        }
+        try QueueResultCommit.commit(namedFiles,in:directory){paths in
             var next=items
             let completed=Date()
             for index in next.indices {
@@ -2441,7 +2920,7 @@ struct Item: Codable, QueueSubmissionEntry {
                 await self?.noteQueueGateway(code)
             },onJobLogs:{[weak self] messages,running in
                 await self?.recordHostedJobLogs(messages,for:id,running:running)
-            },report:{[weak self] message in
+            },localLogDetails:true,report:{[weak self] message in
                 await self?.reportQueueItem(id,message)
             })
             return .finished(id,result)
@@ -2512,6 +2991,8 @@ struct Item: Codable, QueueSubmissionEntry {
         recordLog("Queue","Local "+op.rawValue+" batch completed.")
     }
     func runQueue(_ requested:GarlicCore.Operation? = nil) {
+        clearRevokedJobsIfIdle()
+        guard !revocationCleanupPending || useLocalWorker else{return}
         let op=requested ?? operation
         launch(usesLocalHelper:useLocalWorker) { [self] in
             if useLocalWorker {try await runLocalQueue(op);return}
@@ -2521,10 +3002,11 @@ struct Item: Codable, QueueSubmissionEntry {
             runningOperation=op
             queueMessages=[:]
             defer{runningOperation=nil;queueMessages=[:];try? FileManager.default.removeItem(at:saveIOStagingRoot)}
-            // Refresh account status before choosing the automatic speed. A
-            // failed lookup is not a queue failure; Standard remains available.
-            await refreshAccountStatus()
+            // Check current authorization before starting remote work. Network
+            // failure alone does not revoke a previously usable credential.
+            try await requireRemoteAuthorization(key:key,refresh:true)
             await refreshProcessingLoad()
+            if usesOfficialLoadPolicy {await refreshFreeQueue(force:true)}
             try Task.checkCancellation()
             // The adaptive error fallback is independent of temporary load
             // restrictions, which may lift during a running batch.
@@ -2535,7 +3017,7 @@ struct Item: Codable, QueueSubmissionEntry {
             // Unconfirmed submissions must not prevent recovery of known IDs.
             // Hold new POSTs until the user resolves the uncertain entry.
             let initialLimit=min(adaptivePolicy.limit,processingMode.jobLimit)
-            status="\(op.rawValue.capitalized): processing up to \(initialLimit) save(s)…"
+            status="\(op.rawValue.capitalized): up to \(initialLimit) concurrent server jobs…"
             recordLog("Queue","Starting rolling \(op.rawValue) queue with up to \(initialLimit) outstanding jobs.")
             workLease.progress(done:batch.filter{$0.phase=="done"}.count,total:total,subtitle:"\(op.rawValue.capitalized) queue")
             try await withThrowingTaskGroup(of:QueueEvent.self) {group in
@@ -2544,26 +3026,28 @@ struct Item: Codable, QueueSubmissionEntry {
                 var terminalError:Error?
                 while true {
                     try Task.checkCancellation()
-                    // Refresh only at queue boundaries and reuse the dashboard's
-                    // five-minute cache. Accepted work is never cancelled.
-                    if terminalError==nil,usesOfficialLoadPolicy {
-                        let wasLocked=congestionLocksFast
+                    // Recheck entitlement at queue boundaries on every remote
+                    // backend. Accepted work is never cancelled on downgrade.
+                    if terminalError==nil {
+                        let wasLocked=fastProcessingLocked
                         if accountStatusChecked.map({Date().timeIntervalSince($0)>=300}) ?? true {
                             await refreshAccountStatus()
                         }
                         await refreshProcessingLoad()
+                        if usesOfficialLoadPolicy {await refreshFreeQueue()}
                         try Task.checkCancellation()
-                        if wasLocked != congestionLocksFast {
-                            recordLog("Queue",congestionLocksFast ? "Server busy or load unavailable, Standard mode required." : "Server load normal, preferred processing mode restored.")
+                        if wasLocked != fastProcessingLocked {
+                            recordLog("Queue",fastProcessingLocked ? "Fast access no longer verified. Continuing in Standard mode." : "Fast access verified. Preferred processing mode restored.")
                         }
                     }
                     // Refill each available slot, without waiting for its peer.
                     // Existing job IDs always take precedence over new POSTs.
+                    if accountStatusRejected {terminalError=terminalError ?? WorkerError.invalid(GarlicSavesAuthorizationState.reauthorizeMessage)}
                     while terminalError==nil {
                         let pending=visibleQueueJobs(op)
                         let known=pending.filter{$0.job != nil && $0.phase != "failed"}
                         let blocked=pending.contains{QueueRecovery.blocksNewSubmissions(phase:$0.phase,hasJob:$0.job != nil) && $0.id != submitting}
-                        guard let id=QueueWindow.next(known:known.map(\.id),pending:pending.filter{$0.phase=="pending" && $0.job==nil}.map(\.id),active:active,submitting:submitting,limit:min(adaptivePolicy.limit,processingMode.jobLimit),allowNew:!blocked) else{break}
+                        guard let id=QueueWindow.next(known:known.map(\.id),pending:pending.filter{$0.phase=="pending" && $0.job==nil}.map(\.id),active:active,submitting:submitting,limit:min(adaptivePolicy.limit,processingMode.jobLimit),allowNew:!blocked && !(usesOfficialLoadPolicy && freeQueueFull)) else{break}
                         if let job=known.first(where:{$0.id==id})?.job {
                             active.insert(id)
                             group.addTask {[self] in await pollQueueJob(id,job:job,key:key)}
@@ -2581,6 +3065,9 @@ struct Item: Codable, QueueSubmissionEntry {
                         if remaining.contains(where:{QueueRecovery.isUnconfirmed(phase:$0.phase,hasJob:$0.job != nil)}) {
                             throw WorkerError.invalid("Accepted jobs recovered. Check GarlicSaves before removing the unconfirmed submission.")
                         }
+                        if usesOfficialLoadPolicy && freeQueueFull && remaining.contains(where:{$0.phase=="pending" && $0.job==nil}) {
+                            throw WorkerError.invalid(FreeQueuePolicy.fullMessage)
+                        }
                         guard remaining.isEmpty else{throw WorkerError.invalid("Queue contains an unresolved job. Check the dashboard.")}
                         break
                     }
@@ -2596,6 +3083,8 @@ struct Item: Codable, QueueSubmissionEntry {
                         active.remove(id)
                     case .submissionFailed(let id,let error):
                         submitting=nil
+                        await noteRemoteAuthorizationFailure(error)
+                        if usesOfficialLoadPolicy {await refreshFreeQueue(force:true)}
                         if let throttled=error as? WorkerSubmissionRateLimit {
                             let retry=adaptivePolicy.noteRateLimit()
                             recordLog("Queue","Server rate limit, switching to one job for this batch.")
@@ -2607,6 +3096,7 @@ struct Item: Codable, QueueSubmissionEntry {
                         }
                     case .finishFailed(let id,let error):
                         active.remove(id)
+                        await noteRemoteAuthorizationFailure(error)
                         terminalError=terminalError ?? error
                         if let failure=error as? WorkerJobFailed,let item=items.first(where:{$0.id==id}) {
                             let ids=queueRemovalGroup(item)
@@ -2620,6 +3110,14 @@ struct Item: Codable, QueueSubmissionEntry {
                                 recordLog("Queue","The server confirmed that the encryption batch failed. Retry individually to requeue these saves.")
                             }
                             recordLog("Queue","Worker confirmed job failure: "+failure.localizedDescription)
+                        } else if case WorkerError.http(404,_) = error,let item=items.first(where:{$0.id==id}) {
+                            let ids=queueRemovalGroup(item),previous=items
+                            for index in items.indices where ids.contains(items[index].id) && items[index].phase=="known" {
+                                items[index].remoteJobUnavailable=true
+                            }
+                            do {try persist()} catch {items=previous;throw error}
+                            reportQueueItem(id,"Job unavailable · review required")
+                            terminalError=WorkerError.invalid("An accepted job is unavailable. Check the GarlicSaves dashboard before requeuing.")
                         } else {
                             reportQueueItem(id,"Paused, accepted job retained")
                         }
@@ -2643,7 +3141,7 @@ struct Item: Codable, QueueSubmissionEntry {
     }
     var deletableSaveIDs:Set<UUID> {
         let unresolved=Set(items.filter{$0.remoteBatchID != nil && $0.phase != "done"}.compactMap(\.sourceResultID))
-        return Set(downloadedFiles.map(\.id)).subtracting(unresolved).union(items.filter{$0.phase=="done"}.map(\.id))
+        return Set(downloadedFiles.map(\.id)).subtracting(unresolved).union(items.filter{$0.phase=="done" || $0.phase==QueueRecovery.savedInputPhase}.map(\.id))
     }
     var canManageSaves:Bool {!busy && !publishingFiles && queueAvailable}
     func canDeleteSave(_ id:UUID)->Bool {
@@ -2743,7 +3241,7 @@ struct Item: Codable, QueueSubmissionEntry {
     nonisolated private static func readOwner(_ url: URL) -> (String?,String?) {
         do {
             let size = try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-            guard size > 0,size <= 128*1024*1024 else { return (nil,"Result exceeds the metadata inspection limit.") }
+            guard size > 0,size <= WorkerClient.maxRemoteInput else { return (nil,"Result exceeds the metadata inspection limit.") }
             let owner = try SaveOwner.fromZIP(at:url)
             return (owner, owner == nil ? "No sce_sys/param.sfo found." : nil)
         } catch { return (nil,error.localizedDescription) }
@@ -2755,7 +3253,7 @@ struct Item: Codable, QueueSubmissionEntry {
             defer {pairing=false}
             pairingStatus="Opening pairing listener…"
             do {
-                try await prepareTransferOracle()
+                try await prepareTransferOracle {message in pairingStatus=message}
                 let result=try await NativePairing.pair(console:selected,api:try transferAPI(),key:key) { [weak self] message in
                     await MainActor.run { self?.pairingStatus=message }
                 }
@@ -2767,6 +3265,7 @@ struct Item: Codable, QueueSubmissionEntry {
                 console="\(selected.info.name) · Paired"
                 status=pairingStatus
             } catch {
+                if !useLocalTransferOracle {await noteRemoteAuthorizationFailure(error)}
                 pairingStatus=error is CancellationError ? "Pairing cancelled." : error.localizedDescription
                 throw error
             }
@@ -2832,14 +3331,14 @@ struct Item: Codable, QueueSubmissionEntry {
         }
         nextProbe=Date().addingTimeInterval(15)
     }
-    func discover(manual: Bool = false, automatic: Bool = false) {
+    func discover(manual: Bool = false, automatic: Bool = false, fullSearch:Bool=false) {
         guard canManageConsoles else { return }
         pairedProbeMisses=0
         let manualIP = manual ? consoleIP.trimmingCharacters(in:.whitespacesAndNewlines) : nil
         let cached = UserDefaults.standard.string(forKey:"lastPS5IPv4") ?? selectedConsole?.ip
         let preferred = preferredHost ?? selectedConsole?.info.hostID.lowercased()
         let previous = selectedConsole
-        let fullScan = !automatic || Date().timeIntervalSince(lastFullScan)>=20
+        let fullScan = fullSearch || (automatic && Date().timeIntervalSince(lastFullScan)>=20) || preferred==nil
         let gen=UUID()
         probeGeneration=gen
         pairedProbeTask?.cancel();pairedProbeTask=nil
@@ -2847,7 +3346,7 @@ struct Item: Codable, QueueSubmissionEntry {
         searching=true
         if !automatic {
             selectedConsole=nil
-            located=[]
+            if fullScan && !manual {located=[]}
             console=manual ? "Checking PS5 address…" : "Searching local Wi-Fi…"
         } else if previous==nil {
             console="Reconnecting to PS5…"
@@ -2909,15 +3408,16 @@ struct Item: Codable, QueueSubmissionEntry {
     }
     private func scanConsoles(manualIP:String?,cached:String?,preferred:String?,automatic:Bool,fullScan:Bool)async throws->([LocatedConsole],Bool) {
         if let manualIP {return (try await LANDiscovery.scanAsync(manualIP:manualIP,cachedIP:nil),false)}
-        if automatic && !fullScan,let cached {
-            let fast=try? await LANDiscovery.scanAsync(manualIP:cached,cachedIP:nil,responseWindow:2.5)
+        if !fullScan,let cached {
+            let fast=try? await LANDiscovery.scanAsync(manualIP:cached,cachedIP:nil,responseWindow:1.5)
             try Task.checkCancellation()
             if let fast,fast.contains(where:{console in
                 if let preferred {return console.info.hostID.lowercased()==preferred}
                 return ConsoleApprovalStore.exists(console.info.hostID)
             }) {return (fast,false)}
         }
-        // Explicit Locate and periodic refreshes still probe every target.
+        // Fall back to a complete search when the saved address fails,
+        // periodically, or when the user explicitly requests every console.
         return (try await LANDiscovery.scanAsync(manualIP:nil,cachedIP:cached),true)
     }
 
@@ -2956,12 +3456,16 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @AppStorage("appFontSelection") private var appFontSelection=AppFontChoice.theme
     @ObservedObject var model: Model
     @ObservedObject private var updates=UpdateMonitor.shared
+    @AppStorage("lastPublicUpdateNotice") private var lastPublicUpdateNotice=""
+    @State private var updateNotice:PublicUpdateNotice?
+    @State private var openUpdaterAfterNotice=false
     @State private var tab: MobileTab = .home
-    private enum SettingsPage:Hashable {case updates,garlicSaves,localWorker,accounts,appearance,network,diagnostics,language,background,files,experimental,support,credits,fonts,legal}
+    private enum SettingsPage:Hashable {case updates,garlicSaves,localWorker,accounts,appearance,appIcon,network,diagnostics,language,background,files,experimental,support,credits,fonts,legal}
     @State private var settingsPath:[SettingsPage]=[]
     @State private var showGarlicSavesStats=false
     @State private var showManual = false
     @State private var showConsoleList=false
+    @State private var showConsoleManagement=false
     @State private var consoleToForget:LocatedConsole?
     @State private var accountEditor: AccountDraft?
     @State private var deleteAccount: SavedPSNAccount?
@@ -2997,6 +3501,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var accent:Color {
         if usesEBT && model.customAccentHex == nil {return EBTColors(scheme:colorScheme).accent}
         return model.effectiveAccent
@@ -3010,8 +3515,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     }
     private var buttonLabelColor:Color {
         guard let value=Model.colorHex(buttonColor,scheme:colorScheme) else{return .white}
-        let red=Double((value>>16)&255),green=Double((value>>8)&255),blue=Double(value&255)
-        return red*0.299+green*0.587+blue*0.114>150 ? .black : .white
+        return SkinDefinition.readableTextColor(on:value)==0 ? .black : .white
     }
     private var surface:Color {
         if let custom=model.paletteColor("card") {return custom}
@@ -3036,6 +3540,19 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         let batch=model.batchProgress(model.runningOperation ?? model.operation)
         return batch.isComplete ? QueueBatchProgress(phases:[]) : batch
     }
+    private var canPresentUpdateNotice:Bool {
+        scenePhase == .active && tab == .home && !model.busy && !model.pairing &&
+        !model.searching && !model.publishingFiles && !model.downloading && !model.uploading &&
+        !updates.busy && !updates.wantsActions && !showDownload && !showUpload && !showRegion &&
+        !showBugReport && !showFeedbackOptions && !showGarlicSavesStats &&
+        handoff==nil && accountEditor==nil && consoleToForget==nil && saveDeletion==nil &&
+        !importing && filePickRequest==nil && localPickRequest==nil && importAlert==nil &&
+        queueRemovalIDs.isEmpty && retryQueueID==nil && cancelQueueID==nil
+    }
+    private var pendingUpdateNotice:PublicUpdateNotice? {
+        guard canPresentUpdateNotice else{return nil}
+        return PublicUpdateNotice.make(installed:AppBuild.installed,latest:updates.latest,lastShown:lastPublicUpdateNotice)
+    }
     // Keep large tab and destination view types out of the root SwiftUI
     // metadata graph. Stable tab tags preserve navigation and view identity.
     private var tabRoot:some View {
@@ -3051,7 +3568,13 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     var body: some View {
         AnyView(tabRoot)
         .tint(accent)
-        .onChange(of:tab){_,value in if value == .settings {Task{await model.refreshAccountStatus()}}}
+        .onChange(of:tab){_,value in
+            saveDeletion=nil
+            if value == .settings {Task{await model.refreshAccountStatus()}}
+            if value == .home || value == .saves || value == .activity {
+                Task{await model.refreshFreeQueue()}
+            }
+        }
         .environment(\.garlicFontChoice,appFontSelection)
         .environment(\.font,AppFontChoice.font(appFontSelection,style:.body) ?? (usesEBT ? Font.custom("Rajdhani-Regular",size:17,relativeTo:.body) : nil))
         .onChange(of:scenePhase,initial:true) { _, phase in
@@ -3089,6 +3612,28 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         .sheet(isPresented:$showDownload) { DownloadView(model:model,onSaves:{showDownload=false;model.operation = .decrypt;tab = .saves}) }
         .sheet(isPresented:$showRegion) {RegionView(model:model,onQueued:{showRegion=false;model.operation = .encrypt;tab = .activity})}
         .sheet(isPresented:$showUpload) {UploadReviewView(model:model)}
+        .sheet(isPresented:$showBugReport) {BugReportView(model:model)}
+        .sheet(item:$updateNotice,onDismiss:{
+            if openUpdaterAfterNotice {
+                openUpdaterAfterNotice=false
+                openSettings(.updates)
+            }
+        }) { notice in
+            PublicUpdateNoticeView(notice:notice,accent:accent,buttonColor:buttonColor,buttonLabelColor:buttonLabelColor,surface:surface,background:background,onViewUpdate:{
+                openUpdaterAfterNotice=true
+                updateNotice=nil
+            },onLater:{updateNotice=nil})
+            .onAppear {lastPublicUpdateNotice=notice.id}
+        }
+        .task(id:pendingUpdateNotice?.id) {
+            guard let notice=pendingUpdateNotice,updateNotice==nil else{return}
+            do {try await Task.sleep(for:.milliseconds(400))} catch{return}
+            guard !Task.isCancelled,pendingUpdateNotice?.id==notice.id,updateNotice==nil else{return}
+            updateNotice=notice
+        }
+        .onChange(of:canPresentUpdateNotice){_,allowed in
+            if !allowed {updateNotice=nil}
+        }
         .sheet(item:$filePickRequest) {request in
             SaveDocumentPicker(folders:false,onPick:{urls in
                 model.reportImportEvent("File picker returned \(urls.count) item(s). Preparing…")
@@ -3115,17 +3660,17 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             importRequest=nil
             model.reportImportEvent("File selection cancelled.")
         })
-        .alert(LocalizedStringKey(cancelQueueID != nil ? "Cancel batch locally?" : (retryQueueID != nil ? "Retry failed batch?" : "Remove from queue?")),isPresented:Binding(get:{!queueRemovalIDs.isEmpty || retryQueueID != nil || cancelQueueID != nil},set:{if !$0 {queueRemovalIDs=[];retryQueueID=nil;cancelQueueID=nil}})) {
+        .alert(LocalizedStringKey(cancelQueueID != nil ? "Cancel batch locally?" : (retryQueueID != nil ? "Requeue selected saves?" : "Remove from queue?")),isPresented:Binding(get:{!queueRemovalIDs.isEmpty || retryQueueID != nil || cancelQueueID != nil},set:{if !$0 {queueRemovalIDs=[];retryQueueID=nil;cancelQueueID=nil}})) {
             if let id=cancelQueueID {
                 Button("Cancel batch locally",role:.destructive) {cancelQueueID=nil;Task{await model.cancelQueueBatch(id)}}
             } else if let id=retryQueueID {
-                Button(LocalizedStringKey(model.retryUsesSingleEncryption(id) ? "Retry individually" : "Retry batch")) {model.retryFailedBatch(id);retryQueueID=nil}
+                Button(LocalizedStringKey(model.retryQueueLabel(id))) {model.retryFailedBatch(id);retryQueueID=nil}
             } else {
                 Button("Remove",role:.destructive) {model.removeQueueItems(queueRemovalIDs);queueRemovalIDs=[]}
             }
             Button("Keep batch",role:.cancel){queueRemovalIDs=[];retryQueueID=nil;cancelQueueID=nil}
         } message:{
-            Text(model.localized(cancelQueueID != nil ? "Pause processing and remove this batch from the local queue. Other saves remain queued. An accepted server job may continue. Original files are kept." : (retryQueueID != nil ? ((retryQueueID.map{model.retryUsesSingleEncryption($0)} ?? false) ? "The server rejected this encryption batch. Requeue each save as an individual encryption job instead? Original files are kept." : "The server confirmed this batch failed. Requeue its saves for a new attempt? Original files are kept.") : model.queueRemovalDescription(queueRemovalIDs))))
+            Text(model.localized(cancelQueueID != nil ? "Pause processing and remove this batch from the local queue. Other saves remain queued. An accepted server job may continue. Original files are kept." : (retryQueueID != nil ? (retryQueueID.map{model.retryQueueDescription($0)} ?? "") : model.queueRemovalDescription(queueRemovalIDs))))
         }
         .alert("Cannot import yet",isPresented:Binding(get:{importAlert != nil},set:{if !$0 {importAlert=nil}})) {
             Button("OK",role:.cancel){
@@ -3246,6 +3791,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     ForEach(consoles,id:\.info.hostID){result in
                         discoveredConsoleRow(result)
                     }
+                    Button("Search all PS5s"){model.discover(fullSearch:true)}
+                        .disabled(!model.canManageConsoles)
                 }.padding(.top,8)
             } label:{
                 HStack {
@@ -3258,68 +3805,110 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             .onChange(of:model.selectedConsole?.info.hostID){_,host in if host==nil {showConsoleList=true}}
         }
     }
+    private var consoleSummary:some View {
+        HStack(alignment:.center,spacing:12) {
+            Image(systemName:"gamecontroller.fill").font(.system(size:usesEBT ? 30 : 26)).foregroundStyle(accent).accessibilityHidden(true)
+            VStack(alignment:.leading,spacing:4) {
+                Text(model.selectedConsole.map{ConsoleInfo.privacyDisplayName($0.info.name,enabled:privacyMode)} ?? model.localized(model.searching ? "Locating PS5…" : "Find your PS5")).garlicFont(.headline)
+                Text(model.localized(model.selectedConsole.map{ConsoleApprovalStore.exists($0.info.hostID) ? "Paired" : "Discovered, not paired"} ?? "Not connected"))
+                    .garlicFont(.caption).foregroundStyle(model.uploadConsolePaired ? Color.green : Color.secondary)
+                if let selected=model.selectedConsole {
+                    Text(model.localized("Firmware \(JBFirmware(selected.info.firmware)?.description ?? model.localized("Unknown"))"))
+                        .garlicFont(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength:4)
+            if model.searching {ProgressView()}
+        }
+        .frame(maxWidth:.infinity,alignment:.leading)
+        .contentShape(Rectangle())
+        .contextMenu {if let selected=model.selectedConsole {consoleActions(selected)}}
+    }
+    @ViewBuilder private var consoleManagementControls:some View {
+        if usesEBT { EBTRadar(searching:model.searching,connected:model.selectedConsole != nil) }
+        if let selected=model.selectedConsole,!privacyMode {
+            Text(verbatim:selected.ip).garlicFont(.caption).foregroundStyle(.secondary)
+        }
+        Button { model.discover() } label: {
+            Label(LocalizedStringKey(model.searching ? "Searching…" : "Locate PS5"),systemImage:"magnifyingglass").frame(maxWidth:.infinity)
+        }.buttonStyle(.borderedProminent).tint(buttonColor).disabled(!model.canManageConsoles)
+        .contextMenu {
+            Button("Search all PS5s"){model.discover(fullSearch:true)}
+                .disabled(!model.canManageConsoles)
+        }
+        consoleSwitcher
+        DisclosureGroup("Enter IP manually",isExpanded:$showManual) {
+            PrivacyTextField("192.168.x.x",text:$model.consoleIP).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
+            Button("Check address") { model.discover(manual:true) }.disabled(!model.canManageConsoles)
+        }.garlicFont(.subheadline)
+        if usesEBT {
+            Divider().overlay(accent.opacity(0.35))
+            EBTSectionTitle(kicker:"CONSOLE SECURITY",title:"Pairing Status",symbol:"shield.checkered")
+        }
+        if model.selectedConsole != nil {
+            Button { model.pairConsole() } label: {
+                Label(LocalizedStringKey(model.pairing ? "Pairing…" : (model.uploadConsolePaired ? "Re-Pair PS5" : "Pair PS5")),systemImage:"link").frame(maxWidth:.infinity)
+            }.buttonStyle(.bordered).tint(buttonColor).disabled(!model.canManageConsoles || !model.transferBackendReady)
+        }
+        if !model.pairingStatus.isEmpty { Text(model.displayStatus(model.pairingStatus,privateMode:privacyMode)).garlicFont(.caption).textSelection(.enabled) }
+        if model.pairing { Button("Cancel pairing",role:.cancel) {model.cancel()} }
+    }
     private var home: some View {
         ScrollView {
-            VStack(alignment:.leading,spacing:18) {
+            VStack(alignment:.leading,spacing:12) {
                 if usesEBT {
                     EBTBrand(logo:model.activeSkin?.mascot)
-                    EBTSectionTitle(kicker:"01 / NETWORK",title:"PS5 Console Connection",symbol:"antenna.radiowaves.left.and.right")
                 } else {
                     HStack(spacing:12) {
                         if let data=model.activeSkin?.mascot,let image=UIImage(data:data) {
                             Image(uiImage:image).resizable().scaledToFit().frame(width:60,height:60).accessibilityHidden(true)
                         }
                         VStack(alignment:.leading,spacing:3) {
-                            Text("GarlicTransfer").garlicFont(.largeTitle,weight:.bold)
+                            Text("GarlicTransfer").garlicFont(.largeTitle,weight:.bold).accessibilityAddTraits(.isHeader)
                         }
                     }
                 }
                 panel {
-                    if usesEBT { EBTRadar(searching:model.searching,connected:model.selectedConsole != nil) }
-                    HStack(alignment:.top,spacing:12) {
-                        Image(systemName:"gamecontroller.fill").font(.system(size:30)).foregroundStyle(accent)
-                        VStack(alignment:.leading,spacing:5) {
-                            Text(model.selectedConsole.map{ConsoleInfo.privacyDisplayName($0.info.name,enabled:privacyMode)} ?? model.localized(model.searching ? "Locating PS5…" : "Find your PS5")).garlicFont(.headline)
-                            Text(model.localized(model.selectedConsole.map{ConsoleApprovalStore.exists($0.info.hostID) ? "Paired" : "Discovered, not paired"} ?? "Not connected")).garlicFont(.caption).foregroundStyle(model.selectedConsole == nil ? Color.secondary : Color.green)
-                            if let selected = model.selectedConsole {
-                                Text((privacyMode ? "" : selected.ip+" • ")+model.localized("Firmware \(JBFirmware(selected.info.firmware)?.description ?? model.localized("Unknown"))")).garlicFont(.caption2).foregroundStyle(.secondary)
-                            }
+                    if model.uploadConsolePaired {
+                        DisclosureGroup(isExpanded:$showConsoleManagement) {
+                            VStack(alignment:.leading,spacing:12) {
+                                consoleManagementControls
+                            }.padding(.top,8)
+                        } label:{
+                            consoleSummary
                         }
-                        Spacer()
-                        if model.searching { ProgressView() } else { Image(systemName:"wifi").foregroundStyle(accent) }
+                        .tint(accent)
+                        .onChange(of:model.pairing){_,active in if active {showConsoleManagement=true}}
+                    } else {
+                        consoleSummary
+                        consoleManagementControls
                     }
-                    .contentShape(Rectangle())
-                    .contextMenu {if let selected=model.selectedConsole {consoleActions(selected)}}
-                    Button { model.discover() } label: {
-                        Label(LocalizedStringKey(model.searching ? "Searching…" : "Locate PS5"),systemImage:"magnifyingglass").frame(maxWidth:.infinity)
-                    }.buttonStyle(.borderedProminent).tint(buttonColor).disabled(!model.canManageConsoles)
-                    consoleSwitcher
-                    DisclosureGroup("Enter IP manually",isExpanded:$showManual) {
-                        PrivacyTextField("192.168.x.x",text:$model.consoleIP).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                        Button("Check address") { model.discover(manual:true) }.disabled(!model.canManageConsoles)
-                    }.garlicFont(.subheadline)
-                    if usesEBT {
-                        Divider().overlay(accent.opacity(0.35))
-                        EBTSectionTitle(kicker:"CONSOLE SECURITY",title:"Pairing Status",symbol:"shield.checkered")
-                    }
-                    if model.selectedConsole != nil {
-                        Button { model.pairConsole() } label: {
-                            Label(LocalizedStringKey(model.pairing ? "Pairing…" : (model.uploadConsolePaired ? "Re-Pair PS5" : "Pair PS5")),systemImage:"link").frame(maxWidth:.infinity)
-                        }.buttonStyle(.bordered).tint(buttonColor).disabled(!model.canManageConsoles || !model.transferBackendReady)
-                    }
-                    if !model.pairingStatus.isEmpty { Text(model.displayStatus(model.pairingStatus,privateMode:privacyMode)).garlicFont(.caption).textSelection(.enabled) }
-                    if model.pairing { Button("Cancel pairing",role:.cancel) {model.cancel()} }
                     Divider()
                     HStack {
                         Image(systemName:model.transferOracleStatusVerified ? "checkmark.shield.fill" : "exclamationmark.circle")
                             .foregroundStyle(model.transferOracleStatusVerified ? Color.green : Color.orange)
                         VStack(alignment:.leading,spacing:3) {
-                            Text("Transfer Oracle").garlicFont(.caption).foregroundStyle(.secondary)
-                            Text(model.localized(model.useLocalTransferOracle ? (model.transferBackendReady ? "Local JB Worker selected" : "Select a JB PS5") : model.garlicSavesHomeAuthorizationLabel)).garlicFont(.subheadline)
+                            if !model.transferOracleStatusVerified || model.useLocalTransferOracle {
+                                Text("Transfer Oracle").garlicFont(.caption).foregroundStyle(.secondary)
+                            }
+                            if model.transferOracleVolunteerBlocked {
+                                Text("Stop the volunteer worker before transferring saves to or from that PS5.").garlicFont(.subheadline)
+                            } else {
+                                Text(model.localized(model.useLocalTransferOracle ? (model.transferBackendReady ? "Local JB Worker selected" : "Select a JB PS5") : model.garlicSavesHomeAuthorizationLabel)).garlicFont(.subheadline)
+                            }
                         }
                         Spacer()
-                        if !model.transferOracleStatusVerified { Button("Configure") { openSettings(.garlicSaves) } }
+                        if !model.transferOracleStatusVerified { Button("Configure") { openSettings(model.transferOracleVolunteerBlocked ? .localWorker : .garlicSaves) } }
                     }
+                }
+                .onAppear {showConsoleManagement=false}
+                .onChange(of:model.uploadConsolePaired){_,_ in
+                    // Unpaired consoles always show the setup controls.
+                    // A newly paired console starts with its summary collapsed.
+                    showConsoleManagement=false
+                }
+                if model.showTransferFreeQueueNotice {
+                    panel {FreeQueueNotice(model:model)}
                 }
                 if model.useLocalWorker || model.useLocalTransferOracle {
                     panel {
@@ -3343,14 +3932,17 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         }
                     }
                 }
-                if usesEBT { EBTSectionTitle(kicker:"02 / QUICK ACCESS",title:"Quick Actions",symbol:"bolt.fill") }
-                LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:12) {
-                    tile("Download Saves",symbol:"arrow.down.to.line",detail:"Transfer saves from your PS5",enabled:model.canDownload) {showDownload=true}
-                    tile("Upload Saves",symbol:"arrow.up.to.line",detail:"Transfer saves to your PS5",enabled:model.canDownload) {showUpload=true}
-                    tile("Decrypt",symbol:"lock.open",detail:"Import save",enabled:!model.busy) { choose(.decrypt) }
-                    tile("Encrypt",symbol:"lock",detail:"Import decrypted ZIP",enabled:!model.busy) { choose(.encrypt) }
-                    tile("Resign",symbol:"person.crop.circle.badge.checkmark",detail:"Change save owner",enabled:!model.busy) { choose(.resign) }
-                    tile("ReRegion",symbol:"globe",detail:"Convert save regions",enabled:!model.busy) {showRegion=true}
+                Text("Transfer saves").garlicFont(.headline).foregroundStyle(usesEBT ? accent : Color.primary).accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns:homeActionColumns,spacing:8) {
+                    tile("Download",symbol:"arrow.down.to.line",detail:"From your PS5",enabled:model.canDownload) {showDownload=true}
+                    tile("Upload",symbol:"arrow.up.to.line",detail:"To your PS5",enabled:model.canDownload) {showUpload=true}
+                }
+                Text("Manage saves").garlicFont(.headline).foregroundStyle(usesEBT ? accent : Color.primary).accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns:homeActionColumns,spacing:8) {
+                    tile("Decrypt",symbol:"lock.open",detail:"Unlock a save",enabled:!model.busy,compact:true) {choose(.decrypt)}
+                    tile("Encrypt",symbol:"lock",detail:"Prepare a save",enabled:!model.busy,compact:true) {choose(.encrypt)}
+                    tile("Resign",symbol:"person.crop.circle.badge.checkmark",detail:"Change save owner",enabled:!model.busy,compact:true) {choose(.resign)}
+                    tile("ReRegion",symbol:"globe",detail:"Change save region",enabled:!model.busy,compact:true) {showRegion=true}
                 }
                 if usesEBT {
                     Button { tab = .saves } label: { EBTLibraryAction() }.buttonStyle(.plain)
@@ -3377,15 +3969,18 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         .toolbar(.hidden,for:.navigationBar)
 
     }
-    private func tile(_ title:String,symbol:String,detail:String,enabled:Bool,action:@escaping () -> Void) -> some View {
+    private var homeActionColumns:[GridItem] {Array(repeating:GridItem(.flexible(),spacing:8),count:dynamicTypeSize.isAccessibilitySize ? 1 : 2)}
+    private func tile(_ title:String,symbol:String,detail:String,enabled:Bool,compact:Bool=false,action:@escaping () -> Void) -> some View {
         Button(action:action) {
-            VStack(spacing:8) {
-                Image(systemName:symbol).font(.system(size:26)).foregroundStyle(enabled ? accent : Color.gray)
+            VStack(spacing:5) {
+                Image(systemName:symbol).font(.system(size:compact ? 20 : 26)).foregroundStyle(enabled ? accent : Color.gray).accessibilityHidden(true)
                 Text(LocalizedStringKey(title)).garlicFont(.subheadline,weight:.bold).foregroundStyle(.primary)
                 Text(LocalizedStringKey(detail)).garlicFont(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }.padding(.vertical,18).padding(.horizontal,8).frame(maxWidth:.infinity,minHeight:114)
+            }.padding(.vertical,compact ? 10 : 14).padding(.horizontal,8).frame(maxWidth:.infinity,minHeight:compact ? 76 : 94)
                 .modifier(EBTCardStyle(enabled:usesEBT && model.paletteColor("card")==nil,fallback:surface,quickAction:true))
         }.buttonStyle(.plain).disabled(!enabled)
+            .accessibilityLabel(Text(LocalizedStringKey(title)))
+            .accessibilityHint(Text(LocalizedStringKey(detail)))
     }
     private func choose(_ operation: GarlicCore.Operation) {
         guard !model.busy else { return }
@@ -3474,16 +4069,20 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     private func downloadExpansionKey(_ game:String,_ owner:String,_ download:String)->String {
         "original-download:"+game+":"+owner+":"+download
     }
+    private func saveGroupActions(_ key:String,ids:Set<UUID>,eligible:Set<UUID>=[],queueEnabled:Bool=false)->SaveGroupActionState {
+        SaveGroupActionState(key:key,ids:ids,eligible:eligible,deletable:model.deletableSaveIDs,queueEnabled:queueEnabled,deleteEnabled:model.canManageSaves)
+    }
     @ViewBuilder private func originalOwnerDownloads(game:String,owner:OriginalOwnerGroup,visibleIDs:Set<UUID>,eligible:Set<UUID>)->some View {
         let sessions=originalDownloadGroups(owner.entries)
         ForEach(sessions){session in
             let visible=session.entries.filter{visibleIDs.contains($0.id)}
             if !visible.isEmpty {
                 let ids=Set(session.entries.map(\.id))
-                let count=ids.intersection(eligible).count
+                let actions=saveGroupActions(downloadExpansionKey(game,owner.id,session.id),ids:ids,eligible:eligible,queueEnabled:model.canQueueDownloads)
+                let count=actions.queueCount
                 DisclosureGroup(isExpanded:groupExpansion(downloadExpansionKey(game,owner.id,session.id))) {
                     Button("Queue this download (\(count))") {model.queueDownloads(ids)}
-                        .buttonStyle(.borderless).disabled(!model.canQueueDownloads || count==0)
+                        .buttonStyle(.borderless).disabled(!actions.canQueue)
                     Button("Resign encrypted saves"){handoff=HandoffDraft(operation:.resign,scopedIDs:ids)}.buttonStyle(.borderless).disabled(!model.canQueueDownloads)
                     ForEach(visible){file in originalSaveRow(file,eligible:eligible.contains(file.id))}
                 } label:{
@@ -3504,8 +4103,11 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             model.queueDownloads(ids)
                         } label:{
                             Label("Queue all from download (\(count))",systemImage:"tray.and.arrow.down")
-                        }.disabled(!model.canQueueDownloads || count==0)
+                        }.disabled(!actions.canQueue)
+                        dateDeleteAction(ids,date:session.date,scope:model.localized("Downloaded PS5 originals"),enabled:actions.canDelete)
                     }
+                    // Rebuild the native menu when this date's membership or permissions change.
+                    .id(actions)
                 }
             }
         }
@@ -3548,6 +4150,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 })
             }
             ForEach(groups){group in
+                let ids=Set((allGroups[group.id] ?? group.entries).map(\.id))
+                let actions=saveGroupActions("original:"+group.id,ids:ids)
                 DisclosureGroup(isExpanded:groupExpansion("original:"+group.id)) {
                     originalDownloadRows(group,allFiles:allGroups[group.id] ?? group.entries,eligible:eligible)
                 } label:{
@@ -3558,8 +4162,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                                 let ids=Set(originalGameGroups(search:"").first(where:{$0.id==group.id})?.entries.map(\.id) ?? [])
                                 requestGroupDeletion(ids,title:group.title,scope:"Downloaded PS5 originals")
                             } label:{Label("Delete all saves in this group",systemImage:"trash")}
-                            .disabled(!model.canManageSaves)
+                            .disabled(!actions.canDelete)
                         }
+                        .id(actions)
                 }
             }
         }
@@ -3568,6 +4173,20 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         guard model.canManageSaves,!ids.isEmpty,ids.isSubset(of:model.deletableSaveIDs) else{return}
         saveDeletion=SaveDeletionRequest(ids:ids,groupTitle:title,scope:scope)
     }
+    @ViewBuilder private func dateDeleteAction(_ ids:Set<UUID>,date:Date?,scope:String,enabled:Bool)->some View {
+        Button(role:.destructive) {
+            requestGroupDeletion(ids,title:date?.formatted(date:.abbreviated,time:.standard) ?? model.localized("Save date unavailable"),scope:scope)
+        } label:{
+            Label("Delete all saves from this date",systemImage:"trash")
+        }.disabled(!enabled)
+    }
+    @ViewBuilder private func individualDeleteAction(_ id:UUID)->some View {
+        Button(role:.destructive){
+            guard model.canDeleteSave(id) else{return}
+            saveDeletion=SaveDeletionRequest(ids:[id],groupTitle:nil,scope:nil)
+        } label:{Label("Delete local save",systemImage:"trash")}
+            .disabled(!model.canDeleteSave(id))
+    }
     private func originalSaveRow(_ file:DownloadedFile,eligible:Bool)->some View {
     VStack(alignment:.leading,spacing:5) {
         Text(file.gameName).garlicFont(.headline)
@@ -3575,7 +4194,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         Text(file.name).garlicFont(.subheadline)
         Text("\(Double(file.size)/1048576,format:.number.precision(.fractionLength(1))) MiB").garlicFont(.caption).foregroundStyle(.secondary)
         if let date=try? model.downloadedURL(file).resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate {
-            Text(model.localized("Local file date")+": "+date.formatted(date:.abbreviated,time:.shortened)).garlicFont(.caption2).foregroundStyle(.secondary)
+            Text(model.localized("Local file date")+" · "+date.formatted(date:.abbreviated,time:.shortened)).garlicFont(.caption2).foregroundStyle(.secondary)
         }
         Button("Queue for decryption") {model.queueDownloaded(file)}.buttonStyle(.borderless).disabled(!model.canQueueDownloads || !eligible)
         Button("Resign encrypted save"){handoff=HandoffDraft(operation:.resign,initial:file.id,scopedIDs:[file.id])}.buttonStyle(.borderless).disabled(!model.canQueueDownloads)
@@ -3584,6 +4203,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         let linked=model.linkedSaveIDs(file.id).count
         if linked>0 {Text("Includes \(linked) linked result(s) if deleted.").garlicFont(.caption).foregroundStyle(.secondary)}
     }
+    .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+    .contextMenu {individualDeleteAction(file.id)}
     }
     private func resultGameGroups(search:String)->[SaveGameGroup<Item>] {
         let originals=Dictionary(model.downloadedFiles.map{($0.id,$0.title)},uniquingKeysWith:{first,_ in first})
@@ -3680,6 +4301,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             let matching=session.entries.filter{visible.contains($0.id)}
             if !matching.isEmpty {
                 let ids=Set(session.entries.map(\.id))
+                let actions=saveGroupActions(resultDateKey(game.id,owner.id,session.id),ids:ids,eligible:ids,queueEnabled:!model.busy)
                 DisclosureGroup(isExpanded:groupExpansion(resultDateKey(game.id,owner.id,session.id))) {
                     Button("Encrypt all (\(ids.count))"){handoff=HandoffDraft(operation:.encrypt,scopedIDs:ids)}
                         .buttonStyle(.borderless).disabled(model.busy)
@@ -3700,8 +4322,10 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             handoff=HandoffDraft(operation:.encrypt,scopedIDs:ids)
                         } label:{
                             Label("Encrypt all (\(ids.count))",systemImage:"lock")
-                        }.disabled(model.busy)
+                        }.disabled(!actions.canQueue)
+                        dateDeleteAction(ids,date:session.date,scope:model.localized("Decrypted results & Account IDs"),enabled:actions.canDelete)
                     }
+                    .id(actions)
                 }
             }
         }
@@ -3714,6 +4338,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         ForEach(resultDateGroups(all)){session in
             let matching=session.entries.filter{visible.contains($0.id)}
             if !matching.isEmpty {
+                let ids=Set(session.entries.map(\.id))
+                let actions=saveGroupActions(processedDateKey(group.id,session.id),ids:ids)
                 DisclosureGroup(isExpanded:groupExpansion(processedDateKey(group.id,session.id))) {
                     ForEach(matching){item in completedSaveRow(item)}
                 } label:{
@@ -3722,6 +4348,11 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         else {Text("Save date unavailable").garlicFont(.subheadline,weight:.semibold)}
                         (session.entries.count==1 ? Text("1 save") : Text("\(session.entries.count) saves")).garlicFont(.caption).foregroundStyle(.secondary)
                     }
+                    .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                    .contextMenu {
+                        dateDeleteAction(ids,date:session.date,scope:model.localized("Completed results"),enabled:actions.canDelete)
+                    }
+                    .id(actions)
                 }
             }
         }
@@ -3738,6 +4369,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             [prefix+group.id]+(model.operation == .decrypt ? resultExpansionKeys(group.id,entries:all[group.id] ?? group.entries) : resultDateGroups(all[group.id] ?? group.entries).map{processedDateKey(group.id,$0.id)})
         })}
         ForEach(groups){group in
+            let ids=Set((all[group.id] ?? group.entries).map(\.id))
+            let actions=saveGroupActions(prefix+group.id,ids:ids)
             DisclosureGroup(isExpanded:groupExpansion(prefix+group.id)) {
                 if model.operation == .decrypt {datedDecryptedRows(group,all:all[group.id] ?? group.entries)}
                 else {datedProcessedRows(group,all:all[group.id] ?? group.entries)}
@@ -3749,14 +4382,16 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             let ids=Set(resultGameGroups(search:"").first(where:{$0.id==group.id})?.entries.map(\.id) ?? [])
                             requestGroupDeletion(ids,title:group.title,scope:scope)
                         } label:{Label("Delete all saves in this group",systemImage:"trash")}
-                        .disabled(!model.canManageSaves)
+                        .disabled(!actions.canDelete)
                     }
+                    .id(actions)
             }
         }
     }
     private func completedSaveRow(_ item:Item)->some View {
     VStack(alignment:.leading,spacing:5) {
         Text(item.filename)
+        if item.directUploadImport == true {Text("Imported encrypted save").garlicFont(.caption).foregroundStyle(.secondary)}
         if let url = model.resultURL(item) { ShareLink(item:url) { Label("Export ZIP",systemImage:"square.and.arrow.up") } }
         if item.operation == .decrypt && item.phase == "done" { ownerDetails(item) }
         if item.phase == "done" {
@@ -3774,10 +4409,15 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
         }
     }
+    .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+    .contextMenu {individualDeleteAction(item.id)}
     }
     private var saves: some View {
         List {
             Group {
+            if model.officialHostedQueue && !model.useLocalWorker && !model.hasVerifiedPriority {
+                Section {FreeQueueNotice(model:model)}
+            }
             Section("Save operations") {
                 Picker("Operation",selection:$model.operation) {
                     ForEach(GarlicCore.Operation.allCases,id:\.self) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
@@ -3800,11 +4440,11 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     if model.psnAccounts.selected == nil {
                         PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($model.account)).textInputAutocapitalization(.never).autocorrectionDisabled().focused($accountFocused).disabled(model.busy)
                         if let reverse = AccountID.reversed(model.account.trimmingCharacters(in:.whitespacesAndNewlines)) {
-                            Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized("Byte-reversed")+": "+reverse)).garlicFont(.caption).textSelection(.enabled)
+                            Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized("Byte-reversed")+" · "+reverse)).garlicFont(.caption).textSelection(.enabled)
                         }
                     }
                     Button("Manage saved accounts") { openSettings(.accounts) }
-                    if let error = model.accountsError { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).garlicFont(.caption).foregroundStyle(.orange) }
+                    if let error = model.accountsError { Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized(error))).garlicFont(.caption).foregroundStyle(.orange) }
                     if model.currentBatch(model.operation).contains(where:{$0.phase != "done"}) {
                         Text("Changing the selection does not change the queued jobs.").garlicFont(.caption).foregroundStyle(.secondary)
                     }
@@ -3815,7 +4455,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         Button("Choose folder in Files"){openImport(.export)}
                     } label: {Label("Export Decrypted Game ZIP",systemImage:"archivebox")}
                     .disabled(model.busy || model.publishingFiles)
-                    Text(LocalizedStringKey(DeviceCopy.text("Exports all decrypted slots to Files → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 128 MiB."))).garlicFont(.caption).foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(DeviceCopy.text("Exports all decrypted slots to Files → GarlicTransfer → Exports. Import this ZIP under Encrypt, not Decrypt. Limit 1 GiB."))).garlicFont(.caption).foregroundStyle(.secondary)
                     if model.exportingWorkspace {ProgressView("Creating ZIP…")}
                     if !model.workspaceStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.workspaceStatus)).garlicFont(.caption).textSelection(.enabled)}
                     if let url=model.workspaceExport {ShareLink(item:url){Label("Share Save ZIP",systemImage:"square.and.arrow.up")}}
@@ -3823,6 +4463,10 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Section("Import") {
                 Button {openImport(.files)} label: { Label("Import files",systemImage:"folder.badge.plus") }.disabled(model.busy)
+                if model.operation != .decrypt && model.items.contains(where:{$0.phase=="done" && ($0.operation == .encrypt || $0.operation == .resign) && model.resultURL($0) != nil}) {
+                    Button {handoff=HandoffDraft(operation:.decrypt)} label:{Label("Decrypt encrypted saves",systemImage:"lock.open")}
+                        .disabled(!model.canManageSaves)
+                }
                 if model.operation == .encrypt && model.folderImportEnabled {
                     Button {openImport(.workspace)} label:{Label("Import save folder",systemImage:"folder")}
                         .disabled(model.busy)
@@ -3884,6 +4528,21 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     }
                 }
             }
+            if !model.savedRevokedInputs.isEmpty {
+                Section("Saved inputs from cleared jobs") {
+                    Text("These saves were kept when authorization was revoked. Check the GarlicSaves dashboard before requeuing. Old server jobs may still exist.").garlicFont(.caption).foregroundStyle(.secondary)
+                    ForEach(model.savedRevokedInputs){item in
+                        VStack(alignment:.leading,spacing:6) {
+                            Text(item.filename).garlicFont(.subheadline)
+                            ShareLink(item:model.savedInputURL(item)){Label("Export original",systemImage:"square.and.arrow.up")}.buttonStyle(.borderless)
+                            Button("Queue saved input"){model.queueSavedInput(item.id)}.buttonStyle(.borderless).disabled(model.busy || !model.backendReady)
+                            Button(role:.destructive){saveDeletion=SaveDeletionRequest(ids:[item.id],groupTitle:nil,scope:nil)} label:{Label("Delete local save",systemImage:"trash")}.buttonStyle(.borderless).disabled(!model.canDeleteSave(item.id))
+                        }
+                        .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                        .contextMenu {individualDeleteAction(item.id)}
+                    }
+                }
+            }
             if model.operation == .decrypt && !model.downloadedFiles.isEmpty {
                 downloadedGameSection
             }
@@ -3901,16 +4560,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Saves")
         .searchable(text:$saveGameSearch,placement:.navigationBarDrawer(displayMode:.always),prompt:Text("Search saved games or files"))
-        .confirmationDialog(saveDeletion?.groupTitle.map{"Delete all saves in \($0)?"} ?? "Delete local save?",
-            isPresented:Binding(get:{saveDeletion != nil},set:{if !$0 {saveDeletion=nil}}),titleVisibility:.visible,presenting:saveDeletion) { request in
-            Button(request.groupTitle == nil ? "Delete save and linked results" : "Delete all \(request.ids.count) saves and linked results",role:.destructive){
-                saveDeletion=nil
-                Task{await model.deleteLocalSaves(request.ids)}
-            }.disabled(!model.canManageSaves || !request.ids.isSubset(of:model.deletableSaveIDs))
-            Button("Cancel",role:.cancel){saveDeletion=nil}
-        } message: { request in
-            Text((request.scope.map{"\($0): all \(request.ids.count) saves in this group, including any hidden by search. "} ?? "")+model.deletionDescription(request.ids))
-        }
+        .modifier(saveDeletionConfirmation(for:.saves))
     }
     @ViewBuilder private var queueClearButton:some View {
         let ids=model.removableQueueIDs(model.operation)
@@ -3948,7 +4598,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 if group.members.contains(where:{$0.phase=="failed"}) {
                     Text("Failed").garlicFont(.caption).foregroundStyle(.red)
                 } else if group.members.contains(where:{QueueRecovery.isUnconfirmed(phase:$0.phase,hasJob:$0.job != nil)}) {
-                    Text(model.localized(model.busy ? "Submitting…" : "Submission unconfirmed")).garlicFont(.caption).foregroundStyle(.secondary)
+                    Text(model.localized(model.busy ? model.queueMessage(group.leader,privateMode:privacyMode) : "Submission unconfirmed")).garlicFont(.caption).foregroundStyle(.secondary)
                 } else if done<group.members.count {
                     Text(model.localized(model.queueMessage(group.leader,privateMode:privacyMode))).garlicFont(.caption).foregroundStyle(.secondary)
                 }
@@ -3960,9 +4610,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @ViewBuilder private func queueBatchMenu(_ item:Item)->some View {
         let isBatch=model.remoteBatchMembers(item).count>1
         if model.canRetryFailedBatch(item) {
-            Button {retryQueueID=item.id} label:{Label(LocalizedStringKey(model.retryUsesSingleEncryption(item.id) ? "Retry individually" : (isBatch ? "Retry batch" : "Retry save")),systemImage:"arrow.clockwise")}
+            Button {retryQueueID=item.id} label:{Label(LocalizedStringKey(model.retryUnavailableJob(item.id) ? "Requeue unavailable job" : (model.retryUsesSingleEncryption(item.id) ? "Retry individually" : (isBatch ? "Retry batch" : "Retry save"))),systemImage:"arrow.clockwise")}
         }
-        if QueueRecovery.isUnconfirmed(phase:item.phase,hasJob:item.job != nil) {
+        if item.remoteJobUnavailable==true || QueueRecovery.isUnconfirmed(phase:item.phase,hasJob:item.job != nil) {
             Link(destination:model.workerDashboard){Label("Check GarlicSaves dashboard",systemImage:"safari")}
         }
         if model.canCancelQueueBatch(item) {
@@ -3977,7 +4627,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @ViewBuilder private func queueRemoveButton(_ item:Item)->some View {
         if item.phase != "done" {
             if model.canRetryFailedBatch(item) {
-                Button(LocalizedStringKey(model.retryUsesSingleEncryption(item.id) ? "Retry individually" : "Retry batch")){retryQueueID=item.id}.buttonStyle(.borderless)
+                Button(LocalizedStringKey(model.retryQueueLabel(item.id))){retryQueueID=item.id}.buttonStyle(.borderless)
+                if model.retryUnavailableJob(item.id) {Link("Check GarlicSaves dashboard",destination:model.workerDashboard)}
             } else if !model.busy && QueueRecovery.isUnconfirmed(phase:item.phase,hasJob:item.job != nil) {
                 Text("Upload interrupted. Check the dashboard before removing this batch.").garlicFont(.caption).foregroundStyle(.secondary)
                 Link("Check GarlicSaves dashboard",destination:model.workerDashboard)
@@ -3996,11 +4647,37 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
         }
     }
+    private func saveDeletionConfirmation(for page:MobileTab)->SaveDeletionConfirmationModifier {
+        SaveDeletionConfirmationModifier(model:model,request:$saveDeletion,active:tab==page)
+    }
+    private struct SaveDeletionConfirmationModifier:ViewModifier {
+        @ObservedObject var model:Model
+        @Binding var request:SaveDeletionRequest?
+        let active:Bool
+        func body(content:Content)->some View {
+            content.confirmationDialog(request?.groupTitle.map{"Delete all saves in \($0)?"} ?? "Delete local save?",
+                isPresented:Binding(get:{active && request != nil},set:{if active && !$0 {request=nil}}),titleVisibility:.visible,presenting:request) { chosen in
+                Button(chosen.groupTitle == nil ? "Delete save and linked results" : "Delete all \(chosen.ids.count) saves and linked results",role:.destructive){
+                    request=nil
+                    Task{await model.deleteLocalSaves(chosen.ids)}
+                }.disabled(!model.canManageSaves || !chosen.ids.isSubset(of:model.deletableSaveIDs))
+                Button("Cancel",role:.cancel){request=nil}
+            } message:{ chosen in
+                Text((chosen.scope.map{"\($0) · all \(chosen.ids.count) saves in this group, including any hidden by search. "} ?? "")+model.deletionDescription(chosen.ids))
+            }
+        }
+    }
     private var activity: some View {
         List {
             Group {
+            if model.officialHostedQueue && !model.useLocalWorker && !model.hasVerifiedPriority {
+                Section {FreeQueueNotice(model:model)}
+            }
             Section("Processing queue") {
                 Text(model.displayStatus(model.queueDisplayStatus,privateMode:privacyMode)).garlicFont(.callout).textSelection(.enabled)
+                ForEach(Array(model.visibleHostedQueuePositions.enumerated()),id:\.offset) { entry in
+                    Label(model.localized(entry.element),systemImage:"clock").garlicFont(.subheadline).foregroundStyle(.secondary)
+                }
                 if model.operation == .decrypt && model.queueAddFailureCount>0 {
                     Text(model.localized(model.queueAddFailureMessage)).garlicFont(.caption).foregroundStyle(.red)
                 }
@@ -4017,18 +4694,35 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 NavigationLink("View full activity log") {ReportLogView(model:model)}
                 if model.busy { Button("Pause",role:.cancel) { model.cancel() } }
             }
-            if !model.currentBatch(model.operation).isEmpty {
-                Section(LocalizedStringKey(model.batchProgress(model.operation).isComplete && model.runningOperation != model.operation ? "Last completed batch" : "Files")) {
-                    queueClearButton
-                    if model.operation != .decrypt && (model.currentBatch(model.operation).contains{$0.phase == "done" && model.resultURL($0) != nil} || !model.completedBatchExportStatus.isEmpty || model.completedBatchExport != nil) {completedImageExportControls}
-                    ForEach(model.imageBatchDisplayGroups(model.currentBatch(model.operation))) {group in
-                        if group.members.count>1 {imageBatchRow(group)}
-                        else {activityFileRow(group.leader)}
-                    }
-                }
-            }
+            activityBatchSection
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Activity")
+        .modifier(saveDeletionConfirmation(for:.activity))
+    }
+    @ViewBuilder private var activityBatchSection:some View {
+        let batch=model.activityBatch(model.operation)
+        let complete=model.batchProgress(model.operation).isComplete && model.runningOperation != model.operation
+        if !batch.isEmpty {
+            Section(LocalizedStringKey(complete ? "Last completed batch" : "Files")) {
+                if complete {
+                    Button {
+                        model.dismissCompletedActivityBatch(model.operation)
+                        selectedExportIDs=[]
+                    } label:{
+                        Label("Clear completed batch",systemImage:"xmark.circle")
+                    }
+                    .disabled(model.busy)
+                    .accessibilityHint(Text("Keeps original saves and completed results."))
+                } else {
+                    queueClearButton
+                }
+                if model.operation != .decrypt && (batch.contains{$0.phase == "done" && model.resultURL($0) != nil} || !model.completedBatchExportStatus.isEmpty || model.completedBatchExport != nil) {completedImageExportControls}
+                ForEach(model.imageBatchDisplayGroups(batch)) {group in
+                    if group.members.count>1 {imageBatchRow(group)}
+                    else {activityFileRow(group.leader)}
+                }
+            }
+        }
     }
     private var completedImageExportControls:some View {
         let completed=model.currentBatch(model.operation).filter{$0.phase=="done" && model.resultURL($0) != nil}
@@ -4056,7 +4750,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                             .disabled(model.busy || selected.isEmpty)
                     }
                 }
-                Text("One ZIP containing the original encrypted image filenames (up to 128 MiB). Individual exports remain available.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text("One ZIP containing the original encrypted image filenames (up to 1 GiB). Individual exports remain available.").garlicFont(.caption).foregroundStyle(.secondary)
             }
             if !model.completedBatchExportStatus.isEmpty {
                 Text(model.displayStatus(model.completedBatchExportStatus,privateMode:privacyMode)).garlicFont(.caption)
@@ -4084,7 +4778,10 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                         }
                     }
                     .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
-                    .contextMenu {if item.phase != "done" {queueBatchMenu(item)}}
+                    .contextMenu {
+                        if item.phase == "done" {individualDeleteAction(item.id)}
+                        else {queueBatchMenu(item)}
+                    }
     }
     @ViewBuilder private func ownerDetails(_ item: Item) -> some View {
         if let id = item.ownerID {
@@ -4205,6 +4902,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         }.frame(maxWidth:.infinity).padding(.vertical,9)
     }
     @State private var showFeedbackOptions=false
+    @State private var showBugReport=false
     private func openFeedback(bug:Bool) {
         let backend = model.useLocalWorker ? "Local JB Worker (Experimental)" : "GarlicSaves"
         let url = FeedbackReport.issueURL(bug:bug,backend:backend,proxyEnabled:!model.proxyAddress.isEmpty)
@@ -4276,9 +4974,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         .modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground))
         .navigationTitle(model.localized("Settings"))
         .alert("Submit Feedback",isPresented:$showFeedbackOptions) {
-            Button("Bug Report") {openFeedback(bug:true)}
-            Button("Local JB Bug Report") {
-                if let url=FeedbackReport.localJBIssueURL(){openURL(url)}
+            Button("Bug Report") {showBugReport=true}
+            Button("Worker Bug Report") {
+                if let url=FeedbackReport.workerIssueURL(){openURL(url)}
             }
             Button("Other") {openFeedback(bug:false)}
             Button("Cancel",role:.cancel) {}
@@ -4292,6 +4990,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         case .localWorker: return AnyView(LocalJBWorkerSettingsView(model:model).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)))
         case .accounts: return AnyView(accountSettings)
         case .appearance: return AnyView(appearanceSettings)
+        case .appIcon: return AnyView(AppIconSettingsView().modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)))
         case .network: return AnyView(networkSettings)
         case .diagnostics: return AnyView(NetworkDiagnosticsView(model:model).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)))
         case .language: return AnyView(LanguageSettingsView(model:model).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)))
@@ -4313,13 +5012,19 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 Label(LocalizedStringKey(model.garlicSavesAuthorizationLabel),systemImage:model.garlicSavesAuthorizationState == .verified ? "checkmark.shield" : (model.garlicSavesAuthorizationState == .checking ? "arrow.triangle.2.circlepath" : "exclamationmark.circle"))
                 Button(model.credentials==nil ? "Authorize this installation" : "Reauthorize GarlicSaves") {model.authorize()}.disabled(model.busy)
                 if let code = model.authorization {
-                    Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Code: \(code.user_code)")).textSelection(.enabled)
+                    Text((privacyMode ? model.localized("Hidden in Privacy mode") : "Code \(code.user_code)")).textSelection(.enabled)
                     Link("Open approval page",destination:code.verification_uri)
                 }
-                if model.credentials == nil || (model.status != "Ready" && model.status != "Authorized") {
-                    Text(model.displayStatus(model.status,privateMode:privacyMode)).garlicFont(.caption).foregroundStyle(.secondary)
+                if model.authorizationInProgress {
+                    if model.status != "Ready" && model.status != "Authorized" {
+                        Text(model.displayStatus(model.status,privateMode:privacyMode)).garlicFont(.caption).foregroundStyle(.secondary)
+                    }
+                } else if model.garlicSavesAuthorizationState != .verified,let feedback=model.authorizationFeedback {
+                    Text(model.displayStatus(feedback,privateMode:privacyMode)).garlicFont(.caption).foregroundStyle(.secondary)
+                } else if model.accountStatusRejected {
+                    Text(model.localized(GarlicSavesAuthorizationState.reauthorizeMessage)).garlicFont(.caption).foregroundStyle(.secondary)
                 }
-                if model.authorization != nil && model.busy {Button("Pause",role:.cancel){model.cancel()}}
+                if model.authorizationInProgress {Button("Cancel",role:.cancel){model.cancel()}}
                 Link("GarlicSaves dashboard",destination:model.workerDashboard)
                 NavigationLink {VolunteerWorkerSettingsView(model:model)} label:{
                     settingsRow("Contribute as a Worker",symbol:"heart.circle")
@@ -4337,7 +5042,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     }
                 })).disabled(!model.canSwitchBackend)
                 Text("Decrypt, encrypt and resign locally. Turn off to process saves through GarlicSaves.").garlicFont(.caption).foregroundStyle(.secondary)
-                if let reason=model.backendSwitchBlockReason {
+                if !model.authorizationInProgress,let reason=model.backendSwitchBlockReason {
                     Text(model.localized(reason)).garlicFont(.caption).foregroundStyle(.orange)
                 }
                 NavigationLink(value:SettingsPage.localWorker) {
@@ -4406,7 +5111,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 Button { accountEditor = AccountDraft() } label: { Label("Add account",systemImage:"person.crop.circle.badge.plus") }.disabled(model.busy)
                 NavigationLink("Find PSN Account ID") { FindingAccountIDView() }
                 Text("Save a display name and the exact 16-character hexadecimal PSN Account ID. These are stored on your device.").garlicFont(.caption).foregroundStyle(.secondary)
-                if let error = model.accountsError { Text((privacyMode ? model.localized("Hidden in Privacy mode") : error)).garlicFont(.caption).foregroundStyle(.orange) }
+                if let error = model.accountsError { Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized(error))).garlicFont(.caption).foregroundStyle(.orange) }
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("PSN Accounts")
@@ -4435,6 +5140,11 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 Picker("Appearance",selection:Binding(get:{model.appearanceMode},set:{model.setAppearanceMode($0)})) {
                     ForEach(AppearanceMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
                 }.pickerStyle(.segmented).accessibilityLabel("Color appearance")
+            }.listRowBackground(usesCustomSurfaces ? surface : nil)
+            Section {
+                NavigationLink(value:SettingsPage.appIcon) {
+                    settingsRow("App Icon",symbol:"app")
+                }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
             Section {
                 NavigationLink(value:SettingsPage.fonts) {
@@ -4546,7 +5256,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         }
         .alert("Export failed",isPresented:Binding(get:{themeExportError != nil},set:{if !$0 {themeExportError=nil}})) {
             Button("OK",role:.cancel){themeExportError=nil}
-        } message:{Text(themeExportError ?? "")}
+        } message:{Text(model.localized(themeExportError ?? ""))}
         .sheet(isPresented:$pickingSkin) {
             SkinDocumentPicker(onPick:{url in
                 model.importSkinFile(url)
@@ -4606,7 +5316,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             Section("Background work") {
                 Toggle("Keep screen awake during work",isOn:Binding(get:{model.keepAwake},set:{model.setKeepAwake($0)}))
                 Toggle("Continue work in background",isOn:Binding(get:{model.backgroundWork},set:{model.setBackgroundWork($0)})).disabled(model.busy)
-                Text("The system grants background time at its discretion. Keep the app open for long PS5 transfers. Known worker jobs can resume, interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text("The system grants background time at its discretion. Keep the app open for long PS5 transfers. Interrupted worker jobs resume only when you tap Start / resume queue. Interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain.").garlicFont(.caption).foregroundStyle(.secondary)
             }
             }.listRowBackground(usesCustomSurfaces ? surface : nil)
         }.listStyle(.insetGrouped).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)).navigationTitle("Background Work")
@@ -4708,8 +5418,13 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Link("ReRegion · m2k7m",destination:URL(string:"https://github.com/m2k7m/re-region-web")!)
                     VStack(alignment:.leading,spacing:4) {
                         Text(verbatim:"nobunaga_ita")
-                        Text("PS5 Jailbreak & Compatibility Testing").garlicFont(.caption).foregroundStyle(.secondary)
+                        Text("Local Jailbreak & Compatibility Testing").garlicFont(.caption).foregroundStyle(.secondary)
                         Text("Firmware 5.50").garlicFont(.caption2).foregroundStyle(.secondary)
+                    }
+                    VStack(alignment:.leading,spacing:4) {
+                        Text(verbatim:"isaacm080")
+                        Text("GarlicSaves Worker & Compatibility Testing").garlicFont(.caption).foregroundStyle(.secondary)
+                        Text("Firmware 13.60").garlicFont(.caption2).foregroundStyle(.secondary)
                     }
                 }
                 Section("Artwork & Attribution") {
@@ -4718,7 +5433,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     Text("Original GarlicTransfer icon · earthonion and contributors").garlicFont(.footnote)
                     Link("PlayStation-Titles · andshrew",destination:URL(string:"https://github.com/andshrew/PlayStation-Titles")!)
                     Link("SharpEmu · Game cover catalogue",destination:URL(string:"https://github.com/sharpemu/sharpemu-site")!)
-                    Link("Rajdhani · SIL Open Font License",destination:URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS/blob/main/App/Resources/OFL-Rajdhani.txt")!)
+                    NavigationLink {
+                        LegalDocumentView(document:"OFL-Rajdhani",title:"Rajdhani · SIL Open Font License")
+                    } label:{Text("Rajdhani · SIL Open Font License")}
                     Text("Sony, PlayStation and PS5 are trademarks of their respective owners. This is an unofficial project.").garlicFont(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Licenses") {
@@ -4798,7 +5515,7 @@ private struct AccountDraft: Identifiable {
                     PrivacyTextField("Name or PSN username",text:$name)
                     PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($accountID)).textInputAutocapitalization(.never).autocorrectionDisabled()
                     if let reverse = AccountID.reversed(accountID.trimmingCharacters(in:.whitespacesAndNewlines)) {
-                        Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized("Byte-reversed")+": "+reverse)).garlicFont(.caption).textSelection(.enabled)
+                        Text((privacyMode ? model.localized("Hidden in Privacy mode") : model.localized("Byte-reversed")+" · "+reverse)).garlicFont(.caption).textSelection(.enabled)
                     }
                 }
                 if let error { Text(privacyMode ? model.localized("Hidden in Privacy mode") : model.localized(error)).foregroundStyle(.orange) }
@@ -4872,6 +5589,7 @@ private struct HandoffDraft: Identifiable {
     @State private var accountID:UUID?
     @State private var manual=""
     @State private var expandedGroups:Set<String> = []
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private struct Choice:Identifiable {
         let id:UUID
         let filename:String
@@ -4913,7 +5631,7 @@ private struct HandoffDraft: Identifiable {
             file.downloadSelectionID?.uuidString ?? model.downloadedURL(file).deletingLastPathComponent().lastPathComponent
         }
         var choices=model.items.filter{item in
-            item.phase=="done" && included(item.id) && (draft.operation == .encrypt ? item.operation == .decrypt : (item.operation == .encrypt || item.operation == .resign))
+            item.phase=="done" && included(item.id) && (draft.operation == .encrypt ? item.operation == .decrypt : (item.operation == .encrypt || item.operation == .resign)) && (draft.operation != .decrypt || model.resultURL(item) != nil)
         }.map{item -> Choice in
             let source=original(item)
             let account=item.operation == .decrypt ? item.ownerID : (item.account.isEmpty ? nil : item.account)
@@ -4930,7 +5648,7 @@ private struct HandoffDraft: Identifiable {
             let titleID=SaveGameGrouping.resolve(item.id,target:{items[$0]?.targetTitleID},parent:{items[$0]?.sourceResultID},original:{originals[$0]?.title})
             let title=titleID.map{GameTitles.name($0)} ?? model.localized("Imported saves")
             let batch=(item.batchID?.uuidString ?? item.id.uuidString)+":"+(source.map{selection($0)} ?? "imported")
-            let kind=item.operation == .decrypt ? "Decrypted save" : (item.operation == .encrypt ? "Encrypted result" : "Resigned result")
+            let kind=item.directUploadImport == true ? "Imported encrypted save" : (item.operation == .decrypt ? "Decrypted save" : (item.operation == .encrypt ? "Encrypted result" : "Resigned result"))
             return Choice(id:item.id,filename:item.filename,kind:kind,title:title,titleKey:titleID ?? "imported",ownerKey:ownerKey,ownerName:ownerName,account:validAccount,batch:batch,date:item.completedAt ?? fileDate(model.resultURL(item)))
         }
         if draft.operation == .resign {
@@ -5011,6 +5729,7 @@ private struct HandoffDraft: Identifiable {
                         Image(systemName:"chevron.up.chevron.down").garlicFont(.caption,weight:.semibold).foregroundStyle(.secondary)
                     }.contentShape(Rectangle())
                 }.accessibilityLabel(Text("Target account"))
+                    .accessibilityValue(Text(model.psnAccounts.accounts.first(where:{$0.id==accountID}).map{model.privacyAccountName($0,enabled:privacyMode)} ?? model.localized("Enter manually")))
                 if accountID==nil {
                     Divider()
                     PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($manual))
@@ -5051,7 +5770,8 @@ private struct HandoffDraft: Identifiable {
                         }.frame(maxWidth:.infinity,alignment:.leading)
                     }
                     Divider()
-                    HStack(spacing:8) {
+                    let controlsLayout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:8)) : AnyLayout(HStackLayout(spacing:8))
+                    controlsLayout {
                         Button {toggleBatch(ids)} label:{
                             Label {
                                 Text(LocalizedStringKey(count==ids.count ? "Deselect batch" : "Select batch"))
@@ -5063,7 +5783,7 @@ private struct HandoffDraft: Identifiable {
                             .frame(minHeight:44)
                         }.buttonStyle(.plain)
                             .accessibilityAddTraits(count==ids.count ? .isSelected : [])
-                        Spacer(minLength:4)
+                        if !dynamicTypeSize.isAccessibilitySize {Spacer(minLength:4)}
                         Button {
                             if expanded {expandedGroups.remove(group.id)} else {expandedGroups.insert(group.id)}
                         } label:{
@@ -5073,6 +5793,8 @@ private struct HandoffDraft: Identifiable {
                                     .garlicFont(.caption,weight:.semibold).foregroundStyle(accent)
                             }.frame(minHeight:44).contentShape(Rectangle())
                         }.buttonStyle(.plain)
+                            .accessibilityLabel(Text(LocalizedStringKey(expanded ? "Collapse batch" : "Expand batch")))
+                            .accessibilityValue(Text("\(count) of \(ids.count) selected"))
                     }
                     if expanded {
                         Divider()
@@ -5110,7 +5832,10 @@ private struct HandoffDraft: Identifiable {
             else {Text("Date unavailable")}
         } icon:{Image(systemName:"calendar")}
     }
-    private var target:String { model.psnAccounts.accounts.first{$0.id==accountID}?.accountID ?? manual.trimmingCharacters(in:.whitespacesAndNewlines).lowercased() }
+    private var target:String {
+        if draft.operation == .decrypt {return ""}
+        return model.psnAccounts.accounts.first{$0.id==accountID}?.accountID ?? manual.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()
+    }
     var body:some View {
         let choices=candidates
         let ids=Set(choices.map(\.id))
@@ -5119,9 +5844,11 @@ private struct HandoffDraft: Identifiable {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:18) {
-                    heading("Target account",subtitle:"Choose the destination account",symbol:"person.crop.circle")
-                    accountCard()
-                    heading("Choose results",subtitle:draft.operation == .encrypt ? "Select decrypted saves to encrypt for the target account." : "Select encrypted originals or completed encrypted results to resign.",symbol:"square.stack.3d.up")
+                    if draft.operation != .decrypt {
+                        heading("Target account",subtitle:"Choose the destination account",symbol:"person.crop.circle")
+                        accountCard()
+                    }
+                    heading("Choose results",subtitle:draft.operation == .decrypt ? "Select completed encrypted results to decrypt." : (draft.operation == .encrypt ? "Select decrypted saves to encrypt for the target account." : "Select encrypted originals or completed encrypted results to resign."),symbol:"square.stack.3d.up")
                     HStack {
                         Text("\(selectedCount) of \(ids.count) selected").garlicFont(.subheadline).foregroundStyle(.secondary)
                         Spacer()
@@ -5138,14 +5865,14 @@ private struct HandoffDraft: Identifiable {
                     panel {
                         HStack(alignment:.top,spacing:10) {
                             Image(systemName:"info.circle").garlicFont(.title3).foregroundStyle(accent).accessibilityHidden(true)
-                            Text(LocalizedStringKey(draft.operation == .encrypt ? "Each selected save is rebuilt from its current folder in Files. Keep it in its original location. Existing private backups stay unchanged." : "Encrypted saves are resigned without rebuilding them. Batch resigning may combine compatible saves. Existing files stay unchanged."))
+                            Text(LocalizedStringKey(draft.operation == .decrypt ? "Decryption creates separate results. Existing files stay unchanged." : (draft.operation == .encrypt ? "Each selected save is rebuilt from its current folder in Files. Keep it in its original location. Existing private backups stay unchanged." : "Encrypted saves are resigned without rebuilding them. Batch resigning may combine compatible saves. Existing files stay unchanged.")))
                                 .garlicFont(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                         }
                     }
                 }.frame(maxWidth:680).padding(18).frame(maxWidth:.infinity)
             }
             .background(background.ignoresSafeArea())
-            .navigationTitle(LocalizedStringKey(draft.operation == .encrypt ? "Encrypt saves" : "Resign encrypted saves"))
+            .navigationTitle(LocalizedStringKey(draft.operation == .decrypt ? "Decrypt encrypted saves" : (draft.operation == .encrypt ? "Encrypt saves" : "Resign encrypted saves")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) {Button("Cancel"){dismiss()}}
@@ -5154,7 +5881,7 @@ private struct HandoffDraft: Identifiable {
                         submit(choices.filter{selected.contains($0.id)}.map(\.id),target)
                         dismiss()
                     }.buttonStyle(.borderedProminent).tint(buttonColor).controlSize(.small).fontWeight(.semibold)
-                        .disabled(selectedCount==0 || !AccountID.valid(target) || model.busy)
+                        .disabled(selectedCount==0 || (draft.operation != .decrypt && !AccountID.valid(target)) || !model.canManageSaves)
                 }
             }
             .tint(accent)
@@ -5167,7 +5894,7 @@ private struct HandoffDraft: Identifiable {
     }
 }
 
-@MainActor private struct DownloadView: View {
+@MainActor struct DownloadView: View {
     @Environment(\.garlicScreenPalette) private var palette
     @AppStorage("privacyMode") private var privacyMode=false
     @ObservedObject var model: Model
@@ -5256,6 +5983,9 @@ private struct HandoffDraft: Identifiable {
                 .onChange(of: entryIDs) { _, ids in updateSelection(ids) }
         }
         .interactiveDismissDisabled(model.downloading)
+        .task {
+            if model.showTransferFreeQueueNotice {await model.refreshFreeQueue()}
+        }
         .sheet(item:$accountEditor) { draft in
             AccountEditorView(draft:draft,model:model,allowDownloadSession:true)
         }
@@ -5267,6 +5997,9 @@ private struct HandoffDraft: Identifiable {
     private var downloadList: some View {
         List {
             Group {
+            if model.showTransferFreeQueueNotice && !model.downloading {
+                Section {FreeQueueNotice(model:model)}
+            }
             connectionSection
             if model.downloadPhase == "select" || model.downloadPhase == "finish" {
                 profileSection
@@ -5295,7 +6028,7 @@ private struct HandoffDraft: Identifiable {
                     Text("1").tag(UInt32(1))
                     Text("2").tag(UInt32(2))
                 }
-                Button("Connect and browse saves", action: start).tint(palette.button ?? Color.accentColor).disabled(!model.canDownload)
+                Button("Connect and browse saves", action: start).tint(palette.button ?? Color.accentColor).disabled(!model.canDownload || model.transferFreeQueueBlocked)
                 Text("Keep your device unlocked. The PS5 may ask you to briefly press its power button. Downloading does not overwrite console saves.").garlicFont(.caption)
             }
             if model.downloading && model.downloadPhase != "closing" {
@@ -5326,7 +6059,7 @@ private struct HandoffDraft: Identifiable {
                             Button {
                                 UIPasteboard.general.setItems([[UTType.plainText.identifier:id]],options:[.localOnly:true])
                             } label: {
-                                Image(systemName:"doc.on.doc")
+                                Image(systemName:"doc.on.doc").frame(minWidth:44,minHeight:44).contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)
                             .accessibilityLabel("Copy Account ID")
@@ -5402,7 +6135,7 @@ private struct HandoffDraft: Identifiable {
         Section("Download session") {
             Button("Download \(selection.count) selected", action: downloadSelected).tint(palette.button ?? Color.accentColor).disabled(selection.isEmpty)
             if !selection.isEmpty {
-                Text("Selected size: "+ByteCountFormatter.string(fromByteCount:Int64(selectedBytes),countStyle:.binary)).garlicFont(.caption).foregroundStyle(.secondary)
+                Text(model.localized("Selected size: ")+ByteCountFormatter.string(fromByteCount:Int64(selectedBytes),countStyle:.binary)).garlicFont(.caption).foregroundStyle(.secondary)
             }
             Text("Select saves across different users. You can download more without reopening the connection.").garlicFont(.caption)
             Button("Finish and reboot PS5") { confirmReboot = true }
@@ -5431,5 +6164,119 @@ private struct HandoffDraft: Identifiable {
             }
         }
         .disabled(entry.size > 512 * 1024 * 1024)
+    }
+}
+
+// Public queue capacity is safe to display in Privacy Mode.
+@MainActor struct FreeQueueNotice:View {
+    @ObservedObject var model:Model
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var count:Int? {model.freeQueueCount ?? model.lastFreeQueueCount}
+    private var current:Bool {model.freeQueueCount != nil && !model.freeQueueRefreshFailed}
+    // Use the existing near-capacity polling boundary for presentation only.
+    // This does not change admission, transfer preflight or priority policy.
+    private var highTraffic:Bool {current && (model.freeQueueCount.map{$0>=200} ?? false)}
+    private var titleKey:String {
+        if model.freeQueueFull {return "Free queue is full"}
+        if !current {return model.freeQueueRefreshing && count==nil ? "Checking queue…" : "Free queue status unavailable"}
+        return highTraffic ? "High traffic" : "Queue available"
+    }
+    private var symbol:String {
+        if model.freeQueueFull {return "exclamationmark.triangle.fill"}
+        if !current {return "clock"}
+        return highTraffic ? "clock.fill" : "checkmark.circle.fill"
+    }
+    private var statusColor:Color {
+        if model.freeQueueFull {return .orange}
+        if !current {return .secondary}
+        return highTraffic ? .yellow : .green
+    }
+    private var messageKey:String {
+        if model.freeQueueFull {return "New free jobs are paused. Your saves and accepted jobs are kept."}
+        if !current {return count==nil ? "Free queue count unavailable" : "Queue data may be out of date"}
+        return highTraffic ? "Jobs may take longer than usual." : "Space is available for new free jobs."
+    }
+    private var queueTitle:some View {
+        HStack(alignment:.firstTextBaseline,spacing:6) {
+            Image(systemName:symbol).accessibilityHidden(true)
+            Text(LocalizedStringKey(titleKey)).fixedSize(horizontal:false,vertical:true)
+        }
+        .garlicFont(.subheadline,weight:.semibold)
+        .foregroundStyle(statusColor)
+    }
+    private var queueCount:some View {
+        Text(verbatim:count.map{"\($0)/\(FreeQueuePolicy.limit)"} ?? "—/\(FreeQueuePolicy.limit)")
+            .garlicFont(.subheadline,weight:.semibold).monospacedDigit()
+            .foregroundStyle(current ? Color.primary : Color.secondary)
+            .contentTransition(.numericText()).animation(.easeInOut(duration:0.25),value:count)
+            .fixedSize(horizontal:true,vertical:true)
+            .accessibilityLabel(count.map{Text("\($0) / \(FreeQueuePolicy.limit) jobs queued")} ?? Text("Free queue count unavailable"))
+    }
+    private var priorityLink:some View {
+        Link("Get Priority",destination:URL(string:"https://garlicsaves.com/donate/priority")!)
+            .garlicFont(.caption,weight:.medium)
+            .foregroundStyle(Color.accentColor)
+            .frame(minHeight:44)
+    }
+    private var refreshButton:some View {
+        Button {Task{await model.refreshFreeQueue(force:true)}} label:{
+            Group {
+                if model.freeQueueRefreshing {ProgressView().controlSize(.small)}
+                else {Image(systemName:"arrow.clockwise").garlicFont(.caption)}
+            }
+            .frame(width:44,height:44).contentShape(Rectangle())
+        }.buttonStyle(.plain).foregroundStyle(.secondary)
+            .disabled(model.freeQueueRefreshing).accessibilityLabel(Text(model.freeQueueRefreshing ? "Checking queue…" : "Refresh queue"))
+    }
+    private var description:some View {
+        VStack(alignment:.leading,spacing:3) {
+            Text(LocalizedStringKey(messageKey))
+            if model.freeQueueFull && !current {Text("Queue data may be out of date")}
+        }
+        .garlicFont(.caption).foregroundStyle(.secondary)
+        .fixedSize(horizontal:false,vertical:true)
+    }
+    var body:some View {
+        // Keep intrinsic sizing in both List and ScrollView and stack the
+        // header at accessibility text sizes.
+        VStack(alignment:.leading,spacing:4) {
+            HStack(alignment:.center,spacing:6) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment:.leading,spacing:3) {
+                        queueTitle
+                        queueCount
+                    }.frame(maxWidth:.infinity,alignment:.leading)
+                } else {
+                    queueTitle.layoutPriority(1)
+                    Spacer(minLength:2)
+                    queueCount
+                }
+                refreshButton
+            }
+            if let count {
+                ProgressView(value:Double(min(count,FreeQueuePolicy.limit)),total:Double(FreeQueuePolicy.limit))
+                    .tint(current ? statusColor : Color.secondary)
+                    .animation(.easeInOut(duration:0.25),value:count)
+                    .accessibilityHidden(true)
+            }
+            if model.freeQueueFull {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment:.leading,spacing:2) {
+                        description
+                        priorityLink
+                    }
+                } else {
+                    HStack(alignment:.center,spacing:12) {
+                        description.frame(maxWidth:.infinity,alignment:.leading)
+                        priorityLink.fixedSize(horizontal:true,vertical:false)
+                            .layoutPriority(1)
+                    }
+                }
+            } else {
+                description
+            }
+        }
+        .frame(maxWidth:.infinity,alignment:.leading)
+        .fixedSize(horizontal:false,vertical:true)
     }
 }

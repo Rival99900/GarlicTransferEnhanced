@@ -76,11 +76,24 @@ final class LocalJBSession:@unchecked Sendable {
             return (true,experimental ? "Experimental helper manifest and SHA-256 match" : "Bundled helper size and SHA-256 match")
         } catch {return (false,error.localizedDescription)}
     }
+    private struct PersonalHelperManifest:Decodable {
+        let upstream_revision:String,process_name:String,bytes:Int,sha256:String
+    }
     private static func bundledHelperBytes() throws -> Data {
         guard let url=Bundle.main.url(forResource:"garlic-local-worker",withExtension:"elf") else{throw WorkerError.invalid("Local helper is missing from this build.")}
         let bytes=try Data(contentsOf:url)
         let hash=SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()
-        guard bytes.count==230672,hash=="69d553d2c24a9152bfed9e7dcdb843c85ff63748043f7f60aaf5b41e08740f4d" else{throw WorkerError.invalid("Local helper checksum mismatch.")}
+        if let manifestURL=Bundle.main.url(forResource:"garlic-local-worker",withExtension:"json") {
+            let manifest=try JSONDecoder().decode(PersonalHelperManifest.self,from:Data(contentsOf:manifestURL))
+            guard manifest.upstream_revision=="dad7aa1d01efaa408ffa85910e44985a1c5a0b11",
+                  manifest.process_name=="GarlicLocal.elf",
+                  (4096...2*1024*1024).contains(bytes.count),bytes.count==manifest.bytes,
+                  bytes.starts(with:[0x7f,0x45,0x4c,0x46]),hash==manifest.sha256,
+                  bytes.range(of:Data("GarlicLocal.elf".utf8)) != nil else{throw WorkerError.invalid("Local helper checksum mismatch.")}
+        } else {
+            // The unmodified upstream binary remains accepted for builds without the renamed helper.
+            guard bytes.count==230672,hash=="69d553d2c24a9152bfed9e7dcdb843c85ff63748043f7f60aaf5b41e08740f4d" else{throw WorkerError.invalid("Local helper checksum mismatch.")}
+        }
         return bytes
     }
     // Discovery never sends jobs, keys, save data or payloads.
@@ -137,6 +150,29 @@ final class LocalJBSession:@unchecked Sendable {
                 return result(true,"TCP reachable (service identity not verified)")
             } catch {
                 return result(false,error.localizedDescription)
+            }
+        }
+    }
+    /// Volunteer setup must show free conflict ports as passing, unlike
+    /// personal diagnostics where reachable helper services are expected.
+    static func volunteerDiagnostics(ip:String,loaderPort:UInt16)throws->[LocalJBPortResult] {
+        let (local,mask)=try LANDiscovery.wifi()
+        guard let peer=IPv4DiscoveryScope.parse(ip),IPv4DiscoveryScope.allowed(peer,local:local,mask:mask) else {
+            throw WorkerError.invalid("Enter a private PS5 IPv4 address on the same Wi-Fi subnet.")
+        }
+        let session=LocalJBSession(configuration:.init(ip:ip,hostID:"",manual:true,limit:JBFirmware.defaultLimit,loaderPort:loaderPort,autoDeploy:false))
+        let services:[(UInt16,String,Bool)]=[(loaderPort,"Payload listener",false)]+VolunteerWorkerRelease.requiredFreePorts().map {
+            ($0,$0==VolunteerWorkerRelease.killPort ? "Volunteer emergency stop" : "Personal helper port",true)
+        }
+        return services.map { port,service,mustBeFree in
+            do {
+                let fd=try session.connect(port,deadline:Date().addingTimeInterval(4))
+                Darwin.close(fd)
+                return .init(port:port,service:service,passed: !mustBeFree,detail:mustBeFree ? "Port occupied. Stop the existing worker before contributing." : "TCP reachable (service identity not verified)")
+            } catch LocalConnectError.refused(_) {
+                return .init(port:port,service:service,passed:mustBeFree,detail:mustBeFree ? "Port is free." : "Start the payload loader on your PS5 and check the connection again.")
+            } catch {
+                return .init(port:port,service:service,passed:false,detail:"Port availability not verified.")
             }
         }
     }
@@ -226,7 +262,7 @@ final class LocalJBSession:@unchecked Sendable {
     }
     // Explicit volunteer operations; never used by auto-deployment or discovery.
     private func requireVolunteerPortsFree(allowRecordedVolunteer:Bool=false)throws {
-        let ports=VolunteerWorkerRelease.personalPorts+(allowRecordedVolunteer ? [] : [VolunteerWorkerRelease.killPort])
+        let ports=VolunteerWorkerRelease.requiredFreePorts(allowRecordedVolunteer:allowRecordedVolunteer)
         for port in ports {
             do {
                 let fd=try connect(port,deadline:Date().addingTimeInterval(4))
@@ -248,7 +284,7 @@ final class LocalJBSession:@unchecked Sendable {
             let ftp=try VolunteerConfigFTP(connect:{try self.connect($0,deadline:Date().addingTimeInterval(5))},port:port)
             stage="FTP login"
             try ftp.login()
-            let path="/data/garlic/config.ini"
+            let path=VolunteerFTPPaths.config
             // First-time setup is explicit and requires a separately generated volunteer key.
             if let workerKey,let settings {
                 guard VolunteerWorkerConfig.validWorkerKey(workerKey) else{throw VolunteerConfigError.invalid}
@@ -256,7 +292,9 @@ final class LocalJBSession:@unchecked Sendable {
                 try ftp.ensureGarlicDirectory()
                 if try ftp.configurationMissing() {
                     let replacement=try settings.newConfiguration(workerKey:workerKey)
-                    let staged=path+".pending-"+UUID().uuidString.lowercased()
+                    stage="Preparing configuration backup folder"
+                    try ftp.ensureBackupDirectory()
+                    let staged=VolunteerFTPPaths.staged(UUID())
                     stage="Uploading new configuration"
                     try ftp.upload(replacement,path:staged)
                     stage="Verifying staged configuration"
@@ -278,9 +316,11 @@ final class LocalJBSession:@unchecked Sendable {
             if workerKey==nil,try VolunteerWorkerConfig.existingSettings(original)==settings {return VolunteerFTPResult(settings:settings,outcome:.unchanged)}
             stage="Preparing configuration changes"
             let replacement=try settings.mergedExisting(original,workerKey:workerKey)
-            let suffix=UUID().uuidString.lowercased()
-            let backup=path+".backup-"+suffix
-            let staged=path+".pending-"+suffix
+            let suffix=UUID()
+            stage="Preparing configuration backup folder"
+            try ftp.ensureBackupDirectory()
+            let backup=VolunteerFTPPaths.backup(suffix)
+            let staged=VolunteerFTPPaths.staged(suffix)
             stage="Creating configuration backup"
             try ftp.upload(original,path:backup)
             stage="Verifying configuration backup"
@@ -302,12 +342,53 @@ final class LocalJBSession:@unchecked Sendable {
             catch {throw WorkerError.invalid("\(stage). \(error.localizedDescription)")}
         }}
     }
-    func prepareVolunteerPayload(report:@Sendable (String) async -> Void = {_ in})async throws->Data {
-        let (data,response)=try await URLSession.shared.data(from:VolunteerWorkerRelease.url)
-        guard (response as? HTTPURLResponse)?.statusCode==200 else{throw WorkerError.invalid("Official worker download failed.")}
-        await report("Official worker downloaded.")
+    struct PreparedVolunteerPayload:Sendable {
+        let release:VolunteerWorkerRelease.Payload
+        let bytes:Data
+    }
+    private final class VolunteerDownloadRedirects:NSObject,URLSessionTaskDelegate,@unchecked Sendable {
+        let allowAssetRedirect:Bool
+        init(allowAssetRedirect:Bool){self.allowAssetRedirect=allowAssetRedirect}
+        func urlSession(_ session:URLSession,task:URLSessionTask,willPerformHTTPRedirection response:HTTPURLResponse,newRequest request:URLRequest,completionHandler:@escaping @Sendable (URLRequest?)->Void) {
+            guard allowAssetRedirect,let url=request.url,url.scheme=="https",
+                  url.user==nil,url.password==nil,url.port==nil,
+                  ["release-assets.githubusercontent.com","objects.githubusercontent.com"].contains(url.host ?? "") else{
+                completionHandler(nil);return
+            }
+            completionHandler(request)
+        }
+    }
+    private static func volunteerDownload(_ url:URL,limit:Int,asset:Bool)async throws->Data {
+        let config=URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest=15;config.timeoutIntervalForResource=60
+        config.urlCache=nil;config.httpCookieStorage=nil;config.urlCredentialStorage=nil
+        config.httpShouldSetCookies=false
+        let session=URLSession(configuration:config,delegate:VolunteerDownloadRedirects(allowAssetRedirect:asset),delegateQueue:nil)
+        defer{session.invalidateAndCancel()}
+        var request=URLRequest(url:url)
+        if !asset {request.setValue("application/vnd.github+json",forHTTPHeaderField:"Accept")}
+        let (stream,response)=try await session.bytes(for:request)
+        guard let http=response as? HTTPURLResponse,http.statusCode==200,
+              response.expectedContentLength<=Int64(limit) else{throw WorkerError.invalid("Official worker download failed.")}
+        var data=Data()
+        for try await byte in stream {
+            guard data.count<limit else{throw WorkerError.invalid("Official worker integrity check failed. Nothing was sent to the PS5.")}
+            data.append(byte)
+        }
+        return data
+    }
+    static func latestVolunteerRelease()async throws->VolunteerWorkerRelease.Payload {
+        let url=URL(string:"https://api.github.com/repos/earthonion/garlic-worker/releases/latest")!
+        let data=try await volunteerDownload(url,limit:256*1024,asset:false)
+        guard let release=VolunteerWorkerRelease.latestPayload(data) else{throw WorkerError.invalid("Official worker integrity check failed. Nothing was sent to the PS5.")}
+        return release
+    }
+    func prepareVolunteerPayload(report:@Sendable (String) async -> Void = {_ in})async throws->PreparedVolunteerPayload {
+        let release=try await Self.latestVolunteerRelease()
+        let data=try await Self.volunteerDownload(release.url,limit:release.size,asset:true)
+        await report("Official worker downloaded. "+release.version)
         let digest=SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
-        guard VolunteerWorkerRelease.matchesPayload(size:data.count,digest:digest,hasELFMagic:data.starts(with:[0x7f,0x45,0x4c,0x46])) else{
+        guard release.matchesPayload(size:data.count,digest:digest,hasELFMagic:data.starts(with:[0x7f,0x45,0x4c,0x46])) else{
             throw WorkerError.invalid("Official worker integrity check failed. Nothing was sent to the PS5.")
         }
         await report("Payload size, SHA-256 and ELF header verified.")
@@ -316,14 +397,15 @@ final class LocalJBSession:@unchecked Sendable {
             try requireVolunteerPortsFree()
         }}
         await report("PS5 preflight checks passed.")
-        return data
+        return PreparedVolunteerPayload(release:release,bytes:data)
     }
-    func deliverVolunteerPayload(_ bytes:Data)async throws {
+    func deliverVolunteerPayload(_ prepared:PreparedVolunteerPayload)async throws {
         try await background{[self] in try synchronized{
             try verifyConsole()
             try requireVolunteerPortsFree()
+            let bytes=prepared.bytes
             let digest=SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()
-            guard VolunteerWorkerRelease.matchesPayload(size:bytes.count,digest:digest,hasELFMagic:bytes.starts(with:[0x7f,0x45,0x4c,0x46])) else{throw WorkerError.invalid("Official worker integrity check failed.")}
+            guard prepared.release.matchesPayload(size:bytes.count,digest:digest,hasELFMagic:bytes.starts(with:[0x7f,0x45,0x4c,0x46])) else{throw WorkerError.invalid("Official worker integrity check failed.")}
             let fd=try connect(VolunteerWorkerRelease.loaderPort,deadline:Date().addingTimeInterval(5))
             defer{Darwin.close(fd)}
             try NativePairing.send(fd,data:bytes,deadline:Date().addingTimeInterval(30))
@@ -518,11 +600,17 @@ final class LocalJBSession:@unchecked Sendable {
 }
 
 private final class VolunteerConfigFTP {
-    private let fd:Int32
+    private var fd:Int32
     private let connect:(UInt16)throws->Int32
+    private let port:UInt16
     init(connect:@escaping (UInt16)throws->Int32,port:UInt16)throws {
-        self.connect=connect
+        self.connect=connect;self.port=port
         fd=try connect(port)
+    }
+    private func reconnect()throws {
+        if fd>=0 {Darwin.close(fd);fd = -1}
+        fd=try connect(port)
+        try login()
     }
     func login()throws {
         try expect(reply().0,[220])
@@ -531,7 +619,7 @@ private final class VolunteerConfigFTP {
         else {try expect(user,[230])}
         try expect(command("TYPE I").0,[200])
     }
-    deinit {Darwin.close(fd)}
+    deinit {if fd>=0 {Darwin.close(fd)}}
     private func expect(_ code:Int,_ allowed:[Int])throws {
         guard allowed.contains(code) else{throw WorkerError.invalid("FTP request rejected (code \(code)).")}
     }
@@ -583,12 +671,33 @@ private final class VolunteerConfigFTP {
             ($0 as NSString).lastPathComponent
         })
     }
-    func ensureGarlicDirectory()throws {
-        let directories=try names("/data")
-        if !directories.contains("garlic") {
-            try expect(command("MKD /data/garlic").0,[257,250])
+    private func ensureDirectory(_ directory:String)throws {
+        // Some PS5 FTP servers reject NLST with 502 even though RETR works.
+        // CWD verifies the known directory without a listing. MKD never
+        // replaces an existing file. A 550 alone is not proof of absence.
+        try reconnect()
+        let probe=try command("CWD "+directory).0
+        switch VolunteerFTPDirectoryReply.probe(probe) {
+        case .exists:return
+        case .reject:
+            throw WorkerError.invalid("FTP CWD rejected (code \(probe)).")
+        case .tryCreate:
+            try reconnect()
+            let created=try command("MKD "+directory).0
+            // Even when MKD fails (e.g. another client created the directory),
+            // only a successful fresh CWD can establish directory readiness.
+            try reconnect()
+            let verified=try command("CWD "+directory).0
+            guard VolunteerFTPDirectoryReply.probe(verified) == .exists else {
+                throw WorkerError.invalid("FTP MKD returned \(created); directory CWD verification failed (code \(verified)).")
+            }
         }
-        try expect(command("CWD /data/garlic").0,[250])
+    }
+    func ensureGarlicDirectory()throws {
+        try ensureDirectory(VolunteerFTPPaths.directory)
+    }
+    func ensureBackupDirectory()throws {
+        try ensureDirectory(VolunteerFTPPaths.backups)
     }
     func configurationMissing()throws->Bool {
         try !names("/data/garlic").contains("config.ini")
@@ -597,6 +706,8 @@ private final class VolunteerConfigFTP {
         try receiveData("RETR "+path,limit:4095)
     }
     private func receiveData(_ request:String,limit:Int)throws->Data {
+        // Avoid delayed completion replies leaking into the next operation.
+        try reconnect()
         let dataFD=try dataSocket()
         defer{Darwin.close(dataFD)}
         try expect(command(request).0,[125,150])
@@ -619,6 +730,7 @@ private final class VolunteerConfigFTP {
         return result
     }
     func upload(_ bytes:Data,path:String)throws {
+        try reconnect()
         let dataFD=try dataSocket()
         do {
             try expect(command("STOR "+path).0,[125,150])
@@ -632,7 +744,15 @@ private final class VolunteerConfigFTP {
         try expect(reply().0,[226,250])
     }
     func replace(_ staged:String,with path:String)throws {
-        try expect(command("RNFR "+staged).0,[350])
-        try expect(command("RNTO "+path).0,[250])
+        // Isolate rename from any delayed completion reply on the data-transfer
+        // session. A nonstandard 226 is only tolerated for RNTO, never RNFR.
+        try reconnect()
+        let from=try command("RNFR "+staged).0
+        guard VolunteerFTPRenameReply.acceptsSource(from) else{throw WorkerError.invalid("FTP rename source rejected (code \(from)).")}
+        let to=try command("RNTO "+path).0
+        guard VolunteerFTPRenameReply.acceptsDestination(to) else{throw WorkerError.invalid("FTP rename destination rejected (code \(to)).")}
+        // Callers MUST verify the installed bytes. Use a fresh control session
+        // for that read, so a duplicate completion cannot be mistaken for it.
+        try reconnect()
     }
 }

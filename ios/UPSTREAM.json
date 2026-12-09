@@ -1,10 +1,11 @@
 {
   "repository": "https://github.com/jxz4y/GarlicTransfer-iOS",
-  "commit": "4160144052180c28a40e0bb886dca230d7ba25f4",
-  "date": "2026-12-07T16:41:19-05:00",
+  "commit": "9bb57bc0032a0c3841b7cbc69982941dc7c82636",
+  "date": "2026-12-09T17:29:18-05:00",
   "version": "0.4.23",
+  "release": "0.4.24",
   "build": "112",
   "overrides": [
-    "Branding/WindowsIcon.png"
+    "Branding/AngelGarlic.webp"
   ]
 }

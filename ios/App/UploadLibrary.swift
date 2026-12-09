@@ -169,7 +169,7 @@ enum UploadLibrary {
                 digest=try DiskSaveIO.verifyDownloadedCopy(destination,size:original.size,sha256:original.sha256)
                 bytes=original.size
             } else {
-                guard size<=128*1024*1024 else{throw WorkerError.invalid("Invalid result ZIP")}
+                guard size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Invalid result ZIP")}
                 let image=try SaveOwner.encryptedRestoreImage(Data(contentsOf:input.result,options:.mappedIfSafe),limit:UploadWire.maxImageSize)
                 guard image.name==original.name else{throw WorkerError.invalid("Encrypted image name differs from original slot: "+original.name)}
                 bytes=UInt64(image.bytes.count)
@@ -196,7 +196,7 @@ enum UploadLibrary {
     /// Resolve the worker's little-endian PSN account bytes to a real user
     /// row from the paired console. Never fabricate a user or account.
     private static func externalUser(_ account:String,context:ConsoleUploadContext.Context,stage:URL)throws->(id:String,name:String) {
-        guard let reversed=AccountID.reversed(account),let numeric=UInt64(reversed,radix:16),numeric != 0 else{throw WorkerError.invalid("Invalid target account.")}
+        guard AccountID.valid(account),account != "0000000000000000" else{throw WorkerError.invalid("Invalid target account.")}
         let catalogue=stage.appendingPathComponent("account-check.db")
         try context.metadata.write(to:catalogue,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
         defer{try? FileManager.default.removeItem(at:catalogue)}
@@ -204,14 +204,25 @@ enum UploadLibrary {
         let rc=sqlite3_open_v2(catalogue.path,&db,SQLITE_OPEN_READONLY|SQLITE_OPEN_NOMUTEX,nil)
         defer{if let db{sqlite3_close(db)}}
         guard rc==SQLITE_OK,let db else{throw WorkerError.invalid("Cannot read paired PS5 catalogue.")}
+        guard sqlite3_exec(db,"PRAGMA trusted_schema=OFF;",nil,nil,nil)==SQLITE_OK else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
         var stmt:OpaquePointer?
-        guard sqlite3_prepare_v2(db,"SELECT user_id,user_name FROM user_info_tbl WHERE account_id = ?",-1,&stmt,nil)==SQLITE_OK,let stmt else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
+        guard sqlite3_prepare_v2(db,"SELECT user_id,user_name,uuid,account_id FROM user_info_tbl",-1,&stmt,nil)==SQLITE_OK,let stmt else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
         defer{sqlite3_finalize(stmt)}
-        sqlite3_bind_int64(stmt,1,Int64(bitPattern:numeric))
-        guard sqlite3_step(stmt)==SQLITE_ROW,let uid=UInt32(exactly:sqlite3_column_int64(stmt,0)),let raw=sqlite3_column_text(stmt,1) else{throw WorkerError.invalid("Target account not found on paired PS5. Refresh metadata or encrypt/resign for the correct PSN account.")}
-        let name=String(cString:raw)
-        guard sqlite3_step(stmt)==SQLITE_DONE,!name.isEmpty,name.utf8.count<=512 else{throw WorkerError.invalid("Ambiguous or invalid target PS5 user.")}
-        return (String(format:"%08x",uid),name)
+        func text(_ column:Int32)->String? {
+            guard let raw=sqlite3_column_text(stmt,column) else{return nil}
+            let count=Int(sqlite3_column_bytes(stmt,column))
+            guard count<=512 else{return nil}
+            return String(bytes:UnsafeBufferPointer(start:raw,count:count),encoding:.utf8)
+        }
+        var rows:[ConsoleAccountIdentity.CatalogueUser]=[]
+        while true {
+            try Task.checkCancellation()
+            let step=sqlite3_step(stmt)
+            if step==SQLITE_DONE {break}
+            guard step==SQLITE_ROW,rows.count<4096 else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
+            rows.append(.init(userID:text(0),name:text(1),uuid:text(2),numeric:text(3)))
+        }
+        return try ConsoleAccountIdentity.uniqueUploadUser(account,rows:rows)
     }
     static func prepareExternal(_ inputs:[ExternalUploadInput],title:String,root:URL,context:ConsoleUploadContext.Context)throws->PreparedUpload {
         guard let first=inputs.first,inputs.count<=512,SaveOwner.validTitle(title),
@@ -228,7 +239,7 @@ enum UploadLibrary {
         for input in inputs {
             try Task.checkCancellation()
             let v=try input.result.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
-            guard v.isRegularFile==true,v.isSymbolicLink != true,let size=v.fileSize,size>0,size<=128*1024*1024 else{throw WorkerError.invalid("Invalid result ZIP.")}
+            guard v.isRegularFile==true,v.isSymbolicLink != true,let size=v.fileSize,size>0,size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Invalid result ZIP.")}
             let image=try SaveOwner.encryptedRestoreImage(Data(contentsOf:input.result,options:.mappedIfSafe),limit:UploadWire.maxImageSize)
             let name=image.name
             guard name.lowercased() != "manifest.json",names.insert(name.lowercased()).inserted else{throw WorkerError.invalid("Duplicate or reserved encrypted image filename.")}
@@ -246,7 +257,7 @@ enum UploadLibrary {
         let data=try encoder.encode(manifest)
         try data.write(to:stage.appendingPathComponent("metadata.manifest.json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
         try data.write(to:assets.appendingPathComponent("manifest.json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
-        let (actual,login)=try createMetadata(context:context,output:stage.appendingPathComponent("metadata.db"),user:user.id,title:title,size:total,backup:backup,external:true)
+        let (actual,login)=try createMetadata(context:context,output:stage.appendingPathComponent("metadata.db"),user:user.id,title:title,size:total,backup:backup,external:true,expectedAccount:first.account)
         guard actual==entry else{throw WorkerError.invalid("External catalogue entry mismatch.")}
         completed=true
         return PreparedUpload(root:stage,count:payloads.count,bytes:total,title:title,user:user.name,entryID:entry,login:login,region:context.regions[user.id])

@@ -2,6 +2,33 @@ import unittest
 from PublishingPreview import validate, history, simulate_history, readme_with_history, START, END
 
 class PublishingPreviewTests(unittest.TestCase):
+    def test_short_public_notes(self):
+        from PublishingPreview import generated_notes
+        notes = generated_notes([
+            "Integrate verified developer publishing fixes and preserve release history",
+            "Repair candidate routing and reconcile successful promotion reruns",
+            "Omit build number from public release titles",
+            "Rename in-app Actions source to Developer",
+            "Use developer branch for Development updates and builds",
+            "Remove obsolete duplicate public update button",
+            "ci: internal",
+        ])
+        self.assertEqual(notes.splitlines(), [
+            "Fixed release publishing and recovery.",
+            "Simplified release titles.",
+            "Improved developer updates.",
+            "Cleaned up the publishing screen.",
+        ])
+        self.assertEqual(len(generated_notes([f"Fix issue {i}" for i in range(12)]).splitlines()), 6)
+        self.assertIn("#### What's Changed", history("0.4.24", "526", notes))
+        self.assertIn("- Custom maintainer notes", history("0.4.24", "526", "Custom maintainer notes"))
+
+    def test_public_asset_name(self):
+        from PublishingPreview import public_ipa_name
+        self.assertEqual(public_ipa_name("0.4.23", "503", "stable"), "GarlicTransfer-iOS-0.4.23.ipa")
+        self.assertEqual(public_ipa_name("0.4.23", "503", "prerelease"), "GarlicTransfer-iOS-0.4.23-b503.ipa")
+        self.assertEqual(public_ipa_name("0.4.24", "504", "stable"), "GarlicTransfer-iOS-0.4.24-b504.ipa")
+
     def test_newest_first(self):
         first = history("0.4.23", "367", "Initial features")
         second = history("0.4.23", "368", "Fixed grouping", first)

@@ -12,7 +12,8 @@ import re
 from pathlib import Path
 
 from IPADistribution import BUNDLE, digest, require, validate as validate_ipa
-from PublishingPreview import gh, history, plan_release, readme_with_history
+from PublishingPreview import gh, history, plan_release, public_ipa_name, readme_with_history
+from UpdateSigning import METADATA, configured_keys, ipa_keys, metadata as update_metadata
 
 SOURCES = ("sideload-source.json", "altstore-source.json")
 
@@ -21,7 +22,7 @@ def file_record(data, label=None):
             "state": "uploaded", "label": label}
 
 def package_files(ipa, version, build, run, repo, kind, source_path=None):
-    require(ipa.name == f"GarlicTransfer-iOS-{version}-b{build}.ipa", "Prepared filename mismatch")
+    require(ipa.name == public_ipa_name(version, build, kind), "Prepared filename mismatch")
     require(re.fullmatch(r"[1-9][0-9]*", run), "Invalid source run")
     info, privacy = validate_ipa(ipa, version, build)
     sha = digest(ipa)
@@ -239,6 +240,7 @@ def main():
     plan = plan_release(repo, sha, kind, version, build, os.environ.get("RELEASE_NOTES", ""), update)
     ipa = Path("ipa") / plan["name"]
     files = package_files(ipa, version, build, run, repo, kind, Path("source/sideload-source.json") if kind == "stable" else None)
+    require(ipa_keys(files[ipa.name][0]) == configured_keys(), "Prepared IPA update signing pins differ from source")
     results = rehearse(version, build, kind, files, plan, update)
     out = Path("publishing-rehearsal")
     out.mkdir(exist_ok=True)
@@ -250,6 +252,7 @@ def main():
                 "description_sha256": hashlib.sha256(plan["description"].encode()).hexdigest(),
                 "readme_result_sha256": hashlib.sha256(plan["readme"].encode()).hexdigest(), **results}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (out / METADATA).write_bytes(update_metadata(manifest))
     (out / "release-description.md").write_text(plan["description"], encoding="utf-8")
     (out / "README.md").write_text(plan["readme"], encoding="utf-8")
     for key, (data, _) in files.items():

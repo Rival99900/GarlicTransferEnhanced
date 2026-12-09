@@ -51,8 +51,13 @@ enum AppLocalization {
         "{0} save(s) queued.",
         "{0}: {1} of {2} completed",
         "{0}: processing up to {1} save(s)…",
+        "{0}: up to {1} concurrent server jobs…",
+        "Queued {0} of {1}",
+        "Uploading chunks {0} of {1}…",
+        "Submitting batch of {0} saves…",
         "GarlicSaves rate limit, waiting {0} seconds…",
         "Imported {0} save(s) for {1}. Tap Start / resume queue.",
+        "Imported {0} encrypted saves.",
         "Downloaded {0} game entries. Select more saves or finish the session.",
         "Downloading {0}: {1} · {2} · {3}",
         "{0} batch completed, {1} results. Results copied to Files where supported.",
@@ -74,7 +79,26 @@ enum AppLocalization {
         guard let regex = try? NSRegularExpression(pattern: "^" + pattern + "$") else { return nil }
         return (template, regex)
     }
+    /// Remove prose separators only. Keep URL schemes, ports, timestamps and
+    /// other punctuation inside technical values intact.
+    static func displayCopy(_ original: String) -> String {
+        var value = original.replacingOccurrences(of: #"[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]+"#, with: " · ", options: .regularExpression)
+        value = value.replacingOccurrences(of: "：", with: " ")
+        value = value.replacingOccurrences(of: "；", with: "。")
+        if let regex = try? NSRegularExpression(pattern: #"[ \t\u00A0\u202F]*;[ \t\u00A0\u202F]+(\p{L})"#) {
+            let matches = regex.matches(in: value, range: NSRange(value.startIndex..<value.endIndex, in: value))
+            for match in matches.reversed() {
+                let ns = value as NSString
+                let letter = ns.substring(with: match.range(at: 1))
+                value = ns.replacingCharacters(in: match.range, with: ". " + letter.uppercased())
+            }
+        }
+        return value.replacingOccurrences(of: #"[ \t]*;$"#, with: ".", options: .regularExpression)
+    }
     static func message(_ original: String, language: String) -> String {
+        displayCopy(translatedMessage(original, language: language))
+    }
+    static func translatedMessage(_ original: String, language: String) -> String {
         guard let bundle = bundle(language) else { return original }
         let exact = bundle.localizedString(forKey: original, value: original, table: nil)
         if exact != original { return exact }

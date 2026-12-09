@@ -3,6 +3,22 @@ import XCTest
 @testable import GarlicCore
 
 final class QueueResultCommitTests:XCTestCase {
+    func testRegionResultUsesDestinationFilename()throws {
+        let fm=FileManager.default
+        let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        let id=UUID(),job=root.appendingPathComponent(id.uuidString)
+        try fm.createDirectory(at:job,withIntermediateDirectories:true)
+        defer{try? fm.removeItem(at:root)}
+        let staged=job.appendingPathComponent("staged")
+        let bytes=Data([1,2,3])
+        try bytes.write(to:staged)
+        let file=QueueResultCommit.ResultFile(id:id,source:staged,operation:.encrypt,regionTitle:"PPSA54321",label:"PPSA54321 - slot.zip")
+        try QueueResultCommit.commit([file],in:root){paths in
+            let output=root.appendingPathComponent(try XCTUnwrap(paths[id]))
+            XCTAssertEqual(output.lastPathComponent,"PPSA54321-slot-encrypt.zip")
+            XCTAssertEqual(try Data(contentsOf:output),bytes)
+        }
+    }
     func testInterruptedBatchKeepsPriorCheckpointAndResults()throws {
         let fm=FileManager.default
         let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)

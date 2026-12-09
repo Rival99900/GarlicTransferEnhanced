@@ -92,6 +92,10 @@ public struct SkinDefinition:Codable,Equatable,Sendable {
         _=try Self(json:bytes)
         return bytes
     }
+    /// Choose the higher-contrast black or white text using relative luminance.
+    public static func readableTextColor(on background:UInt32)->UInt32 {
+        contrast(background,0)>=contrast(background,0xffffff) ? 0 : 0xffffff
+    }
     public static func contrast(_ a:UInt32,_ b:UInt32)->Double {
         func lum(_ value:UInt32)->Double {
             let rgb=[16,8,0].map{shift -> Double in

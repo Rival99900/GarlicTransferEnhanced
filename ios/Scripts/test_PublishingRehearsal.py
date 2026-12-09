@@ -5,7 +5,7 @@ import base64
 
 class PublishingRehearsalTests(unittest.TestCase):
     def setUp(self):
-        self.name = "GarlicTransfer-iOS-0.4.23-b379.ipa"
+        self.name = "GarlicTransfer-iOS-0.4.23.ipa"
         self.old = fixture_assets("0.4.23", "379", True)
         self.files = {self.name: (b"new IPA", None),
                       self.name + ".sha256": (b"new checksum", "SHA-256 checksum (build 379, run 2)"),
@@ -34,6 +34,9 @@ class PublishingRehearsalTests(unittest.TestCase):
             old_asset_names(rows, "0.4.23", "378", "GarlicTransfer-iOS-0.4.23-b378.ipa")
         with self.assertRaises(ValueError):
             old_asset_names([a for a in rows if not a["name"].endswith(".sha256")], "0.4.23", "379", self.name)
+        for name in (self.name, self.name + ".sha256"):
+            with self.assertRaisesRegex(ValueError, "Duplicate target asset"):
+                old_asset_names(rows + [{"name": name}], "0.4.23", "379", self.name)
 
     def test_readonly_plan_and_rehearsal(self):
         def fetch(path):
@@ -43,6 +46,7 @@ class PublishingRehearsalTests(unittest.TestCase):
                 return {"content": base64.b64encode(b"# App\n").decode(), "sha": "b"*40}
             raise AssertionError(path)
         plan = plan_release("jxz4y/GarlicTransfer-iOS", "a"*40, "stable", "0.4.23", "379", "New", True, fetch=fetch)
+        self.assertEqual(plan["name"], self.name)
         result = rehearse("0.4.23", "379", "stable", self.files, plan, True)
         self.assertGreater(result["failure_cases"], 5)
         self.assertEqual(result["old_assets_planned_for_removal"], [])

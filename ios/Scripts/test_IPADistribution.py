@@ -1,4 +1,5 @@
 import hashlib
+import json
 import plistlib
 import stat
 import tempfile
@@ -32,7 +33,9 @@ class DistributionTests(unittest.TestCase):
     def test_source_matches_ipa(self):
         self.write()
         info, privacy = self.validate()
-        app = source(self.ipa, info, privacy, ["test.entitlement"], "jxz4y/GarlicTransfer-iOS", "a"*40, "2026-12-05")["apps"][0]
+        repo = "jxz4y/GarlicTransfer-iOS"
+        metadata = source(self.ipa, info, privacy, ["test.entitlement"], repo, "a"*40, "2026-12-05")
+        app = metadata["apps"][0]
         entry = app["versions"][0]
         self.assertEqual(app["bundleIdentifier"], BUNDLE)
         self.assertEqual(entry["version"], "0.4.23")
@@ -42,6 +45,17 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(entry["sha256"], hashlib.sha256(self.ipa.read_bytes()).hexdigest())
         self.assertEqual(entry["downloadURL"], "https://github.com/jxz4y/GarlicTransfer-iOS/releases/download/v0.4.23/GarlicTransfer-iOS-0.4.23.ipa")
         self.assertEqual(app["appPermissions"], {"entitlements": ["test.entitlement"], "privacy": {"NSLocalNetworkUsageDescription": "Connect to your PS5."}})
+        from PublishingRehearsal import package_files
+        source_file = self.ipa.with_name("sideload-source.json")
+        source_file.write_text(json.dumps(metadata), encoding="utf-8")
+        files = package_files(self.ipa, "0.4.23", "275", "42", repo, "stable", source_file)
+        checksum, label = files[self.ipa.name + ".sha256"]
+        self.assertEqual(checksum.decode(), f"{entry['sha256']}  {self.ipa.name}\n")
+        self.assertEqual(label, "SHA-256 checksum (build 275, run 42)")
+        self.assertEqual(files["sideload-source.json"], files["altstore-source.json"])
+        with self.assertRaisesRegex(ValueError, "filename"):
+            package_files(self.ipa.with_name("GarlicTransfer-iOS-0.4.23-b275.ipa"),
+                          "0.4.23", "275", "42", repo, "stable", source_file)
 
     def test_build_specific_filename(self):
         self.ipa = self.ipa.with_name("GarlicTransfer-iOS-0.4.23-b275.ipa")

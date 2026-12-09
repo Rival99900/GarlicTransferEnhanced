@@ -1,5 +1,10 @@
 import Foundation
 import CZlib
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 #if canImport(CryptoKit)
 import CryptoKit
 #endif
@@ -14,17 +19,23 @@ public enum DiskSaveIO {
     }
     public static func writeNewFile(_ url:URL,body:(FileHandle)throws->Void)throws {
         let fm=FileManager.default
-        guard !fm.fileExists(atPath:url.path),fm.createFile(atPath:url.path,contents:nil,attributes:[.posixPermissions:0o600]) else {
-            throw WorkerError.invalid("Cannot create private staging file.")
+        let descriptor=url.withUnsafeFileSystemRepresentation { path -> Int32 in
+            guard let path else{return -1}
+            return open(path,O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,mode_t(0o600))
         }
+        guard descriptor>=0 else{throw WorkerError.invalid("Cannot create private staging file.")}
+        let out=FileHandle(fileDescriptor:descriptor,closeOnDealloc:true)
         do {
             #if os(iOS)
             try fm.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:url.path)
             #endif
-            let out=try FileHandle(forWritingTo:url)
-            do {try body(out);try out.close()}
-            catch {try? out.close();throw error}
-        } catch {try? fm.removeItem(at:url);throw error}
+            try body(out)
+            try out.close()
+        } catch {
+            try? out.close()
+            try? fm.removeItem(at:url)
+            throw error
+        }
     }
     public static func copy(_ source:URL,to out:FileHandle,expected:Int,onBlock:(Data)->Void={_ in})throws {
         let input=try FileHandle(forReadingFrom:source)
@@ -115,8 +126,8 @@ public enum DiskSaveIO {
     /// streaming each file. The central directory is the only retained data.
     // Combine verified single-image results without altering their names or
     // bytes. Do not silently overwrite duplicate names or publish partial ZIPs.
-    public static func exportEncryptedBatch(_ sources:[URL],to destination:URL,staging:URL,limit:Int=128*1024*1024)throws {
-        guard !sources.isEmpty,sources.count<10000,limit>0,limit<=128*1024*1024 else{throw WorkerError.invalid("Invalid batch export size.")}
+    public static func exportEncryptedBatch(_ sources:[URL],to destination:URL,staging:URL,limit:Int=WorkerClient.maxRemoteInput)throws {
+        guard !sources.isEmpty,sources.count<10000,limit>0,limit<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Invalid batch export size.")}
         let fm=FileManager.default
         let root=staging.appendingPathComponent(UUID().uuidString,isDirectory:true)
         try fm.createDirectory(at:root,withIntermediateDirectories:false)
@@ -129,13 +140,13 @@ public enum DiskSaveIO {
             let item=try SaveOwner.extractEncryptedResult(at:source,to:folder,limit:limit-total)
             guard names.insert(item.name.lowercased()).inserted else{throw WorkerError.invalid("Two results have the same save filename. Select one per filename or export them separately.")}
             let size=try item.url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-            guard size>0,size<=limit-total else{throw WorkerError.invalid("Combined export exceeds 128 MiB. Select fewer saves.")}
+            guard size>0,size<=limit-total else{throw WorkerError.invalid("Combined export exceeds 1 GiB. Select fewer saves.")}
             total+=size;entries.append(item)
         }
         try storedZIP(entries,to:destination,limit:limit)
     }
     public static func storedZIP(_ files:[(name:String,url:URL)],to destination:URL,limit:Int)throws {
-        guard !files.isEmpty,files.count<10000,limit>0,limit<=128*1024*1024 else{throw WorkerError.invalid("Invalid ZIP limits.")}
+        guard !files.isEmpty,files.count<10000,limit>0,limit<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Invalid ZIP limits.")}
         try writeNewFile(destination){out in
             var central=Data(),names=Set<String>()
             func u16(_ n:UInt16,_ d:inout Data){d.append(DownloadWire.le16(n))}

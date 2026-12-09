@@ -110,6 +110,22 @@ final class PSNAccountsTests: XCTestCase {
 }
 
 final class ConsoleAccountIdentityTests:XCTestCase {
+    func testExternalUploadUsesDownloadAccountIdentity()throws {
+        let target="efcdab8967452301"
+        func row(_ id:String?="1",_ uuid:String?=nil,_ numeric:String?=nil)->ConsoleAccountIdentity.CatalogueUser {
+            .init(userID:id,name:"Synthetic profile",uuid:uuid,numeric:numeric)
+        }
+        XCTAssertEqual(try ConsoleAccountIdentity.uniqueUploadUser(target,rows:[row("1","0123456789abcdef","0")]).id,"00000001")
+        XCTAssertEqual(try ConsoleAccountIdentity.uniqueUploadUser(target,rows:[row("2",nil,"81985529216486895")]).id,"00000002")
+        XCTAssertEqual(try ConsoleAccountIdentity.uniqueUploadUser(target.uppercased(),rows:[row("3","0000000000000000","81985529216486895")]).id,"00000003")
+        XCTAssertThrowsError(try ConsoleAccountIdentity.uniqueUploadUser(target,rows:[row("1","0123456789abcdee","81985529216486895")]))
+        XCTAssertThrowsError(try ConsoleAccountIdentity.uniqueUploadUser(target,rows:[row("1","0123456789abcdef"),row("2",nil,"81985529216486895")]))
+        XCTAssertThrowsError(try ConsoleAccountIdentity.uniqueUploadUser(target,rows:[row("1","0123456789abcdef"),row(nil,"0123456789abcdef")]))
+        XCTAssertThrowsError(try ConsoleAccountIdentity.uniqueUploadUser(target,rows:[row("bad","0123456789abcdef")]))
+        XCTAssertThrowsError(try ConsoleAccountIdentity.uniqueUploadUser(target,rows:[]))
+        XCTAssertThrowsError(try ConsoleAccountIdentity.uniqueUploadUser("0000000000000000",rows:[row("1",nil,"0")]))
+        XCTAssertEqual(try ConsoleAccountIdentity.uniqueUploadUser("ffffffffffffffff",rows:[row("7",nil,"18446744073709551615")]).id,"00000007")
+    }
     func testLocalUserIDFormats() {
         XCTAssertEqual(ConsoleAccountIdentity.localUserID("287454020"),"11223344")
         XCTAssertEqual(ConsoleAccountIdentity.localUserID("-1"),"ffffffff")

@@ -58,6 +58,25 @@ final class RegionTests:XCTestCase {
         let compatible=try SaveOwner.prepareRegion(archive,target:"PPSA54321",keystone:replacement,limit:65536)
         XCTAssertEqual(try SaveOwner.regionSample(compatible).keystone,replacement)
     }
+    func testRegionImportWithVerifiedAppleDouble()throws {
+        let sidecar=Data([0,5,22,7]+Array(repeating:UInt8(0),count:22))
+        let entries:[SaveOwner.HandoffEntry]=[
+            .init(name:"wrapped/sce_sys/param.sfo",bytes:fixture()),
+            .init(name:"wrapped/sce_sys/keystone",bytes:Data(repeating:7,count:96)),
+            .init(name:"wrapped/chives.json",bytes:Data(#"{"title_id":"PPSA12345"}"#.utf8)),
+            .init(name:"wrapped/data.bin",bytes:Data([9])),
+            .init(name:"__MACOSX/wrapped/sce_sys/._param.sfo",bytes:sidecar)]
+        let archive=try SaveOwner.storedZIP(entries,limit:65536)
+        XCTAssertEqual(try SaveOwner.regionSample(archive).titleID,"PPSA12345")
+        let result=try SaveOwner.prepareRegion(archive,target:"PPSA54321",keystone:nil,limit:65536)
+        XCTAssertEqual(try SaveOwner.regionSample(result).titleID,"PPSA54321")
+        XCTAssertEqual(try SaveOwner.regionSample(archive).titleID,"PPSA12345")
+        var names:[String]=[]
+        try SaveOwner.visitArchiveFiles(result){name,_ in names.append(name)}
+        XCTAssertFalse(names.contains(where:{$0.hasPrefix("__MACOSX/")}))
+        let bad=Array(entries.dropLast())+[SaveOwner.HandoffEntry(name:"__MACOSX/wrapped/sce_sys/._missing",bytes:sidecar)]
+        XCTAssertThrowsError(try SaveOwner.prepareRegion(SaveOwner.storedZIP(bad,limit:65536),target:"PPSA54321",keystone:nil,limit:65536))
+    }
     func testRegionCopy()throws {
         let original=fixture()
         let (patched,source)=try SaveOwner.patchRegionSFO(original,target:"PPSA54321")

@@ -17,6 +17,28 @@ public enum SaveGameGrouping {
         guard normalized.range(of:"^(PPSA|CUSA)[0-9]{5}$",options:.regularExpression) != nil else{return nil}
         return normalized
     }
+    /// ReRegion labels are presentation only. Never rename the encrypted
+    /// image inside its archive or infer metadata from a filename.
+    public static func regionLabel(_ label:String,source:String,target:String)->String {
+        guard SaveOwner.validTitle(source),SaveOwner.validTitle(target) else{return label}
+        let renamed=label.replacingOccurrences(of:source,with:target,options:.caseInsensitive)
+        return renamed.range(of:target,options:.caseInsensitive) != nil ? renamed : target+" - "+renamed
+    }
+    public static func regionResultFilename(label:String,target:String,operation:Operation)->String? {
+        guard SaveOwner.validTitle(target),operation != .decrypt else{return nil}
+        let forbidden=CharacterSet(charactersIn:"/\\:\0").union(.controlCharacters)
+        let safe=label.components(separatedBy:forbidden).joined(separator:"_")
+            .replacingOccurrences(of:target,with:"",options:.caseInsensitive)
+            .trimmingCharacters(in:CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn:"-_. ")))
+        let stem=safe.lowercased().hasSuffix(".zip") ? String(safe.dropLast(4)) : safe
+        // Cap bytes, not characters, for filesystem safety even with Unicode.
+        var bounded=""
+        for character in stem {
+            guard bounded.utf8.count+String(character).utf8.count<=140 else{break}
+            bounded.append(character)
+        }
+        return target+(bounded.isEmpty ? "" : "-"+bounded)+"-"+operation.rawValue+".zip"
+    }
     /// Explicit destination titles take precedence; otherwise follow the
     /// source-result chain back to the downloaded original. Never guess
     /// a title from a filename. Cyclic or missing ancestry is unresolved.
@@ -55,5 +77,23 @@ public enum SaveGameGrouping {
             return order == .orderedSame ? lhs.id<rhs.id : order == .orderedAscending
         }
         return groups
+    }
+}
+
+/// Identity and permissions for a native save-group context menu. A row must
+/// not retain a previous group's actions when the list changes after deletion.
+public struct SaveGroupActionState:Hashable {
+    public let key:String
+    public let ids:Set<UUID>
+    public let queueableIDs:Set<UUID>
+    public let canQueue:Bool
+    public let canDelete:Bool
+    public var queueCount:Int {queueableIDs.count}
+    public init(key:String,ids:Set<UUID>,eligible:Set<UUID>,deletable:Set<UUID>,queueEnabled:Bool,deleteEnabled:Bool) {
+        self.key=key
+        self.ids=ids
+        self.queueableIDs=ids.intersection(eligible)
+        self.canQueue=queueEnabled && !queueableIDs.isEmpty
+        self.canDelete=deleteEnabled && !ids.isEmpty && ids.isSubset(of:deletable)
     }
 }

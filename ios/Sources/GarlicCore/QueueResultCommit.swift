@@ -7,9 +7,11 @@ public enum QueueResultCommit {
         public let id:UUID
         public let source:URL
         public let operation:Operation
+        public let regionTitle:String?
+        public let label:String
 
-        public init(id:UUID,source:URL,operation:Operation) {
-            self.id=id;self.source=source;self.operation=operation
+        public init(id:UUID,source:URL,operation:Operation,regionTitle:String?=nil,label:String="") {
+            self.id=id;self.source=source;self.operation=operation;self.regionTitle=regionTitle;self.label=label
         }
     }
 
@@ -25,7 +27,8 @@ public enum QueueResultCommit {
         }
         for file in files {
             try Task.checkCancellation()
-            let relative=file.id.uuidString+"/"+generation+"/result-"+file.operation.rawValue+".zip"
+            let filename=file.regionTitle.flatMap{SaveGameGrouping.regionResultFilename(label:file.label,target:$0,operation:file.operation)} ?? ("result-"+file.operation.rawValue+".zip")
+            let relative=file.id.uuidString+"/"+generation+"/"+filename
             let destination=root.appendingPathComponent(relative)
             let folder=destination.deletingLastPathComponent()
             try fm.createDirectory(at:folder,withIntermediateDirectories:false)

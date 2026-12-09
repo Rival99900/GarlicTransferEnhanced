@@ -91,9 +91,10 @@ import GarlicCore
                 }
                 Spacer()
                 if title.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()==id {
-                    Image(systemName:"checkmark").foregroundStyle(Color.accentColor)
+                    Image(systemName:"checkmark").foregroundStyle(Color.accentColor).accessibilityHidden(true)
                 }
-            }.contentShape(Rectangle())
+            }.frame(minHeight:44).contentShape(Rectangle())
         }.buttonStyle(.plain)
+            .accessibilityAddTraits(title.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()==id ? .isSelected : [])
     }
 }

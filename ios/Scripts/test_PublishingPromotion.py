@@ -5,7 +5,7 @@ from PublishingPromotion import Promotion, exact_file, sha
 from PublishingRehearsal import file_record
 
 VERSION = "0.4.23"
-NAME = "GarlicTransfer-iOS-0.4.23-b385.ipa"
+NAME = "GarlicTransfer-iOS-0.4.23.ipa"
 OLD = "GarlicTransfer-iOS-0.4.23-b381.ipa"
 REF = {"type": "commit", "sha": "a"*40}
 FILES = {NAME: (b"new IPA",None), NAME+".sha256": (b"checksum","SHA-256 checksum (build 385, run 300)"),
@@ -85,6 +85,16 @@ def fixture(existing=True):
     return transport,manifest
 
 class PromotionTests(unittest.TestCase):
+    def test_release_title_omits_build_number(self):
+        for kind, expected in (("stable", "GarlicTransfer iOS 0.4.23"),
+                               ("prerelease", "GarlicTransfer iOS 0.4.23 - Prerelease")):
+            t,m=fixture(False)
+            m["kind"]=kind
+            tx=Promotion(t,m,FILES,DESC,README)
+            self.assertEqual(tx.title,expected)
+            self.assertIn("Latest build: 385",tx.body)
+            self.assertEqual(tx.m["build"],"385")
+
     def test_new_and_replacement(self):
         for existing in (True,False):
             t,m=fixture(existing)

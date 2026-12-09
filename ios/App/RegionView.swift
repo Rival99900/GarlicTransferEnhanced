@@ -10,9 +10,9 @@ import GarlicCore
     @ObservedObject var model:Model
     let onQueued:()->Void
     @Environment(\.dismiss) private var dismiss
-    @State private var source:UUID?
+    @State private var sourceChoice:SampleChoice?
     @State private var sourceInfo:SaveOwner.RegionSample?
-    @State private var loadedSource:UUID?
+    @State private var loadedSource:SampleChoice?
     @State private var sourceError=""
     @State private var sourceLoading=false
     @State private var account:UUID?
@@ -27,7 +27,8 @@ import GarlicCore
     @State private var manualKey:Data?
     @State private var manualKeyTitle=""
     @State private var importing=false
-    @State private var importingZIP=false
+    private struct ZIPRequest:Identifiable {let id=UUID();let source:Bool}
+    @State private var zipRequest:ZIPRequest?
     @State private var advanced=false
     @State private var useDestinationSample=false
     @State private var confirmSimple=false
@@ -36,6 +37,15 @@ import GarlicCore
     private var target:String {model.psnAccounts.accounts.first{$0.id==account}?.accountID ?? manual.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()}
     private var normalized:String {title.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()}
     private var candidates:[Item] {model.items.filter{$0.operation == .decrypt && $0.phase=="done" && model.resultURL($0) != nil}}
+    private var source:UUID? {
+        if case .local(let id)?=sourceChoice{return id}
+        return nil
+    }
+    private var localSource:Binding<UUID?> {
+        Binding(get:{source},set:{id in
+            sourceChoice=id.map{.local($0)}
+        })
+    }
     private var localSample:Binding<UUID?> {
         Binding(get:{
             if case .local(let id)?=sampleChoice{return id}
@@ -58,8 +68,8 @@ import GarlicCore
         destinationMatch.allowsConversion(confirmed:confirmedDestination)
     }
     private var ready:Bool {
-        guard let source,loadedSource==source,let sourceInfo,sourceInfo.titleID != normalized,
-              candidates.contains(where:{$0.id==source}) else{return false}
+        guard let sourceChoice,loadedSource==sourceChoice,let sourceInfo,sourceInfo.titleID != normalized else{return false}
+        if case .local(let id)=sourceChoice,!candidates.contains(where:{$0.id==id}) {return false}
         if useDestinationSample {
             if case .local(let id)?=sampleChoice {
                 guard id != source,candidates.contains(where:{$0.id==id}) else{return false}
@@ -96,11 +106,16 @@ import GarlicCore
         }
     }
     private func queueConversion() {
-        guard ready,let source else{return}
+        guard ready,let sourceChoice,let sourceInfo else{return}
         let key=useDestinationSample ? selectedKey : nil
         guard !useDestinationSample || key != nil else{return}
         model.operation = .encrypt
-        model.queueHandoff([source],operation:.encrypt,target:target,region:normalized,keystone:key,regionConfirmed:confirmedDestination)
+        switch sourceChoice {
+        case .local(let id):
+            model.queueHandoff([id],operation:.encrypt,target:target,region:normalized,keystone:key,regionConfirmed:confirmedDestination)
+        case .file(let url):
+            model.queueImportedRegion(url,sourceTitle:sourceInfo.titleID,target:target,region:normalized,keystone:key,regionConfirmed:confirmedDestination)
+        }
         onQueued()
     }
     var body:some View {
@@ -108,11 +123,17 @@ import GarlicCore
             Form {
                 Group {
                 Section("Original save") {
-                    Picker("Save",selection:$source) {
+                    Picker("Save",selection:localSource) {
                         Text("Choose a decrypted result").tag(nil as UUID?)
                         ForEach(candidates) {item in Text(privacyMode ? "Save "+String(item.id.uuidString.prefix(8)) : saveLabel(item)).tag(Optional(item.id))}
                     }
-                    if candidates.isEmpty {Text("Decrypt a save first.")}
+                    Button("Import decrypted ZIP") {zipRequest=ZIPRequest(source:true)}
+                        .disabled(!model.canManageSaves)
+                    if case .file(let url)?=sourceChoice {
+                        Text(privacyMode ? "Hidden in Privacy mode" : url.lastPathComponent)
+                            .garlicFont(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("Encrypted saves must be decrypted before ReRegion.").garlicFont(.caption).foregroundStyle(.secondary)
                     if sourceLoading {ProgressView()}
                     if let sourceInfo {
                         Text(GameTitles.name(sourceInfo.titleID)+" ("+sourceInfo.titleID+")").font(.caption).foregroundStyle(.secondary)
@@ -123,10 +144,10 @@ import GarlicCore
                             }
                         }
                     }
-                    if !sourceError.isEmpty {Text(LocalizedStringKey(privacyMode ? "Hidden in Privacy mode" : sourceError)).garlicFont(.caption).foregroundStyle(.orange)}
+                    if !sourceError.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : sourceError)).garlicFont(.caption).foregroundStyle(.orange)}
                 }
                 Section("Destination region") {
-                    if let info=sourceInfo,loadedSource==source,!sourceLoading {
+                    if let info=sourceInfo,loadedSource==sourceChoice,!sourceLoading {
                         let variants=GameTitles.regions.alternatives(for:info.titleID)
                         if variants.isEmpty {
                             Text("No regional variants found.").garlicFont(.caption).foregroundStyle(.secondary)
@@ -184,7 +205,7 @@ import GarlicCore
                             Text(privacyMode ? "Save "+String(item.id.uuidString.prefix(8)) : saveLabel(item)).tag(Optional(item.id))
                         }
                     }
-                    Button("Import decrypted sample ZIP") {importingZIP=true;importing=true}
+                    Button("Import decrypted sample ZIP") {zipRequest=ZIPRequest(source:false)}
                     if sampleLoading {ProgressView()}
                     if let sampleInfo {
                         Label(GameTitles.name(sampleInfo.titleID)+" ("+sampleInfo.titleID+")",systemImage:sampleInfo.titleID==normalized ? "checkmark.circle.fill" : "exclamationmark.circle")
@@ -196,10 +217,10 @@ import GarlicCore
                             Text("Destination keystone extracted automatically.").garlicFont(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    if !sampleError.isEmpty {Text(LocalizedStringKey(privacyMode ? "Hidden in Privacy mode" : sampleError)).garlicFont(.caption).foregroundStyle(.orange)}
+                    if !sampleError.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : sampleError)).garlicFont(.caption).foregroundStyle(.orange)}
                     Text("Create a save in the destination game, download and decrypt it, then choose it here. The original save is not replaced.").garlicFont(.caption).foregroundStyle(.secondary)
                     DisclosureGroup("Advanced",isExpanded:$advanced) {
-                        Button("Choose destination keystone") {importingZIP=false;importing=true}
+                        Button("Choose destination keystone") {importing=true}
                             .disabled(destinationMatch == .invalid)
                         if manualKey != nil && manualKeyTitle==normalized {Label("Manual keystone selected",systemImage:"checkmark.circle.fill").foregroundStyle(.green)}
                         Text("Use the destination region's own 96- or 1024-byte PS5 keystone. Compatibility is game-dependent.").garlicFont(.caption)
@@ -220,7 +241,7 @@ import GarlicCore
                     }.disabled(!ready)
                     Text("Creates a separate prepared archive and queues normal encryption. Original files are unchanged. ReRegion is experimental.").garlicFont(.caption)
                     Label("Remember to resign the converted save to your PSN account if needed before uploading to your PS5.",systemImage:"exclamationmark.circle").garlicFont(.caption).foregroundStyle(.orange)
-                    if !error.isEmpty {Text(LocalizedStringKey(privacyMode ? "Hidden in Privacy mode" : error)).foregroundStyle(.orange)}
+                    if !error.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : error)).foregroundStyle(.orange)}
                 }
                 }.listRowBackground(palette.card)
             }.garlicListBackground(palette.background)
@@ -233,14 +254,22 @@ import GarlicCore
             .navigationTitle("ReRegion")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar{ToolbarItem(placement:.cancellationAction){Button("Close"){dismiss()}}}
-            .fileImporter(isPresented:$importing,allowedContentTypes:importingZIP ? [.zip] : [.item],allowsMultipleSelection:false){result in
-                do {
-                    guard let url=try result.get().first else{return}
-                    if importingZIP {
+            // Match the ordinary save import's fresh copy-based Files picker.
+            .sheet(item:$zipRequest) {request in
+                SaveDocumentPicker(folders:false,zipOnly:true,onPick:{urls in
+                    zipRequest=nil
+                    guard let url=urls.first else{return}
+                    if request.source {
+                        sourceChoice = .file(url)
+                    } else {
                         sampleInfo=nil;sampleError="";manualKey=nil;error=""
                         sampleChoice = .file(url)
-                        return
                     }
+                },onCancel:{zipRequest=nil}).id(request.id)
+            }
+            .fileImporter(isPresented:$importing,allowedContentTypes:[.item],allowsMultipleSelection:false){result in
+                do {
+                    guard let url=try result.get().first else{return}
                     let access=url.startAccessingSecurityScopedResource()
                     defer{if access{url.stopAccessingSecurityScopedResource()}}
                     guard let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize,[96,1024].contains(size) else{throw WorkerError.invalid("Choose a 96- or 1024-byte keystone")}
@@ -248,7 +277,9 @@ import GarlicCore
                     guard bytes.count==size else{throw WorkerError.invalid("Keystone changed")}
                     sampleChoice=nil;sampleInfo=nil;sampleError=""
                     manualKey=bytes;manualKeyTitle=normalized;error=""
-                } catch {if importingZIP {sampleError=error.localizedDescription} else {manualKey=nil;self.error=error.localizedDescription}}
+                } catch {
+                    manualKey=nil;self.error=error.localizedDescription
+                }
             }
         }
         .onAppear {
@@ -257,22 +288,37 @@ import GarlicCore
                 initializedAccount=true
             }
         }
-        .onChange(of:source) {_,_ in
+        .onChange(of:sourceChoice) {_,_ in
             title="";sampleChoice=nil;sampleInfo=nil;manualKey=nil;manualKeyTitle="";confirmedDestination=false
         }
         .onChange(of:normalized) {_,_ in manualKey=nil;manualKeyTitle="";confirmedDestination=false}
         .onChange(of:sampleChoice) {_,_ in confirmedDestination=false}
         .onChange(of:useDestinationSample) {_,_ in confirmedDestination=false}
-        .task(id:source) {
+        .task(id:sourceChoice) {
             sourceInfo=nil;loadedSource=nil;sourceError="";sourceLoading=false
-            guard let id=source,let item=candidates.first(where:{$0.id==id}),let url=model.resultURL(item) else{return}
+            guard let choice=sourceChoice else{return}
+            let url:URL
+            switch choice {
+            case .local(let id):
+                guard let item=candidates.first(where:{$0.id==id}),let local=model.resultURL(item) else{return}
+                url=local
+            case .file(let file):url=file
+            }
             sourceLoading=true
+            let limit=model.saveInputLimit
             do {
-                let info=try await Task.detached(priority:.utility){try SaveOwner.regionSample(at:url)}.value
-                guard !Task.isCancelled,source==id else{return}
-                sourceInfo=info;loadedSource=id
-            } catch {guard !Task.isCancelled,source==id else{return};sourceError=error.localizedDescription}
-            if !Task.isCancelled,source==id {sourceLoading=false}
+                let work=Task.detached(priority:.utility){
+                    let access=url.startAccessingSecurityScopedResource()
+                    defer{if access{url.stopAccessingSecurityScopedResource()}}
+                    let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+                    guard size>0,SaveInputBudget.canBuffer(size,ceiling:limit) else{throw WorkerError.invalid("Not enough available device memory for ReRegion.")}
+                    return try SaveOwner.regionSample(at:url)
+                }
+                let info=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
+                guard !Task.isCancelled,sourceChoice==choice else{return}
+                sourceInfo=info;loadedSource=choice
+            } catch {guard !Task.isCancelled,sourceChoice==choice else{return};sourceError=error.localizedDescription}
+            if !Task.isCancelled,sourceChoice==choice {sourceLoading=false}
         }
         .task(id:sampleChoice) {
             sampleInfo=nil;loadedSample=nil;sampleError="";sampleLoading=false
@@ -285,12 +331,16 @@ import GarlicCore
             case .file(let file):url=file
             }
             sampleLoading=true
+            let limit=model.saveInputLimit
             do {
-                let info=try await Task.detached(priority:.utility){
+                let work=Task.detached(priority:.utility){
                     let access=url.startAccessingSecurityScopedResource()
                     defer{if access{url.stopAccessingSecurityScopedResource()}}
+                    let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+                    guard size>0,SaveInputBudget.canBuffer(size,ceiling:limit) else{throw WorkerError.invalid("Not enough available device memory for ReRegion.")}
                     return try SaveOwner.regionSample(at:url)
-                }.value
+                }
+                let info=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
                 guard !Task.isCancelled,sampleChoice==choice else{return}
                 sampleInfo=info;loadedSample=choice
                 if normalized.isEmpty {title=info.titleID}
@@ -305,9 +355,14 @@ import GarlicCore
     @ObservedObject var model:Model
     @Environment(\.dismiss) private var dismiss
     private var candidates:[Item] {model.items.filter{$0.phase=="done" && $0.operation != .decrypt}}
+    private var importedCandidates:[Item] {candidates.filter{$0.directUploadImport == true}}
+    private var processedCandidates:[Item] {candidates.filter{$0.directUploadImport != true}}
+    @State private var showEncryptedImport=false
+    @State private var deleteSaveID:UUID?
     @State private var selected:Set<UUID>=[]
     @State private var initializedSelection=false
-    @State private var expandedOriginalGames:Set<String>=[]
+    @AppStorage("downloadGameCovers") private var showCovers=false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var expandedUsers:Set<String>=[]
     @State private var expandedDates:Set<String>=[]
     private var originals:[DownloadedFile] {model.downloadedFiles.filter{SaveOwner.validTitle($0.title)}.sorted{
@@ -317,6 +372,7 @@ import GarlicCore
     private var restoringOriginals:Bool {!selected.isDisjoint(with:originalIDs)}
     private var candidateIDs:Set<UUID> {Set(candidates.map(\.id)).union(originalIDs)}
     @State private var confirmOriginalRestore=false
+    @State private var showMetadataBrowse=false
     @State private var ps5Error=""
     @State private var destinationTitle=""
     @State private var confirmProcessedTransfer=false
@@ -368,7 +424,7 @@ import GarlicCore
         }
         return reasons
     }
-    private var readyDestination:Bool {selectionInspected && readinessReasons.isEmpty && (!restoringOriginals || !overrideMismatch)}
+    private var readyDestination:Bool {selectionInspected && readinessReasons.isEmpty && (!restoringOriginals || !overrideMismatch) && !model.transferFreeQueueBlocked}
     private var editableDestination:Binding<String> {
         Binding(get:{effectiveDestination},set:{value in
             manualDestination=true;confirmedOverride=false;destinationTitle=value
@@ -388,16 +444,17 @@ import GarlicCore
         let date:Date?
         let entries:[Entry]
     }
+    private struct UploadGameGroup<Entry:Identifiable>:Identifiable where Entry.ID == UUID {
+        let id:String
+        let dates:[UploadDateGroup<Entry>]
+        var title:String {id == "imported" ? "Imported saves" : GameTitles.name(id)}
+        var ids:Set<UUID> {Set(dates.flatMap{$0.entries.map(\.id)})}
+    }
     private struct UploadUserGroup<Entry:Identifiable>:Identifiable where Entry.ID == UUID {
         let id:String
         let name:String
-        let dates:[UploadDateGroup<Entry>]
-        var ids:Set<UUID> {Set(dates.flatMap{$0.entries.map(\.id)})}
-    }
-    private struct UploadGameGroup<Entry:Identifiable>:Identifiable where Entry.ID == UUID {
-        let id:String
-        let users:[UploadUserGroup<Entry>]
-        var title:String {id == "imported" ? "Imported saves" : GameTitles.name(id)}
+        let games:[UploadGameGroup<Entry>]
+        var ids:Set<UUID> {games.reduce(into:Set<UUID>()){$0.formUnion($1.ids)}}
     }
     private func fileDate(_ url:URL?)->Date? {
         guard let url else{return nil}
@@ -406,9 +463,9 @@ import GarlicCore
     private func downloadSession(_ file:DownloadedFile)->String {
         file.downloadSelectionID?.uuidString ?? model.downloadedURL(file).deletingLastPathComponent().lastPathComponent
     }
-    private func groups<Entry>(_ choices:[UploadChoice<Entry>])->[UploadGameGroup<Entry>] where Entry:Identifiable,Entry.ID == UUID {
-        Dictionary(grouping:choices,by:\.game).map { game,values in
-            let users=Dictionary(grouping:values,by:\.ownerKey).map { owner,rows in
+    private func groups<Entry>(_ choices:[UploadChoice<Entry>])->[UploadUserGroup<Entry>] where Entry:Identifiable,Entry.ID == UUID {
+        Dictionary(grouping:choices,by:\.ownerKey).map { owner,values in
+            let games=Dictionary(grouping:values,by:\.game).map { game,rows in
                 let dates=Dictionary(grouping:rows,by:\.session).map { session,entries in
                     let sorted=entries.sorted {
                         let order=$0.name.localizedStandardCompare($1.name)
@@ -419,22 +476,22 @@ import GarlicCore
                     let a=$0.date ?? .distantPast,b=$1.date ?? .distantPast
                     return a==b ? $0.id<$1.id : a>b
                 }
-                let name=rows.map(\.ownerName).sorted().first ?? model.localized("Unknown user")
-                return UploadUserGroup(id:owner,name:name,dates:dates)
+                return UploadGameGroup(id:game,dates:dates)
             }.sorted {
-                let order=$0.name.localizedStandardCompare($1.name)
+                let order=$0.title.localizedStandardCompare($1.title)
                 return order == .orderedSame ? $0.id<$1.id : order == .orderedAscending
             }
-            return UploadGameGroup(id:game,users:users)
+            let name=values.map(\.ownerName).sorted().first ?? model.localized("Unknown user")
+            return UploadUserGroup(id:owner,name:name,games:games)
         }.sorted {
-            let order=$0.title.localizedStandardCompare($1.title)
+            let order=$0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.id<$1.id : order == .orderedAscending
         }
     }
-    private var processedGroups:[UploadGameGroup<Item>] {
+    private func processedGroups(_ entries:[Item])->[UploadUserGroup<Item>] {
         let files=Dictionary(model.downloadedFiles.map{($0.id,$0)},uniquingKeysWith:{first,_ in first})
         let items=Dictionary(model.items.map{($0.id,$0)},uniquingKeysWith:{first,_ in first})
-        return groups(candidates.map { item in
+        return groups(entries.map { item in
             let title=SaveGameGrouping.resolve(item.id,target:{items[$0]?.targetTitleID},parent:{items[$0]?.sourceResultID},original:{files[$0]?.title}) ?? "imported"
             var parent=item.sourceResultID,seen=Set<UUID>(),source:DownloadedFile?
             while let id=parent,seen.insert(id).inserted {
@@ -453,7 +510,7 @@ import GarlicCore
             return UploadChoice(entry:item,game:title,ownerKey:ownerKey,ownerName:ownerName,session:session+":"+account+":"+kind,date:item.importedAt ?? item.completedAt ?? fileDate(model.resultURL(item)),name:item.filename)
         })
     }
-    private var originalGroups:[UploadGameGroup<DownloadedFile>] {
+    private var originalGroups:[UploadUserGroup<DownloadedFile>] {
         groups(originals.map { file in
             let url=model.downloadedURL(file)
             let folderDate=(try? url.deletingLastPathComponent().resourceValues(forKeys:[.creationDateKey]))?.creationDate
@@ -470,14 +527,18 @@ import GarlicCore
         } else {selected.subtract(ids)}
     }
     private func gameHeader(_ id:String,title:String)->some View {
-        VStack(alignment:.leading,spacing:3) {
-            if id=="imported" {Text("Imported saves").garlicFont(.headline)}
-            else {
-                Text(title).garlicFont(.headline)
-                Text(id).garlicFont(.caption).foregroundStyle(.secondary)
+        HStack(spacing:12) {
+            GameCoverThumbnail(titleID:id,accent:.accentColor,enabled:showCovers,width:40,height:56)
+                .accessibilityHidden(true)
+            VStack(alignment:.leading,spacing:3) {
+                if id=="imported" {Text("Imported saves").garlicFont(.headline)}
+                else {
+                    Text(title).garlicFont(.headline)
+                    Text(id).garlicFont(.caption).foregroundStyle(.secondary)
+                }
             }
-        }
-        .foregroundStyle(.primary)
+            Spacer(minLength:0)
+        }.foregroundStyle(.primary)
     }
     private func userHeader<Entry>(_ user:UploadUserGroup<Entry>,number:Int)->some View where Entry:Identifiable,Entry.ID == UUID {
         let count=user.ids.intersection(selected).count
@@ -494,7 +555,8 @@ import GarlicCore
         let count=ids.intersection(selected).count
         let all=count==ids.count
         let expanded=expandedDates.contains(key)
-        return HStack {
+        let layout=dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:4)) : AnyLayout(HStackLayout(spacing:12))
+        return layout {
             Button {
                 if expanded {expandedDates.remove(key)} else {expandedDates.insert(key)}
             } label:{
@@ -509,65 +571,74 @@ import GarlicCore
                     }
                     Spacer(minLength:0)
                 }.foregroundStyle(.primary).frame(minHeight:44).contentShape(Rectangle())
-            }.buttonStyle(.borderless)
+            }.buttonStyle(.plain)
+                .accessibilityLabel(Text(LocalizedStringKey(expanded ? "Collapse batch" : "Expand batch")))
+                .accessibilityValue(Text("\(count) of \(ids.count) selected"))
             Button {
                 changeSelection(ids,select:!all,original:original)
             } label:{
                 Label(all ? "Deselect all" : "Select all",systemImage:all ? "checkmark.square.fill" : (count>0 ? "minus.square.fill" : "square"))
-                    .garlicFont(.subheadline)
+                    .garlicFont(.subheadline,weight:.medium)
+                    .frame(minHeight:44)
             }.buttonStyle(.borderless).disabled(model.busy || ids.isEmpty)
+                .accessibilityAddTraits(all ? .isSelected : [])
         }
     }
 
+    private func selectionRow(_ name:String,id:UUID,original:Bool)->some View {
+        Button {
+            changeSelection([id],select:!selected.contains(id),original:original)
+        } label:{
+            HStack(spacing:10) {
+                Image(systemName:selected.contains(id) ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected.contains(id) ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                Text(name).foregroundStyle(.primary)
+                Spacer(minLength:0)
+            }.frame(minHeight:44).contentShape(Rectangle())
+        }.buttonStyle(.plain).disabled(model.busy)
+            .accessibilityAddTraits(selected.contains(id) ? .isSelected : [])
+            .contextMenu {
+                Button(role:.destructive){
+                    guard model.canDeleteSave(id) else{return}
+                    deleteSaveID=id
+                } label:{Label("Delete local save",systemImage:"trash")}
+                    .disabled(!model.canDeleteSave(id))
+            }
+    }
+
     private func userExpansion(_ key:String)->Binding<Bool> {
-        Binding(get:{expandedUsers.contains(key)},set:{value in
-            if value {expandedUsers.insert(key)} else {expandedUsers.remove(key)}
+        Binding(get:{expandedUsers.contains(key)},set:{expanded in
+            if expanded {expandedUsers.insert(key)} else {expandedUsers.remove(key)}
         })
     }
 
-    private func originalGameExpansion(_ id:String)->Binding<Bool> {
-        Binding(get:{expandedOriginalGames.contains(id)},set:{value in
-            if value {expandedOriginalGames.insert(id)} else {expandedOriginalGames.remove(id)}
-        })
-    }
-
-    private func groupedUsers<Entry,Row:View>(_ game:UploadGameGroup<Entry>,original:Bool,numbers:[String:Int],@ViewBuilder row:@escaping (Entry)->Row)->some View where Entry:Identifiable,Entry.ID == UUID {
-        ForEach(game.users) {user in
-            let userKey=(original ? "original:" : "processed:")+game.id+"|"+user.id
-            DisclosureGroup(isExpanded:userExpansion(userKey)) {
-                ForEach(user.dates) {batch in
-                    let dateKey=userKey+"|"+batch.id
-                    dateHeader(batch.date,ids:Set(batch.entries.map(\.id)),original:original,key:dateKey)
-                    if expandedDates.contains(dateKey) {
-                        ForEach(batch.entries) {entry in
-                            row(entry).padding(.leading,12)
-                        }
+    private func groupedGames<Entry,Row:View>(_ user:UploadUserGroup<Entry>,original:Bool,userKey:String,@ViewBuilder row:@escaping (Entry)->Row)->some View where Entry:Identifiable,Entry.ID == UUID {
+        ForEach(user.games) {game in
+            gameHeader(game.id,title:game.title)
+            ForEach(game.dates) {batch in
+                let dateKey=userKey+"|"+game.id+"|"+batch.id
+                dateHeader(batch.date,ids:Set(batch.entries.map(\.id)),original:original,key:dateKey)
+                if expandedDates.contains(dateKey) {
+                    ForEach(batch.entries) {entry in
+                        row(entry).padding(.leading,12)
                     }
                 }
-            } label:{
-                userHeader(user,number:numbers[user.id] ?? 1)
             }
         }
     }
 
-    private func groupedSaves<Entry,Row:View>(_ games:[UploadGameGroup<Entry>],original:Bool,@ViewBuilder row:@escaping (Entry)->Row)->some View where Entry:Identifiable,Entry.ID == UUID {
-        let ownerKeys=Set(games.flatMap{$0.users.map(\.id)}).sorted()
+    private func groupedSaves<Entry,Row:View>(_ users:[UploadUserGroup<Entry>],original:Bool,imported:Bool=false,@ViewBuilder row:@escaping (Entry)->Row)->some View where Entry:Identifiable,Entry.ID == UUID {
+        let ownerKeys=users.map(\.id).sorted()
         let numbers=Dictionary(uniqueKeysWithValues:ownerKeys.enumerated().map{($0.element,$0.offset+1)})
-        return ForEach(games) {game in
-            if original && games.count>1 {
-                let ids=game.users.reduce(into:Set<UUID>()){$0.formUnion($1.ids)}
-                DisclosureGroup(isExpanded:originalGameExpansion(game.id)) {
-                    groupedUsers(game,original:original,numbers:numbers,row:row)
-                } label:{
-                    VStack(alignment:.leading,spacing:3) {
-                        gameHeader(game.id,title:game.title)
-                        Text("\(ids.intersection(selected).count) of \(ids.count) saves selected")
-                            .garlicFont(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            } else {
-                gameHeader(game.id,title:game.title)
-                groupedUsers(game,original:original,numbers:numbers,row:row)
+        return ForEach(users) {user in
+            let userKey=(original ? "original:" : (imported ? "imported:" : "processed:"))+user.id
+            DisclosureGroup(isExpanded:userExpansion(userKey)) {
+                groupedGames(user,original:original,userKey:userKey,row:row)
+            } label:{
+                userHeader(user,number:numbers[user.id] ?? 1)
+                    .frame(minHeight:44)
+                    .contentShape(Rectangle())
             }
         }
     }
@@ -586,20 +657,43 @@ import GarlicCore
                         .foregroundStyle(model.uploadConsolePaired ? Color.green : Color.secondary)
                         .garlicFont(.subheadline)
                 }
-                Section("Ready results") {
-                    if candidates.isEmpty {Text("Encrypt or resign a save first.")}
-                    Text("\(selected.count) of \(candidateIDs.count) saves selected").garlicFont(.caption).foregroundStyle(.secondary)
-                    groupedSaves(processedGroups,original:false) {item in
+                if model.showTransferFreeQueueNotice && !model.uploading {
+                    Section {FreeQueueNotice(model:model)}
+                }
+                Section("Imported encrypted saves") {
+                    Button {showEncryptedImport=true} label:{
+                        Label("Import encrypted saves",systemImage:"folder.badge.plus")
+                    }.disabled(!model.canManageSaves)
+                    if !model.uploadImportStatus.isEmpty {
+                        Text(model.displayStatus(model.uploadImportStatus,privateMode:privacyMode)).garlicFont(.caption).foregroundStyle(.secondary)
+                    }
+                    if !importedCandidates.isEmpty {
+                        let ids=Set(importedCandidates.map(\.id))
+                        Text("\(ids.intersection(selected).count) of \(ids.count) saves selected").garlicFont(.caption).foregroundStyle(.secondary)
+                        groupedSaves(processedGroups(importedCandidates),original:false,imported:true) {item in
+                            VStack(alignment:.leading,spacing:5) {
+                                selectionRow(item.filename,id:item.id,original:false)
+                                if let url=model.resultURL(item) {ShareLink(item:url){Label("Export ZIP",systemImage:"square.and.arrow.up")}}
+                            }
+                        }
+                    }
+                }
+                Section("Processed saves") {
+                    if processedCandidates.isEmpty {Text("Encrypt or resign a save first.")}
+                    let ids=Set(processedCandidates.map(\.id))
+                    Text("\(ids.intersection(selected).count) of \(ids.count) saves selected").garlicFont(.caption).foregroundStyle(.secondary)
+                    groupedSaves(processedGroups(processedCandidates),original:false) {item in
                         VStack(alignment:.leading,spacing:5) {
-                            Toggle(item.filename,isOn:Binding(get:{selected.contains(item.id)},set:{changeSelection([item.id],select:$0,original:false)})).disabled(model.busy)
+                            selectionRow(item.filename,id:item.id,original:false)
                             if let region=detectedTitles[item.id] ?? item.targetTitleID {Text("Destination: \(region)").garlicFont(.caption)}
                             if let url=model.resultURL(item) {ShareLink(item:url){Label("Export ZIP",systemImage:"square.and.arrow.up")}}
                         }
                     }
                 }
                 Section("Downloaded PS5 Originals") {
+                    Text("\(originalIDs.intersection(selected).count) of \(originalIDs.count) saves selected").garlicFont(.caption).foregroundStyle(.secondary)
                     groupedSaves(originalGroups,original:true) {file in
-                        Toggle(file.name,isOn:Binding(get:{selected.contains(file.id)},set:{changeSelection([file.id],select:$0,original:true)})).disabled(model.busy)
+                        selectionRow(file.name,id:file.id,original:true)
                     }
                 }
                 Section("Destination") {
@@ -633,15 +727,32 @@ import GarlicCore
                             if !selectionInspected && !selected.isEmpty {
                                 ProgressView()
                             }
+                            if model.transferFreeQueueBlocked {
+                                Label("Free queue is full",systemImage:"exclamationmark.triangle.fill").garlicFont(.caption).foregroundStyle(.orange)
+                            }
                             ForEach(readinessReasons,id:\.self){reason in
                                 Label(model.displayStatus(reason,privateMode:privacyMode),systemImage:"exclamationmark.circle").garlicFont(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
-                    Button("Start transfer to PS5"){
+                    if !model.uploading && model.uploadConsolePaired {
+                        Button {
+                            showMetadataBrowse=true
+                        } label:{
+                            Label("Refresh PS5 Metadata",systemImage:"arrow.clockwise")
+                        }.disabled(!model.canDownload || model.transferFreeQueueBlocked)
+                        if !model.uploadMetadataAvailable {
+                            Text("Connect and browse the save list, then finish the session. No save download is required. Your selected saves are kept.")
+                                .garlicFont(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button {
                         if restoringOriginals {confirmOriginalRestore=true}
                         else {confirmProcessedTransfer=true}
-                    }
+                    } label:{
+                        Label("Start transfer to PS5",systemImage:"arrow.up.to.line")
+                            .frame(maxWidth:.infinity,minHeight:44)
+                    }.buttonStyle(.borderedProminent).tint(palette.button ?? Color.accentColor)
                         .disabled(!readyDestination)
                     if !model.uploading {
                         Text(model.displayStatus(model.uploadStatus,privateMode:privacyMode)).garlicFont(.caption).textSelection(.enabled)
@@ -658,20 +769,35 @@ import GarlicCore
                 LocalizedStringKey(model.existingUploadTitles(selected,destinationTitle:normalizedDestination).isEmpty ? "Confirm transfer to PS5" : "Existing saves detected"),
                 isPresented:$confirmProcessedTransfer,titleVisibility:.visible
             ) {
-                Button("Send anyway"){sendSelected()}
+                Button("Send anyway"){sendSelected()}.disabled(model.transferFreeQueueBlocked)
                 Button("Cancel",role:.cancel){}
             } message:{
-                if model.existingUploadTitles(selected,destinationTitle:normalizedDestination).isEmpty {
+                if importedCandidates.contains(where:{selected.contains($0.id)}) {
+                    if model.existingUploadTitles(selected,destinationTitle:normalizedDestination).isEmpty {
+                        Text("Imported saves are transferred unchanged. Verify the original account and destination title. Resign or convert first if needed.") + Text("\n\n") + Text("PS5 Data Transfer may skip existing saves. Verify the destination and account, and keep original backups.")
+                    } else {
+                        Text("Imported saves are transferred unchanged. Verify the original account and destination title. Resign or convert first if needed.") + Text("\n\n") + Text("The last PS5 save list includes this game for the target account. Data Transfer may skip it. Back up the existing save and remove it on the PS5 only if you intend to replace it. The list may be outdated.")
+                    }
+                } else if model.existingUploadTitles(selected,destinationTitle:normalizedDestination).isEmpty {
                     Text("PS5 Data Transfer may skip existing saves. Verify the destination and account, and keep original backups.")
                 } else {
                     Text("The last PS5 save list includes this game for the target account. Data Transfer may skip it. Back up the existing save and remove it on the PS5 only if you intend to replace it. The list may be outdated.")
                 }
             }
             .confirmationDialog("Confirm original PS5 account and console",isPresented:$confirmOriginalRestore,titleVisibility:.visible) {
-                Button("Send anyway"){sendSelected(confirmOriginalAccount:true)}
+                Button("Send anyway"){sendSelected(confirmOriginalAccount:true)}.disabled(model.transferFreeQueueBlocked)
                 Button("Cancel",role:.cancel){}
             } message:{
                 Text("Original saves are restored unchanged. For a different account or region, resign or convert first.") + Text("\n\n") + Text("PS5 Data Transfer may skip existing saves. Verify the destination and account, and keep original backups.")
+            }
+            .alert("Delete local save?",isPresented:Binding(get:{deleteSaveID != nil},set:{if !$0 {deleteSaveID=nil}}),presenting:deleteSaveID) { id in
+                Button("Delete save and linked results",role:.destructive){
+                    deleteSaveID=nil
+                    Task{await model.deleteLocalSaves([id])}
+                }.disabled(!model.canDeleteSave(id))
+                Button("Cancel",role:.cancel){deleteSaveID=nil}
+            } message:{ id in
+                Text(model.deletionDescription([id]))
             }
             .navigationTitle("Upload Saves")
             .toolbar{ToolbarItem(placement:.cancellationAction){Button("Close"){dismiss()}.disabled(model.uploading)}}
@@ -693,6 +819,15 @@ import GarlicCore
             }
         }
         .onDisappear {model.setUploadReviewActive(false)}
+        .task {
+            if !model.useLocalTransferOracle,model.officialHostedQueue {await model.refreshFreeQueue()}
+        }
+        .sheet(isPresented:$showEncryptedImport) {
+            EncryptedUploadImportView(model:model)
+        }
+        .sheet(isPresented:$showMetadataBrowse,onDismiss:{model.didReturnFromMetadataBrowse()}) {
+            DownloadView(model:model,onSaves:{showMetadataBrowse=false})
+        }
         .onChange(of:candidateIDs) {_,ids in selected.formIntersection(ids)}
         .onChange(of:selected) {_,_ in
             manualDestination=false;confirmedOverride=false;destinationTitle=""
@@ -704,6 +839,62 @@ import GarlicCore
             let titles=await model.detectedUploadTitles(selection)
             guard !Task.isCancelled,selected==selection else{return}
             detectedTitles=titles;inspectedSelection=selection
+        }
+    }
+}
+
+/// Direct imports never infer an account from an encrypted image.
+@MainActor private struct EncryptedUploadImportView:View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.garlicScreenPalette) private var palette
+    @AppStorage("privacyMode") private var privacyMode=false
+    @ObservedObject var model:Model
+    @State private var account:UUID?
+    @State private var manual=""
+    @State private var confirmed=false
+    @State private var picking=false
+    private var target:String {
+        model.psnAccounts.accounts.first{$0.id==account}?.accountID ?? manual.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()
+    }
+    var body:some View {
+        NavigationStack {
+            Form {
+                Section("Target account") {
+                    Picker("Account",selection:$account) {
+                        Text("Enter manually").tag(nil as UUID?)
+                        ForEach(model.psnAccounts.accounts) {item in
+                            Text(model.privacyAccountName(item,enabled:privacyMode)).tag(Optional(item.id))
+                        }
+                    }
+                    if account==nil {
+                        PrivacyTextField("16-character Account ID",text:limitedAccountIDBinding($manual))
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    }
+                    Text("Importing does not resign a save or verify its original account. Choose the account the save already belongs to.")
+                        .garlicFont(.caption).foregroundStyle(.secondary)
+                    Toggle("I verified the save belongs to this account",isOn:$confirmed)
+                }
+                Section {
+                    Button {picking=true} label:{Label("Import encrypted saves",systemImage:"folder.badge.plus")}
+                        .disabled(!confirmed || !AccountID.valid(target) || target=="0000000000000000" || !model.canManageSaves)
+                    Text("Choose an encrypted PS5 image or ZIP. Maximum 80 MiB per image. Enter the destination title before transferring.")
+                        .garlicFont(.caption).foregroundStyle(.secondary)
+                }
+            }.garlicListBackground(palette.background)
+                .navigationTitle("Import encrypted saves")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {ToolbarItem(placement:.cancellationAction){Button("Cancel"){dismiss()}}}
+                .onAppear {account=model.psnAccounts.defaultID}
+                .onChange(of:target){_,_ in confirmed=false}
+                .sheet(isPresented:$picking) {
+                    let selectedAccount=target
+                    SaveDocumentPicker(folders:false,onPick:{urls in
+                        picking=false
+                        guard confirmed,selectedAccount==target else{return}
+                        model.importUploadImages(urls,account:selectedAccount)
+                        dismiss()
+                    },onCancel:{picking=false})
+                }
         }
     }
 }
@@ -730,7 +921,7 @@ import GarlicCore
                 Label(model.uploading ? "Transfer in progress" : "Upload log",systemImage:"terminal")
                     .garlicFont(.caption,weight:.semibold)
                 Spacer()
-                ShareLink(item:model.privateReport(model.uploadReport,enabled:privacyMode)){Image(systemName:"square.and.arrow.up").garlicFont(.subheadline)}
+                ShareLink(item:DiagnosticTextExport(text:model.privateReport(model.uploadReport,enabled:privacyMode),filename:"GarlicTransfer-upload-log.txt"),preview:SharePreview("GarlicTransfer-upload-log.txt")){Image(systemName:"square.and.arrow.up").garlicFont(.subheadline)}
                     .accessibilityLabel("Share full upload log")
             }
             if let since=waitingAfterPower {

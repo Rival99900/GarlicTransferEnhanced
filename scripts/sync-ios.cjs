@@ -5,7 +5,7 @@
 //   node scripts/sync-ios.cjs /tmp/garlic-ios
 // Every file of the checkout except .git and .github replaces ios/ (files
 // that are gone upstream are removed), and ios/UPSTREAM.json records the
-// commit and version. Files in build/ios-overrides/ then replace their
+// commit, version and latest release tag. Files in build/ios-overrides/ then replace their
 // counterpart (the Enhanced app icon, for example) and are listed in
 // ios/UPSTREAM.json. The build itself is .github/workflows/ios.yml, adapted
 // from the port's own workflow.
@@ -64,8 +64,13 @@ const record = {
   commit: git(['rev-parse', 'HEAD']),
   date: git(['log', '-1', '--format=%cI']),
   version: (project.match(/MARKETING_VERSION:\s*([\d.]+)/) || [])[1] || '',
+  // The port publishes its releases under a tag (v0.4.24) while project.yml
+  // can still name the previous version; ios.yml builds with the release's.
+  release: (() => {
+    try { return git(['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*']).replace(/^v/, ''); } catch { return ''; }
+  })(),
   build: (project.match(/CURRENT_PROJECT_VERSION:\s*(\d+)/) || [])[1] || '',
   overrides: overridden.map(file => file.split(path.sep).join('/')).sort(),
 };
 fs.writeFileSync(path.join(target, 'UPSTREAM.json'), JSON.stringify(record, null, 2) + '\n');
-console.log(`ios/ synced with ${record.commit.slice(0, 7)} (${record.version}): ${copied} files updated, ${removed} removed`);
+console.log(`ios/ synced with ${record.commit.slice(0, 7)} (${record.release || record.version}): ${copied} files updated, ${removed} removed`);

@@ -207,18 +207,78 @@ final class SaveOwnerTests:XCTestCase {
         XCTAssertEqual(try Data(contentsOf:result.appendingPathComponent("sdimg_slotB/save.dat")),Data([2]))
         XCTAssertThrowsError(try BatchDecryptPolicy.validateReturnedNames(expected:expected.values.map(\.name),actual:["sdimg_slotA"]))
         XCTAssertNoThrow(try BatchDecryptPolicy.validateReturnedNames(expected:expected.values.map(\.name),actual:["sdimg_slotB","sdimg_slotA"]))
-        let nineStage=folder.appendingPathComponent("nine-stage",isDirectory:true)
-        try fm.createDirectory(at:nineStage,withIntermediateDirectories:true)
-        let nineTarget=folder.appendingPathComponent("nine.zip")
-        let ten=try (0..<10).map { index in
+        let largeStage=folder.appendingPathComponent("twenty-stage",isDirectory:true)
+        try fm.createDirectory(at:largeStage,withIntermediateDirectories:true)
+        let largeTarget=folder.appendingPathComponent("twenty.zip")
+        let twentyOne=try (0..<21).map { index in
             try source("sdimg_test"+String(index),title:"PPSA01547",byte:UInt8(index))
         }
-        let nine=try SaveWorkspace.prepareEncryptionBatch(ten,in:nineStage,to:nineTarget,limit:128*1024*1024)
-        XCTAssertEqual(Set(nine.keys),Set(ten.prefix(9).map{$0.id}))
-        XCTAssertEqual(BatchDecryptPolicy.maxCount,8)
-        XCTAssertEqual(EncryptionQueueGrouping.maxCount,9)
+        let twenty=try SaveWorkspace.prepareEncryptionBatch(twentyOne,in:largeStage,to:largeTarget,limit:128*1024*1024)
+        XCTAssertEqual(Set(twenty.keys),Set(twentyOne.prefix(20).map{$0.id}))
+        XCTAssertEqual(BatchDecryptPolicy.maxCount,20)
+        XCTAssertEqual(EncryptionQueueGrouping.maxCount,20)
+        let largeResult=folder.appendingPathComponent("twenty-result",isDirectory:true)
+        try fm.createDirectory(at:largeResult,withIntermediateDirectories:true)
+        try SaveOwner.extractArchive(at:largeTarget,to:largeResult)
+        XCTAssertEqual(Set(try SaveWorkspace.roots(largeResult).map(\.lastPathComponent)),Set(twenty.values.map(\.name)))
     }
 
+    func testEncryptImportExplainsStandaloneModdedPayload()throws {
+        let fm=FileManager.default
+        let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:false)
+        defer{try? fm.removeItem(at:root)}
+        let input=root.appendingPathComponent("SARC0000")
+        let payload=Data("JSAV example modified payload".utf8)
+        try payload.write(to:input)
+        XCTAssertThrowsError(try SaveOwner.importToDisk(input,operation:.encrypt,limit:65536,staging:root)) {error in
+            XCTAssertEqual(error.localizedDescription,"Encrypt requires a complete decrypted save ZIP. For a modded file, replace the matching file in its decrypted save folder in Files, then choose Encrypt decrypted saves.")
+        }
+        XCTAssertEqual(try Data(contentsOf:input),payload)
+        XCTAssertThrowsError(try SaveOwner.importToDisk(input,operation:.decrypt,limit:65536,staging:root))
+        var image=Data(repeating:0,count:8192)
+        image[0]=2
+        image.replaceSubrange(0x800..<0x808,with:"pfsSKKey".utf8)
+        try image.write(to:input)
+        XCTAssertThrowsError(try SaveOwner.importToDisk(input,operation:.encrypt,limit:65536,staging:root)) {error in
+            XCTAssertEqual(error.localizedDescription,"This is an encrypted PS5 save. Choose Decrypt or Resign instead of Encrypt.")
+        }
+        XCTAssertEqual(try SaveOwner.importToDisk(input,operation:.decrypt,limit:65536,staging:root).first?.url,input)
+        XCTAssertEqual(try Data(contentsOf:input),image)
+    }
+    func testDirectUploadImportPreservesImagesAndRejectsInvalidInputs()throws {
+        let fm=FileManager.default
+        let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try fm.createDirectory(at:root,withIntermediateDirectories:true)
+        defer{try? fm.removeItem(at:root)}
+        var image=Data(repeating:0,count:8192)
+        image[0]=2
+        image.replaceSubrange(0x800..<0x808,with:"pfsSKKey".utf8)
+        let cases:[(String,Data,[String])]=[
+            ("save.bin",image,["save.bin"]),
+            ("batch.zip",zip([("a/one.bin",image),("b/two.bin",image)]),["one.bin","two.bin"]),
+            ("bad.zip",zip([("save.bin",Data([1]))]),[]),
+            ("decrypted.zip",zip([("sce_sys/param.sfo",sfo([1,2,3,4,5,6,7,8]))]),[]),
+            ("reserved.zip",zip([("manifest.json",image)]),[])]
+        for (index,value) in cases.enumerated() {
+            let (name,bytes,expected)=value
+            let source=root.appendingPathComponent(name),stage=root.appendingPathComponent("stage-\(index)")
+            try bytes.write(to:source)
+            try fm.createDirectory(at:stage,withIntermediateDirectories:false)
+            if expected.isEmpty {
+                XCTAssertThrowsError(try SaveOwner.prepareUploadImports(source,staging:stage))
+            } else {
+                let imports=try SaveOwner.prepareUploadImports(source,staging:stage)
+                XCTAssertEqual(imports.map(\.name).sorted(),expected.sorted())
+                for imported in imports {
+                    let restored=try SaveOwner.encryptedRestoreImage(Data(contentsOf:imported.archive),limit:UploadWire.maxImageSize)
+                    XCTAssertEqual(restored.name,imported.name)
+                    XCTAssertEqual(restored.bytes,image)
+                }
+            }
+            XCTAssertEqual(try Data(contentsOf:source),bytes)
+        }
+    }
     func testDiskImportPreservesSingleZIPNameAndContents()throws {
         let fm=FileManager.default
         let folder=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)

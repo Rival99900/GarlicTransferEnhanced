@@ -9,17 +9,19 @@ import GarlicCore
     private static let congestionKey="garlic.stats.congested.v1"
     @Published private(set) var congested=UserDefaults.standard.bool(forKey:GarlicStatsStore.congestionKey)
     func loadAvailable(at now:Date=Date())->Bool {
-        guard !loading,!unavailable,let snapshot else{return false}
-        return ServerLoadPolicy.fresh(timestamp:snapshot.updatedAt,now:now)
+        guard !loading,let timestamp=queueSnapshot?.updatedAt ?? (unavailable ? nil : snapshot?.updatedAt) else{return false}
+        return ServerLoadPolicy.fresh(timestamp:timestamp,now:now)
     }
     private let url=URL(string:"https://garlicsaves.com/api/v1/stats")!
     @Published private(set) var snapshot:GarlicStatsSnapshot?
+    @Published private(set) var queueSnapshot:TransferOracleQueueSnapshot?
     @Published private(set) var loading=false
     @Published private(set) var unavailable=false
     private var lastAttempt:Date?
     private init(){
         if let data=UserDefaults.standard.data(forKey:Self.cacheKey) {
             snapshot=try? GarlicStatsSnapshot.parse(data)
+            queueSnapshot=try? TransferOracleQueueSnapshot.parse(data)
         }
         lastAttempt=UserDefaults.standard.object(forKey:Self.attemptKey) as? Date
         if let snapshot,ServerLoadPolicy.fresh(timestamp:snapshot.updatedAt,now:Date()) {
@@ -37,11 +39,11 @@ import GarlicCore
         let elapsed=now.timeIntervalSince(lastAttempt)
         return elapsed<0 ? 0 : max(0,minimumInterval-elapsed)
     }
-    func refresh(minimumInterval:TimeInterval=300)async {
-        guard !Task.isCancelled,refreshAllowed(at:Date(),minimumInterval:minimumInterval) else{return}
+    func refresh(minimumInterval:TimeInterval=300,force:Bool=false)async {
+        guard !Task.isCancelled,!loading,force || refreshAllowed(at:Date(),minimumInterval:minimumInterval) else{return}
         let start=Date()
         lastAttempt=start;UserDefaults.standard.set(start,forKey:Self.attemptKey)
-        loading=true;unavailable=false
+        loading=true
         defer{loading=false}
         let configuration=URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies=false
@@ -52,7 +54,9 @@ import GarlicCore
         let session=URLSession(configuration:configuration)
         defer{session.invalidateAndCancel()}
         do {
-            let (data,response)=try await session.data(from:url)
+            var request=URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:20)
+            request.setValue("application/json",forHTTPHeaderField:"Accept")
+            let (data,response)=try await session.data(for:request)
             try Task.checkCancellation()
             guard let http=response as? HTTPURLResponse,http.statusCode==200,
                   http.url?.scheme=="https",
@@ -61,15 +65,22 @@ import GarlicCore
                   data.count<=2*1024*1024 else{
                 unavailable=true;return
             }
-            let result=try await Task.detached(priority:.utility){try GarlicStatsSnapshot.parse(data)}.value
+            let result=try await Task.detached(priority:.utility){
+                (try TransferOracleQueueSnapshot.parse(data),try? GarlicStatsSnapshot.parse(data))
+            }.value
             try Task.checkCancellation()
-            snapshot=result
-            if ServerLoadPolicy.fresh(timestamp:result.updatedAt,now:Date()) {
-                congested=ServerLoadPolicy.congested(queued:result.queued,workers:result.workersOnline,previouslyCongested:congested)
+            let queue=result.0
+            queueSnapshot=queue
+            if ServerLoadPolicy.fresh(timestamp:queue.updatedAt,now:Date()) {
+                congested=ServerLoadPolicy.congested(queued:queue.queued,workers:queue.workersOnline,previouslyCongested:congested)
                 UserDefaults.standard.set(congested,forKey:Self.congestionKey)
             }
-            if let encoded=try? JSONEncoder().encode(result){UserDefaults.standard.set(encoded,forKey:Self.cacheKey)}
-        } catch is CancellationError {} catch {if !Task.isCancelled {unavailable=true}}
+            unavailable=result.1==nil
+            if let complete=result.1 {
+                snapshot=complete
+                if let encoded=try? JSONEncoder().encode(complete){UserDefaults.standard.set(encoded,forKey:Self.cacheKey)}
+            }
+        } catch is CancellationError {} catch {if !Task.isCancelled {unavailable=true;queueSnapshot=nil}}
     }
 }
 
@@ -91,9 +102,11 @@ import GarlicCore
     private func refreshWhileOpen()async {
         guard scenePhase == .active else{return}
         let interval=GarlicStatsStore.dashboardRefreshInterval
+        var first=true
         while !Task.isCancelled {
             now=Date()
-            await store.refresh(minimumInterval:interval)
+            await store.refresh(minimumInterval:interval,force:first && (refreshGeneration>0 || store.snapshot==nil))
+            first=false
             guard !Task.isCancelled else{return}
             now=Date()
             let delay=max(0.1,min(15,store.refreshDelay(at:now,minimumInterval:interval)))
@@ -111,13 +124,15 @@ import GarlicCore
     }
     private func metrics(_ s:GarlicStatsSnapshot)->[Metric] {
         [
-            .init(label:"Queued",value:s.queued.formatted(),icon:"square.stack"),
-            .init(label:"Workers online",value:s.workersOnline.formatted(),icon:"cpu"),
+            .init(label:"Queued",value:(store.queueSnapshot?.queued ?? s.queued).formatted(),icon:"square.stack"),
+            .init(label:"Workers online",value:(store.queueSnapshot?.workersOnline ?? s.workersOnline).formatted(),icon:"cpu"),
             .init(label:"Total users",value:s.totalUsers.formatted(),icon:"person.2"),
             .init(label:"Online now",value:s.onlineNow.formatted(),icon:"waveform.path"),
             .init(label:"Users / day",value:s.usersPerDay.formatted(.number.precision(.fractionLength(1))),icon:"person.crop.circle"),
             .init(label:"Jobs in last 7 days",value:s.weeklyJobs.formatted(),icon:"calendar"),
-            .init(label:"Saves / min",value:s.stats.spm.formatted(.number.precision(.fractionLength(1))),icon:"bolt.fill"),
+            .init(label:"Completed saves / min",value:s.stats.spm.formatted(.number.precision(.fractionLength(1))),icon:"bolt.fill"),
+            .init(label:"Save submissions / min",value:s.saveSubmissionsPerMin.map{$0.formatted(.number.precision(.fractionLength(1)))} ?? "—",icon:"square.and.arrow.up"),
+            .init(label:"PPR submissions / min",value:s.pprSubmissionsPerMin.map{$0.formatted(.number.precision(.fractionLength(1)))} ?? "—",icon:"key"),
             .init(label:"Success rate",value:s.stats.rate,icon:"checkmark.shield"),
             .init(label:"Total jobs",value:s.stats.total.formatted(),icon:"externaldrive"),
             .init(label:"Weekly active users",value:s.wau.formatted(),icon:"person.2.wave.2"),
@@ -145,6 +160,21 @@ import GarlicCore
         NavigationStack {
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
+                    if let q=store.queueSnapshot,store.snapshot==nil || store.unavailable || q.freeQueued != nil {
+                        VStack(alignment:.leading,spacing:8) {
+                            if store.snapshot==nil || store.unavailable {
+                                LabeledContent("Queued",value:q.queued.formatted())
+                                LabeledContent("Workers online",value:q.workersOnline.formatted())
+                            }
+                            if let free=FreeQueuePolicy.freshCount(q.freeQueued,timestamp:q.updatedAt,now:now) {
+                                Label(LocalizedStringKey(free>=FreeQueuePolicy.limit ? "Free queue is full" : "Free queue limit"),systemImage:"tray.full")
+                                    .foregroundStyle(free>=FreeQueuePolicy.limit ? Color.orange : accent)
+                                Text("\(free) / \(FreeQueuePolicy.limit) jobs queued").monospacedDigit()
+                                ProgressView(value:Double(min(free,FreeQueuePolicy.limit)),total:Double(FreeQueuePolicy.limit)).tint(free>=FreeQueuePolicy.limit ? .orange : accent)
+                            }
+                            if FreeQueuePolicy.freshCount(0,timestamp:q.updatedAt,now:now)==nil {Text("Queue data may be out of date").foregroundStyle(.secondary)}
+                        }.garlicFont(.subheadline).padding(12).background(surface,in:panelShape)
+                    }
                     if let s=store.snapshot {
                         HStack {
                             Label(LocalizedStringKey(store.unavailable ? "Cached statistics" : "API statistics"),systemImage:store.unavailable ? "clock" : "chart.bar.xaxis").foregroundStyle(accent)
@@ -172,18 +202,18 @@ import GarlicCore
                     } else if store.loading {
                         ProgressView("Loading statistics…").frame(maxWidth:.infinity).padding()
                     } else {
-                        Text("Statistics unavailable").garlicFont(.headline)
+                        if store.queueSnapshot==nil {Text("Statistics unavailable").garlicFont(.headline)}
                     }
                     if store.unavailable {
                         Text("Unable to load statistics. Cached values are kept when available.").garlicFont(.caption).foregroundStyle(.orange)
                     }
                     Button {refreshGeneration &+= 1} label:{
                         Label("Refresh statistics",systemImage:"arrow.clockwise").frame(maxWidth:.infinity).padding(.vertical,5)
-                    }.buttonStyle(.bordered).disabled(scenePhase != .active || !store.refreshAllowed(at:now,minimumInterval:GarlicStatsStore.dashboardRefreshInterval))
+                    }.buttonStyle(.bordered).disabled(scenePhase != .active || store.loading)
                     Text("Automatically refreshes every 30 seconds while open.").garlicFont(.caption).foregroundStyle(.secondary)
                         .frame(maxWidth:.infinity)
                     Text("Historical activity is not included in the current API.").garlicFont(.caption).foregroundStyle(.secondary)
-                    Link("View historical activity",destination:URL(string:"https://garlicsaves.com/stats")!).garlicFont(.caption)
+                    Link("Open full statistics",destination:URL(string:"https://garlicsaves.com/stats")!).garlicFont(.caption)
                 }.padding(14).frame(maxWidth:650).frame(maxWidth:.infinity)
             }.background(background.ignoresSafeArea())
                 .navigationTitle("GarlicSaves Stats").navigationBarTitleDisplayMode(.inline)

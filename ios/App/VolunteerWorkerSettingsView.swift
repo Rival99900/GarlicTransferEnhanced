@@ -14,19 +14,17 @@ import GarlicCore
     @State private var askStart=false
     @State private var askStop=false
     @State private var askClear=false
-    @State private var payloadStatus:VolunteerWorkerRelease.Status = .unknown
+    @State private var latestPayload:VolunteerWorkerRelease.Payload?
     var body:some View {
         List {
             Group {
                 Section("Contribute as a Worker") {
                     Text("Volunteer your own jailbroken PS5 to process GarlicSaves community jobs.")
                     LabeledContent("Official payload") {
-                        Text(VolunteerWorkerRelease.version)
-                            .foregroundStyle(payloadStatus == .current ? Color.green : (payloadStatus == .different ? Color.orange : Color.secondary))
+                        Text(latestPayload?.version ?? "—")
+                            .foregroundStyle(latestPayload != nil ? Color.green : Color.secondary)
                     }
-                    if payloadStatus == .different {
-                        Text("A different official release is available. This app uses its verified pinned payload.").garlicFont(.caption).foregroundStyle(.secondary)
-                    }
+                    Text("The latest stable worker is downloaded at each approved launch. Running workers are not restarted automatically.").garlicFont(.caption).foregroundStyle(.secondary)
                     Link("Official worker source",destination:URL(string:"https://github.com/earthonion/garlic-worker")!)
                     Link("GarlicSaves contribution guide",destination:URL(string:"https://garlicsaves.com/contribute")!)
                     DisclosureGroup("Worker setup") {
@@ -36,8 +34,6 @@ import GarlicCore
                         Text("4. Start the volunteer worker and confirm consent. Check your PS5 notification and GarlicSaves contribution page.")
                         Text("For lower resource use, try a polling interval of 60 or 120 seconds. The worker stops when the console shuts down or enters rest mode. Automatic startup is optional and must be configured on your PS5.")
                     }.garlicFont(.caption)
-                    Text("The worker runs on the PS5, not this device. It can continue when this app is closed. It uses the console's existing worker configuration, or upstream defaults. No personal API key is sent.")
-                        .garlicFont(.caption).foregroundStyle(.secondary)
                 }
                 Section("Worker configuration") {
                     NavigationLink {LocalJBWorkerSettingsView(model:model,volunteerSetup:true)} label:{
@@ -57,6 +53,11 @@ import GarlicCore
                         } else {
                             Label("Worker launch not confirmed",systemImage:"info.circle").foregroundStyle(.secondary)
                         }
+                        if let reachable=model.volunteerPortReachable {
+                            Label(reachable ? "Worker port reachable." : "Emergency stop port refused the connection.",systemImage:reachable ? "checkmark.circle" : "info.circle")
+                                .foregroundStyle(reachable ? Color.green : Color.secondary)
+                                .garlicFont(.caption)
+                        }
                         Button("Check worker port"){model.checkVolunteer()}.disabled(!model.canInspectLocalWorker)
                         Button("Emergency stop worker",role:.destructive){stopTarget=model.volunteerReceipt;askStop=true}.disabled(!model.canStopVolunteer)
                         Button("Confirm worker stopped"){clearTarget=model.volunteerReceipt;askClear=true}.disabled(!model.canInspectLocalWorker)
@@ -75,6 +76,9 @@ import GarlicCore
                     NavigationLink {VolunteerWorkerLogView(model:model)} label:{
                         Label("Volunteer Worker Logs",systemImage:"terminal")
                     }
+                    NavigationLink {WorkerLiveLogView(model:model)} label:{
+                        Label("Live Worker Logs",systemImage:"waveform.path")
+                    }
                 }
                 Section("Before contributing") {
                     Text("Use a trusted private network. Check that your PS5 uses the GarlicSaves server, port 8088 for emergency stop and compatible firmware. The loader uses port 9021. Never expose these ports to the internet.")
@@ -83,16 +87,10 @@ import GarlicCore
             }.listRowBackground(palette.card)
         }.garlicListBackground(palette.background).navigationTitle("Contribute as a Worker")
         .task {
-            payloadStatus = .unknown
-            let session=URLSession(configuration:.ephemeral)
-            defer{session.finishTasksAndInvalidate()}
+            latestPayload=nil
             do {
-                var request=URLRequest(url:URL(string:"https://api.github.com/repos/earthonion/garlic-worker/releases/latest")!)
-                request.timeoutInterval=10
-                request.setValue("application/vnd.github+json",forHTTPHeaderField:"Accept")
-                let (data,response)=try await session.data(for:request)
-                guard !Task.isCancelled,(response as? HTTPURLResponse)?.statusCode==200 else{return}
-                payloadStatus=VolunteerWorkerRelease.status(latestReleaseJSON:data)
+                let release=try await LocalJBSession.latestVolunteerRelease()
+                if !Task.isCancelled {latestPayload=release}
             }catch{}
         }
         .confirmationDialog("Start the official volunteer worker?",isPresented:$askStart,titleVisibility:.visible) {
@@ -111,7 +109,7 @@ import GarlicCore
             Button("I verified it stopped"){if let clearTarget{model.confirmVolunteerStopped(confirmed:clearTarget)};clearTarget=nil}
             Button("Cancel",role:.cancel){clearTarget=nil}
         }message:{
-            Text("Confirm only after checking that the worker has stopped on your PS5 or after rebooting without restarting it. This clears the launch record and unlocks personal processing. It does not stop the worker.")
+            Text("Confirm on your PS5 that the worker has stopped. The app also checks that the emergency stop port refuses connections before clearing the session. This does not stop the worker.")
         }
     }
 }
@@ -145,7 +143,7 @@ import GarlicCore
             Section {
                 Button {UIPasteboard.general.string=report} label:{Label("Copy Logs",systemImage:"doc.on.doc")}
                     .disabled(model.volunteerLogs.isEmpty)
-                ShareLink(item:report){Label("Export Logs",systemImage:"square.and.arrow.up")}
+                ShareLink(item:DiagnosticTextExport(text:report,filename:"GarlicTransfer-volunteer-worker-log.txt"),preview:SharePreview("GarlicTransfer-volunteer-worker-log.txt")){Label("Export Logs",systemImage:"square.and.arrow.up")}
                     .disabled(model.volunteerLogs.isEmpty)
                 Button("Clear Logs",role:.destructive){confirmClear=true}
                     .disabled(model.volunteerLogs.isEmpty && !model.volunteerLogStorageError)
@@ -198,7 +196,7 @@ private struct VolunteerConfigDocument:FileDocument {
     @State private var editedConfigText=""
     private var validatedEdit:VolunteerWorkerConfig? {try? VolunteerWorkerConfig.editedSettings(editedConfigText)}
     private var validFTPPort:UInt16? {
-        guard let port=UInt16(exactly:ftpPort),port>0,![9021,9022,9023,9024,8088].contains(ftpPort) else{return nil}
+        guard let port=UInt16(exactly:ftpPort),port>0,![9021,9022,9023,9024,8088,9089].contains(ftpPort) else{return nil}
         return port
     }
     private func requestFTP(apply:Bool,newKey:Bool=false) {
@@ -230,7 +228,7 @@ private struct VolunteerConfigDocument:FileDocument {
                     LabeledContent("Connection mode",value:"HTTP")
                     LabeledContent("Kill-switch port",value:"8088")
                     Text("Draft settings are saved on this device until applied.").garlicFont(.caption).foregroundStyle(.secondary)
-                    Stepper(value:$pollInterval,in:30...600,step:30) {
+                    Stepper(value:$pollInterval,in:1...600,step:1) {
                         LabeledContent("Polling interval (seconds)",value:String(config.pollInterval))
                     }.disabled(blocked)
                     Stepper(value:$httpWorkers,in:1...8) {
@@ -284,7 +282,7 @@ private struct VolunteerConfigDocument:FileDocument {
                                 Text("Your draft differs from the last verified PS5 settings. Tap Apply to PS5 to save it.").garlicFont(.caption).foregroundStyle(.orange)
                             }
                         }
-                        Text("Anonymous FTP only for now. Regular settings updates keep the existing worker key. Changes do not start the worker.").garlicFont(.caption).foregroundStyle(.secondary)
+                        Text("Configuration backups are stored in /data/garlic/backups. They may contain your worker key. Keep them private. Changes take effect on the next worker launch.").garlicFont(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Section("Configuration export") {
@@ -295,14 +293,12 @@ private struct VolunteerConfigDocument:FileDocument {
                     } label:{
                         Label("Edit configuration",systemImage:"pencil")
                     }.disabled(blocked)
-                    Text("Edit polling and HTTP workers as text or use the controls above. Changes must be applied to your PS5 separately.").garlicFont(.caption).foregroundStyle(.secondary)
                     Button {UIPasteboard.general.string=config.settingsText} label:{
                         Label("Copy configuration",systemImage:"doc.on.doc")
                     }.disabled(blocked)
                     Button {confirmExport=true} label:{
                         Label("Export configuration",systemImage:"square.and.arrow.up")
                     }.disabled(blocked)
-                    Text("For manual setup, back up the existing console configuration and merge these settings. Keep workerKey and other settings. Changes take effect on the next worker launch.").garlicFont(.caption).foregroundStyle(.secondary)
                     if exportError {Text("Could not export worker configuration.").foregroundStyle(.red)}
                     Link("Official configuration source",destination:URL(string:"https://github.com/earthonion/garlic-worker/blob/v1.7.5/src/config.c")!)
                     DisclosureGroup("How to set up your worker",isExpanded:$showSetupGuide) {
@@ -317,7 +313,7 @@ private struct VolunteerConfigDocument:FileDocument {
                             Text("Return to Contribute as a Worker, tap Start volunteer worker and agree to the consent prompt. Check the PS5 notification and the official contribution page. The app logs delivery but cannot confirm server acceptance.")
                             Text("Manual setup if FTP fails").fontWeight(.semibold)
                             Text("Copy the full config from the GarlicSaves website or use the exported settings with your generated worker key. Back up any existing config. Use an FTP client to save config.ini in /data/garlic/ on your PS5. Then start the worker from the app.")
-                            Text("Keep your key private. Use a trusted local network. Leave the polling interval at 60 seconds and HTTP concurrent workers at 1 to start.").foregroundStyle(.secondary)
+                            Text("Keep your key private. Use a trusted local network. Start with a polling interval of 25 seconds and 4 HTTP concurrent workers.").foregroundStyle(.secondary)
                         }.garlicFont(.caption)
                     }
                 }
@@ -338,7 +334,7 @@ private struct VolunteerConfigDocument:FileDocument {
                             .disabled(blocked)
                         Button("Restore worker defaults"){editedConfigText=VolunteerWorkerConfig().settingsText}.disabled(blocked)
                     } footer:{
-                        Text("Polling interval must be 30 to 600 seconds and HTTP workers must be 1 to 8. Server, HTTP mode and emergency stop port stay fixed. Enter worker keys only in the secure key field. Other settings are not supported in this editor.")
+                        Text("Polling interval must be 1 to 600 seconds and HTTP workers must be 1 to 8. Server, HTTP mode and emergency stop port stay fixed. Enter worker keys only in the secure key field. Other settings are not supported in this editor.")
                     }.listRowBackground(palette.card)
                     if validatedEdit==nil {
                         Section {

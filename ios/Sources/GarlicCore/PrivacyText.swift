@@ -5,7 +5,8 @@ public enum PrivacyText {
         let patterns=[
             #"(?i)\b(?:authorization|proxy-authorization)["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|(?:(?:bearer|basic|token)\s+)?[^\s,;}"']+)"#,
             #"(?i)\b(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]+"#,
-            #"(?i)\b(?:x[-_])?(?:worker[_ -]?key|job[_ -]?token|device[_ -]?code|user[_ -]?code)["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;&}"']+)"#
+            #"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"#,
+            #"(?i)\b(?:x[-_])?(?:worker[_ -]?key|job[_ -]?token|installation[_ -]?id|device[_ -]?code|user[_ -]?code)["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;&}"']+)"#
         ]
         var value=input
         for pattern in patterns {

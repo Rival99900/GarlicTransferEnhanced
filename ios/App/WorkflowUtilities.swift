@@ -2,6 +2,59 @@ import SwiftUI
 import UIKit
 import Foundation
 import GarlicCore
+import CoreTransferable
+import UniformTypeIdentifiers
+
+/// Share diagnostics as a real, protected UTF-8 text attachment rather than
+/// a String that messaging apps may paste into a character-limited composer.
+struct DiagnosticTextExport:Transferable {
+    let text:String
+    let filename:String
+    static var transferRepresentation:some TransferRepresentation {
+        FileRepresentation(exportedContentType:.plainText) { item in
+            SentTransferredFile(try item.makeFile())
+        }
+    }
+    // Materialize the attachment before showing UIKit's share sheet. Some
+    // share extensions expect a file URL rather than a deferred Transferable.
+    func makeFile()throws->URL {
+            let fm=FileManager.default
+            let root=fm.temporaryDirectory.appendingPathComponent("GarlicTransfer-DiagnosticShare",isDirectory:true)
+            try fm.createDirectory(at:root,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.complete])
+            // Limit retention of temporary copies without touching active shares.
+            let cutoff=Date().addingTimeInterval(-24*60*60)
+            if let folders=try? fm.contentsOfDirectory(at:root,includingPropertiesForKeys:[.isDirectoryKey,.isSymbolicLinkKey,.contentModificationDateKey],options:[.skipsHiddenFiles]) {
+                for folder in folders {
+                    guard UUID(uuidString:folder.lastPathComponent) != nil,
+                          let v=try? folder.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey,.contentModificationDateKey]),
+                          v.isDirectory==true,v.isSymbolicLink != true,
+                          let date=v.contentModificationDate,date<cutoff else{continue}
+                    try? fm.removeItem(at:folder)
+                }
+            }
+            let folder=root.appendingPathComponent(UUID().uuidString,isDirectory:true)
+            try fm.createDirectory(at:folder,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.complete])
+            let url=folder.appendingPathComponent(filename)
+            do {try Data(text.utf8).write(to:url,options:[.atomic,.completeFileProtection])}
+            catch {try? fm.removeItem(at:folder);throw error}
+            return url
+    }
+}
+
+private struct ActivityLogShareRequest:Identifiable {
+    let id=UUID()
+    let file:URL
+}
+
+private struct ActivityLogShareSheet:UIViewControllerRepresentable {
+    let file:URL
+    func makeUIViewController(context:Context)->UIActivityViewController {
+        // Pass only the materialized file URL, never a plain-text item or
+        // web URL. Retain the protected file for deferred extension reads.
+        UIActivityViewController(activityItems:[file],applicationActivities:nil)
+    }
+    func updateUIViewController(_ controller:UIActivityViewController,context:Context){}
+}
 
 enum AppearanceMode:String,CaseIterable {
     case system="Default",light="Light",dark="Dark"
@@ -50,8 +103,8 @@ struct ReportLine: Codable, Identifiable {
     var hostedJobFingerprint:String?=nil
     var text:String {"\(date.ISO8601Format()) [\(category)] \(message)"}
     func localizedText(language:String)->String {
-        let category=AppLocalization.message(self.category,language:language)
-        let message=AppLocalization.message(self.message,language:language)
+        let category=AppLocalization.translatedMessage(self.category,language:language)
+        let message=AppLocalization.translatedMessage(self.message,language:language)
         return "\(date.ISO8601Format()) [\(category)] \(message)"
     }
     static func redact(_ input:String)->String {
@@ -65,48 +118,294 @@ struct ReportLine: Codable, Identifiable {
         return value
     }
 }
-@MainActor struct ReportLogView:View {
+@MainActor private struct ActivityLogTextDocument:FileDocument {
+    static var readableContentTypes:[UTType]{[.plainText]}
+    var text:String
+    init(text:String){self.text=text}
+    init(configuration:ReadConfiguration)throws {
+        guard let data=configuration.file.regularFileContents else{throw CocoaError(.fileReadCorruptFile)}
+        text=String(decoding:data,as:UTF8.self)
+    }
+    func fileWrapper(configuration:WriteConfiguration)throws->FileWrapper {
+        FileWrapper(regularFileWithContents:Data(text.utf8))
+    }
+}
+
+struct ReportLogView:View {
     @AppStorage("privacyMode") private var privacyMode=false
     @ObservedObject var model:Model
     var uploadsOnly=false
     @State private var confirmClear=false
+    @State private var exporting=false
+    @State private var document=ActivityLogTextDocument(text:"")
+    @State private var shareRequest:ActivityLogShareRequest?
+    @State private var showExportNotice=false
+    @State private var exportNotice=""
     private var entries:[ReportLine] {uploadsOnly ? model.uploadHistory : model.logs}
+    private var exportText:String {model.privateReport(uploadsOnly ? model.uploadHistoryReport : model.reportText,enabled:true)}
+    private var exportFilename:String {uploadsOnly ? "GarlicTransfer-upload-history" : "GarlicTransfer-activity-log"}
+    private func notify(_ message:String) {
+        exportNotice=message
+        showExportNotice=true
+    }
+    private func copyLogs() {
+        UIPasteboard.general.setItems([[UTType.plainText.identifier:exportText]],options:[.localOnly:true])
+        notify("Logs copied.")
+    }
+    private func shareLogsFile() {
+        do {
+            let file=try DiagnosticTextExport(text:exportText,filename:exportFilename+".txt").makeFile()
+            shareRequest=ActivityLogShareRequest(file:file)
+        } catch {
+            notify("Export failed")
+        }
+    }
     var body:some View {
         ScrollViewReader {proxy in
             ScrollView {
-                LazyVStack(alignment:.leading,spacing:8) {
+                LazyVStack(alignment:.leading,spacing:3) {
                     if entries.isEmpty {Text(model.localized(uploadsOnly ? "No cached upload logs." : "No log entries yet."))}
                     ForEach(entries) {line in
-                        Text(model.privateReport(line.localizedText(language:model.uiLanguage),enabled:privacyMode)).font(.system(.caption,design:.monospaced)).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
+                        Text(AppLocalization.displayCopy(uploadsOnly ? model.privateReport(line.localizedText(language:model.uiLanguage),enabled:privacyMode) : model.activityDisplayText(line,privateMode:privacyMode)))
+                            .font(.system(.caption2,design:.monospaced))
+                            .lineSpacing(0)
+                            .textSelection(.enabled)
+                            .frame(maxWidth:.infinity,alignment:.leading)
                     }
                     Color.clear.frame(height:1).id("end")
-                }.padding()
+                }.padding(.horizontal,12).padding(.vertical,6)
             }.onAppear{proxy.scrollTo("end",anchor:.bottom)}
             .onChange(of:entries.last?.id){_,_ in proxy.scrollTo("end",anchor:.bottom)}
         }
         .navigationTitle(model.localized(uploadsOnly ? "Upload History" : "Activity log"))
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement:.topBarTrailing) {
-                ShareLink(item:model.privateReport(uploadsOnly ? model.uploadHistoryReport : model.reportText,enabled:privacyMode)) {Image(systemName:"square.and.arrow.up")}
+                Button(action:copyLogs) {Image(systemName:"doc.on.doc")}
+                    .accessibilityLabel("Copy logs")
+                Menu {
+                    Button {
+                        document=ActivityLogTextDocument(text:exportText)
+                        exporting=true
+                    } label: {
+                        Label("Save to Files (.txt)",systemImage:"folder")
+                    }
+                    Button(action:shareLogsFile) {
+                        Label("Export Logs",systemImage:"doc.text")
+                    }
+                    ShareLink(item:exportText) {
+                        Label("Share as text",systemImage:"text.alignleft")
+                    }
+                } label: {Image(systemName:"square.and.arrow.up")}
+                    .accessibilityLabel(Text(LocalizedStringKey(uploadsOnly ? "Share full upload log" : "Share activity log")))
                 Button("Clear"){confirmClear=true}.disabled(uploadsOnly && !model.canClearCache)
             }
         }
-        .safeAreaInset(edge:.bottom) {
-            Text("Review logs before sharing. Keys and common identifiers are redacted, error messages may contain other personal details.").garlicFont(.caption).padding().frame(maxWidth:.infinity).background(.regularMaterial)
+        .safeAreaInset(edge:.bottom,spacing:0) {
+            Text("Review before sharing. Redaction may miss personal details.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal,12)
+                .padding(.vertical,6)
+                .frame(maxWidth:.infinity,alignment:.leading)
+                .background(.regularMaterial)
+        }
+        .sheet(item:$shareRequest) { request in
+            ActivityLogShareSheet(file:request.file)
+        }
+        .fileExporter(isPresented:$exporting,document:document,contentType:.plainText,defaultFilename:exportFilename) {result in
+            document=ActivityLogTextDocument(text:"")
+            switch result {
+            case .success:notify("Logs exported.")
+            case .failure:notify("Export failed")
+            }
+        }
+        .alert(Text(LocalizedStringKey(exportNotice)),isPresented:$showExportNotice) {
+            Button("OK",role:.cancel){}
         }
         .confirmationDialog("Clear diagnostic history?",isPresented:$confirmClear) {
             Button("Clear log",role:.destructive){if uploadsOnly {model.clearUploadHistory()} else {model.clearLogs()}}
         }
     }
 }
+
+@MainActor struct BugReportView:View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @ObservedObject var model:Model
+    @State private var metadata:String
+    @State private var logSnapshot:String
+    @State private var description=""
+    @FocusState private var descriptionFocused:Bool
+    @State private var includeLogs=true
+    @State private var reviewed=false
+    @State private var exporting=false
+    @State private var continueAfterExport=false
+    @State private var document=ActivityLogTextDocument(text:"")
+    @State private var notice=""
+    @State private var showNotice=false
+
+    init(model:Model) {
+        self.model=model
+        _metadata=State(initialValue:FeedbackReport.bugMetadata(
+            backend:model.useLocalWorker ? "Local JB Worker (Experimental)" : "GarlicSaves",
+            transferBackend:model.useLocalTransferOracle ? "Local JB Worker (Experimental)" : "GarlicSaves",
+            proxyEnabled:!model.proxyAddress.isEmpty))
+        _logSnapshot=State(initialValue:model.privateReport(model.reportText,enabled:true))
+    }
+
+    private var draft:BugReportDraft {
+        BugReportDraft(metadata:metadata,
+                       description:model.privateReport(description,enabled:true),
+                       logs:includeLogs ? logSnapshot : nil)
+    }
+    private var canShare:Bool {!includeLogs || reviewed}
+
+    private func notify(_ text:String) {notice=text;showNotice=true}
+    private func copy(_ text:String) {
+        UIPasteboard.general.setItems([[UTType.plainText.identifier:text]],options:[.localOnly:true])
+    }
+    private func continueToGitHub() {
+        guard canShare,let handoff=draft.handoff() else{return}
+        if handoff.copyRequired {copy(draft.clipboardBody)}
+        openURL(handoff.url) {accepted in
+            if !accepted {notify("Could not open GitHub.")}
+        }
+    }
+
+    var body:some View {
+        NavigationStack {
+            Form {
+                Section("Device Information") {
+                    Text(verbatim:metadata)
+                        .font(.system(.caption,design:.monospaced))
+                        .textSelection(.enabled)
+                }
+                Section("Issue Description") {
+                    TextField("Describe what happened (optional)",text:$description,axis:.vertical)
+                        .lineLimit(4...12)
+                        .focused($descriptionFocused)
+                    Text("Review the report before sharing. Do not enter account IDs, tokens, console names or other private details.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section {
+                    Toggle("Include recent activity log",isOn:$includeLogs)
+                    if includeLogs {
+                        NavigationLink {
+                            ScrollView {
+                                Text(verbatim:logSnapshot)
+                                    .font(.system(.caption2,design:.monospaced))
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth:.infinity,alignment:.leading)
+                                    .padding()
+                            }.navigationTitle("Activity log")
+                        } label: {
+                            Label("Preview logs",systemImage:"doc.text.magnifyingglass")
+                        }
+                        Text("GarlicTransfer-activity-log.txt")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Toggle("I reviewed the logs for private information",isOn:$reviewed)
+                        Text("Reviewed log text may appear in the GitHub URL and browser history.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button {
+                            copy(logSnapshot)
+                            notify("Logs copied.")
+                        } label: {Label("Copy logs",systemImage:"doc.on.doc")}
+                        .disabled(!reviewed)
+                        Button {
+                            continueAfterExport=false
+                            document=ActivityLogTextDocument(text:logSnapshot)
+                            exporting=true
+                        } label: {Label("Save to Files (.txt)",systemImage:"folder")}
+                        .disabled(!reviewed)
+                    }
+                } footer: {
+                    Text("Review before sharing. Redaction may miss personal details.")
+                }
+                Section {
+                    NavigationLink("Preview report") {
+                        ScrollView {
+                            Text(verbatim:draft.clipboardBody)
+                                .font(.system(.caption,design:.monospaced))
+                                .textSelection(.enabled)
+                                .frame(maxWidth:.infinity,alignment:.leading)
+                                .padding()
+                        }.navigationTitle("Report preview")
+                    }
+                    Button {
+                        copy(draft.clipboardBody)
+                        notify("Report copied.")
+                    } label: {Label("Copy bug report",systemImage:"doc.on.doc")}
+                    .disabled(!canShare)
+                    Button(action:continueToGitHub) {
+                        Label("Continue to GitHub",systemImage:"arrow.up.right.square")
+                    }.disabled(!canShare || draft.handoff()==nil)
+                    if let handoff=draft.handoff() {
+                        switch handoff.logInclusion {
+                        case .full:
+                            Text("Reviewed logs will be prefilled on GitHub.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        case .excerpt,.attachmentOnly:
+                            Text("Full logs are too large to prefill. Attach the saved .txt on GitHub or paste the copied report.")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Button {
+                                continueAfterExport=true
+                                document=ActivityLogTextDocument(text:logSnapshot)
+                                exporting=true
+                            } label: {Label("Save log and continue to GitHub",systemImage:"folder")}
+                            .disabled(!canShare)
+                        case .none:
+                            if handoff.copyRequired {
+                                Text("Continuing copies the full report. Paste it into the GitHub issue body, replacing the prefilled text.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    Text("Nothing is submitted automatically. GitHub issues are public.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("Bug Report")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItemGroup(placement:.keyboard) {
+                    Spacer()
+                    Button("Done"){descriptionFocused=false}
+                }
+                ToolbarItem(placement:.cancellationAction) {
+                    Button("Cancel"){dismiss()}
+                }
+            }
+            .onChange(of:includeLogs) {_,_ in reviewed=false}
+            .fileExporter(isPresented:$exporting,document:document,contentType:.plainText,defaultFilename:"GarlicTransfer-activity-log") {result in
+                document=ActivityLogTextDocument(text:"")
+                let shouldContinue=continueAfterExport
+                continueAfterExport=false
+                switch result {
+                case .success:
+                    if shouldContinue {continueToGitHub()} else {notify("Logs exported.")}
+                case .failure:notify("Export failed")
+                }
+            }
+            .alert(Text(LocalizedStringKey(notice)),isPresented:$showNotice) {
+                Button("OK",role:.cancel){}
+            }
+        }
+    }
+}
+
 @MainActor struct ExperimentalView:View {
     @Environment(\.garlicScreenPalette) private var palette
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("privacyMode") private var privacyMode=false
     @ObservedObject var model:Model
     @ObservedObject var updates:UpdateMonitor
-    @State private var confirmCache=false
-    @State private var confirmMetadataReset=false
+    private enum CacheAction: String, Identifiable {
+        case clear, resetMetadata
+        var id: String { rawValue }
+    }
+    @State private var cacheAction:CacheAction?
     var body:some View {
         List {
             Group {
@@ -166,11 +465,10 @@ struct ReportLine: Codable, Identifiable {
             Section("Processing speed") {
                 Picker("Mode",selection:Binding(get:{model.processingMode},set:{model.setProcessingMode($0)})) {
                     ForEach(QueueProcessingMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
-                }.pickerStyle(.segmented).disabled(model.busy || model.congestionLocksFast || model.useLocalWorker)
-                if model.congestionLocksFast {
-                    Label(LocalizedStringKey(model.loadAvailable ? "Server busy · Standard required" : "Server load unavailable · Standard required"),systemImage:"lock.fill")
-                        .garlicFont(.caption).foregroundStyle(.orange)
-                    Text("Fast mode returns when server load is normal. Verified priority accounts and verified developer tokens are exempt.").garlicFont(.caption).foregroundStyle(.secondary)
+                }.pickerStyle(.segmented).disabled(model.busy || model.fastProcessingLocked)
+                if !model.useLocalWorker && model.fastProcessingLocked {
+                    Label("Fast requires priority",systemImage:"lock.fill")
+                        .garlicFont(.caption).foregroundStyle(.secondary)
                 }
                 if !model.useLocalWorker && updates.developerAccessGranted {
                     if updates.canOverrideFast {
@@ -184,16 +482,25 @@ struct ReportLine: Codable, Identifiable {
                 if model.manualProcessingMode != nil {
                     Button("Use account default"){model.resetProcessingMode()}.disabled(model.busy)
                 }
-                Text(model.localized("Account default")+": "+model.localized(model.accountDefaultProcessingMode.rawValue)+(model.hasVerifiedPriority ? " · "+model.localized("Priority account") : "")).garlicFont(.caption).foregroundStyle(.secondary)
+                Text(model.localized("Account default")+" · "+model.localized(model.accountDefaultProcessingMode.rawValue)+(model.hasVerifiedPriority ? " · "+model.localized("Priority account") : "")).garlicFont(.caption).foregroundStyle(.secondary)
                 Text(model.localized(model.useLocalWorker ? "Local JB processing always runs one job at a time." : (model.processingMode == .fast ? "Rolling queue, up to two jobs with automatic server-error fallback." : "One job at a time."))).garlicFont(.caption).foregroundStyle(.secondary)
             }
             Section("Cache") {
-                Button(role:.destructive){confirmCache=true} label:{Label("Clear Cache",systemImage:"trash")}
-                    .disabled(!model.canClearCache)
+                Button(role:.destructive){cacheAction = .clear} label:{
+                    Label("Clear Cache",systemImage:"trash")
+                        .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                }.buttonStyle(.borderless).disabled(!model.canClearCache)
                 Text("Removes temporary transfer data and cached upload logs. Keeps saves, accounts, pairing and PS5 metadata, so no new browse is required.").garlicFont(.caption).foregroundStyle(.secondary)
-                Button(role:.destructive){confirmMetadataReset=true} label:{Label("Reset PS5 Metadata",systemImage:"arrow.clockwise")}
-                    .disabled(!model.canResetPS5Metadata)
+                Button(role:.destructive){cacheAction = .resetMetadata} label:{
+                    Label("Reset PS5 Metadata",systemImage:"arrow.clockwise")
+                        .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                }.buttonStyle(.borderless).disabled(!model.canResetPS5Metadata)
                 Text("For upload troubleshooting only. Removes the saved catalogue for the current or last selected PS5. Browse its save list once to restore it.").garlicFont(.caption).foregroundStyle(.secondary)
+                if !model.canClearCache {
+                    Text("Wait for active work or console discovery to finish.").garlicFont(.caption).foregroundStyle(.secondary)
+                } else if !model.canResetPS5Metadata {
+                    Text("No PS5 found.").garlicFont(.caption).foregroundStyle(.secondary)
+                }
                 if !model.cacheStatus.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.cacheStatus)).garlicFont(.caption).foregroundStyle(.secondary)}
             }
             Section("Diagnostics") {
@@ -216,17 +523,20 @@ struct ReportLine: Codable, Identifiable {
                 do {try await Task.sleep(for:.seconds(300))} catch {return}
             }
         }
-        .confirmationDialog("Clear local cache?",isPresented:$confirmCache,titleVisibility:.visible) {
-            Button("Clear Cache",role:.destructive){model.clearLocalCache()}
-            Button("Cancel",role:.cancel){}
-        } message: {
-            Text("Temporary transfer data and cached upload logs are removed. Your saves, accounts, pairing, PS5 metadata and job history will be kept.")
-        }
-        .confirmationDialog("Reset PS5 metadata?",isPresented:$confirmMetadataReset,titleVisibility:.visible) {
-            Button("Reset PS5 Metadata",role:.destructive){model.resetPS5Metadata()}
-            Button("Cancel",role:.cancel){}
-        } message: {
-            Text("Your saves and pairing will be kept. You will need to browse the PS5 save list once before uploading again.")
+        // A single presentation route avoids competing dialogs on the same List.
+        .alert(item:$cacheAction) { action in
+            switch action {
+            case .clear:
+                return Alert(title:Text("Clear local cache?"),
+                    message:Text("Temporary transfer data and cached upload logs are removed. Your saves, accounts, pairing, PS5 metadata and job history will be kept."),
+                    primaryButton:.destructive(Text("Clear Cache")){model.clearLocalCache()},
+                    secondaryButton:.cancel(Text("Cancel")))
+            case .resetMetadata:
+                return Alert(title:Text("Reset PS5 metadata?"),
+                    message:Text("Your saves and pairing will be kept. You will need to browse the PS5 save list once before uploading again."),
+                    primaryButton:.destructive(Text("Reset PS5 Metadata")){model.resetPS5Metadata()},
+                    secondaryButton:.cancel(Text("Cancel")))
+            }
         }
     }
 }

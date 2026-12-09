@@ -1,30 +1,84 @@
 import Foundation
 
-/// Pinned official hosted worker; never send personal client credentials.
+/// Some console FTP implementations return 226 for RNTO. It is provisional:
+/// a fresh-session, byte-for-byte read-back is required before claiming success.
+public enum VolunteerFTPRenameReply {
+    public static func acceptsSource(_ code:Int)->Bool {code==350}
+    public static func acceptsDestination(_ code:Int)->Bool {code==250 || code==226}
+}
+
+/// Probe a known fixed directory directly rather than requiring optional NLST.
+public enum VolunteerFTPDirectoryReply {
+    public enum Probe:Equatable,Sendable {case exists,tryCreate,reject}
+    public static func probe(_ code:Int)->Probe {
+        switch code {
+        case 250:return .exists
+        case 550:return .tryCreate
+        default:return .reject
+        }
+    }
+}
+
+/// Official hosted worker release metadata. Newer releases trust the upstream
+/// GitHub release digest; the reviewed minimum remains pinned.
 public enum VolunteerWorkerRelease {
-    public static let version = "v1.7.5"
-    public static let size = 231144
-    public static let sha256 = "6de7ee28646b6bc1578365ee0c666f62d05e996f60f1a2e1d76e692e987c53bd"
-    public static let url = URL(string:"https://github.com/earthonion/garlic-worker/releases/download/v1.7.5/garlic-worker-ps5.elf")!
+    public static let version = "v1.7.8"
+    public static let size = 247848
+    public static let sha256 = "19f6e0c59175631d5bddec6df02a0334d9d8186f8e1cee1c78aaa1da0ed50fbb"
     public static let loaderPort:UInt16 = 9021
     public static let killPort:UInt16 = 8088
     public static let personalPorts:[UInt16] = [9022,9023,9024]
-    public enum Status:Equatable,Sendable {case unknown,current,different}
-    public static func status(latestReleaseJSON data:Data)->Status {
+    public static func requiredFreePorts(allowRecordedVolunteer:Bool=false)->[UInt16] {
+        personalPorts+(allowRecordedVolunteer ? [] : [killPort])
+    }
+    public struct Payload:Equatable,Sendable {
+        public let version:String
+        public let size:Int
+        public let sha256:String
+        public var url:URL {
+            URL(string:"https://github.com/earthonion/garlic-worker/releases/download/\(version)/garlic-worker-ps5.elf")!
+        }
+        public func matchesPayload(size:Int,digest:String,hasELFMagic:Bool)->Bool {
+            size==self.size && digest==sha256 && hasELFMagic
+        }
+    }
+    public static func latestPayload(_ data:Data)->Payload? {
         struct Release:Decodable {
-            struct Asset:Decodable {let name:String;let digest:String?;let size:Int}
+            struct Asset:Decodable {
+                let name:String,state:String,digest:String?,size:Int,browser_download_url:String
+            }
             let tag_name:String
+            let draft:Bool,prerelease:Bool
             let assets:[Asset]
         }
-        guard let release=try? JSONDecoder().decode(Release.self,from:data),
-              let asset=release.assets.first(where:{$0.name=="garlic-worker-ps5.elf"}) else{return .unknown}
-        guard release.tag_name==version else{return .different}
-        guard let digest=asset.digest else{return .unknown}
-        return digest.lowercased()=="sha256:"+sha256 && asset.size==size ? .current : .different
+        guard data.count<=256*1024,
+              let release=try? JSONDecoder().decode(Release.self,from:data),
+              !release.draft,!release.prerelease,
+              let candidate=components(release.tag_name),let minimum=components(version),
+              !candidate.lexicographicallyPrecedes(minimum) else{return nil}
+        let assets=release.assets.filter{$0.name=="garlic-worker-ps5.elf"}
+        guard assets.count==1,let asset=assets.first,asset.state=="uploaded",
+              (4...8*1024*1024).contains(asset.size),
+              let digest=asset.digest,digest.range(of:#"\Asha256:[0-9a-f]{64}\z"#,options:.regularExpression) != nil else{return nil}
+        let payload=Payload(version:release.tag_name,size:asset.size,sha256:String(digest.dropFirst(7)))
+        guard asset.browser_download_url==payload.url.absoluteString else{return nil}
+        if payload.version==version && (payload.size != size || payload.sha256 != sha256) {return nil}
+        return payload
     }
-    public static func matchesPayload(size:Int,digest:String,hasELFMagic:Bool)->Bool {
-        size==Self.size && digest==sha256 && hasELFMagic
+    private static func components(_ tag:String)->[Int]? {
+        guard tag.range(of:#"\Av(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\z"#,options:.regularExpression) != nil else{return nil}
+        let values=tag.dropFirst().split(separator:".").compactMap{Int($0)}
+        return values.count==3 ? values : nil
     }
+}
+/// Fixed, private-console paths. Backups and interrupted staging files stay
+/// outside the live configuration directory listing; never delete old backups.
+public enum VolunteerFTPPaths {
+    public static let directory="/data/garlic"
+    public static let config=directory+"/config.ini"
+    public static let backups=directory+"/backups"
+    public static func backup(_ id:UUID)->String {backups+"/config.ini.backup-"+id.uuidString.lowercased()}
+    public static func staged(_ id:UUID)->String {backups+"/config.ini.pending-"+id.uuidString.lowercased()}
 }
 public struct VolunteerWorkerReceipt:Codable,Equatable,Sendable {
     public let ip:String
@@ -43,12 +97,12 @@ public struct VolunteerWorkerReceipt:Codable,Equatable,Sendable {
     }
 }
 
-/** Credential-free settings merge snippet for the official v1.7.5 worker. */
+/** Credential-free settings merge snippet for the official volunteer worker. */
 public struct VolunteerWorkerConfig:Equatable,Sendable {
     public let pollInterval:Int
     public let httpWorkers:Int
     public init(pollInterval:Int=60,httpWorkers:Int=1) {
-        self.pollInterval=min(600,max(30,pollInterval))
+        self.pollInterval=min(600,max(1,pollInterval))
         self.httpWorkers=min(8,max(1,httpWorkers))
     }
     public var settingsText:String {
@@ -82,7 +136,7 @@ public extension VolunteerWorkerConfig {
         }.first
         let poll=Int(values["pollInterval"] ?? "60")
         let workers=Int(concurrencyKey.flatMap{values[$0]} ?? "1")
-        guard let poll,let workers,(30...600).contains(poll),(1...8).contains(workers) else{throw VolunteerConfigError.invalid}
+        guard let poll,let workers,(1...600).contains(poll),(1...8).contains(workers) else{throw VolunteerConfigError.invalid}
         return VolunteerWorkerConfig(pollInterval:poll,httpWorkers:workers)
     }
     /// The editable settings snippet is deliberately credential-free. Only fields that
@@ -95,8 +149,12 @@ public extension VolunteerWorkerConfig {
         guard Set(values.keys).isSubset(of:allowed),
               let poll=Int(values["pollInterval"] ?? ""),
               let workers=Int(values["httpConcurrentWorkers"] ?? ""),
-              (30...600).contains(poll),(1...8).contains(workers) else{throw VolunteerConfigError.invalid}
+              (1...600).contains(poll),(1...8).contains(workers) else{throw VolunteerConfigError.invalid}
         return VolunteerWorkerConfig(pollInterval:poll,httpWorkers:workers)
+    }
+    static func permitsFTPKey(_ entered:String?,personalKey:String?)->Bool {
+        guard let entered else{return true}
+        return entered != personalKey
     }
     static func validWorkerKey(_ key:String)->Bool {
         (1...255).contains(key.utf8.count) && key != "changeme" &&

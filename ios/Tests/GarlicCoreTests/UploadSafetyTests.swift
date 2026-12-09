@@ -17,6 +17,12 @@ final class UploadSafetyTests:XCTestCase {
         watch.beginPayload()
         XCTAssertEqual(watch.check(at:2000),.none)
     }
+    func testInstallationAndNamedCredentialRedaction() {
+        let input="X-Installation-Id: demo-installation; workerKey=demo-volunteer; repeated demo-opaque"
+        let safe=PrivacyText.redactCredentials(input,known:["demo-opaque"])
+        XCTAssertEqual(safe,"[hidden]; [hidden]; repeated [hidden]")
+    }
+
     func testCredentialRedactionIncludesSchemesAndQuotedHeaders() {
         let message = #"""Authorization": "Bearer secret-alpha", Proxy-Authorization: Basic secret-beta, bearer secret-gamma, X-Job-Token: secret-delta, "worker_key":"secret-epsilon", echo secret-zeta; timed out"#
         let output=PrivacyText.redactCredentials(message,known:["secret-zeta"])

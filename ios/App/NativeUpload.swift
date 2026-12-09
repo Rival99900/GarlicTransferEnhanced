@@ -49,7 +49,7 @@ private final class SourceRecords {
         await state.beginKeys()
         let keys:WorkerClient.DerivedKeys
         do {
-            keys=try await api.derivePairingKeys(client:client,server:random,key:key,deadline:end,report:{message in await report("[\(channel)] "+message)})
+            keys=try await NativePairing.deriveWhileConnected(fd,api:api,client:client,server:random,key:key,deadline:end,report:{message in await report("[\(channel)] "+message)})
             await state.endKeys()
         } catch {
             await state.endKeys()

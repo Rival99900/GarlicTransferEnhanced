@@ -20,6 +20,17 @@ final class QueueWindowTests:XCTestCase {
         XCTAssertFalse(empty.isComplete)
     }
 
+    func testCompletedActivityDismissalIdentity() {
+        let batch=UUID(),last=UUID(),next=UUID()
+        let complete=QueueBatchProgress(phases:["done","done"])
+        XCTAssertEqual(complete.completedDisplayID(batchID:batch,lastItemID:last),batch)
+        XCTAssertEqual(complete.completedDisplayID(batchID:nil,lastItemID:last),last)
+        XCTAssertNotEqual(complete.completedDisplayID(batchID:next,lastItemID:last),batch)
+        for phases in [[],["pending"],["done","known"],["failed"]] {
+            XCTAssertNil(QueueBatchProgress(phases:phases).completedDisplayID(batchID:batch,lastItemID:last))
+        }
+        XCTAssertFalse(QueueRecovery.canRemoveLocally(phase:"done",hasOutput:true,hasDependents:true))
+    }
     func testLimitsAndKnownFirst() {
         XCTAssertEqual(QueueWindow.select(known:[3],pending:[1,2],limit:2),[3,1])
         XCTAssertEqual(QueueWindow.select(known:[3,4],pending:[1,2],limit:1),[3])
@@ -70,12 +81,12 @@ final class QueueWindowTests:XCTestCase {
     }
     func testIndependentEncryptionGroups() {
         let account="0000000000000001",other="0000000000000002"
-        let ids=(0..<11).map{_ in UUID()}
-        var entries=ids.prefix(9).map{EncryptionQueueGrouping.Entry(id:$0,account:account)}
-        entries.append(.init(id:ids[9],account:other))
-        entries.append(.init(id:ids[10],account:"invalid"))
+        let ids=(0..<23).map{_ in UUID()}
+        var entries=ids.prefix(21).map{EncryptionQueueGrouping.Entry(id:$0,account:account)}
+        entries.append(.init(id:ids[21],account:other))
+        entries.append(.init(id:ids[22],account:"invalid"))
         entries.append(entries[0])
-        XCTAssertEqual(EncryptionQueueGrouping.groups(entries),[Array(ids.prefix(8)),[ids[8]],[ids[9]],[ids[10]]])
+        XCTAssertEqual(EncryptionQueueGrouping.groups(entries),[Array(ids.prefix(20)),[ids[20]],[ids[21]],[ids[22]]])
     }
     func testWorkerQueueLabels()throws {
         func label(_ json:String)throws->String {

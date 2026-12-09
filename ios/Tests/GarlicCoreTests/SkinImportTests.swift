@@ -3,6 +3,14 @@ import XCTest
 @testable import GarlicCore
 
 final class SkinImportTests:XCTestCase {
+    func testReadableTextColor() {
+        for color:UInt32 in [0,0xffffff,0xff0000,0x00ff00,0x0000ff,0x777777,0x808080,0x123456] {
+            let text=SkinDefinition.readableTextColor(on:color)
+            XCTAssertGreaterThanOrEqual(SkinDefinition.contrast(color,text),4.5)
+        }
+        XCTAssertEqual(SkinDefinition.readableTextColor(on:0),0xffffff)
+        XCTAssertEqual(SkinDefinition.readableTextColor(on:0xffffff),0)
+    }
     func testDesktopManifest()throws {
         let json=Data(##"{"version":1,"name":"Cowboy","mode":"light","mascot":"mascot.png","colors":{"bg-main":"#fff6e6","bg-card":"#f2e4ce","skin-accent":"#9b5325"}}"##.utf8)
         let skin=try SkinDefinition(json:json)

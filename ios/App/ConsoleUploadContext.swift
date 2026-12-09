@@ -9,6 +9,15 @@ enum ConsoleUploadContext {
         guard host.utf8.count==12,PairingWire.hexBytes(host)?.count==6 else {throw WorkerError.invalid("Invalid console identity")}
         return root.appendingPathComponent("UploadContext",isDirectory:true).appendingPathComponent(host,isDirectory:true)
     }
+    // Cheap readiness check only. Full decoding and validation still run
+    // during upload preparation, off the transfer path's UI checks.
+    static func isAvailable(root:URL,host:String)->Bool {
+        guard let folder=try? folder(root:root,host:host),
+              let values=try? folder.appendingPathComponent("context.json").resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey]),
+              values.isRegularFile==true,values.isSymbolicLink != true,
+              let size=values.fileSize,size>0,size<=90*1024*1024 else{return false}
+        return true
+    }
     static func persist(root:URL,host:String,metadata:URL,regions:[String:Data])throws {
         let folder=try folder(root:root,host:host)
         let fm=FileManager.default

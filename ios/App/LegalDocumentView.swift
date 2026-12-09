@@ -11,10 +11,11 @@ struct LegalDocumentView:View {
         case paragraph(String)
         case bullet(String)
         case licenseParagraph(String)
+        case licenseExample(String)
     }
 
     private var contents:String? {
-        guard let url=Bundle.main.url(forResource:document,withExtension:document=="LICENSE" ? "txt" : "md"),
+        guard let url=Bundle.main.url(forResource:document,withExtension:["LICENSE","OFL-Rajdhani"].contains(document) ? "txt" : "md"),
               let data=try? Data(contentsOf:url),data.count<=512*1024 else{return nil}
         return String(data:data,encoding:.utf8)
     }
@@ -37,8 +38,6 @@ struct LegalDocumentView:View {
             if (1...6).contains(level),line.dropFirst(level).first==" " {
                 flush()
                 let heading=String(line.dropFirst(level+1))
-                // The navigation title already identifies this document.
-                if level==1,blocks.isEmpty {continue}
                 blocks.append(.heading(heading,level))
             } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
                 flush()
@@ -67,6 +66,16 @@ struct LegalDocumentView:View {
             if lines.count==1 && (headings.contains(first) || first.range(of:"^[0-9]+\\. ",options:.regularExpression) != nil) {
                 return .heading(first,2)
             }
+            // The official GPL uses four-space indents for example notices.
+            // Preserve their line breaks and internal spaces instead of treating
+            // them as prose. The source license is never modified.
+            let originalLines=section.components(separatedBy:.newlines).filter{!$0.trimmingCharacters(in:.whitespaces).isEmpty}
+            if originalLines.allSatisfy({$0.hasPrefix("    ")}) {
+                return .licenseExample(originalLines.map{String($0.dropFirst(4))}.joined(separator:"\n"))
+            }
+            if first.hasPrefix("Copyright (C)"),lines.count>1 {
+                return .licenseParagraph(first+"\n"+lines.dropFirst().joined(separator:" "))
+            }
             return .licenseParagraph(lines.joined(separator:" "))
         }
     }
@@ -87,7 +96,7 @@ struct LegalDocumentView:View {
                 if document=="LICENSE" {Text(verbatim:value)}
                 else {inline(value)}
             }
-            .font(level==1 ? .title2.weight(.bold) : .title3.weight(.semibold))
+            .font(level==1 ? .title.weight(.bold) : .title3.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
             .padding(.top,8)
             .padding(.bottom,2)
@@ -102,14 +111,23 @@ struct LegalDocumentView:View {
             }
         case .licenseParagraph(let value):
             Text(verbatim:value).font(.body).lineSpacing(4)
+        case .licenseExample(let value):
+            Text(verbatim:value).font(.system(.body,design:.monospaced)).lineSpacing(3)
+                .padding(12)
+                .frame(maxWidth:.infinity,alignment:.leading)
+                .background(Color(uiColor:.secondarySystemBackground),in:RoundedRectangle(cornerRadius:10))
         }
     }
 
     var body:some View {
         ScrollView {
-            VStack(alignment:.leading,spacing:16) {
+            LazyVStack(alignment:.leading,spacing:14) {
                 Text("Full document (English)").font(.caption).foregroundStyle(.secondary)
-                if let contents {
+                if let contents,document=="OFL-Rajdhani" {
+                    Text(verbatim:contents).font(.body).lineSpacing(3)
+                        .foregroundStyle(Color(uiColor:.label))
+                        .frame(maxWidth:.infinity,alignment:.leading).textSelection(.enabled)
+                } else if let contents {
                     let blocks=document=="LICENSE" ? licenseBlocks(contents) : markdownBlocks(contents)
                     ForEach(Array(blocks.enumerated()),id:\.offset){_,block in
                         blockView(block)
@@ -129,5 +147,7 @@ struct LegalDocumentView:View {
         }
         .background(Color(uiColor:.systemBackground))
         .navigationTitle(LocalizedStringKey(title))
+        .navigationBarTitleDisplayMode(.inline)
+        .tint(Color(uiColor:.link))
     }
 }

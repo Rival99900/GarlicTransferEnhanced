@@ -55,17 +55,8 @@ private struct TesterReportDocument:FileDocument {
     @Environment(\.garlicScreenPalette) private var palette
     @AppStorage("privacyMode") private var privacyMode=false
     @AppStorage("localJBLoaderPort") private var loaderPort=9021
-    @AppStorage("localJBWorkerManual") private var manualConnection=false
-    @AppStorage("localJBAutoDeploy") private var autoDeploy=true
-    @AppStorage("localJBStopAfterWork") private var autoStop=false
     @AppStorage("localJBWorkerFirmware") private var firmware=""
-    @AppStorage("maximumJBFirmware") private var maximum=JBFirmware.defaultLimit
     @State private var install="Unknown"
-    @State private var console="Unknown"
-    @State private var jailbreak=""
-    @State private var jbVersion=""
-    @State private var reportedFirmware=""
-    @State private var connection="Unknown"
     @State private var description=""
     @State private var logs=false
     @State private var running=false
@@ -79,44 +70,23 @@ private struct TesterReportDocument:FileDocument {
     @State private var checkTask:Task<Void,Never>?
     private var blocked:Bool {running || model.busy || model.searching || model.pairing}
     private var reportGroups:[String] {
-        localJB ? ["Local JB discovery","Local JB","Local helper startup","Local save processing","Disposable save"] : ["Network","Feature tests","Live pairing"]
+        ["Network","Feature tests","Live pairing"]
     }
     private var report:String {
         var lines=[
-            localJB ? "## Local JB Worker Bug Report" : "## GarlicTransfer iOS Bug Report",
+            "## GarlicTransfer iOS Bug Report",
             "### Device Information",
             "- Device: "+FeedbackReport.hardwareModel,
             "- OS Version: "+UIDevice.current.systemVersion,
             "- App Version / Build: "+AppBuild.display,
             "- Installation method: "+install
         ]
-        if localJB {
-            lines += [
-                "### PS5 / Jailbreak",
-                "- PS5 model: "+console,
-                "- PS5 network: "+connection,
-                "- Jailbreak: "+(jailbreak.isEmpty ? "Unknown" : jailbreak),
-                "- Jailbreak version: "+(jbVersion.isEmpty ? "Unknown" : jbVersion),
-                "- Firmware (tester supplied): "+(reportedFirmware.isEmpty ? "Unknown" : reportedFirmware),
-                "- Configured firmware: "+(JBFirmware(firmware)?.description ?? "Unknown"),
-                "- Firmware limit: "+(JBFirmware.limit(maximum)?.description ?? "Invalid"),
-                "### Local Worker Configuration",
-                "- Console configured: "+(model.localConfig == nil ? "No" : "Yes"),
-                "- Connection method: "+(manualConnection ? "Direct IP" : "Sony discovery"),
-                "- Payload port: \(loaderPort)",
-                "- Automatically deploy helper: "+(autoDeploy ? "Yes" : "No"),
-                "- Stop app-started helper after work: "+(autoStop ? "Yes" : "No"),
-                "- Save processing: "+(model.useLocalWorker ? "Local JB Worker" : "GarlicSaves"),
-                      "- Transfer Oracle: "+(model.useLocalTransferOracle ? "Local JB Worker" : "GarlicSaves")
-            ]
-        } else {
-            lines += ["### App Configuration",
-                      "- Save processing: "+(model.useLocalWorker ? "Local JB Worker" : "GarlicSaves"),
-                      "- Transfer Oracle: "+(model.useLocalTransferOracle ? "Local JB Worker" : "GarlicSaves"),
-                      "- Network proxy enabled: "+(model.proxyAddress.isEmpty ? "No" : "Yes"),
-                      "- Remote authorization configured: "+(model.credentials == nil ? "No" : "Yes"),
-                      "- Queued entries: \(model.items.count)"]
-        }
+        lines += ["### App Configuration",
+                  "- Save processing: "+(model.useLocalWorker ? "Local JB Worker" : "GarlicSaves"),
+                  "- Transfer Oracle: "+(model.useLocalTransferOracle ? "Local JB Worker" : "GarlicSaves"),
+                  "- Network proxy enabled: "+(model.proxyAddress.isEmpty ? "No" : "Yes"),
+                  "- Remote authorization configured: "+(model.credentials == nil ? "No" : "Yes"),
+                  "- Queued entries: \(model.items.count)"]
         lines += ["### Issue Description",description.isEmpty || privacyMode ? "(Add a description before submitting.)" : description]
         lines += ["### Diagnostic Results","Results are from the current app session. Rerun checks after changing consoles or settings."]
         for name in reportGroups {
@@ -131,7 +101,7 @@ private struct TesterReportDocument:FileDocument {
             lines += ["### Optional logs (review before posting)",store.lines.joined(separator:"\n"),"Recent activity",model.reportText]
         }
         lines.append("\nNot tested means no verified result. Review all text for private information before sharing.")
-        return PrivacyText.redact(lines.joined(separator:"\n"))
+        return model.privateReport(lines.joined(separator:"\n"),enabled:true)
     }
     var body:some View {
         List {
@@ -143,7 +113,6 @@ private struct TesterReportDocument:FileDocument {
                         previousResults("Local JB")
                         previousResults("Local helper startup")
                         previousResults("Local save processing")
-                        Text("For a native CoW finalization failure, include activity logs and ask the console owner for the relevant lines of /data/garlic/log.txt. Review logs for private data before sharing.").garlicFont(.caption).foregroundStyle(.secondary)
                         Text("Run all JB diagnostics on the previous screen first. Rerun after changing the console or payload port.").garlicFont(.caption).foregroundStyle(.secondary)
                     }
                     localSaveSection
@@ -162,25 +131,33 @@ private struct TesterReportDocument:FileDocument {
                         Button("Clear diagnostic log",role:.destructive){store.clear()}
                     }
                 }
-                Section("Bug report"){
-                    if !privacyMode {
-                        TextField("Describe what happened (optional)",text:$description,axis:.vertical).lineLimit(2...6)
-                        Toggle("Include diagnostic and activity logs",isOn:$logs)
+                if localJB {
+                    Section {
+                        if let url=FeedbackReport.workerIssueURL() {
+                            Link(destination:url){Label("Worker Bug Report",systemImage:"arrow.up.right.square")}
+                        }
                     }
-                    Text("Review the report before sharing. Do not enter account IDs, tokens, console names or other private details.").garlicFont(.caption).foregroundStyle(.secondary)
-                    NavigationLink("Preview report"){ScrollView{Text(report).font(.system(.caption,design:.monospaced)).textSelection(.enabled).padding()}.navigationTitle("Report preview")}
-                    Button("Copy bug report"){UIPasteboard.general.string=report}
-                    if let url=localJB ? FeedbackReport.localJBIssueURL() : FeedbackReport.issueURL(bug:true,backend:model.useLocalWorker ? "Local JB Worker" : "GarlicSaves",proxyEnabled:!model.proxyAddress.isEmpty) {
-                        Text("Preview and copy your report, then paste it into the GitHub issue. Nothing is submitted automatically.").garlicFont(.caption).foregroundStyle(.secondary)
-                        Link(destination:url){Label(LocalizedStringKey(localJB ? "Open Local JB bug report" : "Open bug report"),systemImage:"arrow.up.right.square")}
+                } else {
+                    Section("Bug report"){
+                        if !privacyMode {
+                            TextField("Describe what happened (optional)",text:$description,axis:.vertical).lineLimit(2...6)
+                            Toggle("Include diagnostic and activity logs",isOn:$logs)
+                        }
+                        Text("Review the report before sharing. Do not enter account IDs, tokens, console names or other private details.").garlicFont(.caption).foregroundStyle(.secondary)
+                        NavigationLink("Preview report"){ScrollView{Text(report).font(.system(.caption,design:.monospaced)).textSelection(.enabled).padding()}.navigationTitle("Report preview")}
+                        Button("Copy bug report"){UIPasteboard.general.string=report}
+                        if let url=FeedbackReport.issueURL(bug:true,backend:model.useLocalWorker ? "Local JB Worker" : "GarlicSaves",proxyEnabled:!model.proxyAddress.isEmpty) {
+                            Text("Preview and copy your report, then paste it into the GitHub issue. Nothing is submitted automatically.").garlicFont(.caption).foregroundStyle(.secondary)
+                            Link(destination:url){Label("Open bug report",systemImage:"arrow.up.right.square")}
+                        }
+                        ShareLink(item:report){Label("Share bug report",systemImage:"square.and.arrow.up")}
+                        Button("Export bug report (.txt)"){document=TesterReportDocument(text:report);export=true}
+                        if !exportMessage.isEmpty{Text(exportMessage).garlicFont(.caption)}
                     }
-                    ShareLink(item:report){Label("Share bug report",systemImage:"square.and.arrow.up")}
-                    Button("Export bug report (.txt)"){document=TesterReportDocument(text:report);export=true}
-                    if !exportMessage.isEmpty{Text(exportMessage).garlicFont(.caption)}
                 }
             }.listRowBackground(palette.card)
         }.garlicListBackground(palette.background).navigationTitle(LocalizedStringKey(localJB ? "Local JB Tester Diagnostics" : "App Tester Diagnostics"))
-        .fileExporter(isPresented:$export,document:document,contentType:.plainText,defaultFilename:localJB ? "GarlicTransfer-local-jb-report" : "GarlicTransfer-diagnostics"){result in
+        .fileExporter(isPresented:$export,document:document,contentType:.plainText,defaultFilename:"GarlicTransfer-diagnostics"){result in
             switch result {case .success:exportMessage="Report exported.";case .failure:exportMessage="Could not export report."}
         }
         .confirmationDialog("Start live PS5 pairing?",isPresented:$pairConfirm,titleVisibility:.visible){
@@ -210,13 +187,10 @@ private struct TesterReportDocument:FileDocument {
             LabeledContent("Device",value:FeedbackReport.hardwareModel)
             LabeledContent(UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS",value:UIDevice.current.systemVersion)
             LabeledContent("Build",value:AppBuild.display)
-            Picker("Installation method",selection:$install){ForEach(["Unknown","Feather","SideStore","AltStore","Sideloadly","LiveContainer","Other"],id:\.self){Text(LocalizedStringKey($0))}}
+            if !localJB {
+                Picker("Installation method",selection:$install){ForEach(["Unknown","Feather","SideStore","AltStore","Sideloadly","LiveContainer","Other"],id:\.self){Text(LocalizedStringKey($0))}}
+            }
             if localJB {
-                Picker("PS5 model",selection:$console){ForEach(["Unknown","Fat Digital","Fat Disc","Slim Digital","Slim Disc","Pro","Other"],id:\.self){Text(LocalizedStringKey($0))}}
-                Picker("PS5 connection",selection:$connection){ForEach(["Unknown","Ethernet","Wi-Fi"],id:\.self){Text(LocalizedStringKey($0))}}
-                TextField("Jailbreak name (optional)",text:$jailbreak).autocorrectionDisabled()
-                TextField("Jailbreak version (optional)",text:$jbVersion).autocorrectionDisabled()
-                TextField("PS5 firmware (optional)",text:$reportedFirmware).keyboardType(.decimalPad)
                 LabeledContent("Firmware",value:JBFirmware(firmware)?.description ?? model.localized("Unknown"))
                 LabeledContent("Payload port",value:String(loaderPort))
             }

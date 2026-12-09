@@ -277,7 +277,7 @@ actor PublicSaveLibrary {
         let temp=staging.appendingPathComponent(UUID().uuidString,isDirectory:true)
         try mkdir(temp);defer{try? fm.removeItem(at:temp)}
         let size=try source.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-        guard size>0,size<=128*1024*1024 else{throw WorkerError.invalid("Result exceeds extraction limit")}
+        guard size>0,size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Result exceeds extraction limit")}
         try SaveOwner.extractArchive(at:source,to:temp)
         _=try SaveWorkspace.roots(temp)
         try fm.moveItem(at:temp,to:destination)
@@ -286,7 +286,7 @@ actor PublicSaveLibrary {
     }
     // Return a warning if extraction fails; the original result ZIP is
     // still made available. Never publish a partially extracted directory.
-    func publishResult(id:UUID,source:URL,operation:String,label:String,gameGroup:String? = nil)throws->String? {
+    func publishResult(id:UUID,source:URL,operation:String,label:String,gameGroup:String? = nil,regionTitle:String?=nil)throws->String? {
         try initialize()
         let category:String
         switch operation {
@@ -307,14 +307,17 @@ actor PublicSaveLibrary {
         let temp=staging.appendingPathComponent(UUID().uuidString,isDirectory:true)
         try mkdir(temp)
         defer{try? fm.removeItem(at:temp)}
-        let zip=temp.appendingPathComponent("result-"+operation+".zip")
+        let filename=regionTitle.flatMap{title in
+            GarlicCore.Operation(rawValue:operation).flatMap{SaveGameGrouping.regionResultFilename(label:label,target:title,operation:$0)}
+        } ?? ("result-"+operation+".zip")
+        let zip=temp.appendingPathComponent(filename)
         try copyProtected(source,to:zip)
         let extracted=temp.appendingPathComponent("Extracted",isDirectory:true)
         var warning:String?
         do {
             try mkdir(extracted)
             let size=try zip.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-            guard size>0,size<=128*1024*1024 else{throw WorkerError.invalid("Result exceeds automatic extraction limit")}
+            guard size>0,size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Result exceeds automatic extraction limit")}
             try SaveOwner.extractArchive(at:zip,to:extracted)
         } catch {
             try? fm.removeItem(at:extracted)

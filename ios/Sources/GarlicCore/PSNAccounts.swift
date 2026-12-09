@@ -32,6 +32,25 @@ public enum ConsoleAccountIdentity {
     public static func matchesWorkerID(_ expected:String,uuid:String?,numeric:String?) -> Bool {
         workerID(uuid:uuid,numeric:numeric)==expected.lowercased()
     }
+    public struct CatalogueUser:Sendable {
+        public let userID:String?
+        public let name:String?
+        public let uuid:String?
+        public let numeric:String?
+        public init(userID:String?,name:String?,uuid:String?,numeric:String?) {
+            self.userID=userID;self.name=name;self.uuid=uuid;self.numeric=numeric
+        }
+    }
+    /// Resolve precisely the same account representation as Download Saves.
+    /// Reject multiple matching rows, including malformed duplicate rows.
+    public static func uniqueUploadUser(_ expected:String,rows:[CatalogueUser])throws->(id:String,name:String) {
+        guard AccountID.valid(expected),expected != "0000000000000000" else{throw WorkerError.invalid("Invalid target account.")}
+        guard rows.count<=4096 else{throw WorkerError.invalid("Unsupported PS5 account catalogue.")}
+        let matching=rows.filter{matchesWorkerID(expected,uuid:$0.uuid,numeric:$0.numeric)}
+        guard let row=matching.first else{throw WorkerError.invalid("Target account not found on paired PS5. Refresh metadata or encrypt/resign for the correct PSN account.")}
+        guard matching.count==1,let text=row.userID,let uid=UInt32(text),let name=row.name,!name.isEmpty,name.utf8.count<=512 else{throw WorkerError.invalid("Ambiguous or invalid target PS5 user.")}
+        return (String(format:"%08x",uid),name)
+    }
 }
 
 public struct SavedPSNAccount: Codable, Equatable, Identifiable, Sendable {

@@ -177,7 +177,11 @@ import GarlicCore
                             Label("PS5 detected. Ready for volunteer worker setup.",systemImage:"checkmark.circle.fill").foregroundStyle(.green)
                         } else {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
                     }
+                    Button("Check volunteer worker readiness"){test()}.disabled(inspectionBlocked || (savedIP.isEmpty && manualIP.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty))
                     ForEach(detailedChecks.filter{!["Bundled helper","Auto-deploy"].contains($0.title)}){check in DiagnosticCheckRow(check:check)}
+                    ForEach(checks){check in
+                        DiagnosticCheckRow(check:.init(title:model.localized(check.service)+" · TCP "+String(check.port),state:check.passed ? "Pass" : "Warning",detail:model.localized(check.detail)))
+                    }
                 }
             }
             if !volunteerSetup {
@@ -243,11 +247,11 @@ import GarlicCore
                 Text(model.localized(privacyMode ? "Hidden in Privacy mode" : model.status)).garlicFont(.caption).foregroundStyle(.secondary)
                 Text("The PS5 must already be jailbroken with a compatible ELF listener. Local save processing is experimental. Only helpers started by the app are stopped automatically.").garlicFont(.caption).foregroundStyle(.secondary)
             }
-            Section("Local JB testing & reports") {
+            Section("Local JB testing") {
                 NavigationLink {TesterDiagnosticsView(model:model,localJB:true)} label:{
                     Label("Local JB Tester Diagnostics",systemImage:"stethoscope")
                 }
-                Text("Run the connection diagnostics above first. Then test a disposable save or prepare a bug report here.").garlicFont(.caption).foregroundStyle(.secondary)
+                Text("Run the connection diagnostics above first. Then test a disposable save.").garlicFont(.caption).foregroundStyle(.secondary)
             }
             } else {
                 Section("Worker configuration") {
@@ -400,7 +404,7 @@ import GarlicCore
                         }
                     }else{rows.append(.init(title:"Sony UDP discovery",state:"Warning",detail:"No response; direct IP can still work."))}
                 }catch{rows.append(.init(title:"Sony UDP discovery",state:"Warning",detail:"Discovery failed; check Local Network permission."))}
-                let ports=(try? LocalJBSession.diagnostics(ip:ip,loaderPort:port)) ?? []
+                let ports=(try? (contribution ? LocalJBSession.volunteerDiagnostics(ip:ip,loaderPort:port) : LocalJBSession.diagnostics(ip:ip,loaderPort:port))) ?? []
                 if ports.contains(where:{$0.service=="Local worker" && $0.passed}) {
                     rows=rows.map{row in
                         guard row.title=="Sony UDP discovery",row.state=="Warning" else{return row}
@@ -410,7 +414,7 @@ import GarlicCore
                 if let detected=ports.first(where:{$0.service=="Local worker" && $0.passed})?.firmware {
                     rows.append(.init(title:"Worker-reported firmware",state:JBFirmware.eligible(detected,limit:maximum) ? "Pass" : "Fail",detail:detected+" / maximum "+maximum))
                 }
-                let network=sonyReply || ports.contains{$0.passed}
+                let network=sonyReply || ports.contains{ $0.passed && (!contribution || $0.service=="Payload listener") }
                 rows.append(.init(title:"Local Network access / reachability",state:network ? "Pass" : "Warning",detail:network ? "At least one PS5 service responded." : "No verified response. Check iOS Local Network permission, IP, PS5 state and router isolation. Permission itself cannot be read directly."))
                 if ports.isEmpty{rows.append(.init(title:"Worker port checks",state:"Not tested",detail:"Network prerequisites changed or connection checks could not start."))}
                 return (rows,ports)
@@ -430,9 +434,11 @@ import GarlicCore
                 }
                 if contribution && worker {message="Stop the personal local helper before contributing."}
                 else if contribution {
-                    if listener && port==9021 && savedIP==ip && JBFirmware.eligible(savedFirmware,limit:limit) && !detailedChecks.contains(where:{$0.state=="Fail" && $0.title != "Bundled helper"}) {
+                    if listener && port==9021 && savedIP==ip && JBFirmware.eligible(savedFirmware,limit:limit) && !detailedChecks.contains(where:{$0.state=="Fail" && $0.title != "Bundled helper"}) && checks.count==5 && checks.allSatisfy(\.passed) && !model.volunteerMayBeRunning {
                         message="PS5 detected. Ready for volunteer worker setup."
-                    } else if !listener {message="Start the payload loader on your PS5 and check the connection again."}
+                    } else if model.volunteerMayBeRunning {message="Check the recorded volunteer session before starting another worker."}
+                    else if !listener {message="Start the payload loader on your PS5 and check the connection again."}
+                    else if checks.contains(where:{!$0.passed}) {message="Volunteer readiness blocked. Review the port checks below."}
                     else {message="Check the selected PS5, firmware and payload port before continuing."}
                 }
                 else if worker {message="Compatible helper detected."}
@@ -441,7 +447,7 @@ import GarlicCore
             }
             var rows=detailedChecks + checks.map{DiagnosticCheck(title:"\($0.service) TCP \($0.port)",state:$0.passed ? "Pass" : "Warning",detail:$0.detail)}
             if let ready=readyCheck {rows.insert(ready,at:0)}
-            TesterDiagnosticsStore.shared.capture("Local JB",rows:rows,started:started)
+            TesterDiagnosticsStore.shared.capture(contribution ? "Volunteer worker" : "Local JB",rows:rows,started:started)
         }
     }
 }

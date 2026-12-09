@@ -117,11 +117,18 @@ jobs:
           offset="$(awk '$1 == "GARLIC_CI_BUILD_OFFSET:" {print $2}' project.yml)"
           [[ "$offset" =~ ^[0-9]+$ && "$GITHUB_RUN_NUMBER" =~ ^[0-9]+$ ]]
           number=$((offset + GITHUB_RUN_NUMBER))
+          # Version of the port's release (its tag, recorded in UPSTREAM.json
+          # by sync-ios.cjs), else project.yml's, like the port's own builds.
+          version="$(python3 -c 'import json; d = json.load(open("UPSTREAM.json")); print(d.get("release") or d["version"])')"
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          echo "GARLIC_MARKETING_VERSION=$version" >> "$GITHUB_ENV"
           echo "GARLIC_BUILD_NUMBER=$number" >> "$GITHUB_ENV"
-          echo "Build number: $number"
+          echo "Version: $version, build number: $number"
       - name: Build device app without signing
         run: |
-          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 CURRENT_PROJECT_VERSION="$GARLIC_BUILD_NUMBER" build
+          xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 MARKETING_VERSION="$GARLIC_MARKETING_VERSION" CURRENT_PROJECT_VERSION="$GARLIC_BUILD_NUMBER" build
+      - name: Restore standard PNG icon resources and verify before signing
+        run: python3 Scripts/VerifyAppIcons.py --prepare-app build/Build/Products/Release-iphoneos/GarlicTransferIOS.app
       - name: Ad-hoc sign and package IPA
         id: package
         run: |
@@ -144,7 +151,7 @@ jobs:
           version="$(/usr/libexec/PlistBuddy -c 'Print :GarlicBuildVersion' "$plist")"
           number="$(/usr/libexec/PlistBuddy -c 'Print :GarlicBuildNumber' "$plist")"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$number" =~ ^[0-9]+$ ]]
-          [[ "$number" == "$GARLIC_BUILD_NUMBER" ]]
+          [[ "$number" == "$GARLIC_BUILD_NUMBER" && "$version" == "$GARLIC_MARKETING_VERSION" ]]
           [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$number" ]]
           artifact="GarlicTransfer-iOS-${version}"
           if [[ -n "$(find Payload -type l -print)" ]]; then
@@ -167,6 +174,8 @@ jobs:
           plutil -convert json -o Info.json "$plist"
           # The port's own IPA checks (paths, signature, size limit of its updater).
           python3 Scripts/IPADistribution.py "${artifact}.ipa" --version "$version" --build "$number"
+          # App icons: Angel Garlic (the Enhanced icon) plus the Classic and Enhanced alternates.
+          python3 Scripts/VerifyAppIcons.py --ipa "${artifact}.ipa"
           echo "artifact=${artifact}" >> "$GITHUB_OUTPUT"
           echo "build_number=${number}" >> "$GITHUB_OUTPUT"
           echo "app_version=${version}" >> "$GITHUB_OUTPUT"

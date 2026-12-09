@@ -18,7 +18,7 @@ actor HostedJobLogHistory {
     private static let jobLimit=16
     private static let lineLimit=512
 
-    func additions(for job:Job,workerKey:String,entries:[HostedJobLog])->[String] {
+    func additions(for job:Job,workerKey:String,installationID:String?=nil,entries:[HostedJobLog],localDisplay:Bool=false)->[String] {
         guard !entries.isEmpty else{return []}
         recent.removeAll{$0==job.job_id}
         recent.append(job.job_id)
@@ -28,9 +28,17 @@ actor HostedJobLogHistory {
         for entry in entries {
             guard seen.count<Self.lineLimit else{break}
             guard let message=entry.message,!message.isEmpty else{continue}
-            let safe=PrivacyText.redact(PrivacyText.redactCredentials(message,known:[workerKey,job.job_id,job.job_token ?? ""]))
-            let redacted=safe.replacingOccurrences(of:#"(?i)\bsdimg_[A-Za-z0-9_.-]+"#,with:"[hidden]",options:.regularExpression)
-            let line=String(redacted.unicodeScalars.filter {
+            // Full redaction remains the default contract for every consumer.
+            // Only the explicitly opted-in, memory-only app display may retain
+            // filenames and personal details. Credentials never leave this filter.
+            let known=[workerKey,job.job_id,job.job_token ?? "",installationID ?? ""]
+            let normalized=String(message.unicodeScalars.filter {
+                $0.properties.isWhitespace || ($0.properties.generalCategory != .control && $0.properties.generalCategory != .format)
+            }).split(whereSeparator: \.isWhitespace).joined(separator:" ")
+            let safe=PrivacyText.redactCredentials(normalized,known:known)
+            let outputText=localDisplay ? safe : PrivacyText.redact(safe)
+                .replacingOccurrences(of:#"(?i)\bsdimg_[A-Za-z0-9_.-]+"#,with:"[hidden]",options:.regularExpression)
+            let line=String(outputText.unicodeScalars.filter {
                 $0.properties.isWhitespace || ($0.properties.generalCategory != .control && $0.properties.generalCategory != .format)
             }).split(whereSeparator: \.isWhitespace).joined(separator:" ")
             let bounded=String(line.prefix(500))

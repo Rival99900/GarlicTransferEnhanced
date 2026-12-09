@@ -117,7 +117,7 @@ private final class DownloadChannel: @unchecked Sendable {
     static func open(fd:Int32,version:UInt16,api:WorkerClient,key:String,report:@escaping @Sendable (String) async -> Void) async throws -> DownloadChannel {
         var owned=true
         defer{if owned{Darwin.close(fd)}}
-        let deadline=Date().addingTimeInterval(180)
+        let startedAt=Date()
         var challenge=Data(count:16)
         guard challenge.withUnsafeMutableBytes({SecRandomCopyBytes(kSecRandomDefault,16,$0.baseAddress!)})==errSecSuccess else {throw WorkerError.invalid("Session challenge failed")}
         let server:Data
@@ -127,10 +127,15 @@ private final class DownloadChannel: @unchecked Sendable {
             server=Data(try await NativePairing.readAsync(fd,count:64,deadline:helloDeadline).prefix(16))
         } catch is CancellationError {throw CancellationError()}
         catch {throw ConnectFailure.handshake(error.localizedDescription)}
+        let deadline=api.downloadKeyDeadline(startedAt:startedAt,helloReceivedAt:Date())
+        let keyRequestStarted=ProcessInfo.processInfo.systemUptime
         await report("PS5 handshake received. Requesting session keys…")
-        let keys=try await api.derivePairingKeys(client:challenge,server:server,key:key,deadline:deadline,report:report)
+        let keys=try await NativePairing.deriveWhileConnected(fd,api:api,client:challenge,server:server,key:key,deadline:deadline,adaptiveDownloadQueue:true,report:report)
+        let completionDeadline=api.downloadHandshakeCompletionDeadline(keyDeadline:deadline,keysReceivedAt:Date())
+        await report("Session keys received after \(Int(ProcessInfo.processInfo.systemUptime-keyRequestStarted)) seconds. Sending handshake completion…")
         let channel=DownloadChannel(fd:fd,keys:keys,version:version);owned=false
-        try await channel.sendRecord(Data(),deadline:deadline)
+        try await channel.sendRecord(Data(),deadline:completionDeadline)
+        await report("Handshake completion sent to PS5.")
         return channel
     }
     private func sendRecord(_ d:Data,deadline:Date)async throws {
@@ -401,13 +406,16 @@ enum NativeDownload {
         let command=try await openChannel(hosts:hosts,port:1004,local:local,version:version,api:api,key:key,retry:false,report:report)
         let power=try DownloadWire.powerBody(approval:approval,hostID:match.info.hostID,firmware:match.info.firmware,hardware:hardware)
         let deadline=Date().addingTimeInterval(310)
+        await report("Requesting PS5 transfer approval…")
         let sub=try await command.request(0x91,body:power,deadline:deadline)
+        await report("Waiting for PS5 transfer approval response…")
         var (result,_)=try await command.response(0x91,sub:sub,limit:4096,deadline:deadline)
         if result==33 {
             await report("Press the PS5 power button briefly until it beeps, then release. Keep the app open.")
             (result,_)=try await command.response(0x91,sub:sub,limit:4096,deadline:deadline)
         }
         guard result==0 else {throw WorkerError.invalid("PS5 rejected transfer approval: 0x\(String(result,radix:16)). Check hardware setting or pair again.")}
+        await report("PS5 transfer approval accepted. Opening data channel…")
         let data=try await openChannel(hosts:hosts,port:1005,local:local,version:version,api:api,key:key,retry:true,report:report)
         let meta=root.appendingPathComponent("catalogue-\(UUID().uuidString)",isDirectory:true)
         try FileManager.default.createDirectory(at:meta,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])

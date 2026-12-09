@@ -40,7 +40,7 @@ public enum SaveOwner {
     }
     // Read metadata only; never extract paths to the filesystem.
     public static func fromZIP(_ data:Data) throws -> String? {
-        guard data.count >= 22,data.count <= 128*1024*1024 else { throw invalid() }
+        guard data.count >= 22,data.count <= WorkerClient.maxRemoteInput else { throw invalid() }
         let b = data
         var eocd:Int?
         for p in stride(from:b.count-22,through:max(0,b.count-65557),by:-1) {
@@ -88,8 +88,8 @@ public enum SaveOwner {
         let local:Int
         let directory:Bool
     }
-    private static func handoffEntries<B:RandomAccessCollection>(_ b:B) throws -> ([Entry],Int) where B.Index == Int,B.Element == UInt8 {
-        guard b.count >= 22,b.count <= 128*1024*1024 else { throw invalid() }
+    private static func handoffEntries<B:RandomAccessCollection>(_ b:B,ceiling:Int=WorkerClient.maxRemoteInput) throws -> ([Entry],Int) where B.Index == Int,B.Element == UInt8 {
+        guard ceiling>0,ceiling<=WorkerClient.maxRemoteInput,b.count >= 22,b.count <= ceiling else { throw invalid() }
         var end:Int?
         for p in stride(from:b.count-22,through:max(0,b.count-65557),by:-1) {
             if try u32(b,p) == 0x06054b50,p+22+(try u16(b,p+20)) == b.count { end=p; break }
@@ -111,7 +111,7 @@ public enum SaveOwner {
             guard !parts.contains(where:{$0.isEmpty || $0=="." || $0==".."}),
                 names.insert(path.lowercased()).inserted,
                 kind==0 || kind==(directory ? 0x4000 : 0x8000),
-                size<=128*1024*1024-total else { throw invalid() }
+                size<=ceiling-total else { throw invalid() }
             total += size
             entries.append(Entry(name:name,flags:flags,method:method,checksum:UInt32(checksum),packed:packed,size:size,local:local,directory:directory))
             pos=next
@@ -154,7 +154,7 @@ public enum SaveOwner {
     /// outside a recognized slot in a multi-save archive.
     public static func importDecryptedArchives(_ data:Data,limit:Int)throws->[HandoffEntry] {
         let b=Data(data)
-        let (entries,offset)=try handoffEntries(b)
+        let (entries,offset)=try handoffEntries(b,ceiling:SaveInputBudget.currentBufferedLimit(ceiling:WorkerClient.maxRemoteInput))
         let allFiles=entries.filter{!$0.directory}
         let files=try decryptedFiles(allFiles){try entryBytes(b,$0,offset:offset,limit:1024*1024)}
         let metadata=files.filter{$0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
@@ -222,7 +222,7 @@ public enum SaveOwner {
     /// Reject mixed or unknown payloads rather than silently skipping save files.
     public static func importEncryptedImages(_ data:Data,limit:Int)throws->[HandoffEntry] {
         let b=Data(data)
-        let (entries,offset)=try handoffEntries(b)
+        let (entries,offset)=try handoffEntries(b,ceiling:SaveInputBudget.currentBufferedLimit(ceiling:WorkerClient.maxRemoteInput))
         if entries.contains(where:{!$0.directory && $0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}) {
             throw WorkerError.invalid("This ZIP contains already decrypted saves. Select Encrypt, then Import files.")
         }
@@ -249,7 +249,8 @@ public enum SaveOwner {
     }
     /// Extract only the expected IPA, never arbitrary artifact paths.
     public static func updateIPA(_ data:Data,expected:AppBuildVersion?=nil)throws->Data {
-        let (entries,offset)=try handoffEntries(data)
+        // Preserve the existing unrelated update archive safety bound.
+        let (entries,offset)=try handoffEntries(data,ceiling:200*1024*1024)
         guard entries.count==1,let entry=entries.first,!entry.directory,entry.size>22,
               (entry.name=="GarlicTransfer-iOS-prototype-unsigned.ipa" || AppBuildVersion(ipaFilename:entry.name,build:1) != nil) else {
             throw WorkerError.invalid("Unexpected update artifact contents.")
@@ -262,7 +263,7 @@ public enum SaveOwner {
         return try validateRawUpdateIPA(bytes,expected:expected)
     }
     public static func validateRawUpdateIPA(_ bytes:Data,expected:AppBuildVersion?=nil)throws->Data {
-        let (entries,offset)=try handoffEntries(bytes)
+        let (entries,offset)=try handoffEntries(bytes,ceiling:200*1024*1024)
         let app="Payload/GarlicTransferIOS.app/"
         guard entries.allSatisfy({$0.name=="Payload/" || $0.name.hasPrefix(app)}),
               let info=entries.first(where:{$0.name==app+"Info.plist" && !$0.directory}),info.size<=65536,
@@ -309,7 +310,7 @@ public enum SaveOwner {
     }
     public static func encryptedImage(_ data:Data,limit:Int) throws -> HandoffEntry {
         let b=Data(data)
-        let (entries,offset)=try handoffEntries(b)
+        let (entries,offset)=try handoffEntries(b,ceiling:SaveInputBudget.currentBufferedLimit(ceiling:WorkerClient.maxRemoteInput))
         guard entries.count==1,let entry=entries.first,!entry.directory,!entry.name.contains("/"),entry.size>0,entry.size<=limit else {
             throw WorkerError.invalid("Expected exactly one encrypted image within the supported size limit.")
         }
@@ -356,7 +357,8 @@ extension SaveOwner {
         return (Data(b),source)
     }
     public static func storedZIP(_ files:[HandoffEntry],limit:Int)throws->Data {
-        guard !files.isEmpty,files.count<10000,limit<=128*1024*1024 else{throw invalid()}
+        guard !files.isEmpty,files.count<10000,limit>0,limit<=WorkerClient.maxRemoteInput else{throw invalid()}
+        let limit=SaveInputBudget.currentBufferedLimit(ceiling:limit)
         var archive=Data(),central=Data(),names=Set<String>()
         func u16(_ n:UInt16,_ d:inout Data){d.append(DownloadWire.le16(n))}
         func u32(_ n:UInt32,_ d:inout Data){d.append(DownloadWire.le32(n))}
@@ -410,17 +412,20 @@ extension SaveOwner {
     }
     public static func regionSample(at url:URL)throws->RegionSample {
         guard let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize,
-              size>0,size<=128*1024*1024 else {throw WorkerError.invalid("Decrypted ZIP exceeds the supported size limit.")}
+              size>0,size<=WorkerClient.maxRemoteInput else {throw WorkerError.invalid("Decrypted ZIP exceeds the supported size limit.")}
         return try regionSample(Data(contentsOf:url,options:.mappedIfSafe))
     }
     /// A nil destination keystone means metadata-only conversion: retain the
     /// source keystone. This may not load in games using region-specific keys.
     /// A supplied destination keystone opts into the compatibility path.
     public static func prepareRegion(_ data:Data,target:String,keystone:Data?,limit:Int)throws->Data {
-        guard validTitle(target),keystone.map({[96,1024].contains($0.count)}) ?? true,limit>0,limit<=128*1024*1024 else{throw WorkerError.invalid("Choose a target PPSA and, if provided, its 96- or 1024-byte keystone")}
+        guard validTitle(target),keystone.map({[96,1024].contains($0.count)}) ?? true,limit>0,limit<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Choose a target PPSA and, if provided, its 96- or 1024-byte keystone")}
+        let limit=SaveInputBudget.currentBufferedLimit(ceiling:limit)
+        guard limit>0 else{throw WorkerError.invalid("Not enough available device memory for ReRegion.")}
         try validateEncryptArchive(data)
         let b=Data(data)
-        let (entries,offset)=try handoffEntries(b)
+        // Bound both compressed input and expanded payload before allocating.
+        let (entries,offset)=try handoffEntries(b,ceiling:limit)
         let sfo=entries.filter{!$0.directory && $0.name.hasSuffix("sce_sys/param.sfo")}
         guard sfo.count==1,let metadata=sfo.first else{throw invalid()}
         let root=String(metadata.name.dropLast("sce_sys/param.sfo".count))
@@ -429,8 +434,10 @@ extension SaveOwner {
         let (patched,source)=try patchRegionSFO(original,target:target)
         guard source != target else{throw WorkerError.invalid("Choose a different regional title ID.")}
         let omitted=Set(["PS5IMAGE","PS5PARAM","PS5KEY","PS5PARAM_SIZE"].map{root+$0})
+        // Match normal decrypted ZIP import: only ignore verified sidecars.
+        let sourceFiles=try decryptedFiles(entries.filter{!$0.directory}){try entryBytes(b,$0,offset:offset,limit:1024*1024)}
         var files:[HandoffEntry]=[],total=0
-        for e in entries {
+        for e in sourceFiles {
             try BlockingIO.checkCancellation()
             if omitted.contains(e.name) || e.directory {continue}
             guard e.name.hasPrefix(root) else{throw WorkerError.invalid("Unexpected files outside decrypted save root")}
@@ -470,7 +477,7 @@ extension SaveOwner {
     public static func importSkinPackages(_ data:Data)throws->[SkinPackage] {
         guard data.count<=32*1024*1024 else{throw WorkerError.invalid("Skin ZIP exceeds 32 MiB.")}
         let b=Data(data)
-        let (entries,offset)=try handoffEntries(b)
+        let (entries,offset)=try handoffEntries(b,ceiling:200*1024*1024)
         let files=entries.filter{!$0.directory}
         let manifests=files.filter{
             let parts=$0.name.split(separator:"/")
@@ -549,8 +556,11 @@ extension SaveOwner {
     /// staging directory. No full-size uncompressed buffer is allocated.
     public static func extractArchive(at source:URL,to directory:URL,temporary:Bool=false)throws {
         let fm=FileManager.default
+        let destination=try directory.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
+        guard destination.isDirectory==true,destination.isSymbolicLink != true,
+              try fm.contentsOfDirectory(atPath:directory.path).isEmpty else{throw invalid()}
         let size=try source.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-        guard size>0,size<=128*1024*1024 else{throw invalid()}
+        guard size>0,size<=WorkerClient.maxRemoteInput else{throw invalid()}
         let b=try Data(contentsOf:source,options:.alwaysMapped)
         let (entries,offset)=try handoffEntries(b)
         for entry in entries where !entry.directory {
@@ -573,11 +583,17 @@ extension SaveOwner {
         let fm=FileManager.default
         let values=try source.resourceValues(forKeys:[.fileSizeKey,.isRegularFileKey,.isSymbolicLinkKey])
         guard values.isRegularFile==true,values.isSymbolicLink != true,let size=values.fileSize,
-              size>0,size<=128*1024*1024 else{throw WorkerError.invalid("Choose a nonempty file or ZIP up to 128 MiB.")}
+              size>0,size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Choose a nonempty file or ZIP up to 1 GiB.")}
         let header=try DiskSaveIO.prefix(source,count:4)
         let zip=source.pathExtension.lowercased()=="zip" || header==Data([80,75,3,4])
         if !zip {
-            guard operation != .encrypt,size<=limit else{throw WorkerError.invalid("Save exceeds the selected worker input limit or is not a decrypted ZIP.")}
+            if operation == .encrypt {
+                if try isPS5EncryptedImageHeader(DiskSaveIO.prefix(source,count:ps5EncryptedImageHeaderSize)) {
+                    throw WorkerError.invalid("This is an encrypted PS5 save. Choose Decrypt or Resign instead of Encrypt.")
+                }
+                throw WorkerError.invalid("Encrypt requires a complete decrypted save ZIP. For a modded file, replace the matching file in its decrypted save folder in Files, then choose Encrypt decrypted saves.")
+            }
+            guard size<=limit else{throw WorkerError.invalid("Save exceeds the selected worker input limit or is not a decrypted ZIP.")}
             guard try isPS5EncryptedImageHeader(DiskSaveIO.prefix(source,count:ps5EncryptedImageHeaderSize)) else {
                 throw WorkerError.invalid("Expected a raw encrypted PS5 save image.")
             }
@@ -653,6 +669,31 @@ extension SaveOwner {
         }
         return result
     }
+    /// Normalize raw images and encrypted ZIPs into the existing external
+    /// restore format. This is a local import, never a worker operation.
+    public static func prepareUploadImports(_ source:URL,staging:URL)throws->[(name:String,image:URL,archive:URL)] {
+        let entries=try importToDisk(source,operation:.resign,limit:UploadWire.maxImageSize,staging:staging)
+        var names=Set<String>(),total:UInt64=0
+        return try entries.enumerated().map { index,entry in
+            try BlockingIO.checkCancellation()
+            let size=try entry.url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+            guard size>0,UploadWire.supportsImageSize(UInt64(size)),
+                  entry.name.lowercased() != "manifest.json",
+                  names.insert(entry.name.lowercased()).inserted,
+                  UInt64(size)<=512*1024*1024-total else {
+                throw WorkerError.invalid("Invalid or oversized encrypted save image.")
+            }
+            // Exercise the same filename/path checks as the native upload.
+            _=try UploadWire.record(entry:0x10000,path:"/user/home/00000001/savedata_prospero/PPSA00000/"+entry.name,size:UInt64(size))
+            guard try isPS5EncryptedImageHeader(DiskSaveIO.prefix(entry.url,count:ps5EncryptedImageHeaderSize)) else {
+                throw WorkerError.invalid("Invalid returned PS5 image.")
+            }
+            total+=UInt64(size)
+            let archive=staging.appendingPathComponent("upload-image-\(index).zip")
+            try DiskSaveIO.storedZIP([(name:entry.name,url:entry.url)],to:archive,limit:WorkerClient.maxRemoteInput)
+            return (entry.name,entry.url,archive)
+        }
+    }
     public static func extractEncryptedResult(at source:URL,to directory:URL,limit:Int)throws->(name:String,url:URL) {
         let b=try Data(contentsOf:source,options:.alwaysMapped)
         let (entries,_)=try handoffEntries(b)
@@ -688,7 +729,7 @@ extension SaveOwner {
     /// Inspect the actual TITLE_ID in a single decrypted ZIP, not its filename.
     public static func archiveTitle(at url:URL)throws->String {
         let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-        guard size>0,size<=128*1024*1024 else{throw invalid()}
+        guard size>0,size<=WorkerClient.maxRemoteInput else{throw invalid()}
         let bytes=try Data(contentsOf:url,options:.alwaysMapped)
         let (entries,offset)=try handoffEntries(bytes)
         let metadata=entries.filter{!$0.directory && $0.name.split(separator:"/").suffix(2).map(String.init)==["sce_sys","param.sfo"]}
@@ -698,17 +739,18 @@ extension SaveOwner {
     }
     public static func fromZIP(at url:URL)throws->String? {
         let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
-        guard size>0,size<=128*1024*1024 else{throw invalid()}
+        guard size>0,size<=WorkerClient.maxRemoteInput else{throw invalid()}
         return try fromZIP(Data(contentsOf:url,options:.alwaysMapped))
     }
     public static func visitArchiveFiles(_ data:Data,write:(String,Data)throws->Void)throws {
         let b=Data(data)
-        let (entries,offset)=try handoffEntries(b)
+        let ceiling=SaveInputBudget.currentBufferedLimit(ceiling:WorkerClient.maxRemoteInput)
+        let (entries,offset)=try handoffEntries(b,ceiling:ceiling)
         for entry in entries where !entry.directory {
             try BlockingIO.checkCancellation()
             guard entry.name.utf8.count<=4096,
                 entry.name.split(separator:"/").allSatisfy({$0.utf8.count<=255 && !$0.utf8.contains(where:{$0<32 || $0==127})}) else {throw invalid()}
-            try write(entry.name,entryBytes(b,entry,offset:offset,limit:128*1024*1024))
+            try write(entry.name,entryBytes(b,entry,offset:offset,limit:ceiling))
         }
     }
 }

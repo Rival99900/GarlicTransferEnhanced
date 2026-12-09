@@ -1,11 +1,29 @@
-# Security
+# Security Policy
 
-Please report vulnerabilities privately via GitHub's private vulnerability reporting if enabled, or contact the maintainer privately before posting public details. Do not include actual account IDs, keys, tokens, console catalogues, save archives, or unredacted logs.
+## Reporting a vulnerability
 
-Unsigned alpha builds must be independently trusted and signed before installation. Download only from the maintainer's intended release repository. The in-app local download checks the GitHub asset SHA-256 and validates the IPA layout. The direct signer handoff relies on the receiving app's download/import checks. Do not use unknown signing tools.
+Please report security issues privately. Use GitHub's private vulnerability reporting feature if it is enabled, or contact the maintainer privately before posting any details in public.
 
-Back up saves before any write or ReRegion. Do not automatically repeat interrupted writes. Use a trusted local network and only your own or authorized consoles. Report transfer failures without exposing personal console data.
+Do not include real account IDs, keys, tokens, console catalogues, save archives or unredacted logs in public reports.
 
-See [PUBLIC_RELEASE_CHECKLIST.md](PUBLIC_RELEASE_CHECKLIST.md) for the private-to-public migration gate.
+## Installing updates
 
-Privacy or deletion requests about the iOS client: contact the maintainer through the project repository and request a private channel without including sensitive details. For data held by an external service, contact that service. Confirm GitHub private vulnerability reporting or another private contact route before final release. Never require a user to post personal information publicly.
+Unsigned alpha builds must be independently trusted and signed before installation. Download them only from the maintainer's intended release repository.
+
+The app's local download checks the GitHub asset SHA-256 and validates the IPA layout. Direct signer handoffs rely on the receiving app's download and import checks. Avoid unknown signing tools.
+
+## Protecting your saves and console
+
+Keep independent backups before any write or ReRegion operation. Do not automatically repeat interrupted writes. Use a trusted local network and only consoles you own or are authorized to access.
+
+When reporting a transfer failure, remove personal console information and other sensitive details.
+
+## Privacy and deletion requests
+
+For questions about the iOS client, contact the maintainer through the project repository and request a private channel without including sensitive details. For data held by an external service, contact that service directly.
+
+Private vulnerability reporting or another private contact route must be confirmed before final release. You should never be required to post personal information publicly.
+
+## Release security
+
+See the [public release checklist](PUBLIC_RELEASE_CHECKLIST.md) for the remaining release security requirements.

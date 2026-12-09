@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import Security
 import CryptoKit
+import UniformTypeIdentifiers
 import GarlicCore
 
 enum AppBuild {
@@ -43,18 +44,52 @@ private enum UpdateTokenStore {
         guard rc==errSecSuccess || rc==errSecItemNotFound else{throw WorkerError.invalid("Cannot remove GitHub token from Keychain")}
     }
 }
+// Only public release metadata is journaled. An uncertain dispatch is never
+// automatically replayed, including after a process restart.
+struct PublicPromotionAttempt:Codable {
+    let metadata:Data
+    let signature:String
+    let checkRunID:Int64
+    var workflowRunID:Int64?
+    var verified:Bool
+    var prepared:PreparedPublicUpdate? {PreparedPublicUpdate.parse(metadata)}
+}
+private enum PublicPromotionJournal {
+    static func url()throws->URL {
+        try FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
+            .appendingPathComponent("public-promotion-attempt.json")
+    }
+    static func load()throws->PublicPromotionAttempt? {
+        let file=try url()
+        guard FileManager.default.fileExists(atPath:file.path) else{return nil}
+        let info=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+        guard info.isRegularFile==true,info.isSymbolicLink != true,(1...16384).contains(info.fileSize ?? 0) else{
+            throw WorkerError.invalid("Previous publication must be reconciled in GitHub Actions.")
+        }
+        let attempt=try JSONDecoder().decode(PublicPromotionAttempt.self,from:Data(contentsOf:file))
+        guard let prepared=attempt.prepared,attempt.checkRunID>0,attempt.checkRunID != prepared.runID,
+              prepared.verifiesWithBundledKeys(signature:attempt.signature),
+              attempt.workflowRunID.map({$0>0 && $0 != prepared.runID && $0 != attempt.checkRunID}) ?? !attempt.verified else{
+            throw WorkerError.invalid("Previous publication must be reconciled in GitHub Actions.")
+        }
+        return attempt
+    }
+    static func save(_ attempt:PublicPromotionAttempt)throws {
+        try JSONEncoder().encode(attempt).write(to:try url(),options:[.atomic,.completeFileProtection])
+    }
+}
 @MainActor final class UpdateMonitor:ObservableObject {
     static let shared=UpdateMonitor()
     @Published private(set) var hasLegacyToken=UpdateTokenStore.load() != nil
     @Published private(set) var developerUpdatesEnabled=UserDefaults.standard.bool(forKey:"developerUpdatesEnabled")
     @Published private var prefersActions=UserDefaults.standard.bool(forKey:"updateUseActions")
-    @Published private var actionsChannel=ActionsBuildChannel(rawValue:UserDefaults.standard.string(forKey:"updateActionsChannel") ?? "") ?? .main
+    @Published private var actionsChannel=ActionsBuildChannel.persisted(UserDefaults.standard.string(forKey:"updateActionsChannel") ?? "")
     enum UpdateSource:String,Hashable {
         case publicReleases, main, candidate
         var label:String {
             switch self {
             case .publicReleases:return "Public releases"
-            case .main:return "GitHub Actions"
+            case .main:return "Developer"
             case .candidate:return "Release Candidate"
             }
         }
@@ -110,6 +145,7 @@ private enum UpdateTokenStore {
         revokeDeveloperState()
     }
     private func revokeDeveloperState() {
+        preparedUpdate=nil;publishingRunID=nil;preparedIPA=nil;invalidatePreparedApproval()
         supporterPreviewEnabled=false
         supporterPreviewPlan = .monthly
         supporterPreviewDays=18
@@ -162,6 +198,29 @@ private enum UpdateTokenStore {
     }
     @Published private(set) var canPublish=false
     @Published private(set) var publishing=false
+    @Published private(set) var preparedUpdate:PreparedPublicUpdate?
+    @Published private(set) var publishingRunID:Int64?
+    @Published private(set) var lastPreparationRunID=Int64(UserDefaults.standard.string(forKey:"lastPublicPreparationRun") ?? "")
+    @Published private(set) var preparedIPA:URL?
+    @Published private(set) var signedPreflight:SignedPreparedPreflight?
+    @Published private(set) var approvedPreflight:SignedPreparedPreflight?
+    @Published private(set) var publicationAttempt=try? PublicPromotionJournal.load()
+    @Published private(set) var publicationJournalInvalid:Bool = {
+        do {_=try PublicPromotionJournal.load();return false} catch{return true}
+    }()
+    func canStartPublication(_ prepared:PreparedPublicUpdate)->Bool {
+        guard !publicationJournalInvalid else{return false}
+        guard let attempt=publicationAttempt else{return true}
+        return attempt.verified && attempt.prepared?.runID != prepared.runID
+    }
+    private func rememberPreparation(_ run:Int64) {
+        lastPreparationRunID=run
+        UserDefaults.standard.set(String(run),forKey:"lastPublicPreparationRun")
+    }
+    func invalidatePreparedApproval() {
+        signedPreflight=nil;approvedPreflight=nil
+        if ["Signed promotion preflight passed. Nothing was published.","Exact tested IPA approved."].contains(publishMessage) {publishMessage=""}
+    }
     @Published private(set) var publishMessage=""
     private var permissionTask:Task<Void,Never>?
     private var permissionGeneration=0
@@ -184,6 +243,7 @@ private enum UpdateTokenStore {
         permissionFingerprint=fingerprint
         publishingAccessCheckedAt=Date()
         canPublish=result == .allowed
+        if !canPublish {invalidatePreparedApproval()}
         switch result {
         case .allowed:publishingAccessMessage="Publishing access verified"
         case .denied:publishingAccessMessage="Publishing access not granted"
@@ -231,25 +291,253 @@ private enum UpdateTokenStore {
             }
         }
     }
+    // Poll only the run returned by our authenticated dispatch. No automatic
+    // retry of a mutation, no selection of a recent or similarly named run.
+    private func waitForPublishingRun(_ runID:Int64,job:String,token:String,generation:Int,live:Bool=false)async throws {
+        for _ in 0..<180 {
+            try Task.checkCancellation()
+            guard readGeneration==generation,UpdateTokenStore.load()==token else{throw CancellationError()}
+            await refreshReadAccess()
+            guard readGeneration==generation,developerAccessGranted,UpdateTokenStore.load()==token else{throw CancellationError()}
+            let state=try await ActionsUpdateCheck.publishingRunState(runID:runID,requiredJob:job,token:token,live:live)
+            guard readGeneration==generation,developerAccessGranted,UpdateTokenStore.load()==token else{throw CancellationError()}
+            switch state {
+            case .queued:publishMessage="Publishing workflow queued."
+            case .running:publishMessage="Publishing workflow running."
+            case .passed:return
+            case .failed:throw WorkerError.invalid("Publishing workflow failed or was cancelled.")
+            }
+            try await Task.sleep(for:.seconds(10))
+        }
+        throw WorkerError.invalid("Could not confirm the release request. Check GitHub Actions before retrying.")
+    }
     func publish(_ type:PublicReleaseType,draft:PublicPublishingDraft,preview:Bool,prepare:Bool=false) {
         guard !busy,developerAccessGranted,canPublish,preview != prepare else{return}
         guard let token=UpdateTokenStore.load(),!token.isEmpty else{resetPublishingAccess();return}
         guard permissionFingerprint==Data(SHA256.hash(data:Data(token.utf8))) else{resetPublishingAccess();refreshPublishingAccess();return}
         // The real dispatch is itself an authenticated Actions write request.
         // Never trust a cached permission to bypass GitHub authorization.
+        if prepare {preparedUpdate=nil;preparedIPA=nil;invalidatePreparedApproval()}
+        publishingRunID=nil
+        let generation=readGeneration
         publishing=true;publishMessage=preview ? "Requesting publishing preview…" : "Preparing public IPA…"
         Task { [weak self] in
             guard let self else{return}
             defer{self.publishing=false}
             do {
-                try await ActionsUpdateCheck.dispatchPublicRelease(type,draft:draft,preview:preview,prepare:prepare,token:token)
+                let run=try await ActionsUpdateCheck.dispatchPublicRelease(type,draft:draft,preview:preview,prepare:prepare,token:token)
+                guard self.readGeneration==generation,self.developerAccessGranted,UpdateTokenStore.load()==token else{return}
+                self.publishingRunID=run
+                if prepare {self.rememberPreparation(run)}
                 self.rememberPublishingAccess(.allowed,fingerprint:Data(SHA256.hash(data:Data(token.utf8))))
-                self.publishMessage=preview ? "Preview requested. Open GitHub Actions for the proposed release and README changes." : "Preparation requested. Download and test the IPA after CI passes. Nothing will be published."
+                try await self.waitForPublishingRun(run,job:preview ? "publishing-preview" : "publishing-rehearsal",token:token,generation:generation)
+                if prepare {
+                    let prepared=try await ActionsUpdateCheck.preparedUpdate(runID:run,token:token)
+                    guard self.readGeneration==generation,self.developerAccessGranted,UpdateTokenStore.load()==token else{return}
+                    guard prepared.version==draft.version,
+                          (prepared.tag=="v"+draft.version.version)==(type == .stable) else {
+                        throw WorkerError.invalid("Invalid prepared IPA metadata.")
+                    }
+                    self.preparedUpdate=prepared
+                    self.publishMessage="Prepared IPA verified. Download and test the exact IPA."
+                } else {
+                    self.publishMessage="Publishing preview completed."
+                }
             } catch {
                 self.publishMessage=error is WorkerError ? error.localizedDescription : "Could not confirm the release request. Check GitHub Actions before retrying."
-                self.resetPublishingAccess()
+                // A rejected candidate request is not proof of revoked publishing permission.
                 self.tokenMessage=self.publishMessage
             }
+        }
+    }
+    func loadPreparedUpdate(runID:Int64,track:Bool=false) {
+        guard !busy,developerAccessGranted,canPublish,runID>0,
+              let token=UpdateTokenStore.load(),permissionFingerprint==Data(SHA256.hash(data:Data(token.utf8))) else{return}
+        preparedUpdate=nil;preparedIPA=nil;invalidatePreparedApproval();publishing=true;publishMessage=""
+        let generation=readGeneration
+        Task { [weak self] in
+            guard let self else{return}
+            defer{self.publishing=false}
+            do {
+                if track {
+                    self.publishingRunID=runID
+                    try await self.waitForPublishingRun(runID,job:"publishing-rehearsal",token:token,generation:generation)
+                }
+                let prepared=try await ActionsUpdateCheck.preparedUpdate(runID:runID,token:token)
+                guard self.developerAccessGranted,self.readGeneration==generation,UpdateTokenStore.load()==token else{return}
+                self.preparedUpdate=prepared
+                self.rememberPreparation(runID)
+                self.publishMessage="Prepared IPA verified. Download and test the exact IPA."
+            } catch {
+                self.publishMessage=error is WorkerError ? error.localizedDescription : "Invalid prepared IPA metadata."
+            }
+        }
+    }
+    func verifyPreparedUpdate(_ prepared:PreparedPublicUpdate,signature:String) {
+        guard !busy,developerAccessGranted,canPublish,preparedUpdate==prepared,
+              let token=UpdateTokenStore.load(),permissionFingerprint==Data(SHA256.hash(data:Data(token.utf8))) else{return}
+        guard prepared.verifiesWithBundledKeys(signature:signature) else {
+            publishMessage="Invalid update signature.";return
+        }
+        invalidatePreparedApproval();publishing=true;publishMessage="";publishingRunID=nil
+        let generation=readGeneration
+        Task { [weak self] in
+            guard let self else{return}
+            defer{self.publishing=false}
+            do {
+                let run=try await ActionsUpdateCheck.dispatchSignedPromotionCheck(runID:prepared.runID,signature:signature,token:token)
+                guard self.developerAccessGranted,self.readGeneration==generation,UpdateTokenStore.load()==token else{return}
+                self.publishingRunID=run
+                try await self.waitForPublishingRun(run,job:"promotion-check",token:token,generation:generation)
+                let result=try await ActionsUpdateCheck.signedPromotionResult(prepared:prepared,signature:signature,checkRunID:run,token:token)
+                guard self.preparedUpdate==prepared,self.developerAccessGranted,self.readGeneration==generation,UpdateTokenStore.load()==token else{return}
+                self.signedPreflight=result
+                self.publishMessage="Signed promotion preflight passed. Nothing was published."
+            } catch {
+                self.publishMessage=error is WorkerError ? error.localizedDescription : "Could not confirm the release request. Check GitHub Actions before retrying."
+            }
+        }
+    }
+    func downloadPreparedIPA(_ prepared:PreparedPublicUpdate) {
+        guard !busy,developerAccessGranted,canPublish,preparedUpdate==prepared,
+              let token=UpdateTokenStore.load(),permissionFingerprint==Data(SHA256.hash(data:Data(token.utf8))) else{return}
+        preparedIPA=nil;approvedPreflight=nil;downloading=true;downloadProgress=nil;publishMessage="Downloading IPA…"
+        let generation=readGeneration
+        downloadTask=Task { [weak self] in
+            guard let self else{return}
+            defer{self.downloading=false;self.downloadTask=nil}
+            do {
+                let build=try await ActionsUpdateCheck.preparedDownloadBuild(prepared,token:token)
+                let file=try await UpdateIPADownload.fetch(build:build,token:token,progress:{[weak self] fraction in
+                    await MainActor.run {
+                        guard let self,self.downloading else{return}
+                        self.downloadProgress=fraction
+                        self.publishMessage=fraction==1 ? "Verifying IPA…" : "Downloading IPA…"
+                    }
+                })
+                await self.refreshReadAccess()
+                guard self.developerAccessGranted,self.readGeneration==generation,
+                      UpdateTokenStore.load()==token,self.preparedUpdate==prepared,!Task.isCancelled else{return}
+                self.preparedIPA=file
+                self.publishMessage="Prepared IPA verified. Download and test the exact IPA."
+            } catch {
+                self.publishMessage=Task.isCancelled ? "Download cancelled." : (error is WorkerError ? error.localizedDescription : "Unable to download IPA. Check your connection or browse GitHub builds.")
+            }
+        }
+    }
+    func approveTestedIPA(_ prepared:PreparedPublicUpdate,signature:String) {
+        guard !busy,developerAccessGranted,canPublish,preparedUpdate==prepared,
+              let result=signedPreflight,result.matches(prepared,signature:signature),
+              let file=preparedIPA,let token=UpdateTokenStore.load(),
+              permissionFingerprint==Data(SHA256.hash(data:Data(token.utf8))) else{return}
+        approvedPreflight=nil;publishing=true
+        let generation=readGeneration
+        Task { [weak self] in
+            guard let self else{return}
+            defer{self.publishing=false}
+            do {
+                // Files exports are editable. Recheck the exact original bytes
+                // and package identity immediately before recording approval.
+                try await Task.detached(priority:.utility) {
+                    let info=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+                    guard info.isRegularFile==true,info.isSymbolicLink != true,
+                          Int64(info.fileSize ?? 0)==prepared.size else{
+                        throw WorkerError.invalid("Invalid prepared IPA metadata.")
+                    }
+                    let data=try Data(contentsOf:file,options:.mappedIfSafe)
+                    guard Int64(data.count)==prepared.size,
+                          SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined()==prepared.sha256 else{
+                        throw WorkerError.invalid("Invalid prepared IPA metadata.")
+                    }
+                    _=try SaveOwner.validateRawUpdateIPA(data,expected:prepared.version)
+                }.value
+                guard self.developerAccessGranted,self.canPublish,self.readGeneration==generation,
+                      UpdateTokenStore.load()==token,self.preparedUpdate==prepared,self.signedPreflight==result else{return}
+                self.approvedPreflight=result
+                self.publishMessage="Exact tested IPA approved."
+            } catch {
+                self.publishMessage=error is WorkerError ? error.localizedDescription : "Invalid prepared IPA metadata."
+            }
+        }
+    }
+    private func completePublicPromotion(_ attempt:PublicPromotionAttempt,token:String,generation:Int)async throws {
+        guard let run=attempt.workflowRunID,let prepared=attempt.prepared else{
+            throw WorkerError.invalid("Previous publication must be reconciled in GitHub Actions.")
+        }
+        publishingRunID=run
+        try await waitForPublishingRun(run,job:"ipa-release",token:token,generation:generation,live:true)
+        try await ActionsUpdateCheck.verifyPublishedRelease(prepared,signature:attempt.signature)
+        guard developerAccessGranted,readGeneration==generation,UpdateTokenStore.load()==token else{throw CancellationError()}
+        var verified=attempt
+        verified.verified=true
+        try PublicPromotionJournal.save(verified)
+        publicationAttempt=verified
+        invalidatePreparedApproval()
+        publishMessage="Public release verified."
+    }
+    func pushPublicUpdate(_ result:SignedPreparedPreflight,confirmation:String) {
+        let prepared=result.prepared
+        guard !busy,developerAccessGranted,canPublish,approvedPreflight==result,signedPreflight==result,
+              preparedUpdate==prepared,canStartPublication(prepared),
+              confirmation=="PUBLISH "+prepared.sha256,let file=preparedIPA,
+              let token=UpdateTokenStore.load(),permissionFingerprint==Data(SHA256.hash(data:Data(token.utf8))) else{return}
+        publishing=true;publishMessage="";publishingRunID=nil
+        let generation=readGeneration
+        Task { [weak self] in
+            guard let self else{return}
+            defer{self.publishing=false}
+            do {
+                // Re-read the local export and exact server preflight. The
+                // owner-controlled variable and main ancestry must both pass.
+                try await Task.detached(priority:.utility) {
+                    let info=try file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+                    guard info.isRegularFile==true,info.isSymbolicLink != true,Int64(info.fileSize ?? 0)==prepared.size else{
+                        throw WorkerError.invalid("Invalid prepared IPA metadata.")
+                    }
+                    let bytes=try Data(contentsOf:file,options:.mappedIfSafe)
+                    guard Int64(bytes.count)==prepared.size,
+                          SHA256.hash(data:bytes).map({String(format:"%02x",$0)}).joined()==prepared.sha256 else{
+                        throw WorkerError.invalid("Invalid prepared IPA metadata.")
+                    }
+                    _=try SaveOwner.validateRawUpdateIPA(bytes,expected:prepared.version)
+                }.value
+                try await ActionsUpdateCheck.verifyLivePromotionReadiness(result,token:token)
+                await self.refreshReadAccess()
+                guard self.developerAccessGranted,self.canPublish,self.readGeneration==generation,
+                      UpdateTokenStore.load()==token,self.approvedPreflight==result,self.signedPreflight==result,
+                      self.preparedUpdate==prepared,self.canStartPublication(prepared) else{return}
+                // Fail closed before the POST. If its receipt is lost, the
+                // journal remains locked and requires human reconciliation.
+                if let existing=try PublicPromotionJournal.load(),
+                   !existing.verified || existing.prepared?.runID==prepared.runID {
+                    throw WorkerError.invalid("Previous publication must be reconciled in GitHub Actions.")
+                }
+                var attempt=PublicPromotionAttempt(metadata:prepared.metadata,signature:result.signature,
+                    checkRunID:result.checkRunID,workflowRunID:nil,verified:false)
+                try PublicPromotionJournal.save(attempt)
+                self.publicationAttempt=attempt
+                let run=try await ActionsUpdateCheck.dispatchPublicPromotion(result,confirmation:confirmation,token:token)
+                attempt.workflowRunID=run
+                try PublicPromotionJournal.save(attempt)
+                self.publicationAttempt=attempt
+                try await self.completePublicPromotion(attempt,token:token,generation:generation)
+            } catch {
+                self.publishMessage=error is WorkerError ? error.localizedDescription : "Could not confirm the release request. Check GitHub Actions before retrying."
+                self.invalidatePreparedApproval()
+            }
+        }
+    }
+    func checkPublicationResult() {
+        guard !busy,developerAccessGranted,canPublish,let attempt=publicationAttempt,!attempt.verified,
+              attempt.workflowRunID != nil,let token=UpdateTokenStore.load(),
+              permissionFingerprint==Data(SHA256.hash(data:Data(token.utf8))) else{return}
+        publishing=true;publishMessage=""
+        let generation=readGeneration
+        Task { [weak self] in
+            guard let self else{return}
+            defer{self.publishing=false}
+            do {try await self.completePublicPromotion(attempt,token:token,generation:generation)}
+            catch {self.publishMessage=error is WorkerError ? error.localizedDescription : "Could not confirm the release request. Check GitHub Actions before retrying."}
         }
     }
     func setActions(_ enabled:Bool) {
@@ -305,6 +593,7 @@ private enum UpdateTokenStore {
     private var downloadTask:Task<Void,Never>?
     private var downloadConfirmationTask:Task<Void,Never>?
     private var startupAttempted=false
+    private var lastAutomaticCheck:TimeInterval?
     private var task:Task<Void,Never>?
     private var confirmedDevBuildKey:String? {
         UserDefaults.standard.string(forKey:"confirmedInstalledDevBuild")
@@ -333,10 +622,15 @@ private enum UpdateTokenStore {
         return latest.isNewer(than:installed)
     }
     func checkOnStartup() {
-        guard !startupAttempted else{return}
-        startupAttempted=true
-        // Retire the old separate credential; never replace the selected update token.
-        try? UpdateTokenStore.remove(publishing:true)
+        if !startupAttempted {
+            startupAttempted=true
+            // Retire the old separate credential; never replace the selected update token.
+            try? UpdateTokenStore.remove(publishing:true)
+        }
+        guard !busy else{return}
+        let now=ProcessInfo.processInfo.systemUptime
+        if let lastAutomaticCheck,now-lastAutomaticCheck<900 {return}
+        lastAutomaticCheck=now
         check()
     }
     func removeLegacyToken() {
@@ -448,7 +742,7 @@ private enum UpdateTokenStore {
                 let result:AvailableAppBuild?
                 if actions {
                     guard let token=UpdateTokenStore.load(),!token.isEmpty else{throw WorkerError.invalid("Add an Actions read-only token first.")}
-                    self.message="Checking GitHub Actions…"
+                    self.message=channel == .main ? "Checking developer builds…" : "Checking GitHub Actions…"
                     result=try await ActionsUpdateCheck.latest(token:token,channel:channel)
                 } else {result=try await AppUpdateCheck.latest()}
                 try Task.checkCancellation()
@@ -592,6 +886,13 @@ private enum UpdateTokenStore {
         case .unknown,.newerUnpublished:return "info.circle"
         }
     }
+    private var updateSourcePicker:some View {
+        Picker("Source",selection:Binding(get:{monitor.selectedSource},set:{monitor.setUpdateSource($0)})) {
+            Text("Public releases").tag(UpdateMonitor.UpdateSource.publicReleases)
+            Text("Developer").tag(UpdateMonitor.UpdateSource.main)
+            Text("Release Candidate").tag(UpdateMonitor.UpdateSource.candidate)
+        }.disabled(monitor.busy)
+    }
     var body:some View {
         List {
             Group {
@@ -606,11 +907,7 @@ private enum UpdateTokenStore {
                         }.foregroundStyle(monitor.developerAccessGranted ? Color.green : Color.secondary).fixedSize(horizontal:true,vertical:true)
                     }.frame(minHeight:24).accessibilityElement(children:.combine)
                 if monitor.developerAccessGranted {
-                    Picker("Source",selection:Binding(get:{monitor.selectedSource},set:{monitor.setUpdateSource($0)})) {
-                        Text("Public releases").tag(UpdateMonitor.UpdateSource.publicReleases)
-                        Text("GitHub Actions").tag(UpdateMonitor.UpdateSource.main)
-                        Text("Release Candidate").tag(UpdateMonitor.UpdateSource.candidate)
-                    }.disabled(monitor.busy)
+                    updateSourcePicker
                 } else if monitor.checkingReadAccess {
                     ProgressView("Verifying GitHub read access…").garlicFont(.caption)
                 } else {
@@ -695,11 +992,15 @@ private enum UpdateTokenStore {
                     } message:{
                         Text("Build the selected version and build number and rehearse publishing. No release, tag or README will be changed.")
                     }
-                Button {} label:{Label("Push Public Update",systemImage:"arrow.up.circle")}
-                    .disabled(true)
-                Text("Publishing is locked during candidate preview testing.").garlicFont(.caption).foregroundStyle(.secondary)
+                PreparedPublishingControls(monitor:monitor)
+                    .onChange(of:publishVersion){_,_ in monitor.invalidatePreparedApproval()}
+                    .onChange(of:publishBuild){_,_ in monitor.invalidatePreparedApproval()}
+                    .onChange(of:releaseNotes){_,_ in monitor.invalidatePreparedApproval()}
+                    .onChange(of:releaseType){_,_ in monitor.invalidatePreparedApproval()}
+                    .onChange(of:updateREADME){_,_ in monitor.invalidatePreparedApproval()}
                 if !monitor.publishMessage.isEmpty {Text(localized(monitor.publishMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
-                Link(destination:URL(string:"https://github.com/jxz4y/GarlicTransfer-iOS/actions/workflows/ios.yml")!){Label("View publishing progress",systemImage:"safari")}
+                Link(destination:URL(string:monitor.publishingRunID.map{"https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/\($0)"} ?? "https://github.com/jxz4y/GarlicTransfer-iOS/actions/workflows/ios.yml")!){Label("View publishing progress",systemImage:"safari")}
+                if monitor.publishing {ProgressView()}
                 }
             }
             }
@@ -711,7 +1012,12 @@ private enum UpdateTokenStore {
                 .frame(maxWidth:.infinity,alignment:.leading)
                 .contentShape(Rectangle())
                 .onTapGesture(count:7) {monitor.unlockDeveloperUpdates()}
-                if monitor.hasLegacyToken {
+                // When the developer menu is hidden, authorized users can
+                // still select an update source here. The open developer
+                // menu already contains this picker; do not duplicate it.
+                if !monitor.developerUpdatesEnabled && monitor.developerAccessGranted {
+                    updateSourcePicker
+                } else if !monitor.developerUpdatesEnabled && monitor.hasLegacyToken {
                     LabeledContent("Source") {
                         Text(LocalizedStringKey(monitor.selectedSource.label))
                     }
@@ -726,8 +1032,8 @@ private enum UpdateTokenStore {
                         Label("Download IPA",systemImage:"arrow.down.to.line")
                     }.disabled(monitor.busy)
                     if monitor.downloading {
-                        if let progress=monitor.downloadProgress {ProgressView(value:progress)}
-                        else {ProgressView()}
+                        if let progress=monitor.downloadProgress {ProgressView(value:progress).accessibilityLabel("Downloading IPA…")}
+                        else {ProgressView("Downloading IPA…")}
                         Button("Cancel download",role:.cancel){monitor.cancelDownload()}
                     }
                     if !monitor.downloadMessage.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.downloadMessage)).garlicFont(.caption).foregroundStyle(.secondary)}
@@ -808,5 +1114,169 @@ private enum UpdateTokenStore {
         } message:{
             Text(LocalizedStringKey(DeviceCopy.text("Use Share IPA or import the downloaded file directly inside your signing app from Files → GarlicTransfer → Updates.")))
         }
+    }
+}
+
+
+private struct UpdateSigningDocument:FileDocument {
+    static var readableContentTypes:[UTType] { [.plainText] }
+    let data:Data
+    init(data:Data){self.data=data}
+    init(configuration:ReadConfiguration)throws {
+        guard let data=configuration.file.regularFileContents,data.count<=4096 else{throw WorkerError.invalid("Invalid prepared IPA metadata.")}
+        self.data=data
+    }
+    func fileWrapper(configuration:WriteConfiguration)throws->FileWrapper {FileWrapper(regularFileWithContents:data)}
+}
+
+@MainActor private struct PreparedPublishingControls:View {
+    @ObservedObject var monitor:UpdateMonitor
+    @State private var runInput=""
+    @State private var signature=""
+    @State private var confirmTestedIPA=false
+    @State private var publicationConfirmation=""
+    @State private var confirmLivePublication=false
+    @State private var exporting=false
+    @State private var exportError=false
+    @State private var document=UpdateSigningDocument(data:Data())
+    private var runID:Int64? {
+        guard let run=Int64(runInput),run>0,String(run)==runInput else{return nil}
+        return run
+    }
+    private var cleanSignature:String {signature.trimmingCharacters(in:.whitespacesAndNewlines)}
+    var body:some View {
+        Group {
+            Text("Prepared release").garlicFont(.headline)
+            if monitor.publicationJournalInvalid || monitor.publicationAttempt?.verified==false {
+                Text("Previous publication must be reconciled in GitHub Actions.").garlicFont(.caption).foregroundStyle(.secondary)
+                if monitor.publicationAttempt?.workflowRunID != nil {
+                    Button("Check publication result"){monitor.checkPublicationResult()}.disabled(monitor.busy)
+                }
+                Link(destination:URL(string:monitor.publicationAttempt?.workflowRunID.map{"https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/\($0)"} ?? "https://github.com/jxz4y/GarlicTransfer-iOS/actions/workflows/promote-public.yml")!){Label("View publishing progress",systemImage:"safari")}
+            } else if monitor.publicationAttempt?.verified==true {
+                Label("Public release verified.",systemImage:"checkmark.circle").foregroundStyle(.green)
+            }
+            TextField("Prepared run ID",text:$runInput)
+                .keyboardType(.numberPad).autocorrectionDisabled().disabled(monitor.busy)
+            Button {
+                guard let runID else{return}
+                signature="";monitor.loadPreparedUpdate(runID:runID)
+            } label:{Label("Load prepared IPA",systemImage:"shippingbox")}
+                .disabled(monitor.busy || runID==nil)
+            if let prepared=monitor.preparedUpdate,prepared.runID==runID {
+                LabeledContent("Version",value:prepared.version.version+" ("+String(prepared.version.build)+")")
+                LabeledContent("SHA-256") {
+                    Text(prepared.sha256).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
+                }
+                Link(destination:prepared.runPage){Label("View prepared IPA",systemImage:"safari")}
+                Button {monitor.downloadPreparedIPA(prepared)} label:{Label("Download IPA",systemImage:"arrow.down.circle")}
+                    .disabled(monitor.busy)
+                if let file=monitor.preparedIPA {
+                    ShareLink(item:file){Label("Share IPA",systemImage:"square.and.arrow.up")}
+                        .disabled(monitor.busy)
+                }
+                if monitor.downloading {
+                    if let fraction=monitor.downloadProgress {ProgressView(value:fraction)} else {ProgressView()}
+                    Button("Cancel download"){monitor.cancelDownload()}
+                }
+                Button {
+                    document=UpdateSigningDocument(data:prepared.metadata)
+                    exportError=false;exporting=true
+                } label:{Label("Export signing file",systemImage:"square.and.arrow.up")}
+                    .disabled(monitor.busy)
+                if exportError {Text("Could not export signing file.").foregroundStyle(.red)}
+                Text("Sign the exact exported file offline after testing the IPA. Paste only the Base64 signature, never your private key.").garlicFont(.caption).foregroundStyle(.secondary)
+                TextField("Ed25519 signature",text:$signature)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().disabled(monitor.busy)
+                Button {
+                    monitor.verifyPreparedUpdate(prepared,signature:cleanSignature)
+                } label:{Label("Verify signature and rehearse",systemImage:"checkmark.shield")}
+                    .disabled(monitor.busy || cleanSignature.utf8.count != 88)
+                if let preflight=monitor.signedPreflight,preflight.matches(prepared,signature:cleanSignature) {
+                    Label("Signed preflight verified",systemImage:"checkmark.shield").foregroundStyle(.green)
+                    if monitor.approvedPreflight==preflight {
+                        Label("Tested IPA approved",systemImage:"checkmark.circle").foregroundStyle(.green)
+                        if monitor.canStartPublication(prepared) {
+                            Text("Enter PUBLISH followed by the exact SHA-256. The owner must enable live promotion and the prepared source must be on main.").garlicFont(.caption).foregroundStyle(.secondary)
+                            TextField("Publication confirmation",text:$publicationConfirmation).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(monitor.busy)
+                            Button {confirmLivePublication=true} label:{Label("Push Public Update",systemImage:"arrow.up.circle")}
+                                .disabled(monitor.busy || publicationConfirmation != "PUBLISH "+prepared.sha256)
+                                .confirmationDialog("Publish this exact IPA?",isPresented:$confirmLivePublication,titleVisibility:.visible) {
+                                    Button("Push Public Update",role:.destructive){monitor.pushPublicUpdate(preflight,confirmation:publicationConfirmation)}
+                                    Button("Cancel",role:.cancel){}
+                                } message:{Text("This requests a public release only if every server-side gate passes.") + Text("\n\n"+prepared.sha256)}
+                        }
+                    } else {
+                        Button {confirmTestedIPA=true} label:{Label("Approve tested IPA",systemImage:"checkmark.seal")}
+                            .disabled(monitor.busy || monitor.preparedIPA==nil)
+                            .confirmationDialog("Approve this exact tested IPA?",isPresented:$confirmTestedIPA,titleVisibility:.visible) {
+                                Button("Approve tested IPA"){monitor.approveTestedIPA(prepared,signature:cleanSignature)}
+                                Button("Cancel",role:.cancel){}
+                            } message:{Text("Confirm you physically tested the original IPA with this SHA-256. This does not publish anything.") + Text("\n\n"+prepared.sha256)}
+                    }
+                }
+            }
+        }
+        .fileExporter(isPresented:$exporting,document:document,contentType:.plainText,defaultFilename:"update-signing.txt"){result in
+            if case .failure=result {exportError=true}
+        }
+        .onChange(of:runInput){_,_ in signature="";monitor.invalidatePreparedApproval()}
+        .onChange(of:signature){_,_ in publicationConfirmation="";monitor.invalidatePreparedApproval()}
+        .onChange(of:monitor.approvedPreflight){_,_ in publicationConfirmation=""}
+        .onChange(of:monitor.preparedUpdate){_,value in
+            signature=""
+            if let value {runInput=String(value.runID)}
+        }
+        .onAppear {
+            if let prepared=monitor.preparedUpdate {runInput=String(prepared.runID)}
+            else if let run=monitor.lastPreparationRunID,run>0 {
+                runInput=String(run)
+                monitor.loadPreparedUpdate(runID:run,track:true)
+            }
+        }
+    }
+}
+
+/// The notice only presents metadata from the existing verified public updater.
+/// Downloads and signing-app handoffs remain in AppUpdatesView.
+@MainActor struct PublicUpdateNoticeView:View {
+    let notice:PublicUpdateNotice
+    let accent:Color
+    let buttonColor:Color
+    let buttonLabelColor:Color
+    let surface:Color
+    let background:Color
+    let onViewUpdate:()->Void
+    let onLater:()->Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    var body:some View {
+        ScrollView {
+            VStack(spacing:18) {
+                Image(systemName:"arrow.down.circle.fill")
+                    .font(.system(size:46)).foregroundStyle(accent).accessibilityHidden(true)
+                Text("Update available").garlicFont(.title2,weight:.bold)
+                    .accessibilityAddTraits(.isHeader)
+                Text("A new version of GarlicTransfer is available.")
+                    .garlicFont(.subheadline).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                VStack(spacing:12) {
+                    LabeledContent("Installed",value:notice.installed.version+" ("+String(notice.installed.build)+")")
+                    Divider()
+                    LabeledContent("Latest available",value:notice.latest.version+" ("+String(notice.latest.build)+")")
+                }.garlicFont(.subheadline).padding(16)
+                    .background(surface,in:RoundedRectangle(cornerRadius:14))
+                Button(action:onViewUpdate){
+                    Text("View Update").garlicFont(.headline)
+                        .frame(maxWidth:.infinity,minHeight:44)
+                        .foregroundStyle(buttonLabelColor)
+                        .background(buttonColor,in:RoundedRectangle(cornerRadius:12))
+                }.buttonStyle(.plain)
+                Button("Later",action:onLater)
+                    .garlicFont(.body).frame(minHeight:44).tint(accent)
+            }.frame(maxWidth:480).padding(24)
+                .frame(maxWidth:.infinity)
+        }.background(background.ignoresSafeArea())
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium,.large])
+        .presentationDragIndicator(.visible)
     }
 }

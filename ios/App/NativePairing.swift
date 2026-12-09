@@ -123,6 +123,46 @@ enum NativePairing {
             return pollers.map{rc>0 && $0.revents & Int16(POLLIN) != 0}
         }
     }
+    /// The connected socket is owned by the caller until both children exit.
+    /// MSG_PEEK never consumes encrypted handshake bytes. A pending byte is
+    /// not proof the connection is alive; only definite EOF/reset aborts.
+    private static func peerClosedDuringKeys(_ fd:Int32)throws->Bool {
+        var byte:UInt8=0
+        let n=withUnsafeMutablePointer(to:&byte) {
+            Darwin.recv(fd,$0,1,Int32(MSG_PEEK | MSG_DONTWAIT))
+        }
+        if n==0 {return true}
+        if n>0 {return false}
+        let code=errno
+        return code==ECONNRESET || code==ENOTCONN || code==ECONNABORTED
+    }
+    static func deriveWhileConnected(_ fd:Int32,api:WorkerClient,client:Data,server:Data,key:String,deadline:Date,adaptiveDownloadQueue:Bool=false,report:@escaping @Sendable(String)async->Void)async throws->WorkerClient.DerivedKeys {
+        guard api.usesHostedPairing else {
+            return try await api.derivePairingKeys(client:client,server:server,key:key,deadline:deadline,adaptiveDownloadQueue:adaptiveDownloadQueue,report:report)
+        }
+        return try await withThrowingTaskGroup(of:WorkerClient.DerivedKeys.self) {group in
+            group.addTask {
+                try await api.derivePairingKeys(client:client,server:server,key:key,deadline:deadline,adaptiveDownloadQueue:adaptiveDownloadQueue,report:report)
+            }
+            group.addTask {
+                while true {
+                    try Task.checkCancellation()
+                    if try peerClosedDuringKeys(fd) {
+                        throw WorkerError.invalid("PS5 closed the connection while waiting for GarlicSaves session keys. The request may still be queued on GarlicSaves. Check the dashboard before reconnecting.")
+                    }
+                    try await Task.sleep(for:.milliseconds(500))
+                }
+            }
+            defer{group.cancelAll()}
+            guard let keys=try await group.next() else{throw CancellationError()}
+            try Task.checkCancellation()
+            if try peerClosedDuringKeys(fd) {
+                throw WorkerError.invalid("PS5 closed the connection before session-key exchange completed. Check the console before reconnecting.")
+            }
+            return keys
+        }
+    }
+
     private static func receiveRecord(_ fd:Int32,keys:WorkerClient.DerivedKeys,sequence:UInt64,deadline:Date) async throws -> Data {
         let header=try await readAsync(fd,count:24,deadline:deadline)
         let size=try PairingWire.recordSize(header,sequence:sequence)
@@ -139,7 +179,7 @@ enum NativePairing {
         try await sendAsync(fd,data:challenge+Data(repeating:0,count:48),deadline:deadline)
         let client=Data(try await readAsync(fd,count:64,deadline:deadline).prefix(16))
         await report("PS5 connected. Deriving session keys…")
-        let keys=try await api.derivePairingKeys(client:client,server:challenge,key:key,deadline:deadline,report:report)
+        let keys=try await deriveWhileConnected(fd,api:api,client:client,server:challenge,key:key,deadline:deadline,report:report)
         try BlockingIO.checkCancellation()
         guard try await receiveRecord(fd,keys:keys,sequence:0,deadline:deadline).isEmpty else { throw WorkerError.invalid("Unexpected handshake completion.") }
         let header=try await receiveRecord(fd,keys:keys,sequence:1,deadline:deadline)

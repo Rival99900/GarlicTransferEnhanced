@@ -5,6 +5,10 @@ public struct QueueBatchProgress:Equatable,Sendable {
     public let done:Int
     public let total:Int
     public var isComplete:Bool {total>0 && done==total}
+    /// A dismissal is display-only and never applies to unfinished work.
+    public func completedDisplayID(batchID:UUID?,lastItemID:UUID?)->UUID? {
+        isComplete ? (batchID ?? lastItemID) : nil
+    }
     public init(phases:[String]) {
         total=phases.count
         done=phases.filter{$0=="done"}.count
@@ -15,11 +19,17 @@ public enum QueueProcessingMode:String,CaseIterable,Sendable {
     case standard="Standard",fast="Fast"
     public var jobLimit:Int {self == .fast ? 2 : 1}
     public static func accountDefault(priority:Bool)->Self {priority ? .fast : .standard}
-    public static func preferred(priority:Bool,manual:Self?)->Self {manual ?? accountDefault(priority:priority)}
+    public static func allowsFast(priority:Bool,developerOverride:Bool=false)->Bool {
+        priority || developerOverride
+    }
+    public static func preferred(priority:Bool,manual:Self?,developerOverride:Bool=false)->Self {
+        guard allowsFast(priority:priority,developerOverride:developerOverride) else{return .standard}
+        return manual ?? accountDefault(priority:priority)
+    }
 }
 
-/// Aggregate load estimate, not worker occupancy. Use hysteresis so a
-/// fluctuating queue cannot repeatedly enable and disable Fast mode.
+/// Aggregate load estimate, not worker occupancy. Load does not grant
+/// Fast processing access.
 public enum ServerLoadPolicy {
     public static func congested(queued:Int,workers:Int,previouslyCongested:Bool)->Bool {
         guard queued>=0,workers>0 else{return true}
@@ -27,7 +37,9 @@ public enum ServerLoadPolicy {
         return previouslyCongested ? ratio>0.25 : ratio>=0.50
     }
     public static func allowsFast(priority:Bool,congested:Bool,statsAvailable:Bool,developerOverride:Bool=false)->Bool {
-        priority || developerOverride || (statsAvailable && !congested)
+        // Kept for callers of the earlier load policy. Neither quiet nor
+        // unavailable statistics change account entitlement.
+        QueueProcessingMode.allowsFast(priority:priority,developerOverride:developerOverride)
     }
     public static func fresh(timestamp:Date,now:Date)->Bool {
         let age=now.timeIntervalSince(timestamp)
@@ -83,11 +95,16 @@ public struct AdaptiveQueuePolicy:Sendable {
 }
 
 public enum QueueRecovery {
+    public static let savedInputPhase="saved-input"
+    public static func isActivePhase(_ phase:String)->Bool {phase != "done" && phase != savedInputPhase}
+    public static func shouldArchiveRevokedInput(phase:String,hasRemoteBinding:Bool,hasOutput:Bool,localSelected:Bool)->Bool {
+        isActivePhase(phase) && phase != "local-interrupted" && !hasOutput && (!localSelected || hasRemoteBinding)
+    }
     /// An explicit Encrypt/Resign handoff can repeat a completed result.
     /// Keep the existing failed-job behavior; every other phase (including
     /// unknown future phases) still participates in duplicate detection.
     public static func blocksExplicitResultHandoff(phase:String)->Bool {
-        phase != "done" && phase != "failed"
+        phase != "done" && phase != "failed" && phase != savedInputPhase
     }
     public static func isUnconfirmed(phase:String,hasJob:Bool)->Bool {
         phase=="submitting" && !hasJob
@@ -106,8 +123,8 @@ public enum QueueRecovery {
 /// Experimental remote decrypt batches are bounded by the current iOS archive
 /// ceiling, not the worker's maximum number of images.
 public enum BatchDecryptPolicy {
-    public static let maxCount=8
-    public static let maxBytes=128*1024*1024
+    public static let maxCount=20
+    public static let maxBytes=WorkerClient.maxRemoteInput
     public struct Input:Sendable {
         public let id:UUID
         public let group:String
@@ -139,11 +156,11 @@ public enum BatchDecryptPolicy {
     }
 }
 
-/// Client-side groups only: encryption continues to submit exactly one
-/// complete save root per job. Never combine roots into a shared image.
+/// Compatible hosted encryption batches preserve independent save roots.
+/// Never combine roots into a shared image.
 public enum EncryptionQueueGrouping {
     /// Hosted encryption uses its own existing archive ceiling.
-    public static let maxCount=9
+    public static let maxCount=BatchDecryptPolicy.maxCount
 
     public static func eligible(officialHosted:Bool,account:String,hasTitleOverride:Bool,retryIndividually:Bool)->Bool {
         officialHosted && AccountID.valid(account) && !hasTitleOverride && !retryIndividually
@@ -158,7 +175,7 @@ public enum EncryptionQueueGrouping {
         for entry in entries where seen.insert(entry.id).inserted {
             let account=entry.account.lowercased()
             if AccountID.valid(account),let index=accounts.indices.last(where:{
-                accounts[$0]==account && groups[$0].count<BatchDecryptPolicy.maxCount
+                accounts[$0]==account && groups[$0].count<maxCount
             }) {
                 groups[index].append(entry.id)
             } else {

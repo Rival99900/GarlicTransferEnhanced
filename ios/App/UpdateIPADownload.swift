@@ -54,7 +54,7 @@ enum UpdateIPADownload {
             let actual="sha256:"+SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
             guard actual==expected.lowercased() else{throw WorkerError.invalid("Update checksum did not match GitHub. Download discarded.")}
             try Task.checkCancellation()
-            return try build.isActionsArtifact ? SaveOwner.updateIPA(data,expected:build.version) : SaveOwner.validateRawUpdateIPA(data,expected:build.version)
+            return try build.isActionsArtifact && !build.isRawPreparedArtifact ? SaveOwner.updateIPA(data,expected:build.version) : SaveOwner.validateRawUpdateIPA(data,expected:build.version)
         }
         let ipa=try await withTaskCancellationHandler(operation:{try await work.value},onCancel:{work.cancel()})
         try Task.checkCancellation()
@@ -63,6 +63,30 @@ enum UpdateIPADownload {
         try fm.createDirectory(at:root,withIntermediateDirectories:true)
         let values=try root.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
         guard values.isDirectory==true,values.isSymbolicLink != true else{throw WorkerError.invalid("Updates folder is not a regular directory.")}
+        // Prepared IPAs are isolated by immutable run ID. Never move or
+        // overwrite an ordinary update or a different prepared artifact.
+        if build.isRawPreparedArtifact {
+            guard build.isActionsArtifact,build.runID>0,
+                  build.assetName.range(of:#"\AGarlicTransfer-iOS-[0-9]+\.[0-9]+\.[0-9]+(-b[0-9]+)?\.ipa\z"#,options:.regularExpression) != nil else {
+                throw WorkerError.invalid("Invalid prepared IPA metadata.")
+            }
+            let directory=root.appendingPathComponent("Prepared-\(build.runID)",isDirectory:true)
+            if !fm.fileExists(atPath:directory.path) {try fm.createDirectory(at:directory,withIntermediateDirectories:false)}
+            let info=try directory.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey])
+            guard info.isDirectory==true,info.isSymbolicLink != true else{throw WorkerError.invalid("Invalid prepared IPA metadata.")}
+            let target=directory.appendingPathComponent(build.assetName)
+            if fm.fileExists(atPath:target.path) {
+                let info=try target.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+                guard info.isRegularFile==true,info.isSymbolicLink != true,info.fileSize==ipa.count,
+                      try Data(contentsOf:target,options:.mappedIfSafe)==ipa else {
+                    throw WorkerError.invalid("Update checksum did not match GitHub. Download discarded.")
+                }
+                return target
+            }
+            try Task.checkCancellation()
+            try ipa.write(to:target,options:[.withoutOverwriting,.completeFileProtection])
+            return target
+        }
         // Organize by marketing version first. A version with a single
         // downloaded build has a plain IPA; additional builds get folders.
         let versionFolder=root.appendingPathComponent(build.version.version,isDirectory:true)
