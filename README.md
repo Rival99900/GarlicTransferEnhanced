@@ -98,7 +98,11 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   of a failure) with **Download / Send these saves again**.
 - **Your PS5, your names**: a name and a color for each PS5, and the
   **GarlicSaves status** (jobs waiting, workers online) in the sidebar, with a
-  full statistics panel one click away, refreshed every 5 seconds.
+  full statistics panel one click away, refreshed every 5 seconds (jobs
+  waiting shown against the 250-job free queue, red only above it).
+- **PS5 errors explained**: when the PS5 ends a transfer with an error, the
+  log and a window show its code (such as NW-102264), what it means and what
+  to do. An upload of a save re-signed for another account asks first.
 - **Settings to another PC** (export and import, never the GarlicSaves key or
   the pairings), any **Account ID added by hand**, keyboard shortcuts, and a
   log with search and filters.

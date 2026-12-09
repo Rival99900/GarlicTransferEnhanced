@@ -358,7 +358,7 @@ test('an unchanged PPSA across all batch saves exports a bundle without a title-
 
 test('a hosted batch is encrypted one GarlicSaves job per save instead of being refused', async t => {
   const f = await app(t, true, TARGET, true);
-  const { document, calls, info } = f;
+  const { document, info } = f;
   batchWorkspace(info);
   await f.selectAndDecrypt();
   document.getElementById('encryptSaveBtn').click();

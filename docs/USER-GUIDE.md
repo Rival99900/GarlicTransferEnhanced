@@ -108,6 +108,11 @@ pages from Stripe open there too, any other link opens in your browser. When
 you close the window, the card reads the status again. **Refresh status**
 reads it at any time.
 
+The GarlicSaves statistics panel (click the status in the sidebar) shows
+**Jobs waiting** against the free queue, for example 6/250. The free queue
+takes up to 250 waiting jobs; while more wait, the tile turns red, and it goes
+back to normal once the queue is under the limit.
+
 ### Authorize an installation
 
 1. Create an account at [garlicsaves.com/register](https://garlicsaves.com/register), or sign in at [garlicsaves.com/login](https://garlicsaves.com/login).
@@ -202,6 +207,18 @@ saves or after closing Data Transfer, the log says it is normal. Turn on
 **Show technical details** to see the protocol lines. **Copy** copies every raw
 line with its time, for a bug report.
 
+### PS5 errors
+
+When a transfer fails in a way the PS5 reports with an error code, the log
+gets a red line "PS5 error <code>: <title>" and a window opens with the code,
+the message the PS5 shows, what it means and what to do. **Copy** copies it
+for a bug report. The window only appears for errors, once per code and
+transfer, and is in English like the PS5's own codes. The app cannot read the
+PS5's screen: it names the code that matches what it saw (for example an
+upload the PS5 ends right after the power button step, before asking for a
+save, is usually "Can't transfer data." NW-102264: check the firewall, the
+network and that the save is re-signed for the Account ID of the PS5 user).
+
 ### When the PS5 restarts or turns off
 
 After each transfer, and every 30 seconds while nothing runs, the app checks
@@ -228,6 +245,11 @@ Downloaded save folders contain the encrypted containers. Separate manifests und
    Console Storage**), then upload.
 5. Confirm in GarlicTransfer and authenticate the backend if prompted.
 6. On the console, open **Settings → System → System Software → Data Transfer**, press **Continue**, select **GarlicTransfer**, then **Start transfer**.
+
+When a Library save is re-signed for an Account ID that is not the chosen
+PS5 user's, the app asks before sending it: the PS5 refuses such a save
+("Can't transfer data."). Re-sign it for that user's Account ID first, or
+choose **Send anyway**.
 
 You can also drop a save file, a save folder or a save ZIP anywhere on the
 Upload page, before or after **Prepare Upload**: it is added like **Add
@@ -272,6 +294,12 @@ On **Browse**, the app may ask you to press the PS5 power button briefly (one
 beep). Since 0.4.50 this works on firmware 14.40 and later too; if the PS5
 does not answer within about five minutes, the app stops with a message
 instead of waiting forever.
+
+The transfer keys come from GarlicSaves like on PC and iPhone: the log shows
+the job, its position in the queue and the worker's messages, retries when
+GarlicSaves is busy, and stops after 10 minutes with a message. With **Use
+remote oracle** off, the keys come from GarlicWorker on a jailbroken PS5; if
+it cannot be reached, the message says so.
 
 ## iOS port (alpha)
 

@@ -6,6 +6,44 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.4.51 (based on GarlicTransfer 0.4.24)
+
+### Additions
+
+- `electron/enhanced/ps5_errors.js` (`window.GarlicPs5Errors`): a tracker per
+  transfer (`start`, `line`, `error`) that maps what the app can see (Data
+  Transfer results 0x11 / 0x17, the upload the PS5 ends after the power step,
+  a PS5 screen code such as `CE-…`, `NW-…`, `WS-…` in a message) to a code,
+  the PS5's on-screen text, a description and steps. `show()` opens a
+  `dialog.ps5-error-dialog` with Copy and OK, once per code and transfer; the
+  renderer also logs "PS5 error <code>: <title>" as an error line. English
+  only, like the PS5's codes.
+- `savesForAnotherAccount` / `confirmUploadForAnotherAccount` (renderer):
+  before an upload, Library saves whose owner Account ID differs from the
+  chosen PS5 user's ask through `GarlicDialog.confirm` ("Send anyway").
+- GarlicSaves statistics: `FREE_QUEUE_LIMIT = 250`; the Jobs waiting tile
+  shows `queued/250` and gets `gs-over` (red) only above the limit, with
+  "Over the free queue limit" in its title.
+
+### Modifications
+
+- Merged earthonion/GarlicTransfer v0.4.24; `upstreamVersion` 0.4.24,
+  version 0.4.51, Android versionCode 451.
+- Android `HtosDeriver`: `X-Job-Token` from the submit answer, step and queue
+  logs through `onLog`, retries (submit on 429/502/503/504 or a request never
+  sent, status and result on 429/500/502/503/504 or I/O errors), a 10-minute
+  deadline; 401/403 is a refused key. `ConsoleSession` and `ConsoleScreen`
+  pass the log callback.
+
+### Fixes
+
+- `electron/main.cjs`: an upload where the PS5 accepted the power-button step
+  and then closed the command session after 0/24 bytes, without a data
+  connection, ends with `UPLOAD_CLOSED_AFTER_POWER` (translated, in
+  `backend_text.js` and `activity_log.js`) and the NW-102264 PS5 error.
+- Android `OracleDeriver`: unreachable local oracle and short answers
+  (N/40 bytes) name GarlicWorker and Use remote oracle.
+
 ## 0.4.50 (based on GarlicTransfer 0.4.23)
 
 ### Additions

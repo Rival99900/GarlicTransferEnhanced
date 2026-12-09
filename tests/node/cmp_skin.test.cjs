@@ -301,7 +301,7 @@ test('the upload list groups saves by PS5 user and hides the names in Privacy mo
 });
 
 test('Library saves keyed by Account ID join their PS5 user or an account group, also after a Privacy toggle', async () => {
-  const { dom, window, document, errors } = await app(window => {
+  const { dom, document, errors } = await app(window => {
     window.cmpFixture.users[0].accountId = '136217b182100f2c';
     window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
       { id: 'a1', owner: '136217b182100f2c', accountId: '136217b182100f2c', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
