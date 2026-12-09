@@ -297,7 +297,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
                     }
                 }
                 val deriver = if (settings.useRemoteOracle && settings.serverUrl.isNotBlank()) {
-                    HtosDeriver(settings.serverUrl, settings.workerKey)
+                    HtosDeriver(settings.serverUrl, settings.workerKey, onLog = { appendLog(it) })
                 } else {
                     OracleDeriver(settings.oracleHost, settings.oraclePort)
                 }
