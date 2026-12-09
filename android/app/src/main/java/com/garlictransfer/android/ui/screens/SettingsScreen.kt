@@ -29,6 +29,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.garlictransfer.android.R
 import com.garlictransfer.android.settings.AppSettings
+import com.garlictransfer.android.settings.DeviceAuth
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.garlictransfer.android.ui.LocalSnackbarHostState
 import com.garlictransfer.android.ui.components.SectionCard
 
@@ -42,6 +49,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     var preferIpv6 by mutableStateOf(false)
     var systemVersion by mutableStateOf("")
     var savedTick by mutableStateOf(false)
+    var authorizedUser by mutableStateOf("")
+    var authCode by mutableStateOf<DeviceAuth.Pending?>(null)
+    var authMessage by mutableStateOf<String?>(null)
+    private var authJob: Job? = null
 
     init {
         val settings = AppSettings.load(application)
@@ -53,6 +64,48 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         hardware = settings.hardware.toString()
         preferIpv6 = settings.preferIpv6
         systemVersion = settings.systemVersion
+        authorizedUser = settings.authorizedUser
+    }
+
+    // GarlicSaves authorization: show the code, open the approval page, poll
+    // until the worker key arrives, then keep it in the settings.
+    fun authorize(openLink: (String) -> Unit) {
+        if (authJob?.isActive == true) return
+        val server = serverUrl.trim().ifEmpty { "https://garlicsaves.com" }
+        authMessage = null
+        authJob = viewModelScope.launch {
+            try {
+                val pending = withContext(Dispatchers.IO) { DeviceAuth.start(server) }
+                authCode = pending
+                runCatching { openLink(pending.verificationUri) }
+                var credentials: DeviceAuth.Credentials? = null
+                while (credentials == null) {
+                    if (System.currentTimeMillis() > pending.expiresAtMs) throw IllegalStateException("The code expired. Try again.")
+                    delay(pending.intervalMs)
+                    credentials = withContext(Dispatchers.IO) { DeviceAuth.poll(server, pending) }
+                }
+                workerKey = credentials.workerKey
+                authorizedUser = credentials.authorizedUser
+                val context = getApplication<Application>()
+                AppSettings.save(context, AppSettings.load(context).copy(
+                    serverUrl = server, workerKey = credentials.workerKey, installationId = credentials.installationId,
+                    authorizedUser = credentials.authorizedUser,
+                ))
+                authMessage = context.getString(R.string.settings_authorized)
+            } catch (failure: kotlinx.coroutines.CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                authMessage = failure.message ?: failure.javaClass.simpleName
+            } finally {
+                authCode = null
+            }
+        }
+    }
+
+    fun cancelAuthorization() {
+        authJob?.cancel()
+        authJob = null
+        authCode = null
     }
 
     fun save() {
@@ -68,6 +121,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 preferIpv6 = preferIpv6,
                 systemVersion = systemVersion.trim().ifEmpty { "14200007" },
                 rootNoticeHidden = AppSettings.load(getApplication()).rootNoticeHidden,
+                installationId = AppSettings.load(getApplication()).installationId,
+                authorizedUser = authorizedUser,
             ),
         )
         savedTick = true
@@ -108,6 +163,7 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
                     label = stringResource(R.string.settings_server_url),
                     enabled = vm.useRemoteOracle,
                 )
+                AuthorizationBlock(vm)
                 SettingsField(
                     value = vm.workerKey,
                     onChange = { vm.workerKey = it },
@@ -187,5 +243,45 @@ private fun SettingsToggle(label: String, checked: Boolean, onChange: (Boolean) 
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun AuthorizationBlock(vm: SettingsViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val open: (String) -> Unit = { link ->
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    val pending = vm.authCode
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            if (vm.workerKey.isNotBlank()) {
+                if (vm.authorizedUser.isNotBlank()) stringResource(R.string.settings_authorized_as, vm.authorizedUser)
+                else stringResource(R.string.settings_has_key)
+            } else stringResource(R.string.settings_not_authorized),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (vm.workerKey.isNotBlank()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (pending != null) {
+            Text(stringResource(R.string.settings_auth_code_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(pending.userCode, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedButton(onClick = { open(pending.verificationUri) }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_auth_open), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                androidx.compose.material3.TextButton(onClick = vm::cancelAuthorization) { Text(stringResource(R.string.cancel)) }
+            }
+            androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        } else {
+            androidx.compose.material3.FilledTonalButton(
+                onClick = { vm.authorize(open) },
+                enabled = vm.useRemoteOracle,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(if (vm.workerKey.isBlank()) R.string.settings_authorize else R.string.settings_authorize_again))
+            }
+        }
+        vm.authMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
