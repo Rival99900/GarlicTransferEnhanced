@@ -1092,6 +1092,8 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
 }
 
 .gs-tile-hero .gs-limit {
+  grid-column: 1 / -1;
+  margin-top: 6px;
   font-size: 11px;
   font-weight: 600;
 }
