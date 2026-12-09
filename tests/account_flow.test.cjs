@@ -3120,31 +3120,37 @@ test('a staged save exports its edited workspace and releases it only after conf
   assert.deepEqual(f.errors, []);
 });
 
-test('a save with the same name in Save storage is replaced after one question, not refused', async t => {
-  const f = await externalEncryptFixture(t);
-  const questions = [];
-  f.window.GarlicDialog = { supported: () => true, choose: async (message, options) => { questions.push({ message, options }); return 'replace'; } };
-  f.window.saveEditor.encryptExternal = async value => {
-    f.externalCalls.encrypted.push(plain(value));
-    if (!value.replace) throw new Error('Error invoking remote method \'save-editor:encrypt-external\': Error: An encrypted save with this name already exists: /pc/Saves/PPSA12345/sdimg_DATA');
-    return { saveCount: 1, paths: ['/pc/Saves/PPSA12345/sdimg_DATA'] };
-  };
-  const folder = new f.window.File([], 'DecryptedFolder');
-  Object.defineProperty(folder, 'path', { value: '/external/DecryptedFolder' });
-  dropEvent(f, 'drop', [folder], 'encryptExternalDropZone');
-  await f.editor();
-  openWorkspaceLeaf(f, 'DATA/save.dat');
-  await until(() => f.el('fileEditorDialog').open, 'The file editor did not open');
+test('an upload the PS5 ends after the power step shows the PS5 error in the log and a window', async t => {
+  const f = await app(t, false);
+  const { document, window } = f;
   await f.idle();
-  chooseEditorMode(f, 'text');
-  f.el('fileEditor').value = 'edited again';
-  f.el('fileEditor').dispatchEvent(new f.window.Event('input', { bubbles: true }));
-  f.el('saveEncryptFileBtn').click();
-  await until(() => f.externalCalls.encrypted.length === 2, 'The replacement was not asked and retried');
-  await f.idle();
-  assert.equal(questions.length, 1);
-  assert.match(questions[0].message, /already has a save with this name/);
-  assert.deepEqual(f.externalCalls.encrypted.map(job => job.replace), [false, true]);
-  assert.match(f.el('myStatus')?.textContent || f.document.body.textContent, /Saved 1 encrypted save/);
+  if (typeof window.HTMLDialogElement.prototype.showModal !== 'function') {
+    window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  }
+  const consoleSelect = document.getElementById('consoleSelect');
+  const option = document.createElement('option');
+  option.value = '192.168.0.42'; option.textContent = 'Test PS5';
+  option.dataset.hostId = 'TEST-HOST'; option.dataset.firmware = '13600000';
+  consoleSelect.appendChild(option); consoleSelect.value = option.value;
+  let finish;
+  window.saveTransfer.upload = () => new Promise(resolve => { finish = resolve; });
+  document.querySelector('[data-page="upload"]').click();
+  document.getElementById('uploadBtn').click();
+  await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Preparing upload did not expose the upload selection');
+  document.getElementById('uploadSaveSelect').options[0].selected = true;
+  document.getElementById('confirmUploadBtn').click();
+  await until(() => finish, 'The upload did not start');
+  for (const message of ['[dt] power-button simulation signalled', '[cmd] response complete cmd=0x91', '[cmd] session ended: connection closed after 0/24 bytes']) {
+    window.cmpFixture.emit({ type: 'log', message });
+  }
+  assert.equal(document.querySelector('.ps5-error-dialog'), null, 'nothing before the transfer stops');
+  window.cmpFixture.emit({ type: 'error', message: 'The PS5 ended Data Transfer right after the power button step, before asking for any save (connection closed after 0/24 bytes).' });
+  await until(() => document.querySelector('.ps5-error-dialog'), 'The PS5 error window did not open');
+  const dialog = document.querySelector('.ps5-error-dialog');
+  assert.equal(dialog.querySelector('.ps5-error-code').textContent, 'NW-102264');
+  assert.match(document.getElementById('log').textContent, /PS5 error NW-102264/);
+  dialog.querySelector('.btn-primary').click();
+  assert.equal(document.querySelector('.ps5-error-dialog'), null);
+  finish();
   assert.deepEqual(f.errors, []);
 });

@@ -912,5 +912,7 @@
     'Rival960 on Ko-fi': '在 Ko-fi 上支持 Rival960',
     'GarlicTransfer contributor': 'GarlicTransfer 贡献者',
     'Source code and releases': '源代码和发布版本',
+    'Re-sign the save for the Account ID of this PS5 user, then send it.': '请先为此 PS5 用户的账户 ID 重新签名存档，然后再发送。',
+    '{0} is re-signed for Account ID {1}, not for {2} (Account ID {3}). The PS5 refuses such a save ("Can\'t transfer data."). Re-sign it for this Account ID first, or send it anyway.': '{0} 是为账户 ID {1} 重新签名的，而不是为 {2}（账户 ID {3}）。PS5 会拒绝这样的存档（“Can\'t transfer data.”）。请先为此账户 ID 重新签名，或者仍然发送。',
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
