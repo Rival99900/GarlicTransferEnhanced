@@ -536,5 +536,12 @@
     "Renew priority": "续费优先权",
     "GarlicSaves is open in a window. Close it when you are done to update the status here.": "GarlicSaves 已在窗口中打开。完成后关闭它，即可更新这里的状态。",
     "Could not open GarlicSaves: {0}": "无法打开 GarlicSaves：{0}",
+    "{0} is re-signed for Account ID {1}, not for {2} (Account ID {3}). The PS5 refuses such a save (\"Can't transfer data.\"). Re-sign it for this Account ID first, or send it anyway.": "{0} 是为账户 ID {1} 重新签名的，而不是为 {2}（账户 ID {3}）。PS5 会拒绝这样的存档（“Can't transfer data.”）。请先为此账户 ID 重新签名，或者仍然发送。",
+    "Save for another account": "属于其他账户的存档",
+    "Re-sign the save for the Account ID of this PS5 user, then send it.": "请先为此 PS5 用户的账户 ID 重新签名存档，然后再发送。",
+    "The PS5 ended Data Transfer right after the power button step. It usually shows \"Can't transfer data.\" (NW-102264). Check the firewall and the network, and that the save is re-signed for the Account ID of this PS5 user.": "PS5 在电源按钮步骤之后立即结束了数据传输。它通常显示“Can't transfer data.”（NW-102264）。请检查防火墙和网络，并确认存档已为此 PS5 用户的账户 ID 重新签名。",
+    "The free queue takes up to {0} waiting jobs.": "免费队列最多容纳 {0} 个等待中的任务。",
+    "Over the free queue limit": "超出免费队列上限",
+    "The PS5 ended Data Transfer right after the power button step, before asking for any save (connection closed after 0/24 bytes).": "PS5 在电源按钮步骤之后、请求任何存档之前就结束了数据传输（connection closed after 0/24 bytes）。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
