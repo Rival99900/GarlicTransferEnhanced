@@ -870,6 +870,8 @@
   "Statistics unavailable. Check your connection, then refresh.": "统计不可用。请检查网络连接后刷新。",
   "Could not refresh the statistics. The last values are shown.": "无法刷新统计，显示的是最后一次的数值。",
   "Jobs waiting": "等待中的任务",
+  "The free queue takes up to {0} waiting jobs.": "免费队列最多容纳 {0} 个等待中的任务。",
+  "Over the free queue limit": "超出免费队列上限",
   "Workers online": "在线工作者",
   "Users online now": "当前在线用户",
   "About {0} job(s) waiting per worker.": "每个工作者约有 {0} 个任务在等待。",

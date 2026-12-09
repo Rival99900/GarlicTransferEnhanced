@@ -1095,3 +1095,20 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
 .support-link { display: flex; flex-direction: column; gap: 0.25rem; text-align: left; }
 .upload-drop-active { outline: 2px dashed var(--accent, #8b95ff); outline-offset: -4px; }
 .upload-drop-blocked { outline-color: var(--red); }
+
+/* GarlicSaves statistics: "Jobs waiting" above the free queue limit (250). */
+.gs-tile-hero.gs-over {
+  border-color: #e5484d;
+}
+
+.gs-tile-hero.gs-over .gs-value,
+.gs-tile-hero.gs-over .gs-limit {
+  color: #e5484d;
+}
+
+.gs-tile-hero .gs-limit {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}

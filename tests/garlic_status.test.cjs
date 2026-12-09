@@ -104,7 +104,9 @@ test('the statistics panel draws the load, the tiles and the jobs by operation, 
   assert.match(panel.querySelector('.gs-pill').textContent, /Busy/);
   assert.equal(panel.querySelector('.gs-pill').classList.contains('gs-busy'), true);
   assert.match(panel.querySelector('.gs-updated').textContent, /minute ago|minutes ago/);
-  assert.deepEqual([...panel.querySelectorAll('.gs-tile-hero .gs-value')].map(node => node.textContent), ['6', '4', '37']);
+  assert.deepEqual([...panel.querySelectorAll('.gs-tile-hero .gs-value')].map(node => node.textContent), ['6/250', '4', '37']);
+  const queue = panel.querySelector('.gs-tile-hero');
+  assert.equal(queue.classList.contains('gs-over'), false, 'busy, but under the free queue limit: not red');
   assert.match(panel.textContent, /About 1\.5 job\(s\) waiting per worker/);
   assert.match(panel.textContent, /12,840/);
   assert.deepEqual([...panel.querySelectorAll('.gs-op-name')].map(node => node.textContent), ['Transfer keys (PPR)', 'Decrypt']);
@@ -187,4 +189,23 @@ test('pushed updates repaint the sidebar and the open panel only when GarlicSave
   } finally {
     dom.window.close();
   }
+});
+
+test('"Jobs waiting" turns red only above the free queue limit of 250, and back', () => {
+  const { render, FREE_QUEUE_LIMIT } = require('../electron/garlic_stats_view.js');
+  assert.equal(FREE_QUEUE_LIMIT, 250);
+  const dom = new JSDOM('<div id="panel"></div>');
+  const panel = dom.window.document.getElementById('panel');
+  const tiles = () => [...panel.querySelectorAll('.gs-tile-hero')];
+  for (const [queued, over] of [[250, false], [251, true], [1204, true], [12, false]]) {
+    render(panel, parseStats({ ...FULL, queued, workers_online: 4 }, NOW), { language: 'en', now: NOW });
+    const [queue, workers, online] = tiles();
+    assert.equal(queue.classList.contains('gs-over'), over, `${queued} waiting`);
+    assert.equal(queue.querySelector('.gs-value').textContent, `${queued.toLocaleString('en')}/250`);
+    assert.equal(Boolean(queue.querySelector('.gs-limit')), over);
+    for (const tile of [workers, online]) assert.equal(tile.classList.contains('gs-over'), false, 'only the queue turns red');
+  }
+  render(panel, parseStats({ ...FULL, queued: 1204, workers_online: 4 }, NOW), { language: 'fr', now: NOW });
+  assert.match(panel.querySelector('.gs-tile-hero .gs-value').textContent, /^1\s204\/250$/);
+  dom.window.close();
 });
