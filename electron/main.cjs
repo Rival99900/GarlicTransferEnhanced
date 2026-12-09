@@ -789,6 +789,7 @@ const UPLOAD_REBOOT_WAIT_MS = 4 * 60 * 1000;
 // Upload watchdog texts (enhanced/upload_watch.cjs).
 const UPLOAD_STALLED = 'The PS5 has not answered for a minute. If it asks you to confirm the copy, confirm on the PS5. If it shows an error, or this save is already on the PS5, click Cancel.';
 const UPLOAD_STOPPED = 'The PS5 stopped answering before any save data was sent.';
+const UPLOAD_CLOSED_AFTER_POWER = 'The PS5 ended Data Transfer right after the power button step, before asking for any save (connection closed after 0/24 bytes).';
 
 function startUpload(options) {
   requireTransferAvailable();
@@ -941,8 +942,16 @@ function startUpload(options) {
             stopActive();
           }, rebooting ? UPLOAD_REBOOT_WAIT_MS : UPLOAD_CLOSE_WAIT_MS);
         }
+        if (line.includes('[dt] power-button simulation signalled')) session.powerSignalled = true;
+        if (line.includes('[data] connection from')) session.dataConnected = true;
         if (!session.transferFinished && !session.rebootRequested
             && (line.includes('[cmd] session ended:') || line.includes('[data] session ended:'))) {
+          // The PS5 accepted the power button step, then closed before asking
+          // for anything: on its screen, "Can't transfer data." (NW-102264).
+          if (session.powerSignalled && !session.dataConnected && line.includes('[cmd] session ended: connection closed after 0/24 bytes')) {
+            finish(new Error(UPLOAD_CLOSED_AFTER_POWER), session);
+            return;
+          }
           finish(new Error('The console closed the connection before any save data was sent. Please retry Data Transfer.'), session);
           return;
         }

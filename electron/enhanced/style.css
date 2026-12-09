@@ -1623,3 +1623,63 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
   font-size: 11px;
   font-weight: 600;
 }
+
+/* PS5 errors window (ps5_errors.js). English only, like the PS5's codes. */
+.ps5-error-dialog {
+  max-width: 560px;
+}
+
+.ps5-error-dialog .ps5-error-code {
+  margin: 4px 0 2px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: #e5484d;
+  overflow-wrap: anywhere;
+}
+
+.ps5-error-dialog .ps5-error-title {
+  margin: 0 0 10px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ps5-error-dialog .ps5-error-screen {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.ps5-error-dialog .ps5-error-screen strong {
+  color: var(--text);
+}
+
+.ps5-error-dialog .ps5-error-description {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.ps5-error-dialog .ps5-error-subtitle {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.ps5-error-dialog .ps5-error-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.ps5-error-dialog .ps5-error-steps li + li {
+  margin-top: 4px;
+}

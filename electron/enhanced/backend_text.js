@@ -33,6 +33,7 @@
     // electron/main.cjs upload watchdog (enhanced/upload_watch.cjs)
     'The PS5 has not answered for a minute. If it asks you to confirm the copy, confirm on the PS5. If it shows an error, or this save is already on the PS5, click Cancel.',
     'The PS5 stopped answering before any save data was sent.',
+    'The PS5 ended Data Transfer right after the power button step, before asking for any save (connection closed after 0/24 bytes).',
     // electron/renderer.js, after an upload the PS5 did not take
     'If this save is already on the PS5, the PS5 skips it. Delete it on the PS5 first, with “Replace a save” on the Upload page, then send it again.',
     // electron/youtube_mode.js, personal details in a copied log

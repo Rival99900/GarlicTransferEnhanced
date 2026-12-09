@@ -3148,3 +3148,38 @@ test('a staged save exports its edited workspace and releases it only after conf
   assert.deepEqual(f.calls.releases, ['external-workspace-1']);
   assert.deepEqual(f.errors, []);
 });
+
+test('an upload the PS5 ends after the power step shows the PS5 error in the log and a window', async t => {
+  const f = await app(t, false);
+  const { document, window } = f;
+  await f.idle();
+  if (typeof window.HTMLDialogElement.prototype.showModal !== 'function') {
+    window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  }
+  const consoleSelect = document.getElementById('consoleSelect');
+  const option = document.createElement('option');
+  option.value = '192.168.0.42'; option.textContent = 'Test PS5';
+  option.dataset.hostId = 'TEST-HOST'; option.dataset.firmware = '13600000';
+  consoleSelect.appendChild(option); consoleSelect.value = option.value;
+  let finish;
+  window.saveTransfer.upload = () => new Promise(resolve => { finish = resolve; });
+  document.querySelector('[data-page="upload"]').click();
+  document.getElementById('uploadBtn').click();
+  await until(() => !document.getElementById('confirmUploadBtn').hidden, 'Preparing upload did not expose the upload selection');
+  document.getElementById('uploadSaveSelect').options[0].selected = true;
+  document.getElementById('confirmUploadBtn').click();
+  await until(() => finish, 'The upload did not start');
+  for (const message of ['[dt] power-button simulation signalled', '[cmd] response complete cmd=0x91', '[cmd] session ended: connection closed after 0/24 bytes']) {
+    window.cmpFixture.emit({ type: 'log', message });
+  }
+  assert.equal(document.querySelector('.ps5-error-dialog'), null, 'nothing before the transfer stops');
+  window.cmpFixture.emit({ type: 'error', message: 'The PS5 ended Data Transfer right after the power button step, before asking for any save (connection closed after 0/24 bytes).' });
+  await until(() => document.querySelector('.ps5-error-dialog'), 'The PS5 error window did not open');
+  const dialog = document.querySelector('.ps5-error-dialog');
+  assert.equal(dialog.querySelector('.ps5-error-code').textContent, 'NW-102264');
+  assert.match(document.getElementById('log').textContent, /PS5 error NW-102264/);
+  dialog.querySelector('.btn-primary').click();
+  assert.equal(document.querySelector('.ps5-error-dialog'), null);
+  finish();
+  assert.deepEqual(f.errors, []);
+});

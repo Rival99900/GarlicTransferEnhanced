@@ -1402,6 +1402,25 @@ async function confirmUploadOverExisting(saves) {
   return confirmAction(message);
 }
 
+// Function = Saves For Another Account
+// Library saves whose Account ID (the account they were re-signed for) is not
+// the Account ID of the chosen PS5 user. Unknown IDs are not checked.
+function savesForAnotherAccount(saves, userAccountId) {
+  const target = String(userAccountId || '').toLowerCase();
+  if (!/^[0-9a-f]{16}$/.test(target)) return [];
+  return saves.filter(save => /^[0-9a-f]{16}$/i.test(String(save.accountId || '')) && save.accountId.toLowerCase() !== target);
+}
+async function confirmUploadForAnotherAccount(saves, user) {
+  const names = saves.map(save => save.name && save.name !== save.title ? `${save.name} (${save.title})` : save.title).join(', ');
+  const accounts = [...new Set(saves.map(save => save.accountId.toLowerCase()))].join(', ');
+  const userName = user.dataset.name || user.value;
+  const message = uiText`${names} is re-signed for Account ID ${accounts}, not for ${userName} (Account ID ${user.dataset.accountId.toLowerCase()}). The PS5 refuses such a save ("Can't transfer data."). Re-sign it for this Account ID first, or send it anyway.`;
+  if (window.GarlicDialog?.supported()) {
+    return window.GarlicDialog.confirm(message, { title: uiText('Save for another account'), confirmLabel: uiText('Send anyway') });
+  }
+  return confirmAction(message);
+}
+
 // Function = Upload Entry
 function uploadEntryId(option) {
   return availableUploadEntries.find(entry => String(entry.id) === option.value)?.id ?? Number(option.value);
@@ -1440,6 +1459,16 @@ async function startUploadSource() {
   const uploadSaves = externalSelected ? [{ id: 'external', title: titleId }]
     : entryIds.map(id => availableUploadEntries.find(entry => entry.id === id)).filter(Boolean);
   const target = pendingUploadOptions || options();
+  // A save re-signed for another account is refused by the PS5 ("Can't
+  // transfer data."): ask before sending it to this user.
+  const otherAccount = externalSelected ? [] : savesForAnotherAccount(uploadSaves, selectedUser.dataset.accountId);
+  if (otherAccount.length) {
+    if (!await confirmUploadForAnotherAccount(otherAccount, selectedUser)) {
+      status(uiText('Re-sign the save for the Account ID of this PS5 user, then send it.'));
+      return;
+    }
+    if (transferStartLocked() || activeTransfer) return;
+  }
   const existing = savesAlreadyOnConsole(target, selectedUser.value, uploadSaves);
   if (existing.length) {
     if (!await confirmUploadOverExisting(existing)) {
@@ -2570,7 +2599,17 @@ const LOG_SECTION_RAW = {
   'upload': 'Upload: sending saves to the PS5',
   'local': 'Local transfer',
 };
+// Function = PS5 Errors
+// enhanced/ps5_errors.js: when the PS5 stops a transfer, the log and a window
+// show the error code and what to do (English, like the PS5's codes).
+const ps5Errors = window.GarlicPs5Errors?.tracker() || null;
+function showPs5Error(error) {
+  if (!error) return;
+  window.GarlicActivityLog?.appendStep?.(controls.log, { raw: window.GarlicPs5Errors.text(error).split('\n')[0], text: `PS5 error ${error.code}: ${error.title}`, level: 'error' });
+  void window.GarlicPs5Errors.show(error);
+}
 function logSection(kind) {
+  ps5Errors?.start(kind);
   if (LOG_SECTIONS[kind]) window.GarlicActivityLog?.section?.(controls.log, { raw: LOG_SECTION_RAW[kind], text: LOG_SECTIONS[kind]() });
 }
 function logTransferStep(event) {
@@ -2627,7 +2666,10 @@ window.saveTransfer.onEvent((event) => {
   if (event.type === 'done' || event.type === 'error' || (event.type === 'status' && event.message === 'Transfer stopped.')) {
     refreshConsolePresenceSoon({ report: event.type === 'error' });
   }
-  if (event.type === 'log') appendLog(event.message);
+  if (event.type === 'log') {
+    appendLog(event.message);
+    ps5Errors?.line(event.message);
+  }
   if (event.type === 'file-progress') updateFileProgress(event);
   if (event.type === 'pairingStarted') {
     activeTransfer = 'pair';
@@ -2773,6 +2815,7 @@ window.saveTransfer.onEvent((event) => {
     const reason = window.GarlicActivityLog?.describe(`[error] ${event.message}`).text || event.message;
     status(uiText`Stopped: ${reason}\nCheck the log and the current step, then retry.`);
     appendLog(`[error] ${event.message}`);
+    showPs5Error(ps5Errors?.error(event.message));
     // GarlicTransfer Enhanced: the usual reason the PS5 sends nothing back.
     if (failedUpload && UPLOAD_NOTHING_SENT.has(event.message)) {
       window.GarlicActivityLog?.appendStep(controls.log, { raw: UPLOAD_SKIPPED_HINT, text: uiText(UPLOAD_SKIPPED_HINT), level: 'warning' });
