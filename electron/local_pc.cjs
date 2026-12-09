@@ -3,14 +3,15 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID, createHash } = require('node:crypto');
 const { companionNames, ps4Companion } = require('./save_platform.cjs');
-const { saveFileName, strayNote } = require('./save_names.cjs');
 
 const TITLE = /^(?:PPSA|CUSA)[0-9]{5}$/i;
 const ACCOUNT = /^[0-9a-f]{16}$/i;
+// Save names follow electron/save_names.cjs (same rule as poc/dt_console_manifest.py).
+const { saveFileName, strayNote } = require('./save_names.cjs');
+const HARD_LINK_UNSUPPORTED = ['ENOTSUP', 'EOPNOTSUPP', 'EPERM', 'EXDEV', 'ENOSYS', 'EISDIR'];
 const CLEANUP_RETRY = new Set(['EBUSY', 'EMFILE', 'ENFILE', 'ENOTEMPTY', 'EPERM', 'EACCES']);
 
 // Function = Local File Name
-// Same rule as the PS5 download (save_names.cjs, ready_file_name in Python).
 const saveName = saveFileName;
 
 // Function = Local Path Check

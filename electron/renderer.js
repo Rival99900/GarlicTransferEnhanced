@@ -1317,8 +1317,7 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
     controls.externalTitleId.value = pendingExternalUpload.titleId;
     renderExternalTitleHint();
     const option = document.createElement('option'); option.value = 'external';
-    option.textContent = pendingExternalUpload.titleId ? uiText`External save: ${pendingExternalUpload.titleId}`
-      : uiText`External: ${String(pendingExternalUpload.folder).split(/[\\/]/).filter(Boolean).pop() || ''}`;
+    option.textContent = uiText`External save: ${pendingExternalUpload.titleId}`;
     option.dataset.privacyLabel = option.textContent;
     controls.uploadSaveSelect.appendChild(option);
     for (const item of controls.uploadSaveSelect.options) item.selected = item === option;
@@ -2287,12 +2286,6 @@ async function addExternalUpload(folder = false) {
   if (accountClosing) return;
   const image = folder ? await window.saveTransfer.chooseExternalFolder() : await window.saveTransfer.chooseExternalSave();
   if (accountClosing || !image) return;
-  useExternalImage(image);
-}
-
-// Function = Use External Save
-// An external save file or folder, from the Add buttons or a drop.
-function useExternalImage(image) {
   pendingExternalUpload = null;
   externalUploadImage = image;
   void readExternalInfo(image);
@@ -2326,12 +2319,6 @@ async function addExternalZip() {
     return;
   }
   if (!result) return;
-  useExternalZip(result);
-}
-
-// Function = Use External ZIP
-// An extracted save ZIP, from Add ZIP or a drop.
-function useExternalZip(result) {
   pendingExternalUpload = null;
   externalUploadImage = result.folder;
   void readExternalInfo(result.folder);
@@ -2353,6 +2340,70 @@ function useExternalZip(result) {
   renderExternalTitleHint();
 }
 controls.addExternalZipBtn.addEventListener('click', () => addExternalZip());
+
+async function exportSelectedZip() {
+  const selected = [...controls.uploadSaveSelect.selectedOptions].filter((option) => option.value !== 'external');
+  if (selected.length !== 1) {
+    status(uiText('Select exactly one downloaded save above, then click Export as ZIP.'));
+    return;
+  }
+  const entryId = uploadEntryId(selected[0]);
+  const entry = availableUploadEntries.find(item => item.id === entryId);
+  const suggestedName = `${controls.externalTitleId.value.trim() || entry?.title || `save-entry-${entryId}`}.zip`;
+  try {
+    const result = await window.saveTransfer.exportEntryZip(pendingUploadOptions?.assets || options().assets, entryId, suggestedName,
+      Boolean(pendingUploadOptions?.storage));
+    if (!result) { status(uiText('Export canceled.')); return; }
+    status(uiText`Saved ${result.file_count} file(s) (${result.title_id}) to ${result.archive}`);
+  } catch (error) {
+    status(uiText`Could not export ZIP: ${error.message}`);
+  }
+}
+controls.exportZipBtn.addEventListener('click', () => exportSelectedZip());
+
+
+// Function = Use External Save
+// An external save file or folder, from the Add buttons or a drop.
+function useExternalImage(image) {
+  pendingExternalUpload = null;
+  externalUploadImage = image;
+  let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
+  if (!option) {
+    option = document.createElement('option');
+    option.value = 'external';
+    controls.uploadSaveSelect.appendChild(option);
+  }
+  for (const item of controls.uploadSaveSelect.options) item.selected = false;
+  option.textContent = uiText`External: ${image.split(/[\\/]/).pop()}`;
+  option.dataset.privacyLabel = option.textContent;
+  option.selected = true;
+  const title = image.toUpperCase().match(/PPSA[0-9]{5}/);
+  controls.externalTitleId.value = title ? title[0] : '';
+  renderCmpUpload();
+  status(uiText('External save added. Check the PPSA title ID and destination user, then click Upload.'));
+}
+
+// Function = Use External ZIP
+// An extracted save ZIP, from Add ZIP or a drop.
+function useExternalZip(result) {
+  pendingExternalUpload = null;
+  externalUploadImage = result.folder;
+  let option = [...controls.uploadSaveSelect.options].find((item) => item.value === 'external');
+  if (!option) {
+    option = document.createElement('option');
+    option.value = 'external';
+    controls.uploadSaveSelect.appendChild(option);
+  }
+  for (const item of controls.uploadSaveSelect.options) item.selected = false;
+  option.textContent = uiText`External: ${result.folder.split(/[\\/]/).pop()}`;
+  option.dataset.privacyLabel = option.textContent;
+  option.selected = true;
+  controls.externalTitleId.value = result.titleId || '';
+  renderCmpUpload();
+  status(result.titleId
+    ? uiText`ZIP extracted and added (title ${result.titleId}). Check the destination user, then click Upload.`
+    : uiText('ZIP extracted and added. Enter the PPSA title ID and destination user, then click Upload.'));
+}
 
 // Function = Upload Drop
 // A save file, save folder or save ZIP dropped anywhere on the Upload page is
@@ -2420,23 +2471,3 @@ controls.addExternalZipBtn.addEventListener('click', () => addExternalZip());
   window.addEventListener('blur', clear);
   document.addEventListener('dragend', clear);
 }
-
-async function exportSelectedZip() {
-  const selected = [...controls.uploadSaveSelect.selectedOptions].filter((option) => option.value !== 'external');
-  if (selected.length !== 1) {
-    status(uiText('Select exactly one downloaded save above, then click Export as ZIP.'));
-    return;
-  }
-  const entryId = uploadEntryId(selected[0]);
-  const entry = availableUploadEntries.find(item => item.id === entryId);
-  const suggestedName = `${controls.externalTitleId.value.trim() || entry?.title || `save-entry-${entryId}`}.zip`;
-  try {
-    const result = await window.saveTransfer.exportEntryZip(pendingUploadOptions?.assets || options().assets, entryId, suggestedName,
-      Boolean(pendingUploadOptions?.storage));
-    if (!result) { status(uiText('Export canceled.')); return; }
-    status(uiText`Saved ${result.file_count} file(s) (${result.title_id}) to ${result.archive}`);
-  } catch (error) {
-    status(uiText`Could not export ZIP: ${error.message}`);
-  }
-}
-controls.exportZipBtn.addEventListener('click', () => exportSelectedZip());
