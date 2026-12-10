@@ -40,7 +40,7 @@ import java.util.concurrent.TimeUnit
 
 private const val POWER_REQUEST_BODY_SIZE = 88
 private const val ECHO_QUIRK_SIZE = 4_000_000L
-private const val SESSION_TIMEOUT_MS = 310_000
+private const val SESSION_TIMEOUT_MS = 0
 private const val POWER_TIMEOUT_SECONDS = 310L
 
 private val IPV4_REGEX = Regex("""(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})""")

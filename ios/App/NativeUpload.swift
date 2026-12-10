@@ -476,7 +476,7 @@ enum NativeUpload {
         let advertised=local6
         let approvalTimeout:TimeInterval=900
         let approvalEnd=ProcessInfo.processInfo.systemUptime+approvalTimeout
-        let end=Date().addingTimeInterval(approvalTimeout+3600),state=SourceState()
+        let end=Date.distantFuture,state=SourceState()
         await report("Source listening. On PS5 open Settings > System > System Software > Data Transfer, then select GarlicTransfer iOS. "+(advertised != nil ? "IPv4 and verified IPv6 ready." : "IPv4 only, some firmware may require IPv6."))
         try await withThrowingTaskGroup(of:Int.self){group in
             group.addTask {
