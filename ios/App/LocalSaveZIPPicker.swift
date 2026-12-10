@@ -23,7 +23,7 @@ struct LocalSaveZIPPicker:View {
             List {
                 if let error {Text((privacyMode ? "Hidden in Privacy mode" : error)).foregroundStyle(.secondary)}
                 if entries.isEmpty && error==nil {
-                    ContentUnavailableView("No local ZIPs",systemImage:"archivebox",description:Text("Place a ZIP in Files → On My iPhone → GarlicTransfer → Imports or Exports."))
+                    ContentUnavailableView("No local ZIPs",systemImage:"archivebox",description:Text(LocalizedStringKey(DeviceCopy.text("Place a ZIP in Files → GarlicTransfer → Imports or Exports."))))
                 }
                 ForEach(["Exports","Imports"],id:\.self){folder in
                     let files=entries.filter{$0.folder==folder}
@@ -35,12 +35,12 @@ struct LocalSaveZIPPicker:View {
                                     else {selection.insert(entry.url)}
                                 } label:{
                                     HStack {
-                                        Image(systemName:selection.contains(entry.url) ? "checkmark.circle.fill" : "circle")
+                                        Image(systemName:selection.contains(entry.url) ? "checkmark.circle.fill" : "circle").accessibilityHidden(true)
                                         VStack(alignment:.leading,spacing:3) {
                                             Text(entry.url.lastPathComponent).foregroundStyle(.primary)
-                                            Text(ByteCountFormatter.string(fromByteCount:Int64(entry.size),countStyle:.file)).font(.caption).foregroundStyle(.secondary)
+                                            Text(ByteCountFormatter.string(fromByteCount:Int64(entry.size),countStyle:.file)).garlicFont(.caption).foregroundStyle(.secondary)
                                         }
-                                    }
+                                    }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
                                 }.accessibilityAddTraits(selection.contains(entry.url) ? .isSelected : [])
                             }
                         }
@@ -59,6 +59,9 @@ struct LocalSaveZIPPicker:View {
                 ToolbarItem(placement:.confirmationAction){
                     Button("Import (\(selection.count))") {
                         guard !finished else{return}
+                        let requested=selection
+                        load()
+                        guard error==nil,selection==requested else{return}
                         finished=true
                         onPick(entries.map(\.url).filter{selection.contains($0)})
                     }.disabled(selection.isEmpty || finished)
@@ -80,7 +83,7 @@ struct LocalSaveZIPPicker:View {
                 guard info.isDirectory==true,info.isSymbolicLink != true else{continue}
                 for url in try fm.contentsOfDirectory(at:directory,includingPropertiesForKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey],options:[.skipsHiddenFiles]) where url.pathExtension.lowercased()=="zip" {
                     let values=try url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
-                    if values.isRegularFile==true,values.isSymbolicLink != true,let size=values.fileSize,size>0,size<=128*1024*1024 {
+                    if values.isRegularFile==true,values.isSymbolicLink != true,let size=values.fileSize,size>0,size<=WorkerClient.maxRemoteInput {
                         found.append(Entry(url:url,folder:folder,size:size))
                     }
                 }

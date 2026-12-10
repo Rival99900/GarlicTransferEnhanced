@@ -3,6 +3,12 @@ import XCTest
 @testable import GarlicCore
 
 final class UploadWireTests:XCTestCase {
+    func testRestoreImageSizeLimit() {
+        let cap:UInt64=80*1024*1024
+        XCTAssertFalse(UploadWire.supportsImageSize(0))
+        XCTAssertTrue(UploadWire.supportsImageSize(cap))
+        XCTAssertFalse(UploadWire.supportsImageSize(cap+1))
+    }
     func testRecordRoundTrip()throws {
         let path="/user/home/00000001/savedata_prospero/PPSA12345/sdimg_SAVE"
         let data=try UploadWire.record(entry:65536,path:path,size:12345)

@@ -27,9 +27,26 @@ This is research software. Back up your saves before using Upload. Upload can ov
 
 Console-to-PC downloading has been exercised on 13.60. On one tested 14.22 console, browsing from the home screen and downloading the save list worked with the decimal PSN account ID. GarlicTransfer accepts that ID directly or reads it from a standard PS4 USB backup folder. The one-time Data Transfer menu pairing alternative is experimental: its listener has automated protocol tests but has not yet completed a live PS5 pairing. Other firmware versions use the inferred major-version mapping and remain unverified.
 
-## iOS port (alpha)
+## iOS / iPadOS
 
-A proposed native SwiftUI client for iPhone and iPad is available in [ios/](ios/README.md). Standalone unsigned iOS releases are hosted at [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS/releases) pending upstream distribution approval.
+GarlicTransfer is also available for iPhone and iPad running iOS 17 or later.
+
+Developed and maintained by [jxz4y](https://github.com/jxz4y), the iOS version includes PS5 save transfers, save management, batch processing, customizable skins and built-in updates.
+
+[![GitHub Repository](https://img.shields.io/badge/GitHub-GarlicTransfer--iOS-181717?style=for-the-badge&logo=github)](https://github.com/jxz4y/GarlicTransfer-iOS)
+[![Latest Release](https://img.shields.io/github/v/release/jxz4y/GarlicTransfer-iOS?style=for-the-badge&label=Download&color=007AFF)](https://github.com/jxz4y/GarlicTransfer-iOS/releases/latest)
+[![Report an Issue](https://img.shields.io/badge/Report_an_Issue-GitHub-red?style=for-the-badge&logo=github)](https://github.com/jxz4y/GarlicTransfer-iOS/issues)
+
+**Add to your sideloading app:**
+
+<p>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2Fjxz4y%2FGarlicTransfer-iOS%2Freleases%2Flatest%2Fdownload%2Fsideload-source.json&amp;r=feather"><img src="https://img.shields.io/badge/Feather-Add%20Source-3478F6?style=flat-square" alt="Add source to Feather"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2Fjxz4y%2FGarlicTransfer-iOS%2Freleases%2Flatest%2Fdownload%2Fsideload-source.json&amp;r=sidestore"><img src="https://img.shields.io/badge/SideStore-Add%20Source-6854D9?style=flat-square" alt="Add source to SideStore"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2Fjxz4y%2FGarlicTransfer-iOS%2Freleases%2Flatest%2Fdownload%2Fsideload-source.json&amp;r=altstore"><img src="https://img.shields.io/badge/AltStore%20Classic-Add%20Source-198754?style=flat-square" alt="Add source to AltStore Classic"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2Fjxz4y%2FGarlicTransfer-iOS%2Freleases%2Flatest%2Fdownload%2Fsideload-source.json&amp;r=livecontainer"><img src="https://img.shields.io/badge/LiveContainer-Add%20Source-475569?style=flat-square" alt="Add source to LiveContainer"></a>
+</p>
+
+For upstream iOS source and build instructions, see [ios/](ios/README.md).
 
 ## Requirements
 

@@ -39,6 +39,21 @@ public enum IPv4DiscoveryScope {
         return values
     }
 
+    // Worker discovery is read-only, restricted to the same private subnet,
+    // and uses the same bounded scope as Sony discovery. Explicit IPs never
+    // fall back to scanning unrelated addresses.
+    public static func workerTargets(local:UInt32,mask:UInt32,manual:UInt32?,preferred:UInt32?,discovered:[UInt32])->[UInt32] {
+        if let manual {return allowed(manual,local:local,mask:mask) ? [manual] : []}
+        var seen=Set<UInt32>()
+        var result:[UInt32]=[]
+        let priority=(preferred.map{[$0]} ?? [])+discovered
+        for ip in priority+expandedTargets(local:local,mask:mask,preferred:preferred) {
+            if result.count>=1022 {break}
+            if allowed(ip,local:local,mask:mask),seen.insert(ip).inserted {result.append(ip)}
+        }
+        return result
+    }
+
     // Include the rest of a typical /22 home subnet, while keeping the
     // scan bounded and prioritizing the previously verified console IP.
     public static func expandedTargets(local:UInt32,mask:UInt32,preferred:UInt32?=nil)->[UInt32] {

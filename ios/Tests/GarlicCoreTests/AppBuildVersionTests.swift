@@ -16,11 +16,18 @@ final class AppBuildVersionTests:XCTestCase {
         XCTAssertNil(AppBuildVersion(ipaFilename:"GarlicTransfer-iOS-0.4.97.ipa",build:0))
     }
     func testAutomaticActionsBuildNumbers()throws {
-        let project=Data("MARKETING_VERSION: 0.4.100\nCURRENT_PROJECT_VERSION: 112\nGARLIC_CI_BUILD_OFFSET: 88\n".utf8)
+        let project=Data("MARKETING_VERSION: 0.4.23\nCURRENT_PROJECT_VERSION: 112\nGARLIC_CI_BUILD_OFFSET: 88\n".utf8)
         let first=try XCTUnwrap(ActionsUpdateCheck.versionFromProject(project,runNumber:24))
         let next=try XCTUnwrap(ActionsUpdateCheck.versionFromProject(project,runNumber:25))
         XCTAssertEqual(first.build,112)
         XCTAssertEqual(next.build,113)
+        XCTAssertEqual(first.ipaFilename,"GarlicTransfer-iOS-0.4.23.ipa")
+        let prereleaseDevelopment=try XCTUnwrap(AppBuildVersion(version:"0.4.151",build:111))
+        // The developer marketing version is intentionally reset for the first public release.
+        XCTAssertLessThan(first,prereleaseDevelopment)
+        let nextPublic=try XCTUnwrap(AppBuildVersion(version:"0.4.24",build:114))
+        XCTAssertLessThan(next,nextPublic)
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:prereleaseDevelopment,latest:nil),.unknown)
         XCTAssertLessThan(first,next)
         XCTAssertEqual(first.ipaFilename,next.ipaFilename)
         XCTAssertNil(ActionsUpdateCheck.versionFromProject(project))

@@ -36,4 +36,34 @@ final class GarlicSavesAccountTests:XCTestCase {
         let malformed=try decode(#"{"username":"bad","supporter":true,"supporter_until":"bad"}"#)
         XCTAssertFalse(malformed.activePriority(at:now))
     }
+    func testAuthorizationRequiresLiveVerification() {
+        typealias State = GarlicSavesAuthorizationState
+        XCTAssertEqual(State.resolve(hasCredentials:false,checking:false,verified:false,rejected:false,unavailable:false),.missing)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:false,unavailable:false),.checking)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:true,verified:true,rejected:false,unavailable:false),.checking)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:true,rejected:false,unavailable:false),.verified)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:true,unavailable:true),.rejected)
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:false,verified:false,rejected:false,unavailable:true),.unavailable)
+    }
+    func testRejectedAuthorizationStaysBlockedWhileChecking() {
+        typealias State=GarlicSavesAuthorizationState
+        XCTAssertEqual(State.resolve(hasCredentials:true,checking:true,verified:false,rejected:true,unavailable:true),.rejected)
+        XCTAssertFalse(State.allowsRemoteWork(hasCredentials:true,rejected:true))
+        XCTAssertFalse(State.allowsRemoteWork(hasCredentials:false,rejected:false))
+        XCTAssertTrue(State.allowsRemoteWork(hasCredentials:true,rejected:false))
+        XCTAssertTrue(State.isInstallationMismatch(WorkerError.http(403,State.installationMismatchMessage)))
+        XCTAssertFalse(State.isInstallationMismatch(WorkerError.http(403,"Operation denied")))
+        XCTAssertTrue(State.needsAccountVerification(WorkerError.http(403,"Operation denied")))
+        XCTAssertFalse(State.needsAccountVerification(URLError(.notConnectedToInternet)))
+        let pairing=WorkerPairingJobInterrupted(job:Job(job_id:"accepted",job_token:nil),reason:"Forbidden",authorizationRelated:true)
+        XCTAssertTrue(State.needsAccountVerification(pairing))
+    }
+    func testAuthorizationRejectionIsNotNetworkFailure() {
+        XCTAssertTrue(GarlicSavesAuthorizationState.isRejection(WorkerError.http(401,"Unauthorized")))
+        XCTAssertTrue(GarlicSavesAuthorizationState.isRejection(WorkerError.http(403,"Forbidden")))
+        for code in [404,429,500,502,503] {
+            XCTAssertFalse(GarlicSavesAuthorizationState.isRejection(WorkerError.http(code,"Unavailable")))
+        }
+        XCTAssertFalse(GarlicSavesAuthorizationState.isRejection(URLError(.notConnectedToInternet)))
+    }
 }

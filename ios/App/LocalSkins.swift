@@ -12,6 +12,7 @@ struct LocalSkin:Codable,Identifiable,Sendable {
         Color(red:Double((value>>16)&255)/255,green:Double((value>>8)&255)/255,blue:Double(value&255)/255)
     }
     var accent:Color {Self.color(definition.accent)}
+    var button:Color {Self.color(definition.button ?? definition.accent)}
     var background:Color {Self.color(definition.background)}
     var card:Color {Self.color(definition.card)}
 }
