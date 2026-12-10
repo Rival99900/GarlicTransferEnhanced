@@ -202,7 +202,7 @@ test('"Jobs waiting" turns red only above the free queue limit of 500, and back'
   const dom = new JSDOM('<div id="panel"></div>');
   const panel = dom.window.document.getElementById('panel');
   const tiles = () => [...panel.querySelectorAll('.gs-tile-hero')];
-  for (const [queued, over] of [[500, false], [251, true], [1204, true], [12, false]]) {
+  for (const [queued, over] of [[500, false], [501, true], [1204, true], [12, false]]) {
     render(panel, parseStats({ ...FULL, queued, workers_online: 4 }, NOW), { language: 'en', now: NOW });
     const [queue, workers, online] = tiles();
     assert.equal(queue.classList.contains('gs-over'), over, `${queued} waiting`);
