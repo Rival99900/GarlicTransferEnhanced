@@ -476,7 +476,7 @@ def data_server(listener, oracle_host, oracle_port):
 
 
 def serve_data(client, oracle_host, oracle_port):
-    client.settimeout(310)
+    client.settimeout(None)
     client_value = recv_exact(client, 64)[:16]
     server_value = os.urandom(16)
     client.sendall(server_value + bytes(48))
@@ -651,7 +651,7 @@ def main():
         client, address = listener.accept()
         print(f"[tcp] connection from {address}", flush=True)
         with client:
-            client.settimeout(310)
+            client.settimeout(None)
             try:
                 serve_command(client, args.oracle_host, args.oracle_port, prepare_ipv6)
             except (EOFError, OSError, ValueError) as exc:
