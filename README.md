@@ -29,9 +29,9 @@ Console-to-PC downloading has been exercised on 13.60. On one tested 14.22 conso
 
 ## iOS / iPadOS
 
-GarlicTransfer is also available as a native SwiftUI application for iPhone and iPad running iOS 17 or later.
+GarlicTransfer is also available for iPhone and iPad running iOS 17 or later.
 
-Developed and maintained by [jxz4y](https://github.com/jxz4y), the iOS version includes PS5 save transfers, GarlicSaves integration, save management, batch processing, customizable skins and built-in updates.
+Developed and maintained by [jxz4y](https://github.com/jxz4y), the iOS version includes PS5 save transfers, save management, batch processing, customizable skins and built-in updates.
 
 [![GitHub Repository](https://img.shields.io/badge/GitHub-GarlicTransfer--iOS-181717?style=for-the-badge&logo=github)](https://github.com/jxz4y/GarlicTransfer-iOS)
 [![Latest Release](https://img.shields.io/github/v/release/jxz4y/GarlicTransfer-iOS?style=for-the-badge&logo=apple&label=Download&color=007AFF)](https://github.com/jxz4y/GarlicTransfer-iOS/releases/latest)
