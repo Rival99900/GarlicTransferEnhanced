@@ -743,7 +743,7 @@
       const before = membership()?.state === 'active';
       priority = event.detail; priorityAt = Date.now();
       const now = membership()?.state === 'active';
-      paint();
+      if (last) paint();
       drawPanel(true);
       // Bought or ended: read the queues again for the new view.
       if (before !== now && dialog?.open) void refreshPanel();
