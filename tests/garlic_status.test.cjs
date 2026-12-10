@@ -15,8 +15,8 @@ test('the load rule matches the iOS port', () => {
   assert.equal(level(1, 4), 'ok');
   assert.equal(level(2, 4), 'busy');
   const parsed = parseStats(sample(3, 12), NOW);
-  assert.deepEqual({ ...parsed, updated: undefined, details: undefined }, { queued: 3, workersOnline: 12, onlineNow: 40, successRate: '97.5%', updated: undefined, fresh: true, level: 'ok', details: undefined });
-  assert.deepEqual(parsed.details.totals, { done: 10, failed: 1, total: 11, perMinute: 2, rate: '97.5%' });
+  assert.deepEqual({ ...parsed, updated: undefined, details: undefined }, { queued: 3, workersOnline: 12, onlineNow: 40, freeQueued: null, freeRunning: null, freeQueueClosed: null, priorityQueued: null, priorityRunning: null, successRate: '97.5%', updated: undefined, fresh: true, level: 'ok', details: undefined });
+  assert.deepEqual(parsed.details.totals, { done: 10, failed: 1, total: 11, perMinute: 2, rate: '97.5%', keysPerMinute: null, savesPerMinute: null });
   assert.equal(parseStats({ ...sample(3, 12), timestamp: NOW / 1000 - 3600 }, NOW).fresh, false);
   assert.throws(() => parseStats({ queued: -1, workers_online: 2 }, NOW), /does not understand/);
   assert.throws(() => parseStats(null, NOW), /does not understand/);
@@ -111,7 +111,7 @@ test('the statistics panel draws the load, the tiles and the jobs by operation, 
   assert.match(panel.textContent, /12,840/);
   assert.deepEqual([...panel.querySelectorAll('.gs-op-name')].map(node => node.textContent), ['Transfer keys (PPR)', 'Decrypt']);
   assert.equal(panel.querySelector('.gs-op-fill').style.getPropertyValue('--share'), '100%');
-  assert.equal(panel.querySelectorAll('svg.gs-icon').length, 10);
+  assert.equal(panel.querySelectorAll('svg.gs-icon').length, 13);
   render(panel, { error: 'offline' }, { language: 'en', now: NOW, previous: status });
   assert.match(panel.textContent, /Could not refresh the statistics/);
   assert.match(panel.textContent, /12,840/, 'the last values stay');
@@ -209,3 +209,81 @@ test('"Jobs waiting" turns red only above the free queue limit of 250, and back'
   assert.match(panel.querySelector('.gs-tile-hero .gs-value').textContent, /^1\s204\/250$/);
   dom.window.close();
 });
+
+// GET /api/v1/stats as GarlicSaves sends it in December 2026: both queues,
+// counts in strings, and requests per minute.
+const LIVE = {
+  free_queue_closed: true, free_queued: 123, free_running: 50, online_now: 644,
+  op_stats: [{ done: '1045666', failed: '5114', operation: 'ppr_derive', rate: '99%', total: '1050896' }],
+  priority_queued: 4, priority_running: 3, queued: 177,
+  stats: { done: '1919472', failed: '58831', ppr_submissions_per_min: 64.6, rate: '97%', save_submissions_per_min: 66.3, spm: 53.1, total: '1984595', total_display: '1.98M' },
+  timestamp: NOW / 1000 - 20, total_users: 93517, users_per_day: 5737.3, wau: 40161, weekly_jobs: 1131438, workers_online: 30,
+};
+
+test('both GarlicSaves queues and the requests per minute are read, counts in strings included', () => {
+  const status = parseStats(LIVE, NOW);
+  assert.deepEqual([status.freeQueued, status.freeRunning, status.freeQueueClosed, status.priorityQueued, status.priorityRunning],
+    [123, 50, true, 4, 3]);
+  assert.deepEqual(status.details.totals, { done: 1919472, failed: 58831, total: 1984595, perMinute: 53.1, rate: '97%', keysPerMinute: 64.6, savesPerMinute: 66.3 });
+  const old = parseStats({ queued: 2, workers_online: 1 }, NOW);
+  assert.deepEqual([old.freeQueued, old.freeQueueClosed, old.priorityQueued], [null, null, null], 'an older server still works');
+});
+
+test('without the Priority Queue the panel shows the free queue, closed or over the limit in red', () => {
+  const { render } = require('../electron/garlic_stats_view.js');
+  const dom = new JSDOM('<div id="panel"></div>');
+  const panel = dom.window.document.getElementById('panel');
+  for (const priority of [null, { state: 'none' }, { state: 'expired', plan: 'monthly' }]) {
+    render(panel, parseStats(LIVE, NOW), { language: 'en', now: NOW, priority });
+    assert.equal(panel.querySelector('.gs-queue-title').textContent, 'Free queue');
+    assert.deepEqual([...panel.querySelectorAll('.gs-tile-hero .gs-label')].map(node => node.textContent),
+      ['Jobs waiting', 'Jobs running', 'Workers online', 'Users online now']);
+    assert.deepEqual([...panel.querySelectorAll('.gs-tile-hero .gs-value')].map(node => node.textContent), ['123/250', '50', '30', '644']);
+    assert.equal(panel.querySelector('.gs-hero-queue').classList.contains('gs-over'), true, 'closed by GarlicSaves: red');
+    assert.match(panel.querySelector('.gs-hero-queue .gs-limit').textContent, /closed the free queue/);
+    assert.match(panel.querySelector('.gs-queue-closed').textContent, /Closed for now/);
+    assert.equal(panel.textContent.includes('Priority jobs'), false, 'no priority figures for a free user');
+  }
+  render(panel, parseStats({ ...LIVE, free_queue_closed: false }, NOW), { language: 'en', now: NOW });
+  assert.equal(panel.querySelector('.gs-hero-queue').classList.contains('gs-over'), false, 'open and under 250: normal');
+  assert.equal(panel.querySelector('.gs-queue-closed'), null);
+  const labels = [...panel.querySelectorAll('.gs-grid .gs-label')].map(node => node.textContent);
+  for (const label of ['Jobs waiting in all queues', 'Saves per minute', 'Transfer key requests per minute', 'Save requests per minute'])
+    assert.ok(labels.includes(label), label);
+  assert.match(panel.textContent, /64\.6/);
+  dom.window.close();
+});
+
+test('with the Priority Queue (monthly or 31 days) the panel shows that queue instead of XX/250, and back when it ends', () => {
+  const { render } = require('../electron/garlic_stats_view.js');
+  const dom = new JSDOM('<div id="panel"></div>');
+  const panel = dom.window.document.getElementById('panel');
+  for (const plan of ['monthly', 'oneTime']) {
+    render(panel, parseStats(LIVE, NOW), { language: 'en', now: NOW,
+      priority: { state: 'active', plan, expiresAt: '2027-01-10T12:00:00Z', daysLeft: 31 } });
+    assert.equal(panel.querySelector('.gs-queue-title').textContent, 'Your Priority Queue');
+    assert.match(panel.querySelector('.gs-queue-priority').textContent, /Active until January 10, 2027/);
+    assert.deepEqual([...panel.querySelectorAll('.gs-tile-hero .gs-label')].map(node => node.textContent),
+      ['Priority jobs waiting', 'Priority jobs running', 'Workers online', 'Users online now']);
+    assert.deepEqual([...panel.querySelectorAll('.gs-tile-hero .gs-value')].map(node => node.textContent), ['4', '3', '30', '644']);
+    assert.equal(panel.querySelector('.gs-hero-queue'), null, 'no XX/250 for a member');
+    assert.equal(panel.querySelector('.gs-over'), null, 'the closed free queue does not concern a member');
+    assert.equal(panel.querySelector('.gs-queue-closed'), null);
+  }
+  render(panel, parseStats(LIVE, NOW), { language: 'en', now: NOW, priority: { state: 'expired', plan: 'oneTime' } });
+  assert.equal(panel.querySelector('.gs-hero-queue .gs-value').textContent, '123/250', 'the free queue is back');
+  dom.window.close();
+});
+
+test('the Priority Queue card tells the statistics panel each status it reads', async () => {
+  const view = require('../electron/priority_queue_view.js');
+  const dom = new JSDOM('<section id="card"><div id="priorityBody"></div><p id="priorityStatus"></p><button id="priorityGetBtn"></button><button id="priorityManageBtn"></button><button id="priorityRefreshBtn"></button></section>');
+  const seen = [];
+  const status = { state: 'ok', username: 'player', membership: { state: 'active', plan: 'monthly', expiresAt: '2027-01-10T12:00:00Z' } };
+  const control = view.wire(dom.window.document.getElementById('card'), { priorityStatus: async () => status, priorityOpen: async () => ({}) },
+    { onStatus: value => seen.push(value) });
+  await control.refresh();
+  assert.deepEqual(seen, [status]);
+  dom.window.close();
+});
+
