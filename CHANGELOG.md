@@ -6,7 +6,7 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## 0.4.52 (not released yet)
+## 0.4.52 (based on GarlicTransfer 0.4.24)
 
 ### Additions
 
@@ -22,7 +22,6 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   event), so a purchase or an expiry switches the panel at once. New tiles:
   Jobs waiting in all queues, Transfer key requests per minute, Save requests
   per minute. 12 texts in 24 languages.
-
 - Android, Console: **Technical details** box above the session log, like
   *Show technical details* on PC (English only, remembered in `config.ini` as
   `showLogDetails`). The extra lines are always recorded and only shown when
@@ -31,6 +30,14 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   GarlicSaves job and its status changes, the power request result, and on an
   error the exception, its causes and the app's stack frames. **Copy log**
   copies what is shown, for Discord or an issue.
+
+### Modifications
+
+- Version 0.4.52 (Android versionCode 452), still based on GarlicTransfer
+  0.4.24 and GarlicTransfer iOS 0.4.24.
+- CI: the Android Gradle steps of `build.yml` and `identity-check.yml` run up
+  to three times, 1 then 2 minutes apart, only after a dependency download
+  error (Maven Central answered 429 during the v0.4.51 release).
 
 ### Fixes
 

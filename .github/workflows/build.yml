@@ -51,6 +51,8 @@ jobs:
             }
             console.log(ios);
           ')"
+          # CHANGELOG.md has a section for this version (not "not released yet").
+          grep -Eq "^## ${version//./\\.} \(based on GarlicTransfer " CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $version (based on GarlicTransfer ...)' section"; exit 1; }
           # README badge and Settings > Support name the same GarlicTransfer version.
           upstream="$(node -p "require('./electron/enhanced/project.cjs').PROJECT.upstreamVersion")"
           grep -q "GarlicTransfer%20$upstream" README.md || { echo "::error::README badge does not say GarlicTransfer $upstream"; exit 1; }

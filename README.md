@@ -98,8 +98,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   of a failure) with **Download / Send these saves again**.
 - **Your PS5, your names**: a name and a color for each PS5, and the
   **GarlicSaves status** (jobs waiting, workers online) in the sidebar, with a
-  full statistics panel one click away, refreshed every 5 seconds (jobs
-  waiting shown against the 250-job free queue, red only above it).
+  full statistics panel one click away, refreshed every 5 seconds: the free
+  queue (jobs waiting against its 250-job limit, red when full or closed) or,
+  with the Priority Queue, your priority jobs, plus every GarlicSaves figure.
 - **PS5 errors explained**: when the PS5 ends a transfer with an error, the
   log and a window show its code (such as NW-102264), what it means and what
   to do. An upload of a save re-signed for another account asks first.
@@ -125,7 +126,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   keys ("0/40 bytes"), the app names the key oracle and says to check it or to
   turn **Use remote oracle** back on; Settings → Oracle says where the keys
   come from when it is off.
-- **Android**: the power button step works on PS5 firmware 14.40 and later.
+- **Android**: the power button step works on PS5 firmware 14.40 and later,
+  and **Technical details** in the session log (with **Copy log**) show where
+  a transfer stops.
 - **Upload over IPv4** to a hardware-ID-3 PS5 whose network adapter has no
   IPv6 ([#72](https://github.com/earthonion/GarlicTransfer/issues/72)).
 - **Steadier GarlicSaves jobs**: a busy or briefly unreachable server no longer
@@ -222,7 +225,7 @@ pairing options, uploads, the local library and troubleshooting notes.
 <details>
 <summary><b>GarlicSaves statistics (every 5 seconds)</b></summary>
 <br>
-<img src="docs/images/garlicsaves-stats.webp" alt="GarlicSaves statistics panel: jobs waiting, workers online">
+<img src="docs/images/garlicsaves-stats.webp" alt="GarlicSaves statistics panel: free queue, workers online, jobs by operation">
 </details>
 
 <details>
