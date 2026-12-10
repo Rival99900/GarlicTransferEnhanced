@@ -181,17 +181,50 @@ jobs:
           & $helper /help
           if ($LASTEXITCODE -ne 0) { throw "Firewall helper /help failed with exit code $LASTEXITCODE" }
 
+  build-ios:
+    if: ${{ github.server_url == 'https://github.com' && startsWith(github.ref, 'refs/tags/v') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ios.yml
+    with:
+      upstream_release: true
+
   release:
     if: ${{ github.server_url == 'https://github.com' && startsWith(github.ref, 'refs/tags/v') }}
-    needs: [build-linux, build-windows, build-macos, build-android, smoke-windows, smoke-macos]
+    needs: [build-linux, build-windows, build-macos, build-android, smoke-windows, smoke-macos, build-ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: linux
           path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build-ios.outputs.artifact }}
+          path: ios-release
+      - name: Stage iOS release asset
+        env:
+          IPA_ARTIFACT: ${{ needs.build-ios.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$ ]]
+          test -f "ios-release/${IPA_ARTIFACT}.ipa"
+          cp "ios-release/${IPA_ARTIFACT}.ipa" "artifacts/GarlicTransfer-iOS-${version}.ipa"
       - run: ls -lh artifacts/
       - uses: softprops/action-gh-release@v2
         with:

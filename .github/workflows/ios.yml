@@ -2,6 +2,11 @@ name: Build GarlicTransfer iOS
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      upstream_release:
+        description: Build using the upstream release tag
+        type: boolean
+        default: false
     outputs:
       artifact:
         description: Name of the unsigned IPA artifact
@@ -155,10 +160,19 @@ jobs:
           swift Scripts/GenerateAppIcon.swift
           "$tmp/xcodegen/bin/xcodegen" generate
       - name: Calculate upstream validation build number
+        env:
+          UPSTREAM_RELEASE: ${{ inputs.upstream_release }}
         run: |
           set -euo pipefail
           offset="$(awk '$1 == "GARLIC_CI_BUILD_OFFSET:" {print $2}' project.yml)"
           version="$(awk '$1 == "MARKETING_VERSION:" {print $2}' project.yml)"
+          if [[ "$UPSTREAM_RELEASE" == "true" ]]; then
+            [[ "$GITHUB_REF" == refs/tags/v* ]]
+            version="${GITHUB_REF_NAME#v}"
+            [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$ ]]
+            # Apple bundle versions use three numeric components.
+            if [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]]; then version="$version.0"; fi
+          fi
           [[ "$offset" =~ ^[0-9]+$ && "$GITHUB_RUN_NUMBER" =~ ^[0-9]+$ ]]
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           echo "GARLIC_MARKETING_VERSION=$version" >> "$GITHUB_ENV"
@@ -205,6 +219,7 @@ jobs:
           path: ios/${{ steps.package.outputs.artifact }}.ipa
           if-no-files-found: error
       - name: Upload raw IPA for direct download
+        if: ${{ !inputs.upstream_release }}
         id: upload_raw_ipa
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -212,6 +227,7 @@ jobs:
           archive: false
           if-no-files-found: error
       - name: Add IPA download to Actions summary
+        if: ${{ !inputs.upstream_release }}
         env:
           IPA_NAME: ${{ steps.package.outputs.artifact }}.ipa
           RAW_IPA_URL: ${{ steps.upload_raw_ipa.outputs.artifact-url }}
