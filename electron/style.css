@@ -1076,9 +1076,11 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
 
 #garlicStatsChecked:not(:empty)::after { content: " ·"; }
 
-/* Two or three hero tiles share the width. */
-.garlic-stats-dialog .gs-hero { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-@media (max-width: 560px) { .garlic-stats-dialog .gs-hero { grid-auto-flow: row; } }
+/* The queue tiles: two per row (four with "Users online now"), so XX/250
+   always has room; one per row on a narrow window. */
+.garlic-stats-dialog .gs-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+.garlic-stats-dialog .gs-hero > .gs-tile-hero:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 560px) { .garlic-stats-dialog .gs-hero { grid-template-columns: 1fr; } }
 
 /* The other figures: four per row; a shorter last row stays centred under
    the others, with the same width and spacing. */
@@ -1095,3 +1097,55 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
 .support-link { display: flex; flex-direction: column; gap: 0.25rem; text-align: left; }
 .upload-drop-active { outline: 2px dashed var(--accent, #8b95ff); outline-offset: -4px; }
 .upload-drop-blocked { outline-color: var(--red); }
+
+/* GarlicSaves statistics: "Jobs waiting" above the free queue limit (250). */
+.gs-tile-hero.gs-over {
+  border-color: #e5484d;
+}
+
+.gs-tile-hero.gs-over .gs-value,
+.gs-tile-hero.gs-over .gs-limit {
+  color: #e5484d;
+}
+
+.gs-tile-hero .gs-limit {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* GarlicSaves statistics: which queue the hero tiles show (free or yours). */
+.gs-queue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 12px 0 8px;
+}
+.gs-queue-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.gs-queue-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+.gs-queue-priority {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.gs-queue-closed {
+  border-color: #e5484d;
+  color: #e5484d;
+}
+/* Long compound words break instead of leaving their tile. */
+.garlic-stats-dialog .gs-label {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}

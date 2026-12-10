@@ -21,6 +21,13 @@ function parseStats(data, now = Date.now()) {
     queued: data.queued,
     workersOnline: data.workers_online,
     onlineNow: count(data.online_now) ? data.online_now : null,
+    // The two queues GarlicSaves runs: the free one (up to 500 waiting jobs,
+    // closed by GarlicSaves when it is full) and the Priority Queue.
+    freeQueued: count(data.free_queued) ? data.free_queued : null,
+    freeRunning: count(data.free_running) ? data.free_running : null,
+    freeQueueClosed: typeof data.free_queue_closed === 'boolean' ? data.free_queue_closed : null,
+    priorityQueued: count(data.priority_queued) ? data.priority_queued : null,
+    priorityRunning: count(data.priority_running) ? data.priority_running : null,
     successRate: rate(data.stats?.rate),
     updated: new Date(updated).toISOString(),
     fresh: age >= -60000 && age <= FRESH_MS,
@@ -44,7 +51,11 @@ function parseDetails(data) {
   const number = value => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
   const text = value => (typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : count(value));
   const stats = data.stats && typeof data.stats === 'object' ? data.stats : {};
-  const totals = { done: count(stats.done), failed: count(stats.failed), total: count(stats.total), perMinute: number(stats.spm), rate: rate(stats.rate) };
+  const totals = {
+    done: text(stats.done), failed: text(stats.failed), total: text(stats.total), perMinute: number(stats.spm), rate: rate(stats.rate),
+    // Requests sent to GarlicSaves per minute: transfer keys and save jobs.
+    keysPerMinute: number(stats.ppr_submissions_per_min), savesPerMinute: number(stats.save_submissions_per_min),
+  };
   if (totals.total !== null && ((totals.done ?? 0) > totals.total || (totals.failed ?? 0) > totals.total)) {
     totals.done = null; totals.failed = null;
   }

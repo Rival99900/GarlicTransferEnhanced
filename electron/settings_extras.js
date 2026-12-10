@@ -41,7 +41,11 @@
   function wirePriority() {
     const card = document.getElementById('priorityCard');
     if (!card || typeof api?.priorityStatus !== 'function' || !root.GarlicPriorityView) return null;
-    const control = root.GarlicPriorityView.wire(card, api, { t });
+    // The GarlicSaves statistics panel follows each status it reads
+    // (garlic_status_ui.js: free queue, or the member's Priority Queue).
+    const control = root.GarlicPriorityView.wire(card, api, {
+      t, onStatus: status => document.dispatchEvent(new root.CustomEvent('garlic-priority', { detail: status || null })),
+    });
     if (!control) return null;
     const page = document.getElementById('settingsPage');
     let last = 0;

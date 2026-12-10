@@ -8,11 +8,17 @@
   if (root) root.GarlicStatsView = api;
 })(typeof window !== 'undefined' ? window : null, function () {
   const SVG = 'http://www.w3.org/2000/svg';
+  // GarlicSaves takes up to 500 jobs in its free queue: "Jobs waiting" shows
+  // XX/500 and turns red only above it.
+  const FREE_QUEUE_LIMIT = 500;
   // 24 × 24 outline icons (stroke only, so they follow the skin's colors).
   const ICONS = {
     queue: 'M4 7h16M4 12h16M4 17h10',
     workers: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
     online: 'M3 12h4l3-7 4 14 3-7h4',
+    running: 'M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3h4v4',
+    priority: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
+    keys: 'M15 7a4 4 0 1 1-3.9 4.9L4 19v-3h2v-2h2l1.1-1.1A4 4 0 0 1 15 7zM16 10h.01',
     users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.3a3 3 0 0 1 0 5.4M18 14.5c1.8.9 3 2.8 3 5.5',
     day: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
     week: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
@@ -85,7 +91,8 @@
   const plain = (source, ...values) => (Array.isArray(source)
     ? source.reduce((text, part, index) => text + part + (index < values.length ? values[index] : ''), '') : source);
 
-  function render(container, status, { t = plain, language = '', now = Date.now(), previous = null, loading = false } = {}) {
+  // `priority`: the Priority Queue membership (priority_queue.cjs) or null.
+  function render(container, status, { t = plain, language = '', now = Date.now(), previous = null, loading = false, priority = null } = {}) {
     const document = container.ownerDocument;
     const shown = status && !status.error ? status : previous;
     const number = new Intl.NumberFormat(language || undefined);
@@ -117,16 +124,52 @@
 
     const details = shown.details || {};
     const totals = details.totals || {};
+    // Priority Queue members see their queue; everyone else sees the free
+    // queue against its 500-job limit. When the priority ends, the free
+    // queue comes back (and the other way round when it is bought).
+    const priorityActive = priority?.state === 'active';
+    const freeWaiting = shown.freeQueued ?? shown.queued;
+    const closed = shown.freeQueueClosed === true;
+    const overLimit = freeWaiting > FREE_QUEUE_LIMIT;
+    const caption = el(document, 'div', 'gs-queue-head');
+    caption.append(el(document, 'h3', 'gs-queue-title', priorityActive ? t('Your Priority Queue') : t('Free queue')));
+    if (priorityActive) {
+      const until = priority.expiresAt ? new Date(priority.expiresAt) : null;
+      const note = until && Number.isFinite(until.getTime())
+        ? t`Active until ${until.toLocaleDateString(language || undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`
+        : t('Active');
+      caption.append(el(document, 'span', 'gs-queue-badge gs-queue-priority', note));
+    } else if (closed) {
+      caption.append(el(document, 'span', 'gs-queue-badge gs-queue-closed', t('Closed for now')));
+    }
+    nodes.push(caption);
     const hero = el(document, 'div', 'gs-hero');
-    for (const [name, label, amount, tone] of [
-      ['queue', t('Jobs waiting'), shown.queued, shown.level === 'ok' ? '' : 'gs-warn'],
+    const heroTiles = priorityActive
+      ? [
+        ['priority', t('Priority jobs waiting'), shown.priorityQueued ?? null, ''],
+        ['running', t('Priority jobs running'), shown.priorityRunning ?? null, ''],
+      ]
+      : [
+        ['queue', t('Jobs waiting'), freeWaiting, overLimit || closed ? 'gs-over' : ''],
+        ['running', t('Jobs running'), shown.freeRunning ?? null, ''],
+      ];
+    heroTiles.push(
       ['workers', t('Workers online'), shown.workersOnline, shown.workersOnline ? '' : 'gs-bad'],
       ['online', t('Users online now'), shown.onlineNow, ''],
-    ]) {
-      // "Users online now" is left out when the server does not send it.
-      if (name === 'online' && (amount === null || amount === undefined)) continue;
-      const tile = el(document, 'div', `gs-tile gs-tile-hero ${tone}`.trim());
-      tile.append(icon(document, name), el(document, 'strong', 'gs-value', value(amount)), el(document, 'span', 'gs-label', label));
+    );
+    for (const [name, label, amount, tone] of heroTiles) {
+      // A figure the server does not send is left out (older GarlicSaves).
+      if (name !== 'queue' && name !== 'workers' && (amount === null || amount === undefined)) continue;
+      const tile = el(document, 'div', `gs-tile gs-tile-hero gs-hero-${name} ${tone}`.trim());
+      const shownValue = name === 'queue' && amount !== null && amount !== undefined
+        ? `${value(amount)}/${number.format(FREE_QUEUE_LIMIT)}` : value(amount);
+      tile.append(icon(document, name), el(document, 'strong', 'gs-value', shownValue), el(document, 'span', 'gs-label', label));
+      if (name === 'queue') {
+        tile.dataset.limit = String(FREE_QUEUE_LIMIT);
+        tile.title = t`The free queue takes up to ${number.format(FREE_QUEUE_LIMIT)} waiting jobs.`;
+        if (overLimit) tile.append(el(document, 'span', 'gs-limit', t('Over the free queue limit')));
+        else if (closed) tile.append(el(document, 'span', 'gs-limit', t('GarlicSaves closed the free queue for now')));
+      }
       hero.append(tile);
     }
     nodes.push(hero);
@@ -137,7 +180,10 @@
 
     const grid = el(document, 'div', 'gs-grid');
     for (const [name, label, amount, format] of [
+      ['queue', t('Jobs waiting in all queues'), shown.queued, number],
       ['speed', t('Saves per minute'), totals.perMinute, decimal],
+      ['keys', t('Transfer key requests per minute'), totals.keysPerMinute, decimal],
+      ['speed', t('Save requests per minute'), totals.savesPerMinute, decimal],
       ['rate', t('Success rate'), rateText(totals.rate) || null, null],
       ['total', t('Total jobs'), totals.total, number],
       ['week', t('Jobs in the last 7 days'), details.weeklyJobs, number],
@@ -196,5 +242,5 @@
     container.replaceChildren(...nodes);
   }
 
-  return { render, operationLabel, levelText, relative };
+  return { render, operationLabel, levelText, relative, FREE_QUEUE_LIMIT };
 });
