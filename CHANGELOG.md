@@ -6,6 +6,18 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## Not released yet (based on GarlicTransfer 0.4.25)
+
+### Modifications
+
+- Based on GarlicTransfer 0.4.25 (upstream main 859a39e).
+- GarlicSaves statistics: the free queue now takes up to **500** waiting jobs
+  (was 250), as in GarlicTransfer 0.4.25: *Jobs waiting* shows `XX/500` and
+  turns red only above 500 or when GarlicSaves closes the free queue.
+- Upload: no 310 s socket timeout any more on the command and data channels
+  (upstream #85), on PC and Android.
+- Priority Queue: the end date is shown in UTC.
+
 ## 0.4.52 (based on GarlicTransfer 0.4.24)
 
 ### Additions

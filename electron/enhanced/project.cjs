@@ -12,7 +12,7 @@ const PROJECT = Object.freeze({
   // Upstream project this fork follows.
   upstreamRepository: 'earthonion/GarlicTransfer',
   // Upstream release this build is based on.
-  upstreamVersion: '0.4.24',
+  upstreamVersion: '0.4.25',
   // userData folder names of the official app, used once to import settings.
   // Electron names the folder after package.json "name" ("garlic-transfer").
   upstreamUserDataNames: Object.freeze(['garlic-transfer', 'GarlicTransfer']),

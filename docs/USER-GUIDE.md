@@ -109,8 +109,8 @@ you close the window, the card reads the status again. **Refresh status**
 reads it at any time.
 
 The GarlicSaves statistics panel (click the status in the sidebar) shows
-**Jobs waiting** against the free queue, for example 6/250. The free queue
-takes up to 250 waiting jobs; while more wait, the tile turns red, and it goes
+**Jobs waiting** against the free queue, for example 6/500. The free queue
+takes up to 500 waiting jobs; while more wait, the tile turns red, and it goes
 back to normal once the queue is under the limit.
 
 ### Authorize an installation
