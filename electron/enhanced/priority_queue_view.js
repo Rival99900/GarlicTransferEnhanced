@@ -23,7 +23,7 @@
   function dateText(value, language) {
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) return '';
-    try { return new Intl.DateTimeFormat(language || undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(date); }
+    try { return new Intl.DateTimeFormat(language || undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(date); }
     catch { return date.toISOString().slice(0, 10); }
   }
 
