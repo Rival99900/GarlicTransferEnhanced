@@ -97,10 +97,11 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **History** of every download and upload (PS5, user, saves, time, reason
   of a failure) with **Download / Send these saves again**.
 - **Your PS5, your names**: a name and a color for each PS5, and the
-  **GarlicSaves status** (jobs waiting, workers online) in the sidebar, with a
-  full statistics panel one click away, refreshed every 5 seconds: the free
-  queue (jobs waiting against its 250-job limit, red when full or closed) or,
-  with the Priority Queue, your priority jobs, plus every GarlicSaves figure.
+  **GarlicSaves status** (jobs waiting in your queue, workers online) in the
+  sidebar, with a full statistics panel one click away, refreshed every 5
+  seconds: the free queue (jobs waiting against its 250-job limit, red when
+  full or closed) or, with the Priority Queue, your priority jobs, plus every
+  GarlicSaves figure. The sidebar and the panel show the same queue.
 - **PS5 errors explained**: when the PS5 ends a transfer with an error, the
   log and a window show its code (such as NW-102264), what it means and what
   to do. An upload of a save re-signed for another account asks first.

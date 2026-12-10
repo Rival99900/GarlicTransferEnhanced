@@ -38,6 +38,9 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - CI: the Android Gradle steps of `build.yml` and `identity-check.yml` run up
   to three times, 1 then 2 minutes apart, only after a dependency download
   error (Maven Central answered 429 during the v0.4.51 release).
+- CI: `build.yml` can rebuild an existing release from a branch with the
+  `release_tag` input of a manual run (the files of that release are
+  replaced).
 
 ### Fixes
 
@@ -51,6 +54,12 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   a refusal or a reset before any key was asked for is tried again twice; the
   data port is waited for up to 2 minutes (it can be closed while the PS5 shows
   *Preparing*), with the IPv4 address after an IPv6 refusal.
+- GarlicSaves status in the sidebar: *Busy: N waiting* counted the jobs of
+  all queues (`queued`) while the statistics panel shows the free queue
+  (`free_queued`), so the two numbers differed (329 against 397). The sidebar
+  and the busy warning of the log now use the same queue as the panel: the
+  free queue, or the Priority Queue while it is active (`queued` only when an
+  older server sends no queue detail).
 
 ## 0.4.51 (based on GarlicTransfer 0.4.24)
 

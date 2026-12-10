@@ -690,11 +690,20 @@
   // workers are in use. A transfer that starts while GarlicSaves is busy
   // says so in the log, so a long wait is not a surprise.
   const STATUS_EVERY_MS = 3 * 60 * 1000;
-  function garlicStatusText(status) {
+  // Function = Waiting Jobs
+  // The same figure as the big "Jobs waiting" tile of the statistics panel:
+  // the free queue, or the member's Priority Queue (all queues on an older
+  // server that does not split them).
+  function waitingJobs(status, priorityActive = false) {
+    const queue = priorityActive ? status?.priorityQueued : status?.freeQueued;
+    return Number.isSafeInteger(queue) ? queue : status?.queued;
+  }
+  function garlicStatusText(status, priorityActive = false) {
     if (!status || status.error) return { level: 'unknown', text: uiText('Status unavailable') };
     if (status.level === 'down') return { level: 'down', text: uiText('No worker online right now') };
-    if (status.level === 'busy') return { level: 'busy', text: uiText`Busy: ${status.queued} waiting, ${status.workersOnline} workers` };
-    return { level: 'ok', text: uiText`${status.workersOnline} workers online, ${status.queued} waiting` };
+    const waiting = waitingJobs(status, priorityActive);
+    if (status.level === 'busy') return { level: 'busy', text: uiText`Busy: ${waiting} waiting, ${status.workersOnline} workers` };
+    return { level: 'ok', text: uiText`${status.workersOnline} workers online, ${waiting} waiting` };
   }
   function wireGarlicStatus(api = root.garlicEnhanced, { every = STATUS_EVERY_MS, setTimer = setInterval, log = root.GarlicActivityLog } = {}) {
     const badge = document.getElementById('garlicStatus');
@@ -734,6 +743,7 @@
       const before = membership()?.state === 'active';
       priority = event.detail; priorityAt = Date.now();
       const now = membership()?.state === 'active';
+      paint();
       drawPanel(true);
       // Bought or ended: read the queues again for the new view.
       if (before !== now && dialog?.open) void refreshPanel();
@@ -743,7 +753,7 @@
     // Only what changed is drawn again, so a refresh during a transfer costs
     // nothing when GarlicSaves did not change.
     const paint = () => {
-      const { level, text } = garlicStatusText(last);
+      const { level, text } = garlicStatusText(last, membership()?.state === 'active');
       const next = `${level}|${text}`;
       if (next === badgeText) return;
       badgeText = next;
@@ -832,10 +842,10 @@
       void refresh().then(status => {
         if (!status || status.error || status.level === 'ok') return;
         const raw = status.level === 'down' ? 'GarlicSaves has no worker online right now.'
-          : `GarlicSaves is busy: ${status.queued} job(s) waiting for ${status.workersOnline} worker(s).`;
+          : `GarlicSaves is busy: ${waitingJobs(status, membership()?.state === 'active')} job(s) waiting for ${status.workersOnline} worker(s).`;
         const text = status.level === 'down'
           ? uiText('GarlicSaves has no worker online right now. Steps that need keys wait until a worker comes back.')
-          : uiText`GarlicSaves is busy: ${status.queued} job(s) waiting for ${status.workersOnline} worker(s). Steps that need keys may take longer than usual.`;
+          : uiText`GarlicSaves is busy: ${waitingJobs(status, membership()?.state === 'active')} job(s) waiting for ${status.workersOnline} worker(s). Steps that need keys may take longer than usual.`;
         log.appendStep(container, { raw, text, level: 'warning' });
       });
     });
