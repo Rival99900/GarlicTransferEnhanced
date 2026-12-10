@@ -120,4 +120,6 @@
     <string name="notification_text">The console can now pull the selected saves.</string>
 
     <string name="log_title">Session log</string>
+    <string name="log_details">Technical details</string>
+    <string name="log_copy">Copy log</string>
 </resources>

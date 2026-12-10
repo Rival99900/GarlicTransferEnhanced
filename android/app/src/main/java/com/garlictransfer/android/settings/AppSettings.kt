@@ -16,6 +16,8 @@ data class AppSettings(
     val rootNoticeHidden: Boolean = false,
     val installationId: String = "",
     val authorizedUser: String = "",
+    /** Session log: also show the technical lines (English), like Show technical details on PC. */
+    val showLogDetails: Boolean = false,
 ) {
     fun toProperties(): Properties = Properties().apply {
         setProperty("useRemoteOracle", useRemoteOracle.toString())
@@ -29,6 +31,7 @@ data class AppSettings(
         setProperty("rootNoticeHidden", rootNoticeHidden.toString())
         setProperty("installationId", installationId)
         setProperty("authorizedUser", authorizedUser)
+        setProperty("showLogDetails", showLogDetails.toString())
     }
 
     companion object {
@@ -51,6 +54,7 @@ data class AppSettings(
                 rootNoticeHidden = props.getProperty("rootNoticeHidden", "false").toBoolean(),
                 installationId = props.getProperty("installationId", ""),
                 authorizedUser = props.getProperty("authorizedUser", ""),
+                showLogDetails = props.getProperty("showLogDetails", "false").toBoolean(),
             )
         }
 

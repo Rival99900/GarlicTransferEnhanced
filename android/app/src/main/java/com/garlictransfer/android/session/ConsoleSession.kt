@@ -9,6 +9,7 @@ import com.garlictransfer.core.SaveEntry
 import com.garlictransfer.core.TransferEvent
 import com.garlictransfer.core.TransferListener
 import com.garlictransfer.core.channel.Downloads
+import com.garlictransfer.core.channel.ChannelException
 import com.garlictransfer.core.channel.DtChannel
 import com.garlictransfer.core.ddp.Ddp
 import com.garlictransfer.core.metadata.Metadata
@@ -58,16 +59,38 @@ class ConsoleSession(
 
     private fun log(message: String) = emit(TransferEvent.Log(message))
 
+    /** Technical line (English), shown when the session log's details are on. */
+    private fun detail(message: String) = emit(TransferEvent.Log(message, detail = true))
+
     fun browse(choice: IdentityChoice, accountId: String, prefixFile: File?) {
         close()
         emit(TransferEvent.Status("launch", "Waking ${console.name} for Data Transfer"))
+        detail(
+            "[settings] keys: " +
+                (if (settings.useRemoteOracle) "GarlicSaves (${settings.serverUrl}, key ${if (settings.workerKey.isBlank()) "missing" else "set"})"
+                else "local oracle ${settings.oracleHost}:${settings.oraclePort}") +
+                "; hardware ID setting ${settings.hardware}; prefer IPv6 ${settings.preferIpv6}",
+        )
+        detail("[ddp] discovery and LAUNCH4 to ${console.host}:${Ddp.DEFAULT_PORT}")
         val response = Ddp.launchConsole(console.host)
+        val replies = response.split("HTTP/1.1 ").filter { it.isNotBlank() }
+        detail("[ddp] discovery: ${replies.firstOrNull()?.lineSequence()?.firstOrNull()?.trim().orEmpty()}; " +
+            listOf("host-type", "system-version", "host-request-port")
+                .joinToString(", ") { "$it=${Ddp.field(replies.firstOrNull().orEmpty(), it) ?: "-"}" })
+        detail(
+            if (replies.size > 1) "[ddp] LAUNCH4 answered: ${replies[1].lineSequence().firstOrNull()?.trim().orEmpty()}"
+            else "[ddp] LAUNCH4 got no answer; using the Data Transfer listener already open",
+        )
         val (protocol, firmware) = Ddp.discoveryVersions(response)
         firmwareVersion = firmware
         hostId = Ddp.field(response, "host-id") ?: console.hostId
         val host = channelHost(response)
-        val requestPort = Ddp.field(response, "host-request-port")?.toIntOrNull()
-            ?: console.requestPort.toIntOrNull() ?: 1004
+        // The PC app (poc/dt_backend.py) always opens the command channel on
+        // 1004 and the data channel on 1005, whatever host-request-port says.
+        val advertised = Ddp.field(response, "host-request-port")
+        if (advertised != null && advertised != COMMAND_PORT.toString()) {
+            detail("[ddp] the PS5 advertised host-request-port $advertised; using $COMMAND_PORT like the PC app")
+        }
         log("Encrypted channel: $host")
         log("Protocol version: 0x${protocol.toString(16)}; body firmware: 0x${firmware.toString(16)}")
 
@@ -83,13 +106,23 @@ class ConsoleSession(
         log("Power request hardware ID: $hardware")
         val body = Power.buildPowerRequestBody(firmware, hardware, hostId, prefix)
 
-        val commandChannel = DtChannel(host, requestPort, deriver(host), version = protocol)
-        command = commandChannel
+        emit(TransferEvent.Status("power", "Approving Data Transfer"))
         try {
-            emit(TransferEvent.Status("power", "Approving Data Transfer"))
-            commandChannel.connect()
+            val commandChannel = openCommandChannel(host, protocol)
+            command = commandChannel
+            detail("[cmd] sending the power request (0x91, ${body.size} bytes)")
             val sub = commandChannel.request(0x91, body)
-            var result = commandChannel.response(0x91, sub).result
+            var result = try {
+                commandChannel.response(0x91, sub).result
+            } catch (failure: java.io.IOException) {
+                throw DtException(
+                    "The PS5 ended the Data Transfer channel during the power request " +
+                        "(${failure.message ?: failure.javaClass.simpleName}). Check that the PS5 user and its " +
+                        "Account ID are right, then try again.",
+                    failure,
+                )
+            }
+            detail("[cmd] power request result: 0x${result.toString(16)}")
             if (result == 33L) {
                 emit(TransferEvent.PowerRequired("Briefly press the console power button until it beeps"))
                 emit(TransferEvent.Status("power", "Waiting for the console power button"))
@@ -105,9 +138,8 @@ class ConsoleSession(
             if (result != 0L) throw DtException(powerResultHint(result, hostId))
 
             emit(TransferEvent.Status("metadata", "Downloading save metadata"))
-            val dataChannel = DtChannel(host, requestPort + 1, deriver(host), version = protocol)
+            val dataChannel = openDataChannel(host, protocol)
             data = dataChannel
-            dataChannel.connect()
             Downloads.downloadMetadata(dataChannel, profileDir) { status -> log(status) }
             refreshInventory()
             emit(TransferEvent.Ready("Select saves to download on the open Data Transfer session"))
@@ -172,6 +204,57 @@ class ConsoleSession(
         emit(TransferEvent.Entries(entries, users))
     }
 
+    /**
+     * Command channel on 1004. A refusal or a reset before any key was asked
+     * for (the listener was still starting after LAUNCH4) is tried twice more.
+     */
+    private fun openCommandChannel(host: String, protocol: Int): DtChannel {
+        var attempt = 1
+        while (true) {
+            val channel = channel(host, COMMAND_PORT, protocol)
+            try {
+                channel.connect()
+                return channel
+            } catch (failure: ChannelException) {
+                if (!DtChannel.beforeKeys(failure) || attempt >= 3) throw failure
+                detail("[cmd] ${failure.message} Trying again in 2 s ($attempt/2)")
+                Thread.sleep(2000)
+                attempt++
+            }
+        }
+    }
+
+    /**
+     * Data channel on 1005, like poc/dt_backend.py open_data_channel: the port
+     * can still be closed while the PS5 shows "Preparing", and a PS5 can take
+     * the command channel over IPv6 but the data channel only over IPv4.
+     */
+    private fun openDataChannel(host: String, protocol: Int): DtChannel {
+        val candidates = if (host == console.host) listOf(host) else listOf(host, console.host)
+        val deadline = System.currentTimeMillis() + DATA_PORT_WAIT_MS
+        while (true) {
+            var lastFailure: ChannelException? = null
+            for (candidate in candidates) {
+                val channel = channel(candidate, DATA_PORT, protocol)
+                try {
+                    channel.connect()
+                    if (candidate != host) log("Data channel refused over IPv6; using IPv4.")
+                    return channel
+                } catch (failure: ChannelException) {
+                    if (!DtChannel.beforeKeys(failure)) throw failure
+                    lastFailure = failure
+                }
+            }
+            if (System.currentTimeMillis() >= deadline) throw lastFailure!!
+            log("Data port not open yet; retrying.")
+            detail("[data] ${lastFailure?.message}")
+            Thread.sleep(2000)
+        }
+    }
+
+    private fun channel(host: String, port: Int, protocol: Int) =
+        DtChannel(host, port, deriver(host), version = protocol, trace = ::detail)
+
     private fun resolvePrefix(choice: IdentityChoice, accountId: String, prefixFile: File?): ByteArray? =
         when (choice) {
             IdentityChoice.AccountId -> {
@@ -213,7 +296,14 @@ class ConsoleSession(
 
     private fun deriver(host: String): KeyDeriver = when {
         ':' in host -> LocalPskDeriver()
-        settings.useRemoteOracle -> HtosDeriver(settings.serverUrl, settings.workerKey, onLog = { log(it) })
-        else -> OracleDeriver(settings.oracleHost, settings.oraclePort)
+        settings.useRemoteOracle ->
+            HtosDeriver(settings.serverUrl, settings.workerKey, onLog = { log(it) }, onDetail = ::detail)
+        else -> OracleDeriver(settings.oracleHost, settings.oraclePort, trace = ::detail)
+    }
+
+    private companion object {
+        const val COMMAND_PORT = 1004
+        const val DATA_PORT = 1005
+        const val DATA_PORT_WAIT_MS = 120_000L
     }
 }

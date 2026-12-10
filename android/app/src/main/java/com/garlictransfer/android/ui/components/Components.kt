@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.garlictransfer.core.EntryKind
 
@@ -65,7 +66,12 @@ fun SectionCard(
 }
 
 @Composable
-fun LogView(logs: List<String>, modifier: Modifier = Modifier, listState: LazyListState = rememberLazyListState()) {
+fun LogView(
+    logs: List<String>,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    height: Dp = 240.dp,
+) {
     // The log keeps its last 600 lines, so its size stops changing: follow the
     // last line itself, and only when the reader is already at the end.
     LaunchedEffect(logs.size, logs.lastOrNull()) {
@@ -76,7 +82,7 @@ fun LogView(logs: List<String>, modifier: Modifier = Modifier, listState: LazyLi
         if (atEnd) listState.scrollToItem(logs.lastIndex)
     }
     Surface(
-        modifier = modifier.fillMaxWidth().height(240.dp),
+        modifier = modifier.fillMaxWidth().height(height),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {

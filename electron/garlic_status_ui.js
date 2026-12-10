@@ -5,12 +5,21 @@
     (Array.isArray(source) ? source.reduce((text, part, index) => text + part + (index < values.length ? values[index] : ''), '') : source));
   const STATUS_EVERY_MS = 3 * 60 * 1000;
 
+  // Function = Waiting Jobs
+  // The queue the statistics panel shows: the free queue, or the Priority
+  // Queue while it is active. All queues only when the server gives no detail.
+  function waitingJobs(status, priorityActive = false) {
+    const queue = priorityActive ? status?.priorityQueued : status?.freeQueued;
+    return Number.isSafeInteger(queue) ? queue : status?.queued;
+  }
+
   // Function = Status Text
-  function garlicStatusText(status) {
+  function garlicStatusText(status, priorityActive = false) {
     if (!status || status.error) return { level: 'unknown', text: uiText('Status unavailable') };
     if (status.level === 'down') return { level: 'down', text: uiText('No worker online right now') };
-    if (status.level === 'busy') return { level: 'busy', text: uiText`Busy: ${status.queued} waiting, ${status.workersOnline} workers` };
-    return { level: 'ok', text: uiText`${status.workersOnline} workers online, ${status.queued} waiting` };
+    const waiting = waitingJobs(status, priorityActive);
+    if (status.level === 'busy') return { level: 'busy', text: uiText`Busy: ${waiting} waiting, ${status.workersOnline} workers` };
+    return { level: 'ok', text: uiText`${status.workersOnline} workers online, ${waiting} waiting` };
   }
 
   // Function = Wire Status
@@ -34,12 +43,36 @@
     let last = null, lastAt = 0, checkedAt = '';
     let good = null, panelLoading = false, panelDirty = false, panelSignature = '', badgeText = '';
     let watching = null, panelTimer = null;
+    // Priority Queue membership: the panel shows the free queue (XX/250) or,
+    // for members, their queue. Read when the panel opens (once a minute at
+    // most) and whenever the Settings card reads it (after a purchase too).
+    let priority = null, priorityAt = 0, priorityReading = null;
+    const membership = () => (priority?.state === 'ok' ? priority.membership || null : null);
+    const readPriority = async () => {
+      if (typeof api.priorityStatus !== 'function' || Date.now() - priorityAt < 60000) return;
+      if (priorityReading) return priorityReading;
+      priorityReading = (async () => {
+        let status;
+        try { status = await api.priorityStatus(); } catch { status = null; }
+        if (status) document.dispatchEvent(new root.CustomEvent('garlic-priority', { detail: status }));
+      })();
+      try { await priorityReading; } finally { priorityReading = null; }
+    };
+    document.addEventListener('garlic-priority', event => {
+      const before = membership()?.state === 'active';
+      priority = event.detail; priorityAt = Date.now();
+      const now = membership()?.state === 'active';
+      if (last) paint();
+      drawPanel(true);
+      // Bought or ended: read the queues again for the new view.
+      if (before !== now && dialog?.open) void refreshPanel();
+    });
     const language = () => document.documentElement.lang || 'en';
     const signature = status => { try { return JSON.stringify(status); } catch { return String(Math.random()); } };
     // Only what changed is drawn again, so a refresh during a transfer costs
     // nothing when GarlicSaves did not change.
     const paint = () => {
-      const { level, text } = garlicStatusText(last);
+      const { level, text } = garlicStatusText(last, membership()?.state === 'active');
       const next = `${level}|${text}`;
       if (next === badgeText) return;
       badgeText = next;
@@ -57,10 +90,10 @@
       if (!body || !root.GarlicStatsView || !dialog?.open) return;
       if (document.hidden) { panelDirty = true; return; }
       if (last && !last.error) good = last;
-      const next = `${panelLoading}|${signature(last)}`;
+      const next = `${panelLoading}|${membership()?.state || ''}|${signature(last)}`;
       if (force || panelDirty || next !== panelSignature) {
         panelSignature = next; panelDirty = false;
-        root.GarlicStatsView.render(body, last, { t: uiText, language: language(), previous: good, loading: panelLoading });
+        root.GarlicStatsView.render(body, last, { t: uiText, language: language(), previous: good, loading: panelLoading, priority: membership() });
       }
       paintChecked();
     };
@@ -106,6 +139,7 @@
       syncWatch();
       drawPanel(true);
       void refreshPanel();
+      void readPriority();
       if (!pushed) {
         clearInterval(panelTimer);
         panelTimer = setInterval(() => { if (dialog.open && !document.hidden) void refreshPanel(); }, 30000);
