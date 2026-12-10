@@ -543,5 +543,17 @@
     "The free queue takes up to {0} waiting jobs.": "免费队列最多容纳 {0} 个等待中的任务。",
     "Over the free queue limit": "超出免费队列上限",
     "The PS5 ended Data Transfer right after the power button step, before asking for any save (connection closed after 0/24 bytes).": "PS5 在电源按钮步骤之后、请求任何存档之前就结束了数据传输（connection closed after 0/24 bytes）。",
+    "Your Priority Queue": "你的优先队列",
+    "Free queue": "免费队列",
+    "Active until {0}": "有效期至 {0}",
+    "Active": "有效",
+    "Closed for now": "暂时关闭",
+    "Priority jobs waiting": "等待中的优先任务",
+    "Priority jobs running": "运行中的优先任务",
+    "Jobs running": "运行中的任务",
+    "GarlicSaves closed the free queue for now": "GarlicSaves 暂时关闭了免费队列",
+    "Jobs waiting in all queues": "所有队列中等待的任务",
+    "Transfer key requests per minute": "每分钟传输密钥请求",
+    "Save requests per minute": "每分钟存档请求",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

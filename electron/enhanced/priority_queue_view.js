@@ -159,9 +159,13 @@
       if (reading) return reading;
       buttons[2] && (buttons[2].disabled = true);
       reading = (async () => {
-        try { return render(card, await api.priorityStatus(), options); }
-        catch (error) { return render(card, { state: 'unavailable', error: error.message }, options); }
-        finally { reading = null; if (buttons[2]) buttons[2].disabled = false; }
+        try {
+          let status;
+          try { status = await api.priorityStatus(); } catch (error) { status = { state: 'unavailable', error: error.message }; }
+          // The GarlicSaves statistics panel follows it (free queue or yours).
+          try { options.onStatus?.(status); } catch {}
+          return render(card, status, options);
+        } finally { reading = null; if (buttons[2]) buttons[2].disabled = false; }
       })();
       return reading;
     }

@@ -71,6 +71,13 @@
     return true;
   }
 
+  // Function = Announce Priority
+  // Tells the GarlicSaves statistics panel the Priority Queue status, read by
+  // the Settings card or by the panel itself.
+  function announcePriority(status) {
+    document.dispatchEvent(new root.CustomEvent('garlic-priority', { detail: status || null }));
+  }
+
   // Function = Priority Queue
   // Settings → GarlicSaves Priority Queue (priority_queue_view.js). The status
   // is read when Settings opens (at most once a minute) and after each
@@ -78,7 +85,7 @@
   function wirePriority(api = root.garlicEnhanced) {
     const card = document.getElementById('priorityCard');
     if (!card || !api?.priorityStatus || !root.GarlicPriorityView) return null;
-    const control = root.GarlicPriorityView.wire(card, api, { t: uiText });
+    const control = root.GarlicPriorityView.wire(card, api, { t: uiText, onStatus: status => announcePriority(status) });
     if (!control) return null;
     const page = document.getElementById('settingsPage');
     let last = 0;
@@ -707,6 +714,30 @@
     let last = null, lastAt = 0, checkedAt = '', warnedFor = null;
     let good = null, panelLoading = false, panelDirty = false, panelSignature = '', badgeText = '';
     let watching = null, panelTimer = null;
+    // Priority Queue membership: the panel shows the free queue (XX/250) or,
+    // for members, their queue. Read when the panel opens (once a minute at
+    // most) and whenever the Settings card reads it (after a purchase too).
+    let priority = null, priorityAt = 0, priorityReading = null;
+    const membership = () => (priority?.state === 'ok' ? priority.membership || null : null);
+    const readPriority = async (force = false) => {
+      if (typeof api.priorityStatus !== 'function') return;
+      if (!force && Date.now() - priorityAt < 60000) return;
+      if (priorityReading) return priorityReading;
+      priorityReading = (async () => {
+        let status;
+        try { status = await api.priorityStatus(); } catch { status = null; }
+        if (status) announcePriority(status);
+      })();
+      try { await priorityReading; } finally { priorityReading = null; }
+    };
+    document.addEventListener('garlic-priority', event => {
+      const before = membership()?.state === 'active';
+      priority = event.detail; priorityAt = Date.now();
+      const now = membership()?.state === 'active';
+      drawPanel(true);
+      // Bought or ended: read the queues again for the new view.
+      if (before !== now && dialog?.open) void refreshPanel();
+    });
     const language = () => document.documentElement.lang || 'en';
     const signature = status => { try { return JSON.stringify(status); } catch { return String(Math.random()); } };
     // Only what changed is drawn again, so a refresh during a transfer costs
@@ -730,10 +761,10 @@
       if (!body || !root.GarlicStatsView || !dialog?.open) return;
       if (document.hidden) { panelDirty = true; return; }
       if (last && !last.error) good = last;
-      const next = `${panelLoading}|${signature(last)}`;
+      const next = `${panelLoading}|${membership()?.state || ''}|${signature(last)}`;
       if (force || panelDirty || next !== panelSignature) {
         panelSignature = next; panelDirty = false;
-        root.GarlicStatsView.render(body, last, { t: uiText, language: language(), previous: good, loading: panelLoading });
+        root.GarlicStatsView.render(body, last, { t: uiText, language: language(), previous: good, loading: panelLoading, priority: membership() });
       }
       paintChecked();
     };
@@ -780,6 +811,7 @@
       syncWatch();
       drawPanel(true);
       void refreshPanel();
+      void readPriority();
       if (!pushed) {
         clearInterval(panelTimer);
         panelTimer = setInterval(() => { if (dialog.open && !document.hidden) void refreshPanel(); }, 30000);

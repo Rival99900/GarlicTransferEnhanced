@@ -10,6 +10,19 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
 ### Additions
 
+- GarlicSaves statistics: both queues of `GET /api/v1/stats`
+  (`free_queued`, `free_running`, `free_queue_closed`, `priority_queued`,
+  `priority_running`) and the requests per minute (`ppr_submissions_per_min`,
+  `save_submissions_per_min`); totals sent as strings are read again. Without
+  the Priority Queue, the panel shows the free queue (Jobs waiting XX/250, Jobs
+  running), red when over 250 or closed by GarlicSaves. With an active Priority
+  Queue (monthly or 31 days), it shows that queue instead (Priority jobs
+  waiting / running, "Active until …"), and the free queue comes back when it
+  ends. The Settings card and the panel share the status (`garlic-priority`
+  event), so a purchase or an expiry switches the panel at once. New tiles:
+  Jobs waiting in all queues, Transfer key requests per minute, Save requests
+  per minute. 12 texts in 24 languages.
+
 - Android, Console: **Technical details** box above the session log, like
   *Show technical details* on PC (English only, remembered in `config.ini` as
   `showLogDetails`). The extra lines are always recorded and only shown when
