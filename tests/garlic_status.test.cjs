@@ -64,6 +64,11 @@ test('the sidebar shows the load and hides it while a jailbroken PS5 makes the k
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(badge.hidden, true, 'hidden while a jailbroken PS5 makes the keys');
     assert.deepEqual(ui.garlicStatusText({ error: 'x' }).level, 'unknown');
+    // The sidebar shows the same queue as the panel's big tile.
+    const both = { level: 'busy', queued: 436, freeQueued: 397, priorityQueued: 4, workersOnline: 36 };
+    assert.equal(ui.garlicStatusText(both).text, 'Busy: 397 waiting, 36 workers', 'free queue, like the panel');
+    assert.equal(ui.garlicStatusText(both, true).text, 'Busy: 4 waiting, 36 workers', 'a member sees the Priority Queue');
+    assert.equal(ui.garlicStatusText({ level: 'ok', queued: 3, workersOnline: 12 }).text, '12 workers online, 3 waiting', 'older server: all queues');
   } finally {
     dom.window.close();
   }

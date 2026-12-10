@@ -5,12 +5,21 @@
     (Array.isArray(source) ? source.reduce((text, part, index) => text + part + (index < values.length ? values[index] : ''), '') : source));
   const STATUS_EVERY_MS = 3 * 60 * 1000;
 
+  // Function = Waiting Jobs
+  // The queue the statistics panel shows: the free queue, or the Priority
+  // Queue while it is active. All queues only when the server gives no detail.
+  function waitingJobs(status, priorityActive = false) {
+    const queue = priorityActive ? status?.priorityQueued : status?.freeQueued;
+    return Number.isSafeInteger(queue) ? queue : status?.queued;
+  }
+
   // Function = Status Text
-  function garlicStatusText(status) {
+  function garlicStatusText(status, priorityActive = false) {
     if (!status || status.error) return { level: 'unknown', text: uiText('Status unavailable') };
     if (status.level === 'down') return { level: 'down', text: uiText('No worker online right now') };
-    if (status.level === 'busy') return { level: 'busy', text: uiText`Busy: ${status.queued} waiting, ${status.workersOnline} workers` };
-    return { level: 'ok', text: uiText`${status.workersOnline} workers online, ${status.queued} waiting` };
+    const waiting = waitingJobs(status, priorityActive);
+    if (status.level === 'busy') return { level: 'busy', text: uiText`Busy: ${waiting} waiting, ${status.workersOnline} workers` };
+    return { level: 'ok', text: uiText`${status.workersOnline} workers online, ${waiting} waiting` };
   }
 
   // Function = Wire Status
@@ -53,6 +62,7 @@
       const before = membership()?.state === 'active';
       priority = event.detail; priorityAt = Date.now();
       const now = membership()?.state === 'active';
+      if (last) paint();
       drawPanel(true);
       // Bought or ended: read the queues again for the new view.
       if (before !== now && dialog?.open) void refreshPanel();
@@ -62,7 +72,7 @@
     // Only what changed is drawn again, so a refresh during a transfer costs
     // nothing when GarlicSaves did not change.
     const paint = () => {
-      const { level, text } = garlicStatusText(last);
+      const { level, text } = garlicStatusText(last, membership()?.state === 'active');
       const next = `${level}|${text}`;
       if (next === badgeText) return;
       badgeText = next;
