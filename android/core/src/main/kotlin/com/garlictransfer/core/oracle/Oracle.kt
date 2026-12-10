@@ -33,10 +33,14 @@ class OracleDeriver(
     val port: Int = 9022,
     val connectTimeoutMs: Int = 5000,
     val readTimeoutMs: Int = 30000,
+    /** Technical lines (English) for the session log's details. */
+    val trace: (String) -> Unit = {},
 ) : KeyDeriver {
     override fun derive(clientValue: ByteArray, serverValue: ByteArray): SessionKeys {
         val socket = Socket()
+        val started = System.currentTimeMillis()
         try {
+            trace("[oracle] local key oracle $host:$port (GarlicWorker)")
             try {
                 socket.connect(InetSocketAddress(host, port), connectTimeoutMs)
             } catch (failure: java.io.IOException) {
@@ -60,7 +64,15 @@ class OracleDeriver(
                         "runs on your jailbroken PS5 at $host, or turn on Use remote oracle in Settings.",
                     failure,
                 )
+            } catch (failure: java.io.IOException) {
+                // A reset or a timeout while waiting: the oracle never sent the keys.
+                throw DtException(
+                    "The key oracle at $host:$port stopped without keys (${failure.message ?: failure.javaClass.simpleName}). " +
+                        "Check that GarlicWorker runs on your jailbroken PS5, or turn on Use remote oracle in Settings.",
+                    failure,
+                )
             }
+            trace("[oracle] local keys received in ${System.currentTimeMillis() - started} ms")
             return SessionKeys(
                 response.copyOfRange(0, 16),
                 response.copyOfRange(16, 32),
@@ -149,6 +161,8 @@ class HtosDeriver(
     val deadlineMs: Long = 600000,
     val onLog: (String) -> Unit = {},
     val sleeper: (Long) -> Unit = { Thread.sleep(it) },
+    /** Technical lines (English) for the session log's details. */
+    val onDetail: (String) -> Unit = {},
 ) : KeyDeriver {
     override fun derive(clientValue: ByteArray, serverValue: ByteArray): SessionKeys {
         require(clientValue.size == 16 && serverValue.size == 16) { "client/server values are 16 bytes" }
@@ -182,6 +196,8 @@ class HtosDeriver(
         val token = submit["job_token"]?.jsonPrimitive?.contentOrNull.orEmpty()
         val headers = if (token.isEmpty()) keyHeader else keyHeader + ("X-Job-Token" to token)
         onLog("[oracle] submitted PPR job")
+        onDetail("[oracle] GarlicSaves job $jobId at $base (job token ${if (token.isEmpty()) "missing" else "received"})")
+        var lastStatus = ""
 
         var completed = false
         var logCount = 0
@@ -200,6 +216,10 @@ class HtosDeriver(
             logs.drop(logCount).forEach { onLog("[worker] $it") }
             logCount = maxOf(logCount, logs.size)
             val status = job["status"]?.jsonPrimitive?.contentOrNull
+            if (status != null && status != lastStatus) {
+                onDetail("[oracle] job status: $status")
+                lastStatus = status
+            }
             val position = job["queue_position"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
             val total = job["queue_total"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
             if (status == "queued" && position > 0 && position != queuePosition) {
@@ -260,6 +280,7 @@ class HtosDeriver(
                 if (!retryable || attempt >= attempts) throw failure
                 val delay = minOf(1000L shl (attempt - 1), 15000L)
                 val reason = status?.let { "HTTP $it" } ?: "network error"
+                onDetail("[oracle] GarlicSaves $label failed: ${failure.javaClass.name}: ${failure.message}")
                 onLog("[oracle] GarlicSaves $label: $reason, retrying in ${delay / 1000} s ($attempt/${attempts - 1})")
                 sleeper(delay)
                 attempt++

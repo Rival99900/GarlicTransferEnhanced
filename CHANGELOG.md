@@ -6,6 +6,32 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.4.52 (not released yet)
+
+### Additions
+
+- Android, Console: **Technical details** box above the session log, like
+  *Show technical details* on PC (English only, remembered in `config.ini` as
+  `showLogDetails`). The extra lines are always recorded and only shown when
+  ticked: settings used for the keys, DDP discovery and LAUNCH4 answers, each
+  channel step with its time (connect, PS5 hello, keys, confirmation), the
+  GarlicSaves job and its status changes, the power request result, and on an
+  error the exception, its causes and the app's stack frames. **Copy log**
+  copies what is shown, for Discord or an issue.
+
+### Fixes
+
+- Android: *"Error: Connection reset"* right after *Approving Data Transfer*
+  said nothing about where it happened. `DtChannel` now names the step
+  (`ChannelException`: refused, closed before the PS5's hello, closed when the
+  keys were sent) with the address, and the local key oracle says when it
+  stopped without keys.
+- Android: the channels follow the PC app (`poc/dt_backend.py`): command
+  channel on 1004 and data channel on 1005 whatever `host-request-port` says;
+  a refusal or a reset before any key was asked for is tried again twice; the
+  data port is waited for up to 2 minutes (it can be closed while the PS5 shows
+  *Preparing*), with the IPv4 address after an IPv6 refusal.
+
 ## 0.4.51 (based on GarlicTransfer 0.4.24)
 
 ### Additions
