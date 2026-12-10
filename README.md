@@ -34,7 +34,7 @@ GarlicTransfer is also available for iPhone and iPad running iOS 17 or later.
 Developed and maintained by [jxz4y](https://github.com/jxz4y), the iOS version includes PS5 save transfers, save management, batch processing, customizable skins and built-in updates.
 
 [![GitHub Repository](https://img.shields.io/badge/GitHub-GarlicTransfer--iOS-181717?style=for-the-badge&logo=github)](https://github.com/jxz4y/GarlicTransfer-iOS)
-[![Latest Release](https://img.shields.io/github/v/release/jxz4y/GarlicTransfer-iOS?style=for-the-badge&logo=apple&label=Download&color=007AFF)](https://github.com/jxz4y/GarlicTransfer-iOS/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/jxz4y/GarlicTransfer-iOS?style=for-the-badge&label=Download&color=007AFF)](https://github.com/jxz4y/GarlicTransfer-iOS/releases/latest)
 [![Report an Issue](https://img.shields.io/badge/Report_an_Issue-GitHub-red?style=for-the-badge&logo=github)](https://github.com/jxz4y/GarlicTransfer-iOS/issues)
 
 **Add to your sideloading app:**
