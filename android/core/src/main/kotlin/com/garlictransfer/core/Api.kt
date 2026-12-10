@@ -1,6 +1,6 @@
 package com.garlictransfer.core
 
-class DtException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class DtException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 data class DiscoveredConsole(
     val host: String,
@@ -40,7 +40,8 @@ data class SaveEntry(
 
 sealed interface TransferEvent {
     data class Status(val step: String, val message: String) : TransferEvent
-    data class Log(val message: String) : TransferEvent
+    /** A log line; [detail] lines are technical (English) and only shown when the reader asks for them. */
+    data class Log(val message: String, val detail: Boolean = false) : TransferEvent
     data class PowerRequired(val message: String) : TransferEvent
     data class Entries(val entries: List<SaveEntry>, val users: List<ConsoleUser>) : TransferEvent
     data class Ready(val message: String) : TransferEvent

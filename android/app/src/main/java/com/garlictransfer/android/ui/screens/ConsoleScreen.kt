@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.garlictransfer.core.EntryGroups
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.RestartAlt
@@ -46,7 +47,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -80,6 +83,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+/** One session log line; [detail] lines are technical (English) and hidden unless asked for. */
+data class LogLine(val text: String, val detail: Boolean = false)
+
 enum class ConsolePhase { Idle, Connecting, PowerRequired, Browsing, Downloading, Finishing, Done, Failed }
 
 data class ConsoleUiState(
@@ -92,7 +98,8 @@ data class ConsoleUiState(
     val entries: List<SaveEntry> = emptyList(),
     val users: List<ConsoleUser> = emptyList(),
     val selected: Set<Long> = emptySet(),
-    val log: List<String> = emptyList(),
+    val log: List<LogLine> = emptyList(),
+    val showDetails: Boolean = false,
     val pairingActive: Boolean = false,
     val error: String? = null,
 ) {
@@ -119,7 +126,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
     private val listener = TransferListener { event ->
         when (event) {
             is TransferEvent.Status -> appendLog(event.message)
-            is TransferEvent.Log -> appendLog(event.message)
+            is TransferEvent.Log -> appendLog(event.message, event.detail)
             is TransferEvent.PowerRequired -> {
                 appendLog(event.message)
                 update { it.copy(phase = ConsolePhase.PowerRequired) }
@@ -168,7 +175,18 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
                 accountId = remembered,
                 hasPairing = hasPairing,
                 hasMetadata = hasMetadata,
+                showDetails = AppSettings.load(getApplication()).showLogDetails,
             )
+        }
+    }
+
+    // Like "Show technical details" under the PC log: the extra lines are
+    // always recorded, the box only shows or hides them, and it is remembered.
+    fun setShowDetails(show: Boolean) {
+        update { it.copy(showDetails = show) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            runCatching { AppSettings.save(app, AppSettings.load(app).copy(showLogDetails = show)) }
         }
     }
 
@@ -225,6 +243,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
             } catch (failure: Exception) {
                 val message = failure.message ?: failure.javaClass.simpleName
                 appendLog("Error: $message")
+                appendFailureDetails(failure)
                 update { it.copy(phase = ConsolePhase.Failed, error = message) }
             }
         }
@@ -241,6 +260,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
             } catch (failure: Exception) {
                 val message = failure.message ?: failure.javaClass.simpleName
                 appendLog("Error: $message")
+                appendFailureDetails(failure)
                 update { it.copy(phase = ConsolePhase.Failed, error = message) }
             }
         }
@@ -255,6 +275,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
             } catch (failure: Exception) {
                 val message = failure.message ?: failure.javaClass.simpleName
                 appendLog("Error: $message")
+                appendFailureDetails(failure)
                 update { it.copy(phase = ConsolePhase.Failed, error = message) }
             }
         }
@@ -307,7 +328,8 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
             } catch (failure: Exception) {
                 val message = failure.message
                 // Pairing already wrote its own "Error: …" line: no second copy.
-                if (!message.isNullOrEmpty() && ui.log.lastOrNull()?.startsWith("Error:") != true) appendLog("[pair] $message")
+                if (!message.isNullOrEmpty() && ui.log.lastOrNull { !it.detail }?.text?.startsWith("Error:") != true) appendLog("[pair] $message")
+                appendFailureDetails(failure)
                 if (!message.isNullOrEmpty()) update { it.copy(error = message) }
             } finally {
                 if (portsOpened) RootHelper.restoreDefaultPortFloor()
@@ -329,8 +351,13 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
         super.onCleared()
     }
 
-    private fun appendLog(line: String) {
-        update { it.copy(log = (it.log + line).takeLast(600)) }
+    private fun appendLog(line: String, detail: Boolean = false) {
+        update { it.copy(log = (it.log + LogLine(line, detail)).takeLast(600)) }
+    }
+
+    /** The exception, its causes and where it came from, as technical lines. */
+    private fun appendFailureDetails(failure: Throwable) {
+        failureDetails(failure).forEach { appendLog(it, detail = true) }
     }
 }
 
@@ -381,8 +408,31 @@ fun ConsoleScreen(console: DiscoveredConsole, vm: ConsoleViewModel = viewModel()
         }
         item {
             SectionCard {
-                Text(stringResource(R.string.log_title), style = MaterialTheme.typography.titleSmall)
-                LogView(ui.log)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.log_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { vm.setShowDetails(!ui.showDetails) },
+                    ) {
+                        Checkbox(checked = ui.showDetails, onCheckedChange = vm::setShowDetails)
+                        Text(stringResource(R.string.log_details), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                val shown = visibleLog(ui.log, ui.showDetails)
+                LogView(shown, height = if (ui.showDetails) 360.dp else 240.dp)
+                if (shown.isNotEmpty()) {
+                    // To paste the log on Discord or in an issue.
+                    val clipboard = LocalClipboardManager.current
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(shown.joinToString("\n"))) }) {
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.log_copy))
+                    }
+                }
             }
         }
     }
@@ -672,3 +722,24 @@ private fun EntryRow(entry: SaveEntry, ui: ConsoleUiState, vm: ConsoleViewModel,
 // The PS5 user's name for an owner ID, or the ID when the list has no name.
 internal fun ownerName(users: List<ConsoleUser>, owner: String): String =
     users.firstOrNull { it.id.equals(owner, ignoreCase = true) }?.name?.takeIf { it.isNotBlank() } ?: owner
+
+/** The lines to show: technical ones only when the box is ticked. */
+fun visibleLog(log: List<LogLine>, showDetails: Boolean): List<String> =
+    log.filter { showDetails || !it.detail }.map { it.text }
+
+/** "Exception: class: message", each cause, and the app's own stack frames. */
+fun failureDetails(failure: Throwable): List<String> {
+    val lines = mutableListOf<String>()
+    var current: Throwable? = failure
+    var depth = 0
+    while (current != null && depth < 5) {
+        lines += (if (depth == 0) "[error] " else "[error] caused by ") + "${current.javaClass.name}: ${current.message}"
+        current = current.cause?.takeIf { it !== current }
+        depth++
+    }
+    failure.stackTrace
+        .filter { it.className.startsWith("com.garlictransfer") }
+        .take(6)
+        .forEach { lines += "[error]   at ${it.className.substringAfterLast('.')}.${it.methodName}(${it.fileName}:${it.lineNumber})" }
+    return lines
+}
