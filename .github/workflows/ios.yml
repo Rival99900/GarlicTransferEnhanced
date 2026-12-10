@@ -204,14 +204,23 @@ jobs:
           name: ${{ steps.package.outputs.artifact }}
           path: ios/${{ steps.package.outputs.artifact }}.ipa
           if-no-files-found: error
+      - name: Upload raw IPA for direct download
+        id: upload_raw_ipa
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ios/${{ steps.package.outputs.artifact }}.ipa
+          archive: false
+          if-no-files-found: error
       - name: Add IPA download to Actions summary
         env:
           IPA_NAME: ${{ steps.package.outputs.artifact }}.ipa
+          RAW_IPA_URL: ${{ steps.upload_raw_ipa.outputs.artifact-url }}
           ARTIFACT_URL: ${{ steps.upload_ipa.outputs.artifact-url }}
         run: |
           {
             echo '## Development IPA'
-            printf '**[Download %s](%s)**\n\n' "$IPA_NAME" "$ARTIFACT_URL"
+            printf '**[Download %s directly](%s)**\n\n' "$IPA_NAME" "$RAW_IPA_URL"
+            printf '[Download artifact ZIP](%s)\n\n' "$ARTIFACT_URL"
             printf 'Source commit: [%s](%s/%s/commit/%s)\n\n' "${GITHUB_SHA:0:7}" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
-            echo 'Sign in to GitHub to download the artifact ZIP, then extract the unsigned IPA and install it with your preferred signer.'
+            echo 'GitHub sign-in may be required. The IPA is unsigned and needs a compatible signer.'
           } >> "$GITHUB_STEP_SUMMARY"
