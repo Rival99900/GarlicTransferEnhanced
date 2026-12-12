@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 
 const sourceRoot = path.join(__dirname, '../..');
 const pause = () => new Promise(resolve => setTimeout(resolve, 15));
@@ -27,7 +28,7 @@ async function app() {
     files: [{ file: 'sdimg_DATA', path: 'PPSA12345/sdimg_DATA', size: 4096 }] };
   const dom = new JSDOM(fs.readFileSync(path.join(sourceRoot, 'electron/index.html'), 'utf8'), {
     url: `file://${path.join(sourceRoot, 'electron/index.html')}`,
-    runScripts: 'dangerously', resources: 'usable', virtualConsole: console,
+    runScripts: 'dangerously', resources: cachedResources(), virtualConsole: console,
     beforeParse(window) {
       window.TextEncoder = TextEncoder;
       window.TextDecoder = TextDecoder;

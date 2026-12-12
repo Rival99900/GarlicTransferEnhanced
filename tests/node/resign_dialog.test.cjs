@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const CURRENT = '0102030405060708', TARGET = '0123456789abcdef', OTHER = '1122334455667788';
@@ -44,7 +45,7 @@ async function fixture(t, { remote = false, source = 'pc', displayMode = 'name',
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error.message));
   const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: 'usable', virtualConsole,
+    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.TextEncoder = TextEncoder; window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
@@ -374,4 +375,43 @@ test('game Actions are busy guarded and disable upload for LocalFolder', async t
   actions.find(button => button.textContent === 'Export all').click();
   assert.equal(f.calls.originals.length, 1);
   pending.resolve({ canceled: true }); await f.idle(); assert.deepEqual(f.errors, []);
+});
+
+// N1 (0.5.0): a re-sign asked for by the Upload page goes back to the upload.
+for (const answer of ['upload', 'later']) test(`re-sign from Upload offers to send the moved copy (${answer})`, async t => {
+  const f = await fixture(t);
+  const asked = [], uploads = [];
+  f.window.GarlicDialog.supported = () => true;
+  f.window.GarlicDialog.choose = async (message, options) => { asked.push(plain({ message, title: options.title, choices: options.choices.map(c => c.value) })); return answer; };
+  f.window.startUpload = async request => { uploads.push(plain(request)); };
+  f.handlers.finish = async () => {
+    f.entries.push({ ...plain(f.entries[0]), id: `${TARGET}/PPSA12345`, owner: TARGET, accountId: TARGET });
+    return { action: 'move', accountId: TARGET, saveCount: 1, paths: ['/profiles/Saves/target/PPSA12345/sdimg_DATA'] };
+  };
+  assert.equal(await f.window.resignForAccount({ titleId: 'ppsa12345', accountId: TARGET.toUpperCase(), ownerId: CURRENT, userName: 'Target owner' }), true);
+  await until(() => f.el('resignDialog').open && !f.el('confirmResignBtn').disabled);
+  assert.equal(f.el('resignAccountSelect').value, TARGET);
+  f.el('confirmResignBtn').click();
+  await until(() => f.el('readyResignDialog').open && !f.el('resignMoveBtn').disabled);
+  f.el('resignMoveBtn').click();
+  await until(() => asked.length === 1 && (answer === 'later' || uploads.length === 1));
+  assert.deepEqual(asked[0], { message: 'The re-signed save is ready for Target owner.', title: 'Send it now?', choices: ['upload', 'later'] });
+  if (answer === 'upload') {
+    assert.equal(uploads[0].accountId, TARGET); assert.equal(uploads[0].storage, true);
+    assert.deepEqual(uploads[0].entryIds, [`${TARGET}/PPSA12345`]);
+  } else {
+    await new Promise(resolve => setTimeout(resolve, 30));
+    assert.deepEqual(uploads, []);
+  }
+  assert.deepEqual(f.errors, []);
+});
+
+test('a plain Library re-sign does not offer to send', async t => {
+  const f = await fixture(t);
+  const asked = [];
+  f.window.GarlicDialog.supported = () => true;
+  f.window.GarlicDialog.choose = async (...args) => { asked.push(args); return 'later'; };
+  await f.prepare(); f.el('resignMoveBtn').click(); await f.idle();
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.deepEqual(asked, []); assert.deepEqual(f.errors, []);
 });

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 
 const sourceRoot = path.join(__dirname, '../..');
 const owner = '0011223344556677';
@@ -58,7 +59,7 @@ async function app({ profiles = true, active = true, folder = '/pc/Saves', profi
   virtualConsole.on('jsdomError', (error) => errors.push(error.message));
   const dom = new JSDOM(fs.readFileSync(path.join(sourceRoot, 'electron/index.html'), 'utf8'), {
     url: `file://${path.join(sourceRoot, 'electron/index.html')}`,
-    runScripts: 'dangerously', resources: 'usable', virtualConsole,
+    runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.TextEncoder = TextEncoder;
       window.TextDecoder = TextDecoder;

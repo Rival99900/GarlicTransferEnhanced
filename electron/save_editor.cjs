@@ -27,6 +27,7 @@ const {
 } = require('./workspace_io.cjs');
 const { randomUUID } = require('node:crypto');
 const { setTimeout: wait } = require('node:timers/promises');
+const { createQueueEstimate } = require('./enhanced/queue_eta.cjs');
 
 const MAX_EDITOR_BYTES = 8 * 1024 * 1024;
 const PROTECTED_FILES = new Set(['PS5IMAGE', 'PS5KEY', 'PS5PARAM', 'PS5PARAM_SIZE']);
@@ -892,6 +893,7 @@ async function runSaveJob(options, trustedInspection) {
         let logCount = 0;
         let previousStatus = '';
         let previousQueuePosition = 0;
+        const queueEstimate = createQueueEstimate();
         // GarlicTransfer Enhanced: how long the job has been in its state, so
         // a long wait shows as progress, not as a frozen window.
         const clock = options.now || Date.now;
@@ -911,7 +913,8 @@ async function runSaveJob(options, trustedInspection) {
           if (job.status !== previousStatus || queueChanged) {
             if (queueChanged) {
               previousQueuePosition = job.queue_position;
-              emit('status', { message: `${operation}: queued at position ${job.queue_position} of ${job.queue_total}` });
+              const minutes = queueEstimate.update(job.queue_position);
+              emit('status', { message: `${operation}: queued at position ${job.queue_position} of ${job.queue_total}${Number.isSafeInteger(minutes) ? `, about ${minutes} min left` : ''}` });
             } else {
               emit('status', { message: `${operation}: ${job.status}` });
             }

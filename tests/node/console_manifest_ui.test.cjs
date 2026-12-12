@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const source = '/profiles/Saves';
@@ -27,7 +28,7 @@ async function fixture(t, { mismatch = false, fetch = false, upload = true, mult
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error.message));
   const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: 'usable', virtualConsole,
+    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.TextEncoder = TextEncoder; window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));

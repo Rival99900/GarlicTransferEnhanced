@@ -1,5 +1,6 @@
 const net = require('node:net');
 const { fetchRemote } = require('./proxy.cjs');
+const { createQueueEstimate, queueLine } = require('./enhanced/queue_eta.cjs');
 
 function apiBase(serverUrl) {
   return serverUrl.replace(/\/+$/, '');
@@ -11,7 +12,14 @@ const TRANSIENT_STATUS = new Set([429, 500, 502, 503, 504]);
 // the job submission can be repeated without creating a second job.
 const GATEWAY_STATUS = new Set([429, 502, 503, 504]);
 const REQUEST_TIMEOUT_MS = 30000;
-const JOB_DEADLINE_MS = 600000;
+// GarlicTransfer Enhanced 0.5.0: a busy free queue needs more than 10 minutes
+// (about 4 s a position), so the whole wait defaults to 30 minutes and is a
+// setting (Settings → Oracle). The Python side waits as long.
+const JOB_DEADLINE_MS = 1800000;
+// The job submission can be slow while GarlicSaves is overloaded.
+const SUBMIT_TIMEOUT_MS = 60000;
+// Pause between submissions while GarlicSaves keeps its free queue closed.
+const CLOSED_QUEUE_PAUSE_MS = 30000;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Function = Request Never Sent
@@ -81,22 +89,67 @@ async function submitDerivation(serverUrl, workerKey, clientValue, serverValue, 
   form.append('operation', 'ppr_derive');
   form.append('client_value', clientValue);
   form.append('server_value', serverValue);
+  // A timeout can hide a job the server did create: the same key lets
+  // GarlicSaves drop the copy if it supports it (other servers ignore it).
+  const headers = { 'X-Worker-Key': workerKey };
+  if (retry.requestId) headers['Idempotency-Key'] = retry.requestId;
   const { response, data } = await requestJson(`${apiBase(serverUrl)}/api/v1/jobs`, {
     method: 'POST',
-    headers: { 'X-Worker-Key': workerKey },
+    headers,
     body: form,
-  }, proxyUrl, { attempts: 3, retryOn: GATEWAY_STATUS, retryNetworkError: neverSent, label: 'job submission', ...retry });
-  if (!response.ok) throw new Error(data.error || `HTOS rejected the derivation (${response.status})`);
+  }, proxyUrl, { attempts: 3, retryOn: GATEWAY_STATUS, fetchTimeoutMs: SUBMIT_TIMEOUT_MS,
+    retryNetworkError: error => neverSent(error) || error?.name === 'TimeoutError',
+    label: 'job submission', ...retry });
+  if (!response.ok) {
+    const error = new Error(data.error || `HTOS rejected the derivation (${response.status})`);
+    error.status = response.status;
+    error.retryAfter = Number(response.headers?.get?.('retry-after')) || 0;
+    throw error;
+  }
   if (!data.job_id) throw new Error('HTOS did not return a job ID');
   return { jobId: data.job_id, jobToken: data.job_token || '' };
 }
 
+// Function = Queue Closed
+// True when GarlicSaves refuses a job only because it is busy (429 rate
+// limit, closed free queue, 503): the job can be sent again later.
+function queueClosed(error) {
+  return [429, 503].includes(error?.status) || /queue|closed|busy|too many/i.test(String(error?.message || ''));
+}
+
+// Function = Submit When Open
+// Keeps the PS5 session alive while GarlicSaves keeps its free queue closed,
+// and sends the job again until the wait deadline.
+async function submitWhenOpen(serverUrl, workerKey, clientValue, serverValue, proxyUrl, retry = {}) {
+  const { deadline = Date.now() + JOB_DEADLINE_MS, onLog = () => {}, isCancelled = () => false,
+    pauseMs = CLOSED_QUEUE_PAUSE_MS } = retry;
+  const requestId = retry.requestId || require('node:crypto').randomUUID();
+  for (;;) {
+    if (isCancelled()) throw new Error('The Data Transfer connection closed');
+    try {
+      return await submitDerivation(serverUrl, workerKey, clientValue, serverValue, proxyUrl, { ...retry, requestId });
+    } catch (error) {
+      const left = deadline - Date.now();
+      if (!queueClosed(error) && error?.name !== 'TimeoutError') throw error;
+      const pause = error.retryAfter ? Math.min(Math.max(error.retryAfter * 1000, 5000), 120000) : pauseMs;
+      if (left <= pause) {
+        throw new Error(`GarlicSaves did not take the job within ${Math.round((retry.deadlineMs || JOB_DEADLINE_MS) / 60000)} minutes `
+          + `(${error.message}). Try again later, or set a longer wait in Settings → Oracle.`);
+      }
+      onLog(`[oracle] GarlicSaves is not taking free jobs right now (${error.message}). `
+        + `Trying again in ${Math.round(pause / 1000)} s; about ${Math.ceil(left / 60000)} min left to wait.`);
+      await sleep(pause);
+    }
+  }
+}
+
 async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, proxyUrl, retry = {}) {
   const { deadlineMs = JOB_DEADLINE_MS, pollMs = 1000, isCancelled = () => false } = retry;
-  const deadline = Date.now() + deadlineMs;
+  const deadline = retry.deadline || Date.now() + deadlineMs;
   const headers = { 'X-Worker-Key': workerKey, 'X-Job-Token': jobToken };
   let logCount = 0;
   let queuePosition = 0;
+  const queueEstimate = createQueueEstimate();
   let done = false;
   while (Date.now() < deadline) {
     const { response, data } = await requestJson(`${apiBase(serverUrl)}/api/v1/jobs/${jobId}`, { headers }, proxyUrl,
@@ -109,7 +162,7 @@ async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, pr
     logCount = jobLogs.length;
     if (data.status === 'queued' && data.queue_position > 0 && data.queue_position !== queuePosition) {
       queuePosition = data.queue_position;
-      onLog(`[oracle] Queue position ${queuePosition} of ${data.queue_total}`);
+      onLog(queueLine(queuePosition, data.queue_total, queueEstimate.update(queuePosition)));
     }
     if (data.status === 'done') {
       done = true;
@@ -140,8 +193,9 @@ async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, pr
   ]);
 }
 
-async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry = {} }) {
+async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry = {}, waitMs = JOB_DEADLINE_MS }) {
   const sockets = new Set();
+  const relay = { lastError: '' };
   const server = net.createServer({ allowHalfOpen: true }, (socket) => {
     sockets.add(socket);
     let input = Buffer.alloc(0);
@@ -150,7 +204,7 @@ async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry 
     // Stop polling GarlicSaves once this connection is reset or the relay is
     // stopped. A half-close is not a cancellation: the backend may shut down
     // its sending side while it waits for the keys.
-    const jobRetry = { ...retry, onLog, isCancelled: () => closed };
+    const jobRetry = { deadlineMs: waitMs, ...retry, onLog, isCancelled: () => closed };
     socket.on('data', (chunk) => {
       if (running) return;
       input = Buffer.concat([input, chunk]);
@@ -158,12 +212,15 @@ async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry 
       running = true;
       const clientValue = input.subarray(0, 16).toString('hex');
       const serverValue = input.subarray(16, 32).toString('hex');
+      jobRetry.deadline = Date.now() + jobRetry.deadlineMs;
+      relay.lastError = '';
       (async () => {
-        const { jobId, jobToken } = await submitDerivation(serverUrl, workerKey, clientValue, serverValue, proxyUrl, jobRetry);
+        const { jobId, jobToken } = await submitWhenOpen(serverUrl, workerKey, clientValue, serverValue, proxyUrl, jobRetry);
         onLog(`[oracle] submitted PPR job ${jobId}`);
         const result = await derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, proxyUrl, jobRetry);
         if (!closed) socket.end(result);
       })().catch((error) => {
+        relay.lastError = error.message;
         if (!closed) onLog(`[oracle] ${error.message}`);
         socket.destroy();
       });
@@ -181,7 +238,7 @@ async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry 
     server.once('error', reject);
     server.listen(0, '127.0.0.1', resolve);
   });
-  return { server, sockets, port: server.address().port };
+  return Object.assign(relay, { server, sockets, port: server.address().port });
 }
 
 function stopRemoteOracle(relay) {
@@ -190,4 +247,4 @@ function stopRemoteOracle(relay) {
   relay.server.close();
 }
 
-module.exports = { startRemoteOracle, stopRemoteOracle, neverSent };
+module.exports = { startRemoteOracle, stopRemoteOracle, neverSent, queueClosed, JOB_DEADLINE_MS };

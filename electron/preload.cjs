@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 // Function Account Bridge
 contextBridge.exposeInMainWorld('saveAccounts', {
@@ -154,7 +154,16 @@ contextBridge.exposeInMainWorld('saveEditor', {
 // Function Enhanced Bridge
 // Additions of GarlicTransfer Enhanced. Links are opened by id only.
 contextBridge.exposeInMainWorld('garlicEnhanced', {
+  // Electron 32+ no longer gives dropped files a .path (enhanced/file_path.js).
+  pathForFile: file => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
   about: () => ipcRenderer.invoke('enhanced:about'),
+  zoom: value => ipcRenderer.invoke('enhanced:zoom', value),
+  openLogsFolder: () => ipcRenderer.invoke('enhanced:logs-folder'),
+  autoBackupSnapshot: (request) => ipcRenderer.invoke('enhanced:auto-backup-snapshot', request),
+  importAndroidBackup: (request) => ipcRenderer.invoke('enhanced:import-android-backup', request),
+  networkCheck: ps5 => ipcRenderer.invoke('enhanced:network-check', ps5),
+  networkRepair: () => ipcRenderer.invoke('enhanced:network-repair'),
+  previousSession: () => ipcRenderer.invoke('enhanced:previous-session'),
   supportLinks: () => ipcRenderer.invoke('enhanced:support-links'),
   openSupport: id => ipcRenderer.invoke('enhanced:open-support', id),
   priorityStatus: () => ipcRenderer.invoke('enhanced:priority-status'),

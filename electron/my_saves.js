@@ -644,10 +644,52 @@ const classicLibraryTree = window.SaveTreeBridge.library({
 // Function = Search Saves
 function searchedMySaves() {
   const query = myControls.mySavesSearch.value;
+  const favourites = document.getElementById('mySavesFavouritesOnly')?.checked === true;
+  const matches = save => window.DownloadSearch.matches({ ...save.entry, files: [save.file] }, query, cmpLocalUsers);
+  // GarlicTransfer Enhanced 0.5.0: the search also finds the notes, and
+  // "Favourites only" keeps the starred saves.
+  if (window.GarlicSaveNotes) return window.GarlicSaveNotes.filter(mySaves, { query, favourites, alsoMatches: matches });
   if (!query.trim()) return mySaves;
-  return mySaves.filter((save) => window.DownloadSearch.matches(
-    { ...save.entry, files: [save.file] }, query, cmpLocalUsers,
-  ));
+  return mySaves.filter(matches);
+}
+
+// Function = Favourites Empty
+function favouritesEmptyText() {
+  if (!mySaves.length || document.getElementById('mySavesFavouritesOnly')?.checked !== true) return '';
+  return uiText('No favourite save here yet: select a save, then click ☆ Favourite.');
+}
+
+// Function = Save Note
+// GarlicTransfer Enhanced 0.5.0: star and note of the selected save.
+function showSaveNote(save) {
+  const star = document.getElementById('saveStarBtn');
+  const note = document.getElementById('saveNoteInput');
+  if (!star || !note || !window.GarlicSaveNotes) return;
+  const item = window.GarlicSaveNotes.get(save);
+  star.setAttribute('aria-pressed', String(item.star));
+  star.textContent = item.star ? uiText('★ Favourite') : uiText('☆ Favourite');
+  note.value = item.note;
+}
+
+function wireSaveNote() {
+  const star = document.getElementById('saveStarBtn');
+  const note = document.getElementById('saveNoteInput');
+  const favourites = document.getElementById('mySavesFavouritesOnly');
+  if (!star || !note || !window.GarlicSaveNotes) return;
+  star.addEventListener('click', () => {
+    if (!selectedLocalSave) return;
+    const item = window.GarlicSaveNotes.get(selectedLocalSave);
+    window.GarlicSaveNotes.set(selectedLocalSave, { star: !item.star, note: note.value });
+    showSaveNote(selectedLocalSave);
+    renderMySaves();
+  });
+  note.addEventListener('change', () => {
+    if (!selectedLocalSave) return;
+    const item = window.GarlicSaveNotes.get(selectedLocalSave);
+    window.GarlicSaveNotes.set(selectedLocalSave, { star: item.star, note: note.value });
+    showSaveNote(selectedLocalSave);
+  });
+  favourites?.addEventListener('change', () => renderMySaves());
 }
 
 // Function = Count Titles
@@ -773,7 +815,7 @@ function renderMySaves() {
   if (cmpLayout.active) {
     libraryTree.render({ saves: searched, allSaves: mySaves, users: cmpLocalUsers,
       filter: myControls.localUserSelect.value.toLowerCase(), busy: saveControlsBlocked(), selected: selectedLocalSave,
-      emptyText: query && mySaves.length ? uiText`No saves match “${query}”.` : undefined });
+      emptyText: favouritesEmptyText() || (query && mySaves.length ? uiText`No saves match “${query}”.` : undefined) });
     return;
   }
   renderClassicMySaves(searched, query);
@@ -788,10 +830,28 @@ function renderClassicMySaves(saves, query) {
     filter: myControls.localUserSelect.value.toLowerCase(),
     busy: saveControlsBlocked(),
     selected: selectedLocalSave,
-    emptyText: query && mySaves.length ? uiText`No saves match “${query}”.` : emptyLocalMessage(),
+    emptyText: favouritesEmptyText() || (query && mySaves.length ? uiText`No saves match “${query}”.` : emptyLocalMessage()),
   });
 }
 
+wireSaveNote();
+// N5 (0.5.0): the Android app's "Back up everything" ZIP, added to the
+// Library as "Android <PS5 ID>" folders; nothing is overwritten.
+document.getElementById('importAndroidBackupBtn')?.addEventListener('click', () => {
+  if (saveControlsBlocked() || !window.garlicEnhanced?.importAndroidBackup) return;
+  void runMyOperation(async () => {
+    // The saves folder (where Transfer-Metadata lives), the one the Library reads.
+    const root = (typeof profileRoot === 'string' && profileRoot) || loadedLocalPath || '';
+    try {
+      const result = await window.garlicEnhanced.importAndroidBackup({ root });
+      if (!result) return;
+      myStatus(uiText`Android backup added: ${result.copied} file(s) in ${result.profiles.join(', ')}; ${result.skipped} already there.`);
+      await refreshMySaves().catch(() => {});
+    } catch (error) {
+      myStatus(uiText`Could not import the Android backup: ${readableSaveError(error)}`);
+    }
+  });
+});
 myControls.mySavesSearch.addEventListener('input', () => renderMySaves());
 myControls.mySavesSearch.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && myControls.mySavesSearch.value) {
@@ -807,6 +867,7 @@ function applyMySaveSelection(save) {
   if (!selectedLocalSave || localSaveKey(selectedLocalSave) !== localSaveKey(save)) resetRegionSelection();
   selectedLocalSave = save;
   myControls.selectedSavePanel.hidden = false;
+  showSaveNote(save);
   myControls.selectedSaveName.textContent = save.entry.name || save.entry.title;
   const entry = document.createElement('span'); entry.dataset.youtubePrivate = '';
   entry.textContent = uiText`Entry ${save.entry.id}`;
@@ -1846,6 +1907,32 @@ function closeResignAccount(restoreFocus = true) {
 }
 
 // Function = Resign Account Picker
+// N1 (0.5.0): an account to preselect in the next Resign dialog, set when
+// the Upload page sends a save for another account here.
+let resignPreset = '';
+// N1 (0.5.0): set when the Upload page asked for this re-sign, so that a
+// move to the account folder can go straight back to the upload.
+let resignChain = null;
+
+// Function = Resign For Account
+// Opens the Library on this save with its Resign dialog set to `accountId`.
+// Returns false when the save is not in the Library.
+window.resignForAccount = async ({ titleId, accountId, ownerId, userName } = {}) => {
+  const wanted = String(titleId || '').toUpperCase();
+  const owner = String(ownerId || '').toLowerCase();
+  if (!mySaves.length) await loadSaveStorage().catch(() => {});
+  const save = mySaves.find(item => String(item.entry?.title || '').toUpperCase() === wanted
+    && (!owner || String(item.entry?.owner || '').toLowerCase() === owner))
+    || mySaves.find(item => String(item.entry?.title || '').toUpperCase() === wanted);
+  if (!save) return false;
+  showLibraryWorkspace();
+  if (await selectMySave(save) === false) return false;
+  resignPreset = String(accountId || '').toLowerCase();
+  resignChain = { titleId: wanted, accountId: resignPreset, userName: String(userName || '') };
+  await openResignAccount();
+  return true;
+};
+
 async function openResignAccount(_event, group = null) {
   if (saveControlsBlocked() || !selectedLocalSave || document.querySelector('dialog[open]')) return;
   closeExportMenu();
@@ -1880,6 +1967,12 @@ async function openResignAccount(_event, group = null) {
     myControls.resignAccountSelect.append(other);
     const selected = String(state.selectedId || '').toLowerCase();
     myControls.resignAccountSelect.value = seen.has(selected) ? selected : '__other__';
+    // N1: the account of the PS5 user the save goes to.
+    if (/^[0-9a-f]{16}$/.test(resignPreset)) {
+      myControls.resignAccountSelect.value = seen.has(resignPreset) ? resignPreset : '__other__';
+      if (!seen.has(resignPreset)) myControls.resignAccountId.value = resignPreset;
+    }
+    resignPreset = '';
     myControls.resignStatus.textContent = group
       ? uiText`${currentGame(group).saves.length} save(s) selected for this game. Choose the target account.`
       : uiText('Choose a saved account or select Other to enter an Account ID.');
@@ -2031,6 +2124,12 @@ async function finishResign(action, { replace = false } = {}) {
   if (action === 'move') {
     myStatus(uiText`Saved ${result.saveCount || ready.saveCount || 1} resigned save(s) to the account folder. The original save was kept.`);
     for (const destination of result.paths || []) myLog(`Resigned copy: ${destination}`);
+    const chain = resignChain;
+    resignChain = null;
+    if (chain && chain.accountId === String(ready.accountId || '').toLowerCase()) {
+      updateResignControls();
+      if (await continueUploadAfterResign(chain)) return;
+    }
     pendingAccountOffers.set(ready.accountId, { name: '', kind: 'resign' });
     void offerPendingAccounts();
   } else {
@@ -2039,6 +2138,31 @@ async function finishResign(action, { replace = false } = {}) {
   }
   updateResignControls();
   restoreResignFocus(ready.opener);
+}
+
+// Function = Continue Upload After Resign
+// N1 (0.5.0): the re-signed copy is now in the account folder. Offer to go
+// back to the upload with this save and this PS5 user already selected.
+async function continueUploadAfterResign(chain) {
+  if (!window.GarlicDialog?.supported?.()) return false;
+  const who = chain.userName || chain.accountId;
+  const choice = await window.GarlicDialog.choose(uiText`The re-signed save is ready for ${who}.`, {
+    title: uiText('Send it now?'),
+    detail: uiText('The Upload page opens with this save and this PS5 user already selected. Check them, then start the upload.'),
+    choices: [
+      { value: 'upload', primary: true, label: uiText('Prepare the upload') },
+      { value: 'later', label: uiText('Not now') },
+    ],
+  });
+  if (choice !== 'upload' || accountClosing) return false;
+  const save = mySaves.find(item => String(item.entry?.title || '').toUpperCase() === chain.titleId
+    && String(item.entry?.owner || item.entry?.accountId || '').toLowerCase() === chain.accountId);
+  if (!save || await selectMySave(save) === false) {
+    myStatus(uiText('The re-signed save is in the account folder. Select it in the Library, then choose Upload.'));
+    return true;
+  }
+  await uploadCurrentSave();
+  return true;
 }
 
 myControls.mySaveResignBtn.addEventListener('click', openResignAccount);

@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 const { createUploadWatch, WARN_MS, STOP_MS } = require('../../electron/enhanced/upload_watch.cjs');
 const privateText = require('../../electron/enhanced/private_text.js');
 const { installPrivateDialogs } = require('../../electron/enhanced/private_dialogs.cjs');
@@ -122,7 +123,7 @@ async function uploadFixture(t, { confirm }) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error.message));
   const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: 'usable', virtualConsole,
+    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.TextEncoder = TextEncoder; window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));

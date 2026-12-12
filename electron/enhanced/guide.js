@@ -105,18 +105,23 @@
   function refresh() {
     const state = progress();
     let next = null;
-    for (const step of document.querySelectorAll('#startGuide [data-step]')) {
+    // Only what changed is written: an unchanged write still wakes every
+    // MutationObserver of the page (Privacy mode, skins), many times a second
+    // during a transfer.
+    const steps = [...(byId('startGuide')?.querySelectorAll('[data-step]') || [])];
+    for (const step of steps) {
       const name = step.dataset.step;
       const done = name === 'transfer' ? false : Boolean(state[name]);
-      step.dataset.state = done ? 'done' : 'todo';
+      const value = done ? 'done' : 'todo';
+      if (step.dataset.state !== value) step.dataset.state = value;
       if (!done && !next) next = step;
     }
-    for (const step of document.querySelectorAll('#startGuide [data-step]')) {
-      step.classList.toggle('next-step', step === next);
+    for (const step of steps) {
+      if (step.classList.contains('next-step') !== (step === next)) step.classList.toggle('next-step', step === next);
     }
     for (const id of ['downloadNoConsole', 'uploadNoConsole']) {
       const note = byId(id);
-      if (note) note.hidden = state.find;
+      if (note && note.hidden !== state.find) note.hidden = state.find;
     }
     return state;
   }

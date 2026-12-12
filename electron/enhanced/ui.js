@@ -352,7 +352,12 @@
     if (item.dataset.outcome !== 'done' && entry.message) {
       const reason = document.createElement('p');
       reason.className = 'history-reason';
-      const message = root.GarlicBackendText?.text?.(entry.message) || uiText(entry.message);
+      // GarlicTransfer Enhanced 0.5.0: a known error shows a plain title in
+      // the interface language; the English message stays as a tooltip.
+      const known = root.GarlicErrorCatalog?.classify?.(entry.message);
+      if (known) reason.title = entry.message;
+      const message = known ? uiText(known.title)
+        : root.GarlicBackendText?.text?.(entry.message) || uiText(entry.message);
       if (root.GarlicPrivateText) root.GarlicPrivateText.fill(reason, message);
       else reason.textContent = message;
       item.append(reason);
@@ -386,6 +391,51 @@
   }
 
   // Function = History Page
+  // Function = History Statistics
+  // GarlicTransfer Enhanced 0.5.0: totals of the transfer history and its most
+  // frequent errors, by error code (error_catalog.js) when one is known.
+  function historyStats(entries, catalog = root.GarlicErrorCatalog) {
+    const finished = entries.filter(entry => ['done', 'error'].includes(entry.outcome));
+    const done = entries.filter(entry => entry.outcome === 'done');
+    const errors = new Map();
+    for (const entry of entries) {
+      if (entry.outcome !== 'error') continue;
+      const known = catalog?.classify?.(entry.message);
+      const key = known ? known.code : String(entry.message || uiText('Unknown error')).slice(0, 80);
+      const item = errors.get(key) || { code: known?.code || '', title: known ? uiText(known.title) : key, count: 0 };
+      item.count++;
+      errors.set(key, item);
+    }
+    return {
+      transfers: entries.length,
+      saves: done.reduce((sum, entry) => sum + (Number(entry.count) || 0), 0),
+      bytes: done.reduce((sum, entry) => sum + (Number(entry.bytes) || 0), 0),
+      success: finished.length ? Math.round(done.length * 100 / finished.length) : 0,
+      errors: [...errors.values()].sort((a, b) => b.count - a.count).slice(0, 3),
+    };
+  }
+
+  function renderHistoryStats(entries) {
+    const box = document.getElementById('historyStats');
+    if (!box) return;
+    box.hidden = entries.length === 0;
+    const stats = historyStats(entries);
+    const set = (id, text) => { const node = document.getElementById(id); if (node) node.textContent = text; };
+    set('historyStatTransfers', String(stats.transfers));
+    set('historyStatSize', readableSize(stats.bytes));
+    set('historyStatSuccess', `${stats.success} %`);
+    set('historyStatSaves', String(stats.saves));
+    const errorBox = document.getElementById('historyStatErrors');
+    const list = document.getElementById('historyStatErrorList');
+    if (!errorBox || !list) return;
+    errorBox.hidden = stats.errors.length === 0;
+    list.replaceChildren(...stats.errors.map(error => {
+      const item = document.createElement('li');
+      item.textContent = `${error.title} (${error.count})`;
+      return item;
+    }));
+  }
+
   function wireHistory(api = root.garlicEnhanced, confirm = appConfirm) {
     const list = document.getElementById('historyList');
     const empty = document.getElementById('historyEmpty');
@@ -408,6 +458,7 @@
       clear.disabled = entries.length === 0;
       const saves = entries.filter(entry => entry.outcome === 'done').reduce((sum, entry) => sum + (Number(entry.count) || 0), 0);
       summary.textContent = entries.length ? uiText`${entries.length} transfer(s), ${saves} save(s) moved.` : '';
+      renderHistoryStats(entries);
       applyFilter();
     };
     const show = async () => {
@@ -618,6 +669,19 @@
         logSearch()?.focus();
         return;
       }
+      // GarlicTransfer Enhanced 0.5.0: Alt+1 to Alt+7 open the sidebar pages.
+      const PAGE_KEYS = ['console', 'download', 'upload', 'library', 'history', 'settings', 'help'];
+      // The physical key, so AZERTY and other layouts work the same.
+      const digit = /^Digit([1-7])$/.exec(event.code || '')?.[1] || (/^[1-7]$/.test(key) ? key : '');
+      if (event.altKey && !command && !event.shiftKey && digit) {
+        const button = document.querySelector(`.nav-item[data-page="${PAGE_KEYS[Number(digit) - 1]}"]`);
+        if (visible(button)) {
+          event.preventDefault();
+          button.click();
+          button.focus();
+        }
+        return;
+      }
       if (key === 'F5' && !command && !event.altKey) {
         event.preventDefault();
         const page = currentPage();
@@ -752,13 +816,35 @@
     const signature = status => { try { return JSON.stringify(status); } catch { return String(Math.random()); } };
     // Only what changed is drawn again, so a refresh during a transfer costs
     // nothing when GarlicSaves did not change.
+    // "Notify me when GarlicSaves can take jobs again": shown while no worker
+    // is online or the free queue is closed (for a free user). The 5-second
+    // status already read is enough: no extra request.
+    const notifyRow = document.getElementById('garlicNotifyRow');
+    const notifyBox = document.getElementById('garlicNotifyBack');
+    const blocked = status => Boolean(status && !status.error
+      && (status.level === 'down' || (membership()?.state !== 'active' && status.freeQueueClosed === true)));
+    const checkNotify = () => {
+      const stuck = blocked(last);
+      if (notifyRow) notifyRow.hidden = !stuck && !notifyBox?.checked;
+      if (!notifyBox?.checked || stuck || !last || last.error) return;
+      notifyBox.checked = false;
+      if (notifyRow) notifyRow.hidden = true;
+      try {
+        if (typeof root.Notification === 'function') new root.Notification(uiText('GarlicSaves is back'), { body: uiText('GarlicSaves can take jobs again.') });
+      } catch { /* notifications off */ }
+      if (log?.appendStep && document.getElementById('log')) {
+        log.appendStep(document.getElementById('log'), { raw: '[enhanced] GarlicSaves available again', text: uiText('GarlicSaves can take jobs again.'), level: 'success' });
+      }
+    };
     const paint = () => {
+      checkNotify();
       const { level, text } = garlicStatusText(last, membership()?.state === 'active');
       const next = `${level}|${text}`;
       if (next === badgeText) return;
       badgeText = next;
       badge.dataset.level = level;
       detail.textContent = text;
+      detail.title = text;
       badge.classList.toggle('connected', level === 'ok');
     };
     const paintChecked = () => {
@@ -853,6 +939,192 @@
     return true;
   }
 
+  // Upload watchdog (enhanced/upload_watch.cjs): after how many minutes of
+  // silence from the PS5 an upload stops; 0 = never (the PS5 may wait for the
+  // player to confirm the copy). Kept per computer in localStorage.
+  const UPLOAD_STOP_CHOICES = [3, 6, 10, 0];
+  function uploadStopMinutes(storage = root.localStorage) {
+    let stored = null;
+    try { stored = storage?.getItem('gte.uploadStopMinutes'); } catch { stored = null; }
+    const minutes = Number(stored);
+    return stored !== null && UPLOAD_STOP_CHOICES.includes(minutes) ? minutes : 6;
+  }
+  function wireUploadStop(storage = root.localStorage) {
+    const select = document.getElementById('uploadStopAfter');
+    if (!select || select.dataset.wired) return false;
+    select.dataset.wired = '1';
+    select.value = String(uploadStopMinutes(storage));
+    select.addEventListener('change', () => {
+      try { storage?.setItem('gte.uploadStopMinutes', select.value); } catch { /* private window: keep the default */ }
+    });
+    return true;
+  }
+
+  // GarlicTransfer Enhanced 0.5.0: how long to wait for GarlicSaves (busy or
+  // closed free queue) before giving up, in minutes; also the pairing window.
+  const ORACLE_WAIT_CHOICES = [10, 30, 60];
+  function oracleWaitMinutes(storage = root.localStorage) {
+    let stored = null;
+    try { stored = storage?.getItem('gte.oracleWaitMinutes'); } catch { stored = null; }
+    const minutes = Number(stored);
+    return ORACLE_WAIT_CHOICES.includes(minutes) ? minutes : 30;
+  }
+  function wireOracleWait(storage = root.localStorage) {
+    const select = document.getElementById('oracleWaitMinutes');
+    if (!select || select.dataset.wired) return false;
+    select.dataset.wired = '1';
+    select.value = String(oracleWaitMinutes(storage));
+    select.addEventListener('change', () => {
+      try { storage?.setItem('gte.oracleWaitMinutes', select.value); } catch { /* private window: keep the default */ }
+    });
+    return true;
+  }
+
+  // Interface size (90 to 125 %), applied at once by the main process and kept
+  // with the window size (enhanced/window_state.cjs).
+  async function wireZoom(api = root.garlicEnhanced) {
+    const select = document.getElementById('interfaceZoom');
+    if (!select || !api?.zoom || select.dataset.wired) return false;
+    select.dataset.wired = '1';
+    try { select.value = String(await api.zoom()); } catch { select.value = '1'; }
+    select.addEventListener('change', async () => {
+      try { select.value = String(await api.zoom(Number(select.value))); } catch { /* keep the choice shown */ }
+    });
+    return true;
+  }
+
+  // Session logs on disk (enhanced/session_log.cjs): open their folder, and
+  // after a launch that did not close normally, say so in the log and in Help
+  // → Report a problem (the report then carries that launch's log).
+  async function wireSessionLogs(api = root.garlicEnhanced, log = root.GarlicActivityLog) {
+    const button = document.getElementById('openLogsBtn');
+    if (button && api?.openLogsFolder && !button.dataset.wired) {
+      button.dataset.wired = '1';
+      button.addEventListener('click', () => { void api.openLogsFolder(); });
+    }
+    if (!api?.previousSession) return null;
+    let previous = null;
+    try { previous = await api.previousSession(); } catch { previous = null; }
+    if (!previous?.crashed) return previous;
+    const notice = document.getElementById('crashNotice');
+    if (notice) notice.hidden = false;
+    const container = document.getElementById('log');
+    const text = uiText('GarlicTransfer Enhanced did not close normally last time. Help → Report a problem adds that log to the report.');
+    if (log?.appendStep && container) log.appendStep(container, { raw: `[enhanced] previous session ${previous.name} did not close`, text, level: 'warning' });
+    return previous;
+  }
+
+  // Help → "The PS5 is not found?" (enhanced/network_check.cjs).
+  function wireNetworkCheck(api = root.garlicEnhanced, clipboard = root.navigator?.clipboard) {
+    const button = document.getElementById('networkCheckBtn');
+    const list = document.getElementById('networkCheckResults');
+    if (!api?.networkCheck || !button || !list || button.dataset.wired) return false;
+    button.dataset.wired = '1';
+    const input = document.getElementById('networkCheckPs5');
+    const repair = document.getElementById('networkRepairBtn');
+    const copy = document.getElementById('networkCopyBtn');
+    const status = document.getElementById('networkCheckStatus');
+    const marks = { ok: '✓', warn: '!', fail: '✕', info: 'i' };
+    let lastText = '';
+    // The chosen PS5's address fills the field when it is empty.
+    const fillAddress = () => {
+      const option = document.getElementById('consoleSelect')?.selectedOptions?.[0];
+      const host = option?.dataset?.host || option?.value || '';
+      if (input && !input.value && /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) input.value = host;
+    };
+    const show = report => {
+      list.replaceChildren();
+      const lines = [];
+      for (const item of report.results || []) {
+        const row = document.createElement('li');
+        row.className = `network-check-item is-${item.state}`;
+        const mark = document.createElement('span');
+        mark.className = 'network-check-mark';
+        mark.textContent = marks[item.state] || '·';
+        mark.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('div');
+        const title = document.createElement('strong');
+        // 0.5.0: templates come with their parts, so the values stay out of the key.
+        const shown = (text, raw) => (raw?.parts ? uiText(raw.parts, ...raw.values) : uiText(text));
+        title.textContent = shown(item.title, item.titleText);
+        text.append(title);
+        if (item.detail) {
+          const detail = document.createElement('p');
+          detail.textContent = shown(item.detail, item.detailText);
+          text.append(detail);
+        }
+        row.append(mark, text);
+        list.append(row);
+        lines.push(`[${item.state}] ${item.title}${item.detail ? ` — ${item.detail}` : ''}`);
+      }
+      lastText = lines.join('\n');
+      if (repair) repair.hidden = !(report.platform === 'win32' && (report.results || []).some(item => item.fix === 'repair'));
+      if (copy) copy.hidden = !lines.length;
+    };
+    const run = async () => {
+      fillAddress();
+      button.disabled = true;
+      status.textContent = uiText('Checking the network…');
+      try {
+        show(await api.networkCheck(input?.value.trim() || ''));
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = uiText`The check failed: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    };
+    button.addEventListener('click', () => { void run(); });
+    repair?.addEventListener('click', async () => {
+      repair.disabled = true;
+      status.textContent = uiText('Windows asks for administrator approval…');
+      try {
+        await api.networkRepair();
+        status.textContent = uiText('Network repaired. Checking again…');
+        await run();
+        status.textContent = uiText('Network repaired. Click “Find PlayStations” on the Console page.');
+      } catch (error) {
+        status.textContent = uiText`The repair did not finish: ${root.GarlicBackendText?.clean(error.message) || error.message}`;
+      } finally {
+        repair.disabled = false;
+      }
+    });
+    copy?.addEventListener('click', async () => {
+      try {
+        await clipboard.writeText(root.GarlicPrivateText ? root.GarlicPrivateText.redact(lastText) : lastText);
+        status.textContent = uiText('Copied. Paste it on Discord or in an issue.');
+      } catch {
+        status.textContent = uiText('Could not copy. Select the text and copy it by hand.');
+      }
+    });
+    return true;
+  }
+
+  // Help → "A code on the PS5 screen?" (enhanced/ps5_errors.js). Codes met in
+  // transfers are explained; any other gets the general advice and the PS5's
+  // own wording stays the reference.
+  function wirePs5Code(errors = root.GarlicPs5Errors) {
+    const button = document.getElementById('ps5CodeBtn');
+    const input = document.getElementById('ps5CodeInput');
+    const status = document.getElementById('ps5CodeStatus');
+    if (!errors || !button || !input || button.dataset.wired) return false;
+    button.dataset.wired = '1';
+    const explain = () => {
+      const typed = input.value.trim().toUpperCase().replace(/\s+/g, '');
+      const code = /^([A-Z]{2}-\d{5,6})(?:-\d)?$/.exec(typed);
+      if (!code) {
+        status.textContent = uiText('Type the code as the PS5 shows it, for example NW-102264-3.');
+        return;
+      }
+      status.textContent = '';
+      const known = code[1] === 'NW-102264' ? { ...errors.closedAfterPower(), code: typed } : errors.screenCode(typed);
+      void errors.show(known);
+    };
+    button.addEventListener('click', explain);
+    input.addEventListener('keydown', event => { if (event.key === 'Enter') explain(); });
+    return true;
+  }
+
   function start() {
     wireShortcuts();
     wireGarlicStatus();
@@ -863,15 +1135,23 @@
     wireForgetPairings();
     wirePriority();
     wireTempFiles();
+    wireUploadStop();
+    wireOracleWait();
+    root.GarlicGlobalSearch?.wire();
+    root.GarlicAutoBackup?.wire();
+    wireZoom().catch(() => {});
     wireHistory();
     wireBugReport();
+    wireSessionLogs().catch(() => {});
+    wireNetworkCheck();
+    wirePs5Code();
     wireHelpSearch();
     if (/\bElectron\//.test(root.navigator?.userAgent || '')) wireAutoDiscover();
     wireWhatsNew().catch(() => {});
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, filterHistory, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize };
+  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, filterHistory, historyStats, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize, uploadStopMinutes, wireUploadStop, oracleWaitMinutes, wireOracleWait, wireZoom, wireSessionLogs, wireNetworkCheck, wirePs5Code };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

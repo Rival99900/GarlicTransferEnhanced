@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 const { groupEntries, createTree, createController, createLocalCopyIndicator } = require('../../electron/cmp_skin.js');
 const sourceRoot = path.join(__dirname, '../..');
 const tick = () => new Promise((resolve) => setTimeout(resolve, 30));
@@ -21,7 +22,7 @@ async function app(configure = () => {}) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (error) => errors.push(error));
   const dom = new JSDOM(fs.readFileSync(path.join(sourceRoot, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(sourceRoot, 'electron/index.html')}`, runScripts: 'dangerously', resources: 'usable', virtualConsole,
+    url: `file://${path.join(sourceRoot, 'electron/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
       const loader = require('../../electron/skins.cjs');
@@ -727,7 +728,11 @@ test('a Library save re-signed for another account asks before it goes to a PS5 
     window.saveTransfer.upload = value => { uploads.push(JSON.parse(JSON.stringify(value))); return new Promise(() => {}); };
     const asked = [];
     window.GarlicDialog.supported = () => true;
-    window.GarlicDialog.confirm = async (message, options) => { asked.push([message, options.title]); return false; };
+    // 0.5.0 (N1): a choice between re-signing for this user and sending anyway.
+    window.GarlicDialog.choose = async (message, options) => {
+      asked.push([message, options.title, options.choices.map(choice => choice.value)]);
+      return null;
+    };
     document.querySelector('[data-page="upload"]').click();
     document.getElementById('uploadBtn').click(); await tick(); await tick();
     const users = document.getElementById('userSelect');
@@ -737,6 +742,7 @@ test('a Library save re-signed for another account asks before it goes to a PS5 
     document.getElementById('confirmUploadBtn').click(); await tick(); await tick();
     assert.equal(asked.length, 1);
     assert.equal(asked[0][1], 'Save for another account');
+    assert.equal(asked[0][2].join(), 'resign,send');
     assert.match(asked[0][0], /Racing Game \(PPSA54321\) is re-signed for Account ID 62ab595a5643ca0b, not for Alex \(Account ID 136217b182100f2c\)/);
     assert.deepEqual(uploads, [], 'nothing is sent without a yes');
     assert.match(document.getElementById('status').textContent, /Re-sign the save for the Account ID of this PS5 user/);
@@ -745,5 +751,61 @@ test('a Library save re-signed for another account asks before it goes to a PS5 
     assert.equal(asked.length, 1, 'no question when the accounts match');
     assert.equal(uploads.length, 1);
     assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
+// 0.5.0: a user list saved by an older version has no Account IDs.
+for (const answer of ['refresh', 'send']) test(`an old user list without Account IDs is flagged and asks before sending (${answer})`, async () => {
+  const { dom, window, document, errors } = await app(window => {
+    for (const user of window.cmpFixture.users) delete user.accountId;
+    window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
+      { id: 'b1', owner: '62ab595a5643ca0b', accountId: '62ab595a5643ca0b', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
+    ] });
+  });
+  try {
+    await discoverConsole(document);
+    const uploads = [], asked = [], refreshes = [];
+    window.saveTransfer.upload = value => { uploads.push(JSON.parse(JSON.stringify(value))); return new Promise(() => {}); };
+    window.GarlicDialog.supported = () => true;
+    window.GarlicDialog.choose = async (message, options) => {
+      asked.push([message, options.title, options.choices.map(choice => choice.value).join()]);
+      return answer;
+    };
+    document.querySelector('[data-page="upload"]').click();
+    document.getElementById('uploadBtn').click(); await tick(); await tick();
+    const notice = document.getElementById('uploadUsersOutdated');
+    assert.equal(notice.hidden, false);
+    assert.match(notice.textContent, /older version of the app/);
+    document.getElementById('refreshUploadUsersBtn').addEventListener('click', event => { refreshes.push(1); event.stopImmediatePropagation(); }, { capture: true });
+    for (const option of document.getElementById('uploadSaveSelect').options) option.selected = option.value === 'b1';
+    document.getElementById('confirmUploadBtn').click(); await tick(); await tick();
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0][1], 'Old user list');
+    assert.equal(asked[0][2], 'refresh,send');
+    assert.match(asked[0][0], /has no Account ID for Alex/);
+    if (answer === 'refresh') {
+      assert.equal(refreshes.length, 1, 'Refresh users is started');
+      assert.deepEqual(uploads, []);
+    } else {
+      assert.equal(refreshes.length, 0);
+      assert.equal(uploads.length, 1, 'Send anyway sends');
+    }
+    assert.equal(errors.length, 0);
+  } finally { dom.window.close(); }
+});
+
+test('a current user list shows no old-list notice', async () => {
+  const { dom, document } = await app(window => {
+    for (const user of window.cmpFixture.users) user.accountId = '136217b182100f2c';
+    window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
+      { id: 'a1', owner: '136217b182100f2c', accountId: '136217b182100f2c', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
+    ] });
+  });
+  try {
+    await discoverConsole(document);
+    document.querySelector('[data-page="upload"]').click();
+    document.getElementById('uploadBtn').click(); await tick(); await tick();
+    assert.equal(document.getElementById('userSelectLabel').hidden, false);
+    assert.equal(document.getElementById('uploadUsersOutdated').hidden, true);
   } finally { dom.window.close(); }
 });

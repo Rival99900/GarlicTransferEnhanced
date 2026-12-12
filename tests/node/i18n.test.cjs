@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const { createRequire } = require('node:module');
 const { pathToFileURL } = require('node:url');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 const i18n = require('../../electron/i18n.js');
 require('../../electron/locales/zh-CN.js');
 
@@ -101,7 +102,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => problems.push(error.message));
   const dom = new JSDOM(fs.readFileSync(html, 'utf8'), {
-    url: url.href, resources: 'usable', runScripts: 'dangerously', virtualConsole,
+    url: url.href, resources: cachedResources(), runScripts: 'dangerously', virtualConsole,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
       const getSettings = window.saveTransfer.getSettings;
@@ -239,7 +240,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
 
   byId('discoverBtn').click();
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(byId('status').textContent, '未找到主机。请检查网络和防火墙。');
+  assert.match(byId('status').textContent, /^未找到主机。请检查网络和防火墙。 帮助 → “找不到 PS5？”/);
   assert.deepEqual(problems, []);
 
   const saveSettings = dom.window.saveTransfer.saveSettings;

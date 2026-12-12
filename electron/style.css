@@ -251,6 +251,7 @@ input:focus, select:focus {
 .upload-user-row { display: flex; gap: 8px; align-items: center; }
 .upload-user-row select { flex: 1; min-width: 0; }
 .upload-users-refresh { flex: none; white-space: nowrap; }
+.upload-users-outdated { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--gold, #d9a441); }
 .upload-external-btns { display: flex; gap: 8px; margin-bottom: 10px; }
 .upload-confirm { width: 100%; padding: 11px; }
 .settings-footer { display: flex; align-items: center; gap: 16px; }

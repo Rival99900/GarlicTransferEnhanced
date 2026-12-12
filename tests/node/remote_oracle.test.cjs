@@ -207,3 +207,81 @@ test('a job submission is repeated only when the request never left the PC', asy
   }
   assert.equal(logs.filter(line => /job submission: network error, retrying/.test(line)).length, 2, logs.join('\n'));
 });
+
+// GarlicTransfer Enhanced 0.5.0: a closed GarlicSaves free queue (HTTP 429)
+// is waited out instead of ending the PS5 session after two quick retries.
+test('remote oracle waits while the GarlicSaves free queue is closed', async t => {
+  const result = {
+    key1: '11'.repeat(16), key2: '22'.repeat(16), nonce1: '33'.repeat(4), nonce2: '44'.repeat(4),
+  };
+  let submissions = 0;
+  const keys = new Set();
+  const server = http.createServer((request, response) => {
+    request.resume();
+    request.on('end', () => {
+      response.setHeader('Content-Type', 'application/json');
+      if (request.method === 'POST') {
+        submissions++;
+        keys.add(request.headers['idempotency-key']);
+        if (submissions <= 4) {
+          response.statusCode = 429;
+          response.end(JSON.stringify({ error: 'Free submissions are closed until volunteer workers clear the queue. Current free queue: 29.' }));
+        } else {
+          response.end(JSON.stringify({ job_id: 'ppr-job', job_token: 'read-secret' }));
+        }
+      } else if (request.url.endsWith('/result')) response.end(JSON.stringify(result));
+      else response.end(JSON.stringify({ status: 'done', logs: [] }));
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const logs = [];
+  const relay = await startRemoteOracle({
+    serverUrl: `http://127.0.0.1:${server.address().port}`, workerKey: 'worker-key', onLog: message => logs.push(message),
+    retry: { baseDelayMs: 5, pauseMs: 20 },
+  });
+  t.after(() => {
+    stopRemoteOracle(relay);
+    server.closeAllConnections();
+    server.close();
+  });
+  const socket = net.createConnection({ host: '127.0.0.1', port: relay.port });
+  const chunks = [];
+  socket.on('data', chunk => chunks.push(chunk));
+  socket.write(Buffer.alloc(32, 7));
+  await new Promise((resolve, reject) => {
+    socket.once('end', resolve);
+    socket.once('error', reject);
+  });
+  assert.equal(Buffer.concat(chunks).length, 40, logs.join('\n'));
+  assert.equal(submissions, 5);
+  assert.equal(keys.size, 1, 'every submission of one derivation carries the same Idempotency-Key');
+  assert.ok(logs.some(line => /not taking free jobs right now .*Trying again in 0 s/.test(line)), logs.join('\n'));
+});
+
+test('remote oracle names a closed queue when its wait runs out', async t => {
+  const server = http.createServer((request, response) => {
+    request.resume();
+    request.on('end', () => {
+      response.statusCode = 429;
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ error: 'Free submissions are closed until volunteer workers clear the queue.' }));
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const logs = [];
+  const relay = await startRemoteOracle({
+    serverUrl: `http://127.0.0.1:${server.address().port}`, workerKey: 'worker-key', onLog: message => logs.push(message),
+    retry: { baseDelayMs: 5, pauseMs: 30 }, waitMs: 200,
+  });
+  t.after(() => {
+    stopRemoteOracle(relay);
+    server.closeAllConnections();
+    server.close();
+  });
+  const socket = net.createConnection({ host: '127.0.0.1', port: relay.port });
+  socket.on('data', () => {});
+  socket.write(Buffer.alloc(32, 7));
+  await new Promise(resolve => socket.once('close', resolve));
+  assert.match(relay.lastError, /GarlicSaves did not take the job within 0 minutes .*Free submissions are closed/);
+  assert.match(logs.at(-1), /^\[oracle\] GarlicSaves did not take the job/);
+});

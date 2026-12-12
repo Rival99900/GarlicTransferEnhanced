@@ -21,10 +21,22 @@ def read_oracle_keys(reader):
         raise EOFError(f"key oracle closed the connection without keys ({got}/40 bytes)") from None
 
 
+# Function = Oracle Wait
+# GarlicTransfer Enhanced 0.5.0: how long to wait for the keys. A busy
+# GarlicSaves free queue needs more than 10 minutes; the app passes its
+# setting (Settings -> Oracle) in GTE_ORACLE_WAIT_SECONDS, 30 minutes by default.
+def oracle_wait_seconds(environ=os.environ):
+    try:
+        seconds = int(environ.get("GTE_ORACLE_WAIT_SECONDS", "1800"))
+    except ValueError:
+        seconds = 1800
+    return min(max(seconds, 60), 3600) + 60
+
+
 def derive_with_oracle(host, port, client_value, server_value):
     with socket.create_connection((host, port), timeout=5) as sock:
         # Volunteer workers can take longer than the TCP connect timeout.
-        sock.settimeout(600)
+        sock.settimeout(oracle_wait_seconds())
         sock.sendall(client_value + server_value)
         response = read_oracle_keys(sock)
     return response[:16], response[16:32], response[32:36], response[36:40]

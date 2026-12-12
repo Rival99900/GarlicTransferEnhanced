@@ -184,11 +184,14 @@ function networkLines(osModule) {
 // Function = Build Bug Report
 // Returns the ZIP as a Buffer.
 // The activity log and the transfer history can be left out (Help page).
-function buildBugReport({ app, settings, history = [], log = '', versions, osModule, now = new Date(), problem = {}, garlic = null } = {}) {
+function buildBugReport({ app, settings, history = [], log = '', previousLog = '', versions, osModule, now = new Date(), problem = {}, garlic = null } = {}) {
   const asked = cleanProblem(problem);
   const cleanHistory = history.map(entry => ({ ...entry, message: redact(entry.message || '') }));
   const files = [{ name: 'report.txt', data: reportText({ app, versions, settings, history, osModule, now, problem, garlic }) }];
   if (asked.includeLog) files.push({ name: 'activity-log.txt', data: `${redact(log).trimEnd()}\n` });
+  // The log file of the launch before this one (after a crash, the only
+  // place its last lines are), masked the same way.
+  if (asked.includeLog && previousLog) files.push({ name: 'previous-session.log', data: `${redact(previousLog).trimEnd()}\n` });
   if (asked.includeHistory) files.push({ name: 'transfer-history.json', data: `${JSON.stringify(cleanHistory, null, 2)}\n` });
   return zip(files, now);
 }

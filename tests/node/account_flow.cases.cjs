@@ -1,9 +1,17 @@
-const test = require('node:test');
+// The account and editor flow tests, run in 4 parts in parallel
+// (account_flow_1.test.cjs … account_flow_4.test.cjs): run as one file they
+// took 45 s, the slowest of the suite. Each part registers every 4th test.
+const nodeTest = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
+
+module.exports = function accountFlowPart(part, parts) {
+let registered = 0;
+const test = (...args) => (registered++ % parts === part ? nodeTest(...args) : undefined);
 
 const root = path.join(__dirname, '../..');
 const CURRENT = '0000000000000001';
@@ -34,7 +42,7 @@ async function app(t, remote, selectedId = TARGET, useCurrent = false, storedSta
   const calls = { jobs: [], encrypt: [], writes: [], select: [], display: [], add: [], rename: [], closeFlush: null, closeResume: null, chooseInput: 0, releases: [], outputs: [] };
   const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
     url: `file://${path.join(root, 'electron/index.html')}`,
-    runScripts: 'dangerously', resources: 'usable', virtualConsole,
+    runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.TextEncoder = TextEncoder;
       window.TextDecoder = TextDecoder;
@@ -3183,3 +3191,4 @@ test('an upload the PS5 ends after the power step shows the PS5 error in the log
   finish();
   assert.deepEqual(f.errors, []);
 });
+};

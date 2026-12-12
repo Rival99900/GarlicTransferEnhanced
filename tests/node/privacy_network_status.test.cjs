@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const consoleInfo = { host: '192.0.2.55', hostId: '001122334455', firmware: '14400000', name: 'Synthetic PS5', type: 'PS5' };
@@ -25,7 +26,7 @@ async function fixture(t) {
   let ready = false, inspect = async () => ({ ...adapter });
   const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
     url: `file://${path.join(root, 'electron/index.html')}?language=en&youtubeMode=1`,
-    runScripts: 'dangerously', resources: 'usable', virtualConsole,
+    runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
       const loader = require('../../electron/skins.cjs'), bundled = path.join(root, 'electron/skins');

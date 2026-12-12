@@ -163,8 +163,8 @@ def validate_options(options):
     if not isinstance(destination, str) or not Path(destination).is_absolute():
         raise ValueError("prefixPath must be an absolute private file path")
     duration = int(options.get("duration", 180))
-    if not 1 <= duration <= 600:
-        raise ValueError("duration must be between 1 and 600 seconds")
+    if not 1 <= duration <= 3600:
+        raise ValueError("duration must be between 1 and 3600 seconds")
     return ps5_ip, host_id.lower(), system_version.upper(), oracle_host, oracle_port, destination, duration
 
 

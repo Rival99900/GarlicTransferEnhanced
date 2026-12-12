@@ -29,7 +29,9 @@ test('the universal Mac configuration embeds portable runtimes and excludes the 
   assert.equal(runtimes.length, 1);
   assert.equal(runtimes[0].from, 'build/macos-python');
   assert.equal(config.mac.target[0].arch[0], 'universal');
-  const minimatch = require('minimatch');
+  const loaded = require('minimatch');
+  // minimatch 3 exports the function; 9 and later export { minimatch }.
+  const minimatch = typeof loaded === 'function' ? loaded : loaded.minimatch;
   for (const arch of ['arm64', 'x64']) {
     assert.ok(minimatch(`Contents/Resources/python/${arch}/bin/python3.12`, config.mac.x64ArchFiles));
   }

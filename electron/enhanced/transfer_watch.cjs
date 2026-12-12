@@ -51,11 +51,20 @@ function createHistoryStore(file, { fsModule = fs, limit = HISTORY_LIMIT } = {})
   return { file, list, add, clear };
 }
 
+// Function = Summary Line
+// "[summary] upload done: 3 saves, 12.4 MB in 42 s (295 KB/s)" for the log.
+function summaryLine(entry) {
+  const megabytes = (entry.bytes || 0) / 1048576;
+  const size = megabytes >= 0.1 ? `${megabytes.toFixed(1)} MB` : `${Math.round((entry.bytes || 0) / 1024)} KB`;
+  const speed = entry.seconds > 0 && entry.bytes > 0 ? ` (${Math.round(entry.bytes / 1024 / entry.seconds)} KB/s)` : '';
+  return `[summary] ${entry.kind} ${entry.outcome}: ${entry.count} save(s), ${size} in ${entry.seconds} s${speed}`;
+}
+
 // Function = Transfer Watch
 // `window()` returns the BrowserWindow (or null); `notify({ title, body })`
 // shows a notification; `t(english)` translates a sentence.
 function createTransferWatch({ history, window = () => null, notify = () => {}, t = value => value,
-  now = () => Date.now(), onError = () => {}, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+  now = () => Date.now(), onError = () => {}, onSummary = () => {}, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
   let current = null;
   let errorTimer = null;
   const names = new Map();
@@ -160,6 +169,11 @@ function createTransferWatch({ history, window = () => null, notify = () => {}, 
       clearProgress();
     }
     announce(entry);
+    try {
+      onSummary(entry, summaryLine(entry));
+    } catch (error) {
+      onError(error);
+    }
     return entry;
   }
 
@@ -223,4 +237,4 @@ function createTransferWatch({ history, window = () => null, notify = () => {}, 
   return { begin, event, end, get current() { return current; } };
 }
 
-module.exports = { createHistoryStore, createTransferWatch, cleanText, HISTORY_LIMIT };
+module.exports = { summaryLine, createHistoryStore, createTransferWatch, cleanText, HISTORY_LIMIT };

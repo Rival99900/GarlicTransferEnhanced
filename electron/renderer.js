@@ -212,6 +212,8 @@ function options() {
     sourcePort: Number(controls.sourcePort.value || 1004),
     dataPort: Number(controls.dataPort.value || 1005),
     discoveryPort: Number(controls.discoveryPort.value || 1006),
+    uploadStopMinutes: window.GarlicEnhancedUi?.uploadStopMinutes?.() ?? 6,
+    oracleWaitMinutes: window.GarlicEnhancedUi?.oracleWaitMinutes?.() ?? 30,
     uploadDisplayName: privateName(controls.uploadDisplayName.value.trim()) || 'GarlicTransfer',
     preferIpv6: 'auto',
     rememberPairing: controls.rememberPairing.checked,
@@ -824,6 +826,7 @@ async function refreshConsolePresence() {
     if (changed) showLocatedConsoles(consoles);
     else if (wasMissing && !missing) void refreshLocatorPairing();
     updateSidebarConsole();
+    if (!missing) setTimeout(maybeAutoBackup, 0);
     if (wasMissing !== missing) {
       const repeated = presenceLogTechnical();
       const technical = missing ? !presenceReportPending && repeated : presenceMissingTechnical;
@@ -1094,6 +1097,7 @@ function resetUploadUI() {
   controls.confirmUploadBtn.hidden = true;
   controls.userSelectLabel.hidden = true;
   controls.uploadSaveSelectLabel.hidden = true;
+  byId('uploadUsersOutdated').hidden = true;
 }
 
 function hideImportModal() {
@@ -1326,7 +1330,9 @@ async function startDownload(entryIds) {
   }
   const version = browseSessionVersion;
   entryIds = [...new Set(entryIds)];
-  if (entryIds.some(id => downloadedEntryIds.has(id))) {
+  // N2: the automatic backup replaces local copies without asking; they
+  // were kept in "Auto backups" just before.
+  if (!autoBackupHost && entryIds.some(id => downloadedEntryIds.has(id))) {
     downloadConfirmationPending = true;
     busy(false, { keepDialogs: true });
     let confirmed = false;
@@ -1405,6 +1411,28 @@ async function confirmUploadOverExisting(saves) {
 // Function = Saves For Another Account
 // Library saves whose Account ID (the account they were re-signed for) is not
 // the Account ID of the chosen PS5 user. Unknown IDs are not checked.
+const ACCOUNT_ID = /^[0-9a-f]{16}$/i;
+
+// Function = Outdated User List
+// 0.5.0: the chosen PS5 user has no Account ID (user list saved by an older
+// version), so the account check cannot run. Ask to refresh the list first.
+async function confirmUploadWithOutdatedUser(saves, user) {
+  if (ACCOUNT_ID.test(user.dataset.accountId || '') || !saves.some(save => ACCOUNT_ID.test(String(save.accountId || '')))) return true;
+  const userName = user.dataset.name || user.value;
+  const message = uiText`The user list saved for this PS5 is old: it has no Account ID for ${userName}, so the app cannot check that the save belongs to this user. The PS5 refuses a save signed for another account.`;
+  if (!window.GarlicDialog?.supported()) return confirmAction(message);
+  const choice = await window.GarlicDialog.choose(message, {
+    title: uiText('Old user list'),
+    detail: uiText('Refresh users reads the list again from the PS5 (it restarts the Data Transfer). Then prepare the upload again.'),
+    choices: [
+      { value: 'refresh', primary: true, label: uiText('Refresh users') },
+      { value: 'send', label: uiText('Send anyway') },
+    ],
+  });
+  if (choice === 'refresh') { byId('refreshUploadUsersBtn')?.click(); return false; }
+  return choice === 'send';
+}
+
 function savesForAnotherAccount(saves, userAccountId) {
   const target = String(userAccountId || '').toLowerCase();
   if (!/^[0-9a-f]{16}$/.test(target)) return [];
@@ -1416,7 +1444,25 @@ async function confirmUploadForAnotherAccount(saves, user) {
   const userName = user.dataset.name || user.value;
   const message = uiText`${names} is re-signed for Account ID ${accounts}, not for ${userName} (Account ID ${user.dataset.accountId.toLowerCase()}). The PS5 refuses such a save ("Can't transfer data."). Re-sign it for this Account ID first, or send it anyway.`;
   if (window.GarlicDialog?.supported()) {
-    return window.GarlicDialog.confirm(message, { title: uiText('Save for another account'), confirmLabel: uiText('Send anyway') });
+    // N1 (0.5.0): copying to another PS5 or user goes through a re-sign,
+    // opened in the Library with this user's Account ID already chosen.
+    const choice = await window.GarlicDialog.choose(message, {
+      title: uiText('Save for another account'),
+      detail: uiText('Re-sign opens this save in the Library with the Account ID of this user already chosen. After Move to account folder, the app offers to send it right away.'),
+      choices: [
+        { value: 'resign', primary: true, label: uiText`Re-sign for ${userName}` },
+        { value: 'send', label: uiText('Send anyway') },
+      ],
+    });
+    if (choice === 'resign') {
+      hideUploadModal();
+      const first = saves[0];
+      const opened = await window.resignForAccount?.({ titleId: first.title, accountId: user.dataset.accountId, ownerId: first.accountId,
+        userName });
+      if (!opened) status(uiText('This save is not in the Library. Download it first, then re-sign it.'));
+      return false;
+    }
+    return choice === 'send';
   }
   return confirmAction(message);
 }
@@ -1461,6 +1507,8 @@ async function startUploadSource() {
   const target = pendingUploadOptions || options();
   // A save re-signed for another account is refused by the PS5 ("Can't
   // transfer data."): ask before sending it to this user.
+  if (!externalSelected && !await confirmUploadWithOutdatedUser(uploadSaves, selectedUser)) return;
+  if (transferStartLocked() || activeTransfer) return;
   const otherAccount = externalSelected ? [] : savesForAnotherAccount(uploadSaves, selectedUser.dataset.accountId);
   if (otherAccount.length) {
     if (!await confirmUploadForAnotherAccount(otherAccount, selectedUser)) {
@@ -1500,6 +1548,7 @@ async function startUploadSource() {
   controls.confirmUploadBtn.hidden = true;
   controls.userSelectLabel.hidden = true;
   controls.uploadSaveSelectLabel.hidden = true;
+  byId('uploadUsersOutdated').hidden = true;
   status(uiText`Step 1/3: building metadata for ${externalSelected ? 1 : entryIds.length} entries.`);
   try {
     await window.saveTransfer.upload(current);
@@ -1513,6 +1562,9 @@ async function startUploadSource() {
 
 function showUploadConfirmation({ entries = availableEntries, users = availableUsers } = {}) {
   rememberPrivateNames(users.map(user => user.name));
+  // 0.5.0: a user list saved by an older version has no Account IDs.
+  const outdatedUsers = users.some(user => !ACCOUNT_ID.test(String(user.accountId || '')));
+  byId('uploadUsersOutdated').hidden = !outdatedUsers;
   availableUploadEntries = entries;
   externalUploadImage = null;
   externalUploadInfo = null;
@@ -1531,12 +1583,14 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
   if (pendingUploadAccountId) {
     const account = pendingUploadAccountId.toLowerCase();
     const matchingUser = users.find(user => String(user.accountId || '').toLowerCase() === account);
-    if (!matchingUser) {
+    if (!matchingUser && !outdatedUsers) {
       resetUploadUI();
       status(uiText('The receiving PS5 has no matching PSN account. Resign the save before sending it to another account.'));
       return;
     }
-    controls.userSelect.value = matchingUser.id;
+    // An old user list cannot be matched: keep the upload open and let the
+    // user refresh it (the notice above says how).
+    if (matchingUser) controls.userSelect.value = matchingUser.id;
     pendingUploadAccountId = null;
     pendingUploadUserId = null;
   } else if (pendingUploadUserId) {
@@ -1913,7 +1967,7 @@ controls.discoverBtn.addEventListener('click', async () => {
     const notice = showLocatedConsoles(consoles);
     consoleLocatorStatus((consoles.length
       ? uiText`Found ${consoles.length} console(s). Choose JB for a helper or OFW for transfers.`
-      : uiText('No consoles found. Check the network and firewall.')) + (notice ? ` ${notice}` : ''));
+      : `${uiText('No consoles found. Check the network and firewall.')} ${uiText('Help → “The PS5 is not found?” checks this PC\'s network.')}`) + (notice ? ` ${notice}` : ''));
   } catch (error) {
     if (request === consoleScanVersion && !consoleSelectionLocked()) consoleLocatorStatus(uiText`Discovery failed: ${error.message}`);
   } finally {
@@ -1940,7 +1994,7 @@ controls.manualConnectBtn.addEventListener('click', async () => {
     if (request !== consoleScanVersion || consoleSelectionLocked()) return;
     const selected = consoles.find(console => console.host === host && console.type === 'PS5');
     if (!selected) {
-      consoleLocatorStatus(uiText`No PS5 responded at ${host}. Check the address and network.`);
+      consoleLocatorStatus(`${uiText`No PS5 responded at ${host}. Check the address and network.`} ${uiText('Help → “The PS5 is not found?” checks this PC\'s network.')}`);
       return;
     }
     showLocatedConsoles(consoles);
@@ -2408,23 +2462,61 @@ controls.downloadBtn.addEventListener('click', () => browseSaves(false));
 // GarlicTransfer Enhanced: Back Up All Saves = browse, then download every
 // save the PS5 lists as soon as the list is ready.
 let backupAllPending = false;
-document.getElementById('backupAllBtn')?.addEventListener('click', async () => {
+// N2 (0.5.0): the PS5 of a daily automatic backup, until its download ends.
+let autoBackupHost = '';
+async function backUpAll() {
   if (transferStartLocked() || activeTransfer) return;
   backupAllPending = true;
   status(uiText('Back up all saves: listing the saves on the PS5 first.'));
   await browseSaves(false);
-  if (!activeTransfer && !browseSessionActive) backupAllPending = false;
+  if (!activeTransfer && !browseSessionActive) {
+    backupAllPending = false;
+    autoBackupHost = '';
+  }
+}
+document.getElementById('backupAllBtn')?.addEventListener('click', () => {
+  autoBackupHost = '';
+  void backUpAll();
 });
-function continueBackupAll() {
+async function continueBackupAll() {
   if (!backupAllPending) return;
   backupAllPending = false;
   const ids = availableEntries.filter(entry => entry.kind === 'save').map(entry => entry.id);
   if (!ids.length) {
     status(uiText('The PS5 has no saves to back up.'));
+    autoBackupHost = '';
     return;
+  }
+  if (autoBackupHost) {
+    // Keep the Library copies this download replaces (the last 3 days).
+    try {
+      const kept = await window.garlicEnhanced?.autoBackupSnapshot?.({ root: profileRoot, hostId: autoBackupHost,
+        users: availableUsers.map(user => user.id) });
+      if (kept) appendLog(uiText`Automatic backup: the previous copies are kept in ${kept.folder}.`);
+    } catch (error) {
+      appendLog(uiText`Automatic backup stopped: the previous copies could not be kept (${error.message}).`);
+      autoBackupHost = '';
+      return;
+    }
   }
   appendLog(uiText`Back up all saves: downloading ${ids.length} save(s).`);
   setTimeout(() => { void startDownload(ids); }, 0);
+}
+
+// Function = Maybe Auto Backup
+// N2: runs "Back Up All Saves" once a day when the selected, paired PS5
+// answers and nothing else is going on.
+function maybeAutoBackup() {
+  const auto = window.GarlicAutoBackup;
+  const selected = selectedConsoleInfo();
+  const located = locatedConsoles.find(console => console.host === selected.host);
+  if (!auto || !selected.hostId || located?.pairing !== 'paired' || selectedConsoleMissing) return;
+  if (transferStartLocked() || activeTransfer || browseSessionActive || accountClosing || document.querySelector('dialog[open]')) return;
+  if (!auto.due(selected.hostId)) return;
+  auto.started(selected.hostId);
+  autoBackupHost = selected.hostId;
+  appendLog(uiText`Automatic backup: the PS5 (${selected.host}) is here, backing up all its saves (once a day, Settings → When the app starts).`);
+  void backUpAll();
 }
 // GarlicTransfer Enhanced: History → "Download these saves again" lists the
 // saves, then ticks the ones with the same names; "Send these saves again"
@@ -2734,6 +2826,13 @@ window.saveTransfer.onEvent((event) => {
     backupAllPending = false;
     redoDownloadNames = null;
   }
+  if (autoBackupHost && event.type === 'downloaded') {
+    window.GarlicAutoBackup?.succeeded(autoBackupHost);
+    appendLog(uiText('Automatic backup done. The next one comes in a day at the soonest.'));
+    autoBackupHost = '';
+  } else if (autoBackupHost && event.type === 'error') {
+    autoBackupHost = '';
+  }
   if (event.type === 'downloaded') {
     endFileProgress();
     if (activeTransfer === 'download' || browseSessionActive) captureDownloadedAccounts(event);
@@ -2815,7 +2914,12 @@ window.saveTransfer.onEvent((event) => {
     const reason = window.GarlicActivityLog?.describe(`[error] ${event.message}`).text || event.message;
     status(uiText`Stopped: ${reason}\nCheck the log and the current step, then retry.`);
     appendLog(`[error] ${event.message}`);
-    showPs5Error(ps5Errors?.error(event.message));
+    const ps5Error = ps5Errors?.error(event.message);
+    showPs5Error(ps5Error);
+    // GarlicTransfer Enhanced 0.5.0: a code, a title and what to do for the
+    // other known errors (enhanced/error_catalog.js).
+    const known = ps5Error ? null : window.GarlicErrorCatalog?.classify(event.message);
+    if (known) window.GarlicActivityLog?.appendStep?.(controls.log, { raw: `[${known.code}] ${event.message}`, text: window.GarlicErrorCatalog.line(known, uiText), level: 'error' });
     // GarlicTransfer Enhanced: the usual reason the PS5 sends nothing back.
     if (failedUpload && UPLOAD_NOTHING_SENT.has(event.message)) {
       window.GarlicActivityLog?.appendStep(controls.log, { raw: UPLOAD_SKIPPED_HINT, text: uiText(UPLOAD_SKIPPED_HINT), level: 'warning' });

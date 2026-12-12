@@ -42,4 +42,20 @@ function discoveryRoutes(interfaces = os.networkInterfaces()) {
   return routes;
 }
 
-module.exports = { broadcastAddress, discoveryRoutes };
+// Function = Sweep Cards
+// GarlicTransfer Enhanced 0.5.0: the PC's IPv4 cards for the address-by-address
+// search (poc/dt_sweep.py) when no PS5 answered the broadcast.
+function sweepCards(interfaces = os.networkInterfaces()) {
+  const cards = [];
+  for (const addresses of Object.values(interfaces)) {
+    for (const item of addresses || []) {
+      if (item.internal || item.family !== 'IPv4' || !net.isIPv4(item.address)) continue;
+      // 169.254.x.x: no DHCP answer, no PS5 to find there.
+      if (item.address.startsWith('169.254.')) continue;
+      cards.push({ bind: item.address, netmask: net.isIPv4(item.netmask || '') ? item.netmask : '255.255.255.0' });
+    }
+  }
+  return cards;
+}
+
+module.exports = { broadcastAddress, discoveryRoutes, sweepCards };

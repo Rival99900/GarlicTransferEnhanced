@@ -1,15 +1,19 @@
+// GarlicTransfer Enhanced 0.5.0: before any other module, so every folder
+// creation gets the Windows fix (Node 22 "mkdir '\\?'" errors).
+require('./enhanced/mkdir_fix.cjs').install();
 const { loadSkins, getSkinMascot, getSkinTheme, resolveSkinAsset, externalSkinsFolder } = require('./skins.cjs');
 const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs');
 const { PROJECT, supportLink, aboutInfo, publicSupportLinks } = require('./enhanced/project.cjs');
 const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest, consoleSaveFolder } = require('./download_layout.cjs');
 const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Notification, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Notification, session, screen } = require('electron');
 const { spawn } = require('node:child_process');
+const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { getNetworkStatus, openAdapterProperties, setNetworkProfile } = require('./windows_network.cjs');
+const { getNetworkStatus, openAdapterProperties, setNetworkProfile, runPowerShell, elevate } = require('./windows_network.cjs');
 const { allowFirewallAccess } = require('./windows_firewall.cjs');
 const { startRemoteOracle, stopRemoteOracle } = require('./remote_oracle.cjs');
 const { loadSettings, saveSettings } = require('./config.cjs');
@@ -33,7 +37,15 @@ const { resourceRoot, localWorkerElf, workDir, pythonBin, defaultDownloads, lega
 const { importUpstreamData } = require('./enhanced/upstream_import.cjs');
 const { setAsideRefusedPairing, keepSessionPairings, forgetSavedPairings } = require('./enhanced/pairing_recovery.cjs');
 const { migrationStatus, copyLibrary, rememberDecision } = require('./enhanced/library_migration.cjs');
-const { createUploadWatch } = require('./enhanced/upload_watch.cjs');
+const { createUploadWatch, uploadStopMs } = require('./enhanced/upload_watch.cjs');
+const { readState: readWindowState, trackWindow } = require('./enhanced/window_state.cjs');
+const { openSessionLog, readTail } = require('./enhanced/session_log.cjs');
+const { checkLinuxPython } = require('./enhanced/linux_python.cjs');
+const networkCheck = require('./enhanced/network_check.cjs');
+const { cleanAfterExit } = require('./enhanced/partial_files.cjs');
+// GarlicTransfer Enhanced: activity log on disk (enhanced/session_log.cjs).
+let sessionLog = null;
+let windowTracker = null;
 const { installPrivateDialogs } = require('./enhanced/private_dialogs.cjs');
 const { createTempSession } = require('./enhanced/temp_session.cjs');
 const { setTemporaryRoot, childEnv } = require('./enhanced/child_env.cjs');
@@ -195,6 +207,7 @@ function send(type, detail = {}) {
     };
   }
   transferWatch.event(type, detail);
+  sessionLog?.write(type, detail);
   if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
     window.webContents.send('transfer:event', { type, ...detail });
   }
@@ -211,7 +224,17 @@ const transferWatch = createTransferWatch({
     if (Notification.isSupported()) new Notification({ title, body, silent: false }).show();
   },
   onError: error => console.warn(`[history] ${error.message}`),
+  // GarlicTransfer Enhanced 0.5.0: one closing line per transfer in the log.
+  onSummary: (_entry, line) => setImmediate(() => send('log', { message: line })),
 });
+
+// Function = Oracle Wait
+// GarlicTransfer Enhanced 0.5.0: minutes to wait for GarlicSaves (Settings →
+// Oracle, 10 to 60, 30 by default), also used for the pairing window.
+function oracleWaitSeconds(options) {
+  const minutes = Number(options?.oracleWaitMinutes);
+  return (Number.isFinite(minutes) && minutes >= 5 && minutes <= 60 ? Math.round(minutes) : 30) * 60;
+}
 
 function stopOracle() {
   stopRemoteOracle(oracleRelay);
@@ -219,6 +242,7 @@ function stopOracle() {
 }
 
 async function ensureOracle(options, session) {
+  process.env.GTE_ORACLE_WAIT_SECONDS = String(oracleWaitSeconds(options));
   if (options.useRemoteOracle) {
     if (!options.workerKey) {
       if (window && !window.isDestroyed()) window.webContents.send('device:event', { type: 'required' });
@@ -228,6 +252,7 @@ async function ensureOracle(options, session) {
       serverUrl: options.serverUrl,
       workerKey: options.workerKey,
       proxyUrl: options.proxyUrl,
+      waitMs: oracleWaitSeconds(options) * 1000,
       onLog: (message) => { if (!session || active === session) send('log', { message }); },
     });
     if (session && active !== session) { stopRemoteOracle(relay); return; }
@@ -264,6 +289,12 @@ function stopActive() {
   if (session && session.process && session.process.exitCode === null) {
     if (session.kind === 'upload' && session.process.stdin.writable) session.process.stdin.end();
     session.process.kill();
+  }
+  // GarlicTransfer Enhanced: a download stopped in the middle leaves no .part
+  // file behind (enhanced/partial_files.cjs).
+  if (session && session.kind === 'download' && !session.completed && session.output) {
+    cleanAfterExit(session.process, session.output,
+      count => send('log', { message: `[download] Removed ${count} unfinished file(s) of the stopped download.` }));
   }
   releaseUploadSession(session);
   stopOracle();
@@ -375,7 +406,7 @@ function startDownload(options) {
   const pairingOptions = { ...options };
   delete pairingOptions.approvalPrefixPath;
   const session = { kind: 'download', completed: false, awaitingSelection: false, process: null,
-    backendError: '', refusedPairing: null };
+    backendError: '', refusedPairing: null, output: options.output };
   active = session;
   transferWatch.begin('download', { consoleName: options.historyConsole });
   (async () => {
@@ -488,7 +519,7 @@ function startPairing(options) {
       oracleHost: options.oracleHost,
       oraclePort: Number(options.oraclePort || 9022),
       prefixPath,
-      duration: 300,
+      duration: oracleWaitSeconds(options),
     })}\n`);
     let buffer = '';
     child.stdout.on('data', (chunk) => {
@@ -543,41 +574,58 @@ function withoutEmulatedConsoles(consoles) {
   return consoles.filter(console => !isEmulatedConsole(console));
 }
 
-function getConsoles(options) {
+// Function = Run Discovery
+// Runs a discovery module of poc/ and returns the consoles it printed.
+function runDiscovery(args) {
   return new Promise((resolve, reject) => {
-    const { discoveryRoutes } = require('./discovery.cjs');
-    const routes = net.isIP(options.targetHost) === 4
-      ? [{ bind: '', target: options.targetHost }]
-      : discoveryRoutes();
-    const port = String(Number(options.discoveryPort) || 1006);
-    const child = spawn(pythonBin(), [
-      '-m', 'poc.dt_discovery', '--routes', JSON.stringify(routes), '--port', port,
-    ], { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
+    const child = spawn(pythonBin(), args, { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
     let buffer = '';
     child.stdout.on('data', (data) => { buffer += data; });
     child.stderr.on('data', (data) => { buffer += data; });
     child.on('error', reject);
-    child.on('close', async (code) => {
+    child.on('close', (code) => {
       if (code !== 0) return reject(new Error(buffer.trim() || 'console discovery failed'));
       try {
-        // GarlicTransfer Enhanced: hide the consoles this app (or another
-        // GarlicTransfer) emulates for Data Transfer and pairing.
-        const consoles = withoutEmulatedConsoles(JSON.parse(buffer).consoles || []);
-        const selectedId = String(options.hostId || '').trim().toUpperCase();
-        const namedConsoles = consoles.map(console => typeof options.profileId === 'string' && selectedId
-          && typeof console.hostId === 'string' && console.hostId.trim().toUpperCase() === selectedId
-          ? { ...console, profileId: options.profileId } : console);
-        try {
-          await recordConsoleNames(options.profileRoot || options.output, namedConsoles);
-        } catch (error) {
-          send('log', { message: `[discovery] Consoles found, but their names could not be saved: ${error.message}` });
-        }
-        resolve(consoles);
+        resolve(JSON.parse(buffer).consoles || []);
       } catch (error) {
         reject(error);
       }
     });
   });
+}
+
+function getConsoles(options) {
+  return (async () => {
+    const { discoveryRoutes, sweepCards } = require('./discovery.cjs');
+    const routes = net.isIP(options.targetHost) === 4
+      ? [{ bind: '', target: options.targetHost }]
+      : discoveryRoutes();
+    const port = String(Number(options.discoveryPort) || 1006);
+    let found = await runDiscovery(['-m', 'poc.dt_discovery', '--routes', JSON.stringify(routes), '--port', port]);
+    // GarlicTransfer Enhanced 0.5.0: no answer to the broadcast (some routers
+    // drop it): ask each address of the PC's subnet once.
+    if (!withoutEmulatedConsoles(found).length && net.isIP(options.targetHost) !== 4) {
+      const cards = sweepCards();
+      if (cards.length) {
+        send('log', { message: '[discovery] No PS5 answered the network-wide search; asking each address of this network.' });
+        found = await runDiscovery(['-m', 'poc.dt_sweep', '--cards', JSON.stringify(cards), '--port', port]);
+        if (withoutEmulatedConsoles(found).length) send('log', { message: '[discovery] Found by asking each address: the router drops network-wide searches.' });
+      }
+    }
+    // GarlicTransfer Enhanced: hide the consoles this app (or another
+    // GarlicTransfer) emulates for Data Transfer and pairing.
+    const consoles = withoutEmulatedConsoles(found);
+    const selectedId = String(options.hostId || '').trim().toUpperCase();
+    const namedConsoles = consoles.map(console => typeof options.profileId === 'string' && selectedId
+      && typeof console.hostId === 'string' && console.hostId.trim().toUpperCase() === selectedId
+      ? { ...console, profileId: options.profileId } : console);
+    try {
+      await recordConsoleNames(options.profileRoot || options.output, namedConsoles);
+    } catch (error) {
+      send('log', { message: `[discovery] Consoles found, but their names could not be saved: ${error.message}` });
+    }
+    return consoles;
+  })();
 }
 
 function getUsers(metadataPath) {
@@ -864,6 +912,7 @@ function startUpload(options) {
       busy: () => Boolean(oracleRelay && oracleRelay.sockets.size),
       onWarn: () => { if (active === session) send('status', { step: 3, message: UPLOAD_STALLED, level: 'warning' }); },
       onStop: () => finish(new Error(UPLOAD_STOPPED), session),
+      stopMs: uploadStopMs(options.uploadStopMinutes),
     });
     let buffer = '';
     child.stdout.on('data', (chunk) => {
@@ -952,6 +1001,13 @@ function startUpload(options) {
             finish(new Error(UPLOAD_CLOSED_AFTER_POWER), session);
             return;
           }
+          // GarlicTransfer Enhanced 0.5.0: the key oracle (GarlicSaves) gave
+          // up, not the PS5: say so instead of blaming the console.
+          const oracle = /key oracle closed the connection without keys \(\d+\/40 bytes\)/.exec(line);
+          if (oracle) {
+            finish(new Error(oracle[0]), session);
+            return;
+          }
           finish(new Error('The console closed the connection before any save data was sent. Please retry Data Transfer.'), session);
           return;
         }
@@ -983,12 +1039,22 @@ function startUpload(options) {
   });
 }
 
+// Function = Oracle Reason
+// GarlicTransfer Enhanced 0.5.0: "key oracle closed the connection without
+// keys" only says the relay gave up; name why (queue closed, timeout).
+function oracleReason(message) {
+  const reason = oracleRelay?.lastError;
+  if (!reason || !/key oracle closed the connection without keys/.test(message)) return message;
+  return `${/^GarlicSaves\b/.test(reason) ? '' : 'GarlicSaves: '}${reason} (${message})`;
+}
+
 function finish(error, session = active) {
   if (active !== session) return;
   const current = active;
+  const message = error ? oracleReason(error.message) : '';
   stopActive();
   if (pendingRememberPairing !== null) applyRememberPairing(pendingRememberPairing);
-  if (error) send('error', { message: error.message });
+  if (error) send('error', { message });
   else if (current && !current.completed) send('status', { message: 'Transfer stopped.' });
 }
 
@@ -1013,11 +1079,22 @@ async function loadInterface(language, page) {
 app.whenReady().then(() => {
   let startup;
   try {
+    sessionLog = openSessionLog(path.join(app.getPath('userData'), 'logs'), { version: app.getVersion() });
+  } catch (error) {
+    console.warn('Could not open the session log:', error.message);
+  }
+  try {
     registerSkinHandler(protocol, url => resolveSkinAsset(path.join(__dirname, 'skins'), skinsFolder(), url));
+    // GarlicTransfer Enhanced: size and position from the last launch.
+    const windowStateFile = path.join(app.getPath('userData'), 'window-state.json');
+    let workAreas = [];
+    try { workAreas = screen.getAllDisplays().map(display => display.workArea); } catch { workAreas = []; }
+    const windowState = readWindowState(windowStateFile, workAreas);
     window = new BrowserWindow({
       show: false,
-      width: 1380,
-      height: 900,
+      width: windowState.width,
+      height: windowState.height,
+      ...(windowState.x !== undefined ? { x: windowState.x, y: windowState.y } : {}),
       minWidth: 1000,
       minHeight: 680,
       autoHideMenuBar: process.platform !== 'darwin',
@@ -1030,6 +1107,11 @@ app.whenReady().then(() => {
         nodeIntegration: false,
         sandbox: true,
       },
+    });
+    if (windowState.maximized) window.once('show', () => window.maximize());
+    windowTracker = trackWindow(window, windowStateFile, { zoom: windowState.zoom });
+    window.webContents.on('render-process-gone', (_event, details) => {
+      sessionLog?.write('crash', { message: `The interface stopped (${details?.reason || 'unknown'}, exit code ${details?.exitCode ?? '?'}).` });
     });
     startup = createStartup(window, {
       ipcMain, pageUrl: pathToFileURL(path.join(__dirname, 'index.html')).href,
@@ -1048,6 +1130,22 @@ app.whenReady().then(() => {
           upstreamImport.pairings && `${upstreamImport.pairings} PS5 pairing(s)`].filter(Boolean);
         send('log', { message: `[enhanced] Imported ${parts.join(', ')} from GarlicTransfer. Authorize this installation in Settings to use GarlicSaves workers.` });
       });
+    }
+    // GarlicTransfer Enhanced: on Linux the system python3 runs the backend;
+    // say at once if it or one of its modules is missing.
+    if (process.platform === 'linux') {
+      window.webContents.once('did-finish-load', () => setTimeout(() => {
+        const problem = checkLinuxPython({ python: pythonBin() });
+        if (!problem) return;
+        const what = problem.missing.includes('python') ? 'python3' : problem.missing.join(', ');
+        send('log', { message: `[python] Missing on this PC: ${what}. Install with: ${problem.command}` });
+        void dialog.showMessageBox(window, {
+          type: 'warning',
+          title: PROJECT.displayName,
+          message: i18n.t('Python is not ready for transfers'),
+          detail: `${i18n.t('Missing on this PC:')} ${what}\n\n${i18n.t('Install it with this command in a terminal, then restart the app:')}\n${problem.command}`,
+        });
+      }, 1000));
     }
     // Temporary folders left by earlier runs (crash, forced close, failed
     // transfer) are removed once the window is up.
@@ -1076,6 +1174,17 @@ app.whenReady().then(() => {
 });
 
 app.on('will-quit', stopActive);
+app.on('will-quit', () => sessionLog?.close());
+// Errors nobody caught are written to the session log; the monitor does not
+// change what Electron does with them.
+// Once per process (the tests load this file many times).
+const watchCrashes = typeof process.on === 'function' && !process[Symbol.for('gte.crashWatch')];
+if (watchCrashes) process[Symbol.for('gte.crashWatch')] = true;
+if (watchCrashes) process.on('uncaughtExceptionMonitor', error => sessionLog?.write('crash', { message: `Uncaught error: ${error?.stack || error}` }));
+if (watchCrashes) process.on('unhandledRejection', reason => {
+  console.warn('Unhandled rejection:', reason);
+  sessionLog?.write('crash', { message: `Unhandled rejection: ${reason?.stack || reason}` });
+});
 app.on('will-quit', () => {
   if (!pairingSessionDirectory) return;
   try {
@@ -1345,6 +1454,87 @@ ipcMain.handle('updates:open', (_event, downloadUrl) => {
 });
 // Function = Enhanced About and Support
 ipcMain.handle('enhanced:about', () => aboutInfo(app.getVersion()));
+// "The PS5 is not found" (enhanced/network_check.cjs): read-only checks, and
+// on Windows one repair with an administrator approval.
+ipcMain.handle('enhanced:network-check', async (_event, ps5) => {
+  const host = typeof ps5 === 'string' && net.isIPv4(ps5.trim()) ? ps5.trim() : '';
+  const results = networkCheck.cardChecks(networkCheck.cards(), { ps5: host });
+  if (host) {
+    const port = String(Number(loadSettings().discoveryPort) || 1006);
+    const [pinged, answered] = await Promise.all([
+      networkCheck.ping(host),
+      runDiscovery(['-m', 'poc.dt_discovery', '--routes', JSON.stringify([{ bind: '', target: host }]), '--port', port])
+        .then(found => withoutEmulatedConsoles(found).length > 0).catch(() => false),
+    ]);
+    results.push(...networkCheck.reachChecks({ ps5: host, pinged, answered }));
+  }
+  try {
+    if (process.platform === 'win32') {
+      results.push(...networkCheck.windowsChecks(JSON.parse(await runPowerShell(networkCheck.WINDOWS_READ, 30000))));
+    } else if (process.platform === 'darwin') {
+      const globalState = await new Promise(resolve => childProcess.execFile('/usr/libexec/ApplicationFirewall/socketfilterfw',
+        ['--getglobalstate'], { timeout: 5000 }, (_error, stdout) => resolve(String(stdout || ''))));
+      results.push(...networkCheck.macChecks({ globalState }));
+    } else {
+      const [ufw, firewalld] = await Promise.all([networkCheck.serviceActive('ufw'), networkCheck.serviceActive('firewalld')]);
+      results.push(...networkCheck.linuxChecks({ ufw, firewalld }));
+    }
+  } catch (error) {
+    results.push({ id: 'system', state: 'info', title: 'The firewall could not be read', detail: String(error.message || error) });
+  }
+  sessionLog?.write('log', { message: `[network-check] ${results.map(item => `${item.state}:${item.id}`).join(' ')}` });
+  return { platform: process.platform, results };
+});
+ipcMain.handle('enhanced:network-repair', async () => {
+  if (process.platform !== 'win32') throw new Error('Repair is available on Windows. Follow the steps for your system.');
+  const settings = loadSettings();
+  await elevate(networkCheck.windowsRepairScript(settings));
+  send('log', { message: '[network] Network repaired: Private network, firewall rule for the PS5, old or blocking rules removed.' });
+  return true;
+});
+// Session logs (enhanced/session_log.cjs): the folder, and whether the
+// previous launch ended without closing normally.
+// N5: the Android app's "Back up everything" ZIP into the PC Library.
+ipcMain.handle('enhanced:import-android-backup', async (_event, request = {}) => {
+  const root = String(request.root || '');
+  if (!root) throw new Error('Choose the saves folder first.');
+  const picked = await dialog.showOpenDialog(window, {
+    properties: ['openFile'], filters: [{ name: 'ZIP', extensions: ['zip'] }],
+  });
+  if (picked.canceled || !picked.filePaths[0]) return null;
+  return new Promise((resolve, reject) => {
+    const child = spawn(pythonBin(), ['-m', 'poc.dt_android_import', picked.filePaths[0], root],
+      { cwd: workDir, env: { ...childEnv(), PYTHONPATH: resourceRoot } });
+    let output = '';
+    child.stdout.on('data', data => { output += data; });
+    child.stderr.on('data', data => { output += data; });
+    child.on('error', reject);
+    child.on('close', () => {
+      let result;
+      try { result = JSON.parse(output.trim().split('\n').pop()); } catch { result = { error: output.trim() || 'the import stopped' }; }
+      if (result.error) reject(new Error(result.error));
+      else resolve(result);
+    });
+  });
+});
+
+// N2: copies kept before the daily automatic backup replaces Library saves.
+ipcMain.handle('enhanced:auto-backup-snapshot', async (_event, request = {}) => {
+  const result = await require('./enhanced/auto_backup_store.cjs').snapshot({
+    root: String(request.root || ''), hostId: String(request.hostId || ''), users: Array.isArray(request.users) ? request.users : [],
+  });
+  return result ? { folder: result.folder, users: result.users } : null;
+});
+
+ipcMain.handle('enhanced:logs-folder', async () => {
+  if (!sessionLog) return false;
+  return (await shell.openPath(sessionLog.dir)) === '';
+});
+ipcMain.handle('enhanced:previous-session', () => (sessionLog?.previous
+  ? { name: sessionLog.previous.name, crashed: sessionLog.previous.crashed } : null));
+// Interface size: 0.9, 1, 1.1 or 1.25 (enhanced/window_state.cjs).
+ipcMain.handle('enhanced:zoom', (_event, value) => (windowTracker
+  ? (value === undefined ? windowTracker.zoom() : windowTracker.setZoom(value)) : 1));
 ipcMain.handle('enhanced:support-links', () => publicSupportLinks());
 // Function = Official Library Offer
 function libraryMigrationContext() {
@@ -1488,6 +1678,7 @@ ipcMain.handle('enhanced:bug-report', async (event, log, problem) => {
     settings,
     history: transferHistory.list(),
     log: typeof log === 'string' ? log.slice(-2_000_000) : '',
+    previousLog: sessionLog?.previous ? readTail(sessionLog.previous.file) : '',
     problem,
     garlic: settings.useRemoteOracle === false ? null : await bugReportGarlic(),
   });

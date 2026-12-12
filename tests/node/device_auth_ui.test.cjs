@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { cachedResources } = require('./support/cached_resources.cjs');
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
@@ -17,7 +18,7 @@ async function fixture(t) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => problems.push(error.message));
   const dom = new JSDOM(fs.readFileSync(html, 'utf8'), {
-    url: url.href, resources: 'usable', runScripts: 'dangerously', virtualConsole,
+    url: url.href, resources: cachedResources(), runScripts: 'dangerously', virtualConsole,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
       const getSettings = window.saveTransfer.getSettings;

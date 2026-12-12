@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="cmp_skin.css">
   <link rel="stylesheet" href="youtube_mode.css">
   <link rel="stylesheet" href="enhanced/style.css">
+  <script src="enhanced/file_path.js"></script>
   <script src="enhanced/private_text.js"></script>
   <script src="youtube_mode.js"></script>
 </head>
@@ -316,6 +317,7 @@
               <button id="refreshUploadUsersBtn" type="button" class="btn-secondary upload-users-refresh" title="Read the user list on the PS5 again (restart needed)">Refresh users</button>
             </span>
           </label>
+          <p id="uploadUsersOutdated" class="card-hint upload-users-outdated" role="status" hidden>The user list saved for this PS5 comes from an older version of the app: it has no Account IDs, so the app cannot check that a save belongs to the chosen user. Click “Refresh users” to read it again from the PS5.</p>
           <p id="cmpUploadSummary" class="cmp-only card-hint">No entries selected.</p>
           <div id="cmpUploadTree" class="cmp-only"></div>
           <label id="uploadSaveSelectLabel" hidden>Select saves to upload (Ctrl/Cmd-click for multiple)
@@ -394,6 +396,7 @@
                   <button id="chooseSaveStorageBtn" class="secondary" type="button">Save storage…</button>
                   <button id="openLocalFolderBtn" class="secondary" type="button">Open LocalFolder</button>
                   <button id="refreshMySavesBtn" class="secondary" type="button">Refresh</button>
+                  <button id="importAndroidBackupBtn" class="secondary" type="button" title="Adds the saves of a ZIP made with “Back up everything” in the Android app">Import Android backup…</button>
                   <div class="local-save-actions">
                     <div id="decryptExternalDropZone" class="decrypt-drop-zone" title="Choose a save, or drop one encrypted save ZIP here.">
                       <button id="decryptExternalBtn" class="secondary" type="button" aria-describedby="decryptExternalDropHint">Decrypt another save…</button>
@@ -411,6 +414,7 @@
                 <span id="mySavesSearchCount" class="hint" aria-live="polite" hidden></span>
                 <input id="mySavesSearch" type="search" placeholder="Title, title ID, filename, user, or entry ID" spellcheck="false">
               </label>
+              <label class="checkbox save-favourites-only"><input id="mySavesFavouritesOnly" type="checkbox"> Favourites only</label>
               <div id="cmpLibraryTree" class="cmp-only"></div>
               <div id="classicLibraryTree" class="cmp-tree classic-library-tree"></div>
             </section>
@@ -422,6 +426,10 @@
               <div class="page-header">
                 <h2 id="selectedSaveName">Save</h2>
                 <p id="selectedSaveDetails" class="page-desc hint"></p>
+              </div>
+              <div class="save-note-row">
+                <button id="saveStarBtn" class="secondary save-star" type="button" aria-pressed="false">☆ Favourite</button>
+                <label class="save-note-label">Note<input id="saveNoteInput" type="text" maxlength="120" placeholder="For example: before the last boss" spellcheck="false"></label>
               </div>
               <div class="save-actions">
                 <button id="mySaveDecryptBtn" class="btn-primary" type="button">Decrypt &amp; edit <small>Make changes to this save</small></button>
@@ -522,12 +530,22 @@
             <select id="uiLanguage"><option value="auto">Automatic (system language)</option></select>
           </label>
           <p class="card-hint">Saving a different language reloads this window when it is safe to do so.</p>
+          <label>Interface size
+            <select id="interfaceZoom">
+              <option value="0.9">90 %</option>
+              <option value="1" selected>100 %</option>
+              <option value="1.1">110 %</option>
+              <option value="1.25">125 %</option>
+            </select>
+          </label>
         </div>
 
         <div class="card" id="startupCard">
           <h3>When the app starts</h3>
           <label class="checkbox"><input id="autoDiscoverToggle" type="checkbox" checked aria-describedby="autoDiscoverHint"> Look for PS5s on the network</label>
           <p id="autoDiscoverHint" class="card-hint">From the second start on, the app looks for your PS5 by itself, as if you clicked “Find PlayStations”. The very first start waits for you.</p>
+          <label class="checkbox"><input id="autoBackupToggle" type="checkbox" aria-describedby="autoBackupHint"> Back up all saves of the selected PS5 once a day</label>
+          <p id="autoBackupHint" class="card-hint">When the selected, paired PS5 answers on the network and the app is idle, “Back Up All Saves” runs by itself, at most once a day. The copies it replaces are kept in the “Auto backups” folder of your saves folder (the last 3). Off by default; GarlicSaves must be working.</p>
         </div>
 
         <div class="card" id="settingsBackupCard">
@@ -576,7 +594,13 @@
             <label>Server URL<input id="serverUrl" value="https://garlicsaves.com" spellcheck="false"></label>
             <label>Server key<input id="workerKey" type="password" placeholder="Authorize this installation or enter your own key" spellcheck="false"></label>
             <label>Local oracle IP (when remote is off)<input id="oracleHost" value="192.168.0.125" spellcheck="false"></label>
+            <label>Wait for GarlicSaves up to<select id="oracleWaitMinutes">
+              <option value="10">10 minutes</option>
+              <option value="30" selected>30 minutes</option>
+              <option value="60">60 minutes</option>
+            </select></label>
           </div>
+          <p class="card-hint">When the GarlicSaves free queue is long or closed, the app keeps your place and tries again until this time is up. Keep the PS5 on the Data Transfer screen meanwhile.</p>
           <p id="localOracleHint" class="card-hint local-oracle-hint" hidden>Keys now come from GarlicWorker on your jailbroken PS5 at the local oracle IP (port 9022). Without one, or if pairing stops with "closed the connection without keys", turn Use remote oracle back on.</p>
           <input id="installationId" type="hidden">
           <input id="authorizedUser" type="hidden">
@@ -639,6 +663,12 @@
             <label>Source command port<input id="sourcePort" value="1004" inputmode="numeric"></label>
             <label>Source data port<input id="dataPort" value="1005" inputmode="numeric"></label>
             <label>Discovery UDP port<input id="discoveryPort" value="1006" inputmode="numeric"></label>
+            <label>Stop a silent upload after<select id="uploadStopAfter">
+              <option value="3">3 minutes</option>
+              <option value="6" selected>6 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="0">Never</option>
+            </select></label>
           </div>
         </details>
 
@@ -680,6 +710,16 @@
             <p id="historySummary" class="card-hint" aria-live="polite"></p>
             <button id="historyClearBtn" type="button">Clear history</button>
           </div>
+          <div id="historyStats" class="history-stats" hidden>
+            <div class="history-stat"><span id="historyStatTransfers" class="history-stat-value">0</span><span class="history-stat-label">Transfers</span></div>
+            <div class="history-stat"><span id="historyStatSize" class="history-stat-value"></span><span class="history-stat-label">Moved</span></div>
+            <div class="history-stat"><span id="historyStatSuccess" class="history-stat-value">0 %</span><span class="history-stat-label">Succeeded</span></div>
+            <div class="history-stat"><span id="historyStatSaves" class="history-stat-value">0</span><span class="history-stat-label">Saves moved</span></div>
+            <div id="historyStatErrors" class="history-stat-errors" hidden>
+              <span class="history-stat-label">Most frequent errors</span>
+              <ul id="historyStatErrorList"></ul>
+            </div>
+          </div>
           <div class="history-filters">
             <input id="historySearch" type="search" placeholder="Filter by game, PS5 or user" aria-label="Filter by game, PS5 or user" spellcheck="false">
             <select id="historyKind" aria-label="Transfers to show">
@@ -704,6 +744,44 @@
         <div class="help-search">
           <input id="helpSearch" type="search" placeholder="Search the help" aria-label="Search the help" spellcheck="false" autocomplete="off">
           <p id="helpNoResult" class="card-hint" role="status" hidden>No answer matches your search. Try other words, or report the problem below.</p>
+          <p class="card-hint help-everywhere">Looking for a save, a PS5 or a setting? <button id="globalSearchBtn" class="link-button" type="button">Search everywhere</button> (Ctrl+K, ⌘K on a Mac).</p>
+        </div>
+
+        <div id="networkCheckCard" class="card network-check">
+          <h3>The PS5 is not found?</h3>
+          <p class="card-hint">This checks the network of this PC and, if you give its address, the PS5. Nothing is changed until you click Repair.</p>
+          <div class="network-check-row">
+            <label>PS5 IP address (optional)<input id="networkCheckPs5" inputmode="decimal" placeholder="192.168.1.20" spellcheck="false" autocomplete="off"></label>
+            <button id="networkCheckBtn" class="btn-primary" type="button">Check my network</button>
+          </div>
+          <ul id="networkCheckResults" class="network-check-results" aria-live="polite"></ul>
+          <div class="settings-actions">
+            <button id="networkRepairBtn" type="button" hidden>Repair the network (administrator)</button>
+            <button id="networkCopyBtn" type="button" hidden>Copy the result</button>
+          </div>
+          <p id="networkCheckStatus" class="card-hint" role="status" aria-live="polite"></p>
+          <details class="network-steps">
+            <summary>Steps to do by hand</summary>
+            <ol>
+              <li>Connect the PC and the PS5 to the same home router: no guest Wi-Fi, no VPN, no phone hotspot. A cable for the PS5 is best.</li>
+              <li>Find the PS5's IP: PS5 Settings → Network → View Connection Status. Type it above and check again.</li>
+              <li>Windows: when Windows asks about python.exe or GarlicTransfer Enhanced, click Allow. If you clicked Cancel once, use Repair the network.</li>
+              <li>Windows: Settings → Network & internet → your network → Private network.</li>
+              <li>macOS: System Settings → Privacy & Security → Local Network → turn GarlicTransfer Enhanced on.</li>
+              <li>Linux: open TCP 1004-1005 and UDP 1006 in ufw or firewalld.</li>
+              <li>Still nothing: restart the router and the PS5, then click “Find PlayStations” again.</li>
+            </ol>
+          </details>
+        </div>
+
+        <div id="ps5CodeCard" class="card">
+          <h3>A code on the PS5 screen?</h3>
+          <p class="card-hint">Type the code the PS5 showed (for example NW-102264-3) to see what it means for a transfer. The window also links to the GarlicSaves error lookup, which explains most PS5 codes (in English).</p>
+          <div class="network-check-row">
+            <label>PS5 error code<input id="ps5CodeInput" data-i18n-skip placeholder="NW-102264-3" spellcheck="false" autocomplete="off"></label>
+            <button id="ps5CodeBtn" type="button">Explain</button>
+          </div>
+          <p id="ps5CodeStatus" class="card-hint" role="status" aria-live="polite"></p>
         </div>
 
         <h3 class="help-group">Getting started</h3>
@@ -794,6 +872,18 @@
 
         <h3 class="help-group">When something goes wrong</h3>
         <details class="card faq">
+          <summary>How does the app tell me about an error?</summary>
+          <p>A red line in the activity log says what went wrong in plain words, then what to do. The original message, in English, is under “Show technical details” of the log: it is what helps when you report a problem.</p>
+          <p>Most errors are one of these:</p>
+          <ul>
+            <li><strong>GarlicSaves is busy or overloaded.</strong> Nothing is wrong with your PS5 or PC. The app waits and retries by itself (Settings → Oracle sets how long); otherwise try later.</li>
+            <li><strong>The PC cannot reach the PS5.</strong> They are not on the same network, or the firewall blocks the app. Use “The PS5 is not found?” at the top of this page.</li>
+            <li><strong>The PS5 refused or closed the connection.</strong> Go back to the PS5 home screen and retry. If you send a save, it must be re-signed for the Account ID of that PS5 user.</li>
+            <li><strong>A save is incomplete or a folder cannot be used.</strong> Download the save again, or choose another library folder in Settings.</li>
+          </ul>
+          <p>When the PS5 shows a code (CE-…, NW-…), a window explains it and links to the GarlicSaves error lookup. If an error keeps coming back, use “Report a problem” below.</p>
+        </details>
+        <details class="card faq">
           <summary>Common messages and what to do</summary>
           <dl class="faq-errors">
             <dt>The PS5 refused the connection</dt>
@@ -804,6 +894,8 @@
             <dd>Press the PS5 power button briefly when the app asks. On Windows, use “Check network” on the Console page to allow the app through the firewall.</dd>
             <dt>GarlicSaves is busy</dt>
             <dd>All volunteer consoles are working. The app tries again by itself; if it keeps failing, try later.</dd>
+            <dt>Old user list</dt>
+            <dd>The list of users saved for this PS5 comes from an older version of the app and has no Account IDs. On the Upload page, click “Refresh users” so the app reads it again from the PS5.</dd>
             <dt>Unsupported encrypted save filename</dt>
             <dd>Some games give their saves unusual names, such as “.txt”. This version accepts them. If the message still appears, report the problem with the game's name.</dd>
             <dt>An encrypted save with this name already exists</dt>
@@ -840,6 +932,10 @@
           <dl class="faq-errors">
             <dt>Ctrl+F (⌘F on a Mac)</dt>
             <dd>Search the page you are on: the save list, the Library or the History. Elsewhere, it opens the activity log search.</dd>
+            <dt>Ctrl+K (⌘K on a Mac)</dt>
+            <dd>Search everywhere: saves in the Library, PS5, history, settings and help.</dd>
+            <dt>Alt+1 to Alt+7</dt>
+            <dd>Open the pages of the sidebar in order: Console, Download, Upload, Library, History, Settings, Help.</dd>
             <dt>F5</dt>
             <dd>Refresh the page you are on: find PlayStations again, reload the Library or the History. It never starts a transfer.</dd>
             <dt>Esc</dt>
@@ -865,12 +961,14 @@
               <textarea id="reportText" rows="4" maxlength="4000" spellcheck="true" placeholder="What did you expect, and what did the app do instead?"></textarea>
             </label>
           </div>
+          <p id="crashNotice" class="report-crash" role="status" hidden>The app did not close normally last time. Its log is added to the report.</p>
           <label class="checkbox"><input id="reportIncludeLog" type="checkbox" checked> Include the activity log</label>
           <label class="checkbox"><input id="reportIncludeHistory" type="checkbox" checked> Include the last transfers</label>
           <div class="settings-actions">
             <button id="bugReportBtn" class="btn-primary" type="button">Export a bug report</button>
             <button id="bugSummaryBtn" type="button">Copy a short summary</button>
             <button data-guide-action="issues" type="button">Open a new issue</button>
+            <button id="openLogsBtn" type="button">Open the logs folder</button>
           </div>
           <p id="bugReportStatus" class="card-hint" role="status" aria-live="polite"></p>
         </div>
@@ -899,6 +997,11 @@
     </div>
   </div>
 
+  <dialog id="globalSearchDialog" class="modal global-search-dialog" aria-label="Search everywhere">
+    <input id="globalSearchInput" type="search" role="combobox" aria-expanded="true" aria-controls="globalSearchResults" aria-label="Search everywhere" placeholder="Saves, PS5, history, settings, help…" spellcheck="false">
+    <ul id="globalSearchResults" class="global-search-results" role="listbox"></ul>
+    <p class="card-hint">↑ ↓ to move, Enter to open, Esc to close.</p>
+  </dialog>
   <dialog id="updateRequiredDialog" class="modal" aria-labelledby="updateRequiredHeading" aria-describedby="updateRequiredDescription updateRequiredVersions updateRequiredPackage">
     <h2 id="updateRequiredHeading">Update Available</h2>
     <p id="updateRequiredVersions"></p>
@@ -949,6 +1052,7 @@
     </div>
     <p class="gs-intro">Volunteer consoles create the keys for transfers, decrypt, encrypt and resign. These figures come from garlicsaves.com.</p>
     <div id="garlicStatsBody" class="gs-body"></div>
+    <label id="garlicNotifyRow" class="checkbox gs-notify" hidden><input id="garlicNotifyBack" type="checkbox"> Notify me when GarlicSaves can take jobs again</label>
     <div class="gs-actions">
       <button id="garlicStatsRefresh" class="btn-primary" type="button">Refresh</button>
       <button id="garlicStatsSite" type="button">Full history on garlicsaves.com</button>
@@ -1176,6 +1280,7 @@
   <script src="enhanced/backend_text.js"></script>
   <script src="enhanced/app_dialog.js"></script>
   <script src="enhanced/ps5_errors.js"></script>
+  <script src="enhanced/error_catalog.js"></script>
   <script src="locales/zh-CN.js"></script>
   <script src="locales/zh-CN.enhanced.js"></script>
   <script src="locales/cs.js"></script>
@@ -1223,9 +1328,12 @@
   <script src="editor_text_scroll.js"></script>
   <script src="editor_scroll.js"></script>
   <script src="save_inspector.js"></script>
+  <script src="enhanced/save_notes.js"></script>
   <script src="my_saves.js"></script>
   <script src="enhanced/garlic_stats_view.js"></script>
   <script src="enhanced/priority_queue_view.js"></script>
+  <script src="enhanced/auto_backup.js"></script>
+  <script src="enhanced/global_search.js"></script>
   <script src="enhanced/ui.js"></script>
   <script src="enhanced/guide.js"></script>
 </body>

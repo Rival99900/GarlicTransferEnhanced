@@ -302,3 +302,38 @@ test('the Priority Queue card tells the statistics panel each status it reads', 
   dom.window.close();
 });
 
+
+test('"Notify me" shows while GarlicSaves cannot take jobs and notifies once when it can again', async () => {
+  const dom = new JSDOM(`<input id="useRemoteOracle" type="checkbox" checked>
+    <button id="garlicStatus" hidden><span id="garlicStatusDetail"></span></button><div id="log"></div>
+    <dialog id="garlicStatsDialog"><div id="garlicStatsBody"></div><label id="garlicNotifyRow" hidden><input id="garlicNotifyBack" type="checkbox"></label>
+    <button id="garlicStatsRefresh"></button><span id="garlicStatsChecked"></span></dialog>`, { url: 'http://localhost/', pretendToBeVisual: true });
+  const { window } = dom;
+  global.window = window; global.document = window.document;
+  try {
+    const shown = [];
+    window.Notification = function Notification(title, options) { shown.push([title, options.body]); };
+    window.eval(fs.readFileSync(path.join(__dirname, '../../electron/enhanced/garlic_stats_view.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, '../../electron/enhanced/ui.js'), 'utf8'));
+    let listener = null;
+    const down = { queued: 9, workersOnline: 0, level: 'down', details: {} };
+    const api = { garlicStatus: async () => down, watchGarlicStatus: () => {}, onGarlicStatus: fn => { listener = fn; } };
+    const log = { appendStep: (_container, step) => shown.push(['log', step.text]) };
+    window.GarlicEnhancedUi.wireGarlicStatus(api, { log, setTimer: () => 0 });
+    await new Promise(resolve => setTimeout(resolve, 1700));
+    const row = window.document.getElementById('garlicNotifyRow');
+    const box = window.document.getElementById('garlicNotifyBack');
+    listener({ status: down, checkedAt: '2026-12-11T10:00:00.000Z' });
+    assert.equal(row.hidden, false, 'no worker online: the choice is offered');
+    box.checked = true;
+    listener({ status: { ...down, freeQueueClosed: true, level: 'busy', workersOnline: 3 }, checkedAt: '2026-12-11T10:00:05.000Z' });
+    assert.deepEqual(shown, [], 'free queue still closed: not yet');
+    listener({ status: { queued: 2, workersOnline: 3, level: 'ok', freeQueueClosed: false, details: {} }, checkedAt: '2026-12-11T10:00:10.000Z' });
+    assert.deepEqual(shown, [['GarlicSaves is back', 'GarlicSaves can take jobs again.'], ['log', 'GarlicSaves can take jobs again.']]);
+    assert.equal(box.checked, false);
+    assert.equal(row.hidden, true);
+  } finally {
+    delete global.window; delete global.document;
+    dom.window.close();
+  }
+});
