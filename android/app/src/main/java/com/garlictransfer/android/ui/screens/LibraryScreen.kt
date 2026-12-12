@@ -41,6 +41,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.garlictransfer.android.R
+import com.garlictransfer.android.session.LibraryBackup
 import com.garlictransfer.android.session.Profiles
 import com.garlictransfer.android.ui.LocalSnackbarHostState
 import com.garlictransfer.android.ui.components.ConfirmDialog
@@ -128,6 +129,37 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Writes the whole library and the pairings to a ZIP the user chose. */
+    fun backup(target: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val context = getApplication<Application>()
+            try {
+                val count = context.contentResolver.openOutputStream(target)?.use { output ->
+                    LibraryBackup.export(context.filesDir, output)
+                } ?: throw IllegalStateException("could not write the backup")
+                update { it.copy(message = context.getString(R.string.library_backup_done, count)) }
+            } catch (failure: Exception) {
+                update { it.copy(message = failure.message ?: "backup failed") }
+            }
+        }
+    }
+
+    /** Restores a backup ZIP; files already here are kept. */
+    fun restore(source: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val context = getApplication<Application>()
+            try {
+                val result = context.contentResolver.openInputStream(source)?.use { input ->
+                    LibraryBackup.restore(context.filesDir, input)
+                } ?: throw IllegalStateException("could not read the backup")
+                update { it.copy(message = context.getString(R.string.library_restore_done, result.files, result.skipped)) }
+                load()
+            } catch (failure: Exception) {
+                update { it.copy(message = failure.message ?: "restore failed") }
+            }
+        }
+    }
+
     fun export(entryId: Long, filename: String, tree: Uri) {
         val profile = ui.selectedProfile ?: return
         viewModelScope.launch(Dispatchers.IO) {
@@ -175,6 +207,12 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
         pendingExport = null
         if (uri != null && request != null) vm.export(request.first, request.second, uri)
     }
+    val backupLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri -> if (uri != null) vm.backup(uri) }
+    val restoreLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) vm.restore(uri) }
     var pendingPick by androidx.compose.runtime.remember { mutableStateOf<Pair<Long, String>?>(null) }
     val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
@@ -207,6 +245,20 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
                     selected = ui.selectedProfile,
                     onSelect = vm::selectProfile,
                 )
+            }
+        }
+        item {
+            SectionCard {
+                Text(stringResource(R.string.library_backup_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.library_backup_hint), style = MaterialTheme.typography.bodySmall)
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { backupLauncher.launch("GarlicTransferEnhanced-backup.zip") },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.library_backup_button)) }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.library_restore_button)) }
             }
         }
         if (ui.loaded && ui.entries.isEmpty()) {

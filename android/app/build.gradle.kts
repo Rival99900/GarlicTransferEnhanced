@@ -5,20 +5,43 @@ plugins {
 
 android {
     namespace = "com.garlictransfer.android"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.garlictransfer.android"
+        // Its own id since 0.5.0, so it installs next to upstream's GarlicTransfer
+        // app instead of clashing with it (the code keeps its package name).
+        applicationId = "com.rival960.garlictransferenhanced"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 452
-        versionName = "0.4.52"
+        targetSdk = 35
+        versionCode = 500
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release signing key: every release must use the same one, or Android
+    // refuses to update the installed app. CI reads it from the repository
+    // secrets (see .github/workflows/build.yml); a build without them is
+    // signed with the debug key and is only for testing.
+    val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 removes unused library code; the app's own classes are kept
+            // whole (proguard-rules.pro) so nothing it needs at run time goes.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
