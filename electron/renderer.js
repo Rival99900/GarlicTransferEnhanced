@@ -1416,7 +1416,7 @@ const ACCOUNT_ID = /^[0-9a-f]{16}$/i;
 // Function = Outdated User List
 // 0.5.0: the chosen PS5 user has no Account ID (user list saved by an older
 // version), so the account check cannot run. Ask to refresh the list first.
-async function confirmUploadWithOutdatedUser(saves, user) {
+async function confirmUploadWithOutdatedUser(saves, user, { allowSend = true } = {}) {
   if (ACCOUNT_ID.test(user.dataset.accountId || '') || !saves.some(save => ACCOUNT_ID.test(String(save.accountId || '')))) return true;
   const userName = user.dataset.name || user.value;
   const message = uiText`The user list saved for this PS5 is old: it has no Account ID for ${userName}, so the app cannot check that the save belongs to this user. The PS5 refuses a save signed for another account.`;
@@ -1426,11 +1426,11 @@ async function confirmUploadWithOutdatedUser(saves, user) {
     detail: uiText('Refresh users reads the list again from the PS5 (it restarts the Data Transfer). Then prepare the upload again.'),
     choices: [
       { value: 'refresh', primary: true, label: uiText('Refresh users') },
-      { value: 'send', label: uiText('Send anyway') },
+      ...(allowSend ? [{ value: 'send', label: uiText('Send anyway') }] : []),
     ],
   });
   if (choice === 'refresh') { byId('refreshUploadUsersBtn')?.click(); return false; }
-  return choice === 'send';
+  return allowSend && choice === 'send';
 }
 
 function savesForAnotherAccount(saves, userAccountId) {
@@ -1438,11 +1438,13 @@ function savesForAnotherAccount(saves, userAccountId) {
   if (!/^[0-9a-f]{16}$/.test(target)) return [];
   return saves.filter(save => /^[0-9a-f]{16}$/i.test(String(save.accountId || '')) && save.accountId.toLowerCase() !== target);
 }
-async function confirmUploadForAnotherAccount(saves, user) {
+async function confirmUploadForAnotherAccount(saves, user, { allowSend = true } = {}) {
   const names = saves.map(save => save.name && save.name !== save.title ? `${save.name} (${save.title})` : save.title).join(', ');
-  const accounts = [...new Set(saves.map(save => save.accountId.toLowerCase()))].join(', ');
+  const accounts = [...new Set(saves.map(save => String(save.accountId || '').toLowerCase()))].join(', ');
   const userName = user.dataset.name || user.value;
-  const message = uiText`${names} is re-signed for Account ID ${accounts}, not for ${userName} (Account ID ${user.dataset.accountId.toLowerCase()}). The PS5 refuses such a save ("Can't transfer data."). Re-sign it for this Account ID first, or send it anyway.`;
+  const message = allowSend
+    ? uiText`${names} is re-signed for Account ID ${accounts}, not for ${userName} (Account ID ${user.dataset.accountId.toLowerCase()}). The PS5 refuses such a save ("Can't transfer data."). Re-sign it for this Account ID first, or send it anyway.`
+    : uiText`${names} is in the folder of Account ID ${accounts}, not of ${userName} (Account ID ${user.dataset.accountId.toLowerCase()}). Re-sign it for this Account ID first: the PS5 refuses a save signed for another account.`;
   if (window.GarlicDialog?.supported()) {
     // N1 (0.5.0): copying to another PS5 or user goes through a re-sign,
     // opened in the Library with this user's Account ID already chosen.
@@ -1451,7 +1453,7 @@ async function confirmUploadForAnotherAccount(saves, user) {
       detail: uiText('Re-sign opens this save in the Library with the Account ID of this user already chosen. After Move to account folder, the app offers to send it right away.'),
       choices: [
         { value: 'resign', primary: true, label: uiText`Re-sign for ${userName}` },
-        { value: 'send', label: uiText('Send anyway') },
+        ...(allowSend ? [{ value: 'send', label: uiText('Send anyway') }] : []),
       ],
     });
     if (choice === 'resign') {
@@ -1462,8 +1464,10 @@ async function confirmUploadForAnotherAccount(saves, user) {
       if (!opened) status(uiText('This save is not in the Library. Download it first, then re-sign it.'));
       return false;
     }
-    return choice === 'send';
+    if (!allowSend) status(uiText('Select saves belonging to the chosen account. Resign other saves before uploading them.'));
+    return allowSend && choice === 'send';
   }
+  if (!allowSend) { status(message); return false; }
   return confirmAction(message);
 }
 
@@ -1497,13 +1501,24 @@ async function startUploadSource() {
     return;
   }
   const storage = Boolean(pendingUploadOptions?.storage && !externalSelected);
-  if (storage && entryIds.some(id => availableUploadEntries.find(entry => entry.id === id)?.accountId?.toLowerCase()
-      !== selectedUser.dataset.accountId?.toLowerCase())) {
-    status(uiText('Select saves belonging to the chosen account. Resign other saves before uploading them.'));
-    return;
-  }
   const uploadSaves = externalSelected ? [{ id: 'external', title: titleId }]
     : entryIds.map(id => availableUploadEntries.find(entry => entry.id === id)).filter(Boolean);
+  // From the Library (Save storage) a save is sent with the account it is in:
+  // a save of another account cannot go to this user. It used to stop here
+  // with a status line, before the re-sign question (0.5.0): ask it instead,
+  // without "Send anyway".
+  if (storage) {
+    const userAccount = String(selectedUser.dataset.accountId || '').toLowerCase();
+    if (!ACCOUNT_ID.test(userAccount)) {
+      await confirmUploadWithOutdatedUser(uploadSaves, selectedUser, { allowSend: false });
+      return;
+    }
+    const mismatched = uploadSaves.filter(save => String(save.accountId || '').toLowerCase() !== userAccount);
+    if (mismatched.length) {
+      await confirmUploadForAnotherAccount(mismatched, selectedUser, { allowSend: false });
+      return;
+    }
+  }
   const target = pendingUploadOptions || options();
   // A save re-signed for another account is refused by the PS5 ("Can't
   // transfer data."): ask before sending it to this user.

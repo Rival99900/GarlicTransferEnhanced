@@ -80,7 +80,9 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   account offers **Re-sign for <user>**, which opens it in the Library with
   that user's Account ID already chosen. After **Move to account folder**,
   the app offers to send it right away: the Upload page opens with the
-  re-signed save and that PS5 user selected.
+  re-signed save and that PS5 user selected. From the Library (Save
+  storage), where a save can only go with its own account, the question
+  offers the re-sign only.
 - Upload: a user list saved by an older version has no Account IDs, so the
   account check cannot run. The upload says so under the user list, and
   sending asks first: **Refresh users** (reads the list again from the PS5)

@@ -203,3 +203,34 @@ test('PC to PS5 lists the shared library, preserves string selections and leaves
   assert.equal(f.calls.uploads[0].userId, '22aabbcc');
   assert.deepEqual(f.errors, []);
 });
+
+// 0.5.0: from the Library a save of another account went no further than a
+// status line; it now asks to re-sign it for that user (no "Send anyway").
+for (const answer of ['resign', null]) test(`Save storage upload of another account's save asks to re-sign it (${answer || 'cancel'})`, async t => {
+  const f = await fixture(t, { upload: false, mismatch: true });
+  const asked = [], resigned = [];
+  f.window.GarlicDialog.supported = () => true;
+  f.window.GarlicDialog.choose = async (message, options) => {
+    asked.push(JSON.parse(JSON.stringify([message, options.title, options.choices.map(choice => choice.value)])));
+    return answer;
+  };
+  f.window.resignForAccount = async request => { resigned.push(JSON.parse(JSON.stringify(request))); return true; };
+  f.document.querySelector('[data-page="upload"]').click();
+  f.el('uploadBtn').click();
+  await until(() => !f.el('confirmUploadBtn').hidden);
+  for (const option of f.el('uploadSaveSelect').options) option.selected = option.value === save.id;
+  f.el('confirmUploadBtn').click();
+  await until(() => asked.length === 1);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(asked[0][1], 'Save for another account');
+  assert.deepEqual(asked[0][2], ['resign'], 'no "Send anyway" from the Library');
+  assert.match(asked[0][0], /Adventure \(PPSA12345\) is in the folder of Account ID 0102030405060708, not of Owner \(Account ID 1111111111111111\)/);
+  assert.deepEqual(f.calls.uploads, []);
+  if (answer === 'resign') {
+    assert.deepEqual(resigned, [{ titleId: 'PPSA12345', accountId: '1111111111111111', ownerId: accountId, userName: 'Owner' }]);
+  } else {
+    assert.deepEqual(resigned, []);
+    assert.match(f.el('status').textContent, /Resign other saves before uploading them/);
+  }
+  assert.deepEqual(f.errors, []);
+});
