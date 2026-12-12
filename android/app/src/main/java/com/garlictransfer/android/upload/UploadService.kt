@@ -15,7 +15,9 @@ import androidx.core.app.ServiceCompat
 import com.garlictransfer.android.MainActivity
 import com.garlictransfer.android.R
 import com.garlictransfer.android.db.AndroidSqlDbFactory
+import com.garlictransfer.android.root.Ports
 import com.garlictransfer.android.root.RootHelper
+import com.garlictransfer.android.session.ConsoleSession
 import com.garlictransfer.android.settings.AppSettings
 import com.garlictransfer.core.UploadConfig
 import com.garlictransfer.core.metadata.Metadata
@@ -115,14 +117,23 @@ class UploadService : Service() {
                 uploadManifest,
             )
             UploadController.appendLog("Upload metadata ready: ${entryIds.size} entr${if (entryIds.size == 1) "y" else "ies"} for $userName")
+            // Without root the PS5 ports (1004-1006) cannot be opened: try the
+            // experimental way (high ports, unasked search answers) instead.
+            val noRoot = !UploadController.portsOpenedByUs && Ports.lowPortsBlocked()
+            val announce = if (noRoot) NoRootUpload.targets(File(profileDir, ConsoleSession.CONSOLE_HOST_FILE)) else emptyList()
+            if (noRoot) NoRootUpload.explain(UploadController::appendLog)
             val config = UploadConfig(
                 metadataPath = uploadMetadata.absolutePath,
                 assetsPath = profileDir.absolutePath,
                 manifestPath = uploadManifest.absolutePath,
+                commandPort = if (noRoot) NoRootUpload.COMMAND_PORT else Ports.COMMAND_PORT,
+                dataPort = if (noRoot) NoRootUpload.DATA_PORT else Ports.DATA_PORT,
+                discoveryPort = if (noRoot) NoRootUpload.DISCOVERY_PORT else Ports.DISCOVERY_PORT,
                 oracleHost = settings.oracleHost,
                 oraclePort = settings.oraclePort,
                 systemVersion = settings.systemVersion,
                 useLocalPsk = false,
+                announceTo = announce,
             )
             val deriver = if (settings.useRemoteOracle && settings.serverUrl.isNotBlank()) {
                 HtosDeriver(settings.serverUrl, settings.workerKey)

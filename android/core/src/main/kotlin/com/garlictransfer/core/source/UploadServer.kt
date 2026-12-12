@@ -134,6 +134,9 @@ class UploadServer(
     private var sawB3 = false
 
     @Volatile
+    private var connected = false
+
+    @Volatile
     private var powerLatch = CountDownLatch(1)
 
     private val stateLock = Any()
@@ -168,6 +171,10 @@ class UploadServer(
                 dataListener = data
                 running = true
                 spawn("gt-ddp") { discoveryLoop(udp) }
+                if (config.announceTo.isNotEmpty()) {
+                    udp.broadcast = true
+                    spawn("gt-ddp-announce") { announceLoop(udp) }
+                }
                 spawn("gt-cmd-accept") { acceptLoop(command, "cmd") { socket -> serveCommand(socket) } }
                 spawn("gt-data-accept") { acceptLoop(data, "data") { socket -> serveData(socket) } }
             } catch (e: Exception) {
@@ -204,7 +211,8 @@ class UploadServer(
             powerLatch.countDown()
             for (session in sessions) runCatching { session.close() }
             sessions.clear()
-            toJoin = threads.toList()
+            // A snapshot copy: threads remove themselves while this runs (toList() can race).
+            toJoin = ArrayList(threads)
             threads.clear()
             for (thread in toJoin) thread.interrupt()
         }
@@ -278,6 +286,43 @@ class UploadServer(
         }
     }
 
+    /**
+     * Experimental upload without root: the search answer, sent every second
+     * to [UploadConfig.announceTo] from this high port. Whether the PS5 takes
+     * an answer it did not get on 1006, and then uses host-request-port, is
+     * what this tries; every packet and connection is in the log.
+     */
+    private fun announceLoop(socket: DatagramSocket) {
+        val targets = config.announceTo.mapNotNull { target ->
+            val host = target.substringBeforeLast(':')
+            val port = target.substringAfterLast(':').toIntOrNull() ?: return@mapNotNull null
+            runCatching { InetSocketAddress(InetAddress.getByName(host), port) }.getOrNull()
+        }
+        log("[no-root] announcing ${config.hostName} every second to ${targets.joinToString { "${it.address.hostAddress}:${it.port}" }} " +
+            "(command port ${config.commandPort}, data port ${config.dataPort})")
+        var sent = 0
+        while (running && !socket.isClosed) {
+            val peer = targets.firstOrNull { it.address is Inet4Address && !it.address.hostAddress.endsWith(".255") }?.address
+            if (peer != null) detectDataAddress(peer)
+            val reply = ("HTTP/1.1 200 Ok\n" +
+                "host-id:${config.hostId}\n" +
+                "host-request-port:${config.commandPort}\n" +
+                "device-discovery-protocol-version:00030010\n" +
+                "host-type:PS5\nhost-name:${config.hostName}\nsystem-version:${config.systemVersion}\n").toByteArray(Charsets.US_ASCII)
+            for (target in targets) {
+                runCatching { socket.send(DatagramPacket(reply, reply.size, target)) }
+                    .onFailure { if (sent == 0) log("[no-root] could not send to ${target.address.hostAddress}:${target.port}: ${it.message}") }
+            }
+            sent++
+            if (sent == 30 && !connected) log("[no-root] 30 s without a PS5 connection on ${config.commandPort}: the PS5 may not accept an answer it did not ask for.")
+            try {
+                Thread.sleep(1000)
+            } catch (_: InterruptedException) {
+                break
+            }
+        }
+    }
+
     private fun detectDataAddress(peer: InetAddress) {
         if (config.advertiseAddress != null || peer !is Inet4Address) return
         val detected = try {
@@ -306,6 +351,7 @@ class UploadServer(
             } catch (e: Exception) {
                 break
             }
+            connected = true
             log("[$tag] connection from ${socket.remoteSocketAddress}")
             sessions += socket
             spawn("gt-$tag-session") {

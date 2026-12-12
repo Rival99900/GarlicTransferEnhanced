@@ -62,5 +62,34 @@ class SourceDiscoveryTest {
         }
     }
 
+    @Test
+    fun `without root the search answer is sent unasked with the high command port`() {
+        val cmd = TestPorts.take(); val data = TestPorts.take(); val ddp = TestPorts.take()
+        java.net.DatagramSocket(0, java.net.InetAddress.getByName("127.0.0.1")).use { ps5 ->
+            ps5.soTimeout = 5000
+            val config = UploadConfig(
+                metadataPath = File(tempDir, "metadata.db").absolutePath,
+                assetsPath = tempDir.absolutePath,
+                commandPort = cmd,
+                dataPort = data,
+                discoveryPort = ddp,
+                announceTo = listOf("127.0.0.1:${ps5.localPort}", "not an address"),
+            )
+            val events = Events()
+            UploadServer(config, noDb, events, LocalPskDeriver()).use { server ->
+                server.start()
+                val packet = java.net.DatagramPacket(ByteArray(2048), 2048)
+                ps5.receive(packet)
+                val reply = String(packet.data, 0, packet.length, Charsets.US_ASCII)
+                assertEquals(ddp, packet.port, "sent from the source's own discovery port")
+                assertEquals("HTTP/1.1 200 Ok", reply.lineSequence().first())
+                val fields = reply.lines().drop(1).filter { ":" in it }.associate { it.substringBefore(":") to it.substringAfter(":") }
+                assertEquals(cmd.toString(), fields["host-request-port"])
+                assertEquals("PS5", fields["host-type"])
+                assertEquals("GarlicTransfer", fields["host-name"])
+            }
+        }
+    }
+
     private fun ByteArray.toHexLower(): String = joinToString("") { "%02x".format(it) }
 }

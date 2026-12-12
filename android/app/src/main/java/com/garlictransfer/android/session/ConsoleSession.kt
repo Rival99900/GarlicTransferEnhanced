@@ -10,6 +10,8 @@ import com.garlictransfer.core.TransferEvent
 import com.garlictransfer.core.TransferListener
 import com.garlictransfer.core.channel.Downloads
 import com.garlictransfer.core.channel.ChannelException
+import com.garlictransfer.core.channel.ChannelHost
+import com.garlictransfer.core.channel.ChannelStep
 import com.garlictransfer.core.channel.DtChannel
 import com.garlictransfer.core.ddp.Ddp
 import com.garlictransfer.core.metadata.Metadata
@@ -20,11 +22,8 @@ import com.garlictransfer.core.oracle.LocalPskDeriver
 import com.garlictransfer.core.oracle.OracleDeriver
 import com.garlictransfer.core.power.Power
 import com.garlictransfer.core.power.powerResultHint
-import com.garlictransfer.core.util.hexToBytes
 import java.io.EOFException
 import java.io.File
-import java.net.Inet6Address
-import java.net.InetAddress
 import java.net.SocketException
 import java.net.SocketTimeoutException
 
@@ -92,6 +91,8 @@ class ConsoleSession(
             detail("[ddp] the PS5 advertised host-request-port $advertised; using $COMMAND_PORT like the PC app")
         }
         log("Encrypted channel: $host")
+        // The upload without root (experimental) announces itself to this address.
+        runCatching { profileDir.mkdirs(); File(profileDir, CONSOLE_HOST_FILE).writeText(console.host) }
         log("Protocol version: 0x${protocol.toString(16)}; body firmware: 0x${firmware.toString(16)}")
 
         val prefix = resolvePrefix(choice, accountId, prefixFile)
@@ -110,6 +111,8 @@ class ConsoleSession(
         try {
             val commandChannel = openCommandChannel(host, protocol)
             command = commandChannel
+            // The command channel may have fallen back to IPv4.
+            val channelHost = commandChannel.host
             detail("[cmd] sending the power request (0x91, ${body.size} bytes)")
             val sub = commandChannel.request(0x91, body)
             var result = try {
@@ -138,7 +141,7 @@ class ConsoleSession(
             if (result != 0L) throw DtException(powerResultHint(result, hostId))
 
             emit(TransferEvent.Status("metadata", "Downloading save metadata"))
-            val dataChannel = openDataChannel(host, protocol)
+            val dataChannel = openDataChannel(channelHost, protocol)
             data = dataChannel
             Downloads.downloadMetadata(dataChannel, profileDir) { status -> log(status) }
             refreshInventory()
@@ -210,12 +213,21 @@ class ConsoleSession(
      */
     private fun openCommandChannel(host: String, protocol: Int): DtChannel {
         var attempt = 1
+        var target = host
         while (true) {
-            val channel = channel(host, COMMAND_PORT, protocol)
+            val channel = channel(target, COMMAND_PORT, protocol)
             try {
                 channel.connect()
                 return channel
             } catch (failure: ChannelException) {
+                // An IPv6 channel the phone cannot open (no route, EINVAL on a
+                // link-local address): go on over IPv4, like the PC app.
+                if (target != console.host && failure.step == ChannelStep.Connect) {
+                    log("IPv6 channel unreachable from this device; using IPv4.")
+                    detail("[cmd] ${failure.message}")
+                    target = console.host
+                    continue
+                }
                 if (!DtChannel.beforeKeys(failure) || attempt >= 3) throw failure
                 detail("[cmd] ${failure.message} Trying again in 2 s ($attempt/2)")
                 Thread.sleep(2000)
@@ -281,17 +293,9 @@ class ConsoleSession(
         }
 
     private fun channelHost(response: String): String {
-        if (':' in console.host) return console.host
-        if (settings.preferIpv6) {
-            val hex = Ddp.field(response, "host-address")
-            if (hex != null && hex.length == 32) {
-                runCatching {
-                    val address = InetAddress.getByAddress(hex.hexToBytes())
-                    if (address is Inet6Address) return address.hostAddress
-                }
-            }
-        }
-        return console.host
+        val choice = ChannelHost.choose(console.host, response, settings.preferIpv6, Ddp::field)
+        detail("[channel] channel address: ${choice.note}")
+        return choice.host
     }
 
     private fun deriver(host: String): KeyDeriver = when {
@@ -301,9 +305,11 @@ class ConsoleSession(
         else -> OracleDeriver(settings.oracleHost, settings.oraclePort, trace = ::detail)
     }
 
-    private companion object {
-        const val COMMAND_PORT = 1004
-        const val DATA_PORT = 1005
-        const val DATA_PORT_WAIT_MS = 120_000L
+    companion object {
+        /** The PS5's IPv4 address, kept next to its metadata. */
+        const val CONSOLE_HOST_FILE = "console-host.txt"
+        private const val COMMAND_PORT = 1004
+        private const val DATA_PORT = 1005
+        private const val DATA_PORT_WAIT_MS = 120_000L
     }
 }

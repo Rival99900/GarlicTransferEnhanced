@@ -74,6 +74,12 @@ data class UploadConfig(
     val autoPowerDelayMs: Long? = null,
     val pairingPrefixPath: String? = null,
     val expectedHostId: String? = null,
+    /**
+     * Experimental upload without root: "ip:port" targets that get this
+     * source's search answer every second, unasked, because an app without
+     * root cannot hear the PS5 search on UDP 1006.
+     */
+    val announceTo: List<String> = emptyList(),
 )
 
 data class PairingOptions(
