@@ -122,6 +122,9 @@ class UploadService : Service() {
             val noRoot = !UploadController.portsOpenedByUs && Ports.lowPortsBlocked()
             val announce = if (noRoot) NoRootUpload.targets(File(profileDir, ConsoleSession.CONSOLE_HOST_FILE)) else emptyList()
             if (noRoot) NoRootUpload.explain(UploadController::appendLog)
+            // Behind NAT (virtual machine, emulator) the PS5 cannot connect back.
+            val ps5Host = runCatching { File(profileDir, ConsoleSession.CONSOLE_HOST_FILE).readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+            UploadReach.problem(UploadReach.local(ps5Host), ps5Host)?.let(UploadController::appendLog)
             val config = UploadConfig(
                 metadataPath = uploadMetadata.absolutePath,
                 assetsPath = profileDir.absolutePath,
