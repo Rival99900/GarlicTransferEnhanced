@@ -6,17 +6,135 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## Not released yet (based on GarlicTransfer 0.4.25)
+## 0.5.0 (based on GarlicTransfer 0.4.26)
+
+### Additions
+
+- **The PS5 is not found?** (Help): checks this PC's network cards (VPN,
+  virtual cards, several networks, no IPv4, a Chromebook's Linux container),
+  the PS5 at its address (same network, ping, answer to the search) and the
+  firewall (Windows rules for the app's `python.exe`, blocking rules left by
+  a Cancel, rules of old portable folders, Public network; macOS Local
+  Network and firewall; Linux ufw or firewalld). On Windows, **Repair the
+  network** asks for one administrator approval: Private network, one rule by
+  port (TCP 1004-1005, UDP 1006, the configured ports), blocking and stale
+  rules of the app's `python.exe` removed. The firewall stays on. The steps by
+  hand are in the card and in `docs/network-setup.md`.
+- PS5 search: when nothing answers the broadcast (some routers drop it), each
+  address of the PC's subnet is asked once (`poc/dt_sweep.py`, 254 at most per
+  card).
+- **Errors in plain words** (`enhanced/error_catalog.js`): 24 families of
+  backend and main-process errors get a short title and the steps to follow,
+  in the interface language, under the error in the log. Their internal code
+  (`GTE-NET-03`…) only groups them in the History statistics and stays in
+  the technical details. Help → **How does the app tell me about an error?**
+  explains the usual kinds of errors.
+- **A code on the PS5 screen?** (Help): type a PS5 code to see what it means
+  for a transfer. The PS5 error window has **Look up on GarlicSaves**, which
+  opens `garlicsaves.com/tools/error-lookup?q=<code>` for the codes the PS5
+  shows (CE-…, NW-…), and the copied text carries that link.
+- **Activity log on disk**: one file per launch in the data folder (10 kept,
+  5 MB each), **Open the logs folder** in Help. After a launch that did not
+  close normally, the log says so and the bug report adds that launch's log.
+  Uncaught errors and a stopped interface are written to it.
+- One summary line at the end of each transfer: saves, size, time, speed.
+- GarlicSaves: about how long a job still waits in the queue (from the pace
+  of the queue position), and **Notify me when GarlicSaves can take jobs
+  again** in the statistics while no worker is online or the free queue is
+  closed.
+- Settings: **Interface size** (90 to 125 %, the smallest window grows with
+  it) and **Stop a silent upload after** 3, 6 or 10 minutes, or never.
+- The window keeps its size, position and maximized state; a position on an
+  unplugged screen is dropped.
+- Linux: at start-up, a window names what python3 lacks (cryptography,
+  psutil) and the command that installs it on this distribution.
+- Android: **Back up everything** / **Restore from a ZIP** in the Library
+  (downloaded saves and PS5 pairings; restoring never overwrites a file).
+- Android: a download keeps going with the screen off (foreground
+  notification, Wi-Fi lock and CPU wake lock while it runs).
+- **Waiting out a busy GarlicSaves**: when the free queue is closed (HTTP
+  429) or a submission times out, the app keeps the PS5 session open, says so
+  in the log and sends the job again every 30 s (or after the server's
+  `Retry-After`) instead of failing after two quick retries. The whole wait
+  (queue, worker, pairing window) is a setting, Settings → Oracle → **Wait
+  for GarlicSaves up to** 10, 30 or 60 minutes (30 by default; it was 10
+  minutes for transfers and 5 for pairing, shorter than a full free queue).
+  Every submission of one derivation carries the same `Idempotency-Key`.
+- A transfer that fails because GarlicSaves gave up says so:
+  **GarlicSaves is overloaded** and the reason, instead of
+  "the console closed the connection" (upload) or a bare "key oracle closed
+  the connection without keys".
+- History: totals (transfers, size, success rate, saves) and the most frequent
+  errors; a failed transfer shows the plain title of its error.
+- Library: a ☆ star and a free note for each save, found by the search, and
+  **Favourites only**.
+- **Search everywhere** (Ctrl+K, or the link at the top of Help): saves in
+  the Library, PS5, history, settings and help. Alt+1 to Alt+7 open the
+  sidebar pages, and every control shows a visible keyboard focus.
+- **Daily automatic backup** (Settings → When the app starts, off by
+  default): when the selected, paired PS5 answers and the app is idle,
+  "Back Up All Saves" runs by itself at most once a day. The Library copies
+  it replaces are kept in "<saves folder>/Auto backups/<PS5>/<date>", the
+  last 3.
+- **Copy to another PS5 or user**: sending a save re-signed for another
+  account offers **Re-sign for <user>**, which opens it in the Library with
+  that user's Account ID already chosen. After **Move to account folder**,
+  the app offers to send it right away: the Upload page opens with the
+  re-signed save and that PS5 user selected.
+- Upload: a user list saved by an older version has no Account IDs, so the
+  account check cannot run. The upload says so under the user list, and
+  sending asks first: **Refresh users** (reads the list again from the PS5)
+  or **Send anyway**. Starting an upload for an account that such a list
+  cannot match keeps the upload open instead of failing.
+- Library: **Import Android backup…** adds the saves of the Android app's
+  "Back up everything" ZIP as "Android <PS5 ID>" folders, without
+  overwriting anything.
+- The results of **The PS5 is not found?** are in the interface language.
 
 ### Modifications
 
-- Based on GarlicTransfer 0.4.25 (upstream main 859a39e).
+- Based on GarlicTransfer 0.4.26 (upstream main c19b5a6): uploads to
+  GarlicSaves over 10 MiB go in chunks.
 - GarlicSaves statistics: the free queue now takes up to **500** waiting jobs
   (was 250), as in GarlicTransfer 0.4.25: *Jobs waiting* shows `XX/500` and
   turns red only above 500 or when GarlicSaves closes the free queue.
 - Upload: no 310 s socket timeout any more on the command and data channels
   (upstream #85), on PC and Android.
 - Priority Queue: the end date is shown in UTC.
+- Electron 28.3.3 → 45.7.0 and electron-builder 24 → 26 (Electron 28 had no
+  more security fixes; npm audit: 19 alerts → 12, none in the app itself).
+  Dropped files get their path from `webUtils.getPathForFile`
+  (`enhanced/file_path.js`), since Electron 32 removed `File.path`. When
+  Node 22 cannot create a folder on some Windows drives (`mkdir '\\?'`),
+  folders are created one level at a time (`enhanced/mkdir_fix.cjs`).
+- Android: its own application ID, `com.rival960.garlictransferenhanced`, so
+  it no longer clashes with upstream's app, and one release signing key for
+  every version (repository secrets): Android stops refusing updates. A
+  release build without the secrets fails instead of shipping another key.
+  The APK is built in release mode with R8 (16 MB → 1.4 MB).
+- Installers: the title lists ship gzipped (6.6 MB → 2 MB) and NSIS uses
+  maximum compression. Electron 45 itself is larger than Electron 28, so the
+  desktop downloads still grow (Windows portable: about 80 MB → 113 MB).
+- The sidebar's GarlicSaves status wraps on two lines instead of cutting the
+  worker count, with the full text as a tooltip.
+- Android: targets Android 15 (API 35), drawn edge to edge; the app is named
+  "GarlicTransfer Enhanced" next to upstream's; its screens are translated
+  into the same 25 languages as the PC app; like the PC, it waits out a closed GarlicSaves free queue (30 min).
+- On short windows the sidebar scrolls as a whole and gets tighter, so no
+  page is hidden in a small scrolling menu.
+- Tests: the window is built from cached files (about 10 % faster).
+- Windows: the WebGPU-only DirectX shader compiler (`dxcompiler.dll`) is left
+  out of the builds (the app draws no WebGPU content).
+- Tests: `npm run test:node` runs one file per CPU core and warns about files
+  over 15 s; `npm run test:changed` runs only the tests touching changed
+  files; the account and editor flow tests run in 4 parts.
+
+### Fixes
+
+- A download stopped in the middle no longer leaves `.part` files in the save
+  folder.
+- Android tests: the test servers take free ports from the system (a fixed
+  range collided with client sockets once sessions stopped timing out).
 
 ## 0.4.52 (based on GarlicTransfer 0.4.24)
 

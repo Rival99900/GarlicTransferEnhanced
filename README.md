@@ -10,7 +10,7 @@
 [![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.25-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.26-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -51,7 +51,7 @@ from your own jailbroken PS5.
 
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.25. Enhanced versions follow GarlicTransfer's
+Compared with GarlicTransfer 0.4.26. Enhanced versions follow GarlicTransfer's
 numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
@@ -70,6 +70,17 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - Confirmations in the app's own dialog, in the skin's colours, instead of
     Windows message boxes.
   - The interface in 25 languages.
+- **The PS5 is not found?** Help checks this PC's network and firewall, and
+  the PS5 at its address; on Windows, **Repair the network** fixes the usual
+  causes (a Cancel in the Windows firewall window, a Public network, old
+  rules of portable versions) with one administrator approval. When the
+  router drops network-wide searches, the app asks each address of the
+  network. See [docs/network-setup.md](docs/network-setup.md).
+- **Errors that say what to do**: a plain title and the steps, in the
+  interface language, and a Help answer on the usual errors; **A code on the
+  PS5 screen?** explains a PS5 code typed in Help, with a link to the
+  [GarlicSaves error lookup](https://garlicsaves.com/tools/error-lookup). The activity log is also saved on disk,
+  one file per launch, and a crash is reported at the next start.
 - **Updates install themselves** (Windows setup, Windows portable exe, Linux
   AppImage): the app downloads the new version, checks its checksum, installs
   it and restarts.
@@ -127,6 +138,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   keys ("0/40 bytes"), the app names the key oracle and says to check it or to
   turn **Use remote oracle** back on; Settings → Oracle says where the keys
   come from when it is off.
+- **Android**: one signing key for every release (updates install in place
+  from 0.5.0), its own app ID next to upstream's, **Back up everything** to a
+  ZIP and back, downloads that go on with the screen off, and a 1.4 MB APK.
 - **Android**: the power button step works on PS5 firmware 14.40 and later,
   and **Technical details** in the session log (with **Copy log**) show where
   a transfer stops.
