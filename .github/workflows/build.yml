@@ -215,8 +215,30 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      # The same release key for every version, or Android refuses to update
+      # the installed app (before 0.5.0 each runner made its own debug key).
+      # Secrets: ANDROID_KEYSTORE_BASE64 (the .jks file in base64),
+      # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+      - name: Release signing key
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/* || "$RELEASE_TAG" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::A release needs the Android signing secrets (ANDROID_KEYSTORE_BASE64 …): without them the APK could not update the installed app."
+            exit 1
+          else
+            echo "::warning::No Android signing secret: this test APK is signed with a debug key."
+          fi
       - name: Test protocol and build APK
         shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           # Maven Central sometimes answers 429 Too Many Requests while Gradle
           # downloads dependencies (v0.4.51). Only such download errors are
@@ -224,7 +246,7 @@ jobs:
           set -uo pipefail
           cd android
           for attempt in 1 2 3; do
-            ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+            ./gradlew :core:test :app:testDebugUnitTest :app:assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log"
             status=${PIPESTATUS[0]}
             [ "$status" -eq 0 ] && exit 0
             if ! grep -qE 'Could not (resolve|GET|HEAD|download)|status code (429|5[0-9][0-9])|Read timed out|Connection reset' "$RUNNER_TEMP/gradle.log"; then exit "$status"; fi
@@ -234,7 +256,7 @@ jobs:
           done
           exit 1
       - name: Name APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "GarlicTransferEnhanced-${RELEASE_TAG#v}-android.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "GarlicTransferEnhanced-${RELEASE_TAG#v}-android.apk"
       - uses: actions/upload-artifact@v4
         if: ${{ github.server_url == 'https://github.com' }}
         with:
