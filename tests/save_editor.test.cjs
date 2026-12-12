@@ -121,6 +121,7 @@ test('multipart upload streams save fields and file bytes', async () => {
       operation: 'decrypt',
       inputs: [input],
       platform: 'ps5',
+      uploadBodyLimit: 20 * 1024 * 1024,
     });
     assert.equal(result.job_id, 'upload-test');
     assert.equal(workerKey, 'test-key');

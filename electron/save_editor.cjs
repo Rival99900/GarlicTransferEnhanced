@@ -494,7 +494,7 @@ async function postMultipart({ serverUrl, workerKey, proxyUrl, operation, accoun
 }
 
 const UPLOAD_CHUNK_SIZE = 10 * 1024 * 1024;
-const MULTIPART_BODY_LIMIT = 90 * 1024 * 1024;
+const MULTIPART_BODY_LIMIT = 10 * 1024 * 1024;
 const UPLOAD_RETRIES = 3;
 
 async function uploadLargeFile({ serverUrl, workerKey, proxyUrl, selected, chunkSize, signal }) {
