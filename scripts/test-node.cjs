@@ -8,6 +8,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
 const TESTS = path.join(ROOT, 'tests', 'node');
@@ -52,7 +53,8 @@ const report = path.join(os.tmpdir(), `gte-test-times-${process.pid}.json`);
 const result = spawnSync(process.execPath, [
   '--test', `--test-concurrency=${concurrency()}`,
   '--test-reporter=spec', '--test-reporter-destination=stdout',
-  `--test-reporter=${path.join(__dirname, 'test-times-reporter.mjs')}`, `--test-reporter-destination=${report}`,
+  // A file:// URL: on Windows Node reads "D:\\…" as a URL with the scheme "d:".
+  `--test-reporter=${pathToFileURL(path.join(__dirname, 'test-times-reporter.mjs')).href}`, `--test-reporter-destination=${report}`,
   ...files,
 ], { cwd: ROOT, stdio: 'inherit' });
 

@@ -3,13 +3,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { LISTS, DATA, compressedCopy } = require('../../scripts/compress-titles.cjs');
 const { readList } = require('../../electron/titles.cjs');
 
+// The content is compared, not the gzip bytes: zlib builds differ between
+// systems (the macOS runner compresses the same list to other bytes).
 test('the gzipped title lists match the .tsv lists (run node scripts/compress-titles.cjs after a change)', () => {
   for (const name of LISTS) {
-    const expected = compressedCopy(fs.readFileSync(path.join(DATA, name)));
-    assert.ok(expected.equals(fs.readFileSync(path.join(DATA, `${name}.gz`))), `${name}.gz is out of date`);
+    const list = fs.readFileSync(path.join(DATA, name));
+    const unpacked = zlib.gunzipSync(fs.readFileSync(path.join(DATA, `${name}.gz`)));
+    assert.ok(unpacked.equals(list), `${name}.gz is out of date`);
+    assert.ok(zlib.gunzipSync(compressedCopy(list)).equals(list));
   }
 });
 

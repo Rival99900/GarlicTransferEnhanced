@@ -49,3 +49,9 @@ test('the macOS build configuration uses the signing hook', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../..', 'package.json'), 'utf8'));
   assert.equal(path.resolve(path.join(__dirname, '../..'), pkg.build.mac.sign), hookPath);
 });
+
+test('the macOS build asks for an ad hoc identity, so electron-builder 26 still calls the hook', () => {
+  const config = require('../../build/electron-builder.macos.cjs');
+  assert.equal(config.mac.identity, '-');
+  assert.equal(path.resolve(path.join(__dirname, '../..'), config.mac.sign), hookPath);
+});
