@@ -6,6 +6,70 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.5.1 (based on GarlicTransfer 0.4.27)
+
+### Additions
+
+- **GarlicSaves free queue suspended** (12 December 2026,
+  `enhanced/free_queue.cjs`): before a transfer opens the PS5 session, the
+  public statistics are read; a closed and empty free queue is a
+  suspension, not a full queue. Without an active Priority Queue the
+  transfer stops with "The GarlicSaves free queue is suspended"
+  (`GTE-GS-05`) and what to do. A GarlicSaves answer that says
+  "suspended" also stops the wait at once, with no quick retries
+  (`remote_oracle.cjs`). Any reading problem lets the transfer go on as
+  before. Android: the same in `HtosDeriver` (`/api/v1/stats` and
+  `/api/v1/account`).
+- Download, Upload and Help: a card with the options (Priority Queue,
+  jailbroken PS5, later), shown while the suspension lasts and GarlicSaves
+  is the oracle (`enhanced/free_queue_view.js`). Help: "The GarlicSaves free
+  queue is suspended: what now?".
+- **Settings → Oracle → Set up a jailbroken PS5…**
+  (`enhanced/local_oracle_check.cjs`, IPC `enhanced:local-oracle-test`):
+  sends the helper through the PS5 payload listener (9021) when it is not
+  running, sends one key request to port 9022 (32 bytes in, 40 out) and
+  starts the save helper on 9023, then sets the local oracle IP, turns off
+  Use remote oracle and saves the settings.
+- Bug report: Python version, the last network check of the session (titles
+  only) and the free queue state.
+- Update window: the size of the download.
+- `scripts/i18n-merge.cjs`: merges new translations (one JSON file) into the
+  24 locales; zh-TW is made from zh-CN (`scripts/i18n-s2t.cjs`).
+
+### Modifications
+
+- Merge of GarlicTransfer 0.4.27: hosted PS5 encryption in batches (20
+  saves of one game and account at most per job), queued jobs polled every
+  10 s, `Retry-After` on HTTP 429 for uploads. Our status polling (retries,
+  queue estimate, minutes waited) is kept in `pollHostedJob`. Upstream's
+  History, network check and Help pages (our PR #92) are already in
+  `electron/enhanced/`; upstream's background updater is not used (ours
+  installs the setup, the portable exe and the AppImage).
+- iOS: `ios/` synced with jxz4y/GarlicTransfer-iOS 17415d9 (0.4.27).
+- GitHub Actions on their Node 24 versions (checkout v5, setup-node v5,
+  setup-python v6, setup-java v5, setup-gradle v5, upload-artifact v6,
+  download-artifact v7).
+- GarlicSaves statistics every 10 s while the window is minimized or hidden.
+- History statistics: unknown errors cut at 110 characters with "…", the
+  whole message as tooltip. Empty History: "Download saves".
+- Tabular figures in tables and statistics; `prefers-reduced-motion` turns
+  animations off.
+- The "What do I need?" answer and the Getting started step no longer call
+  the GarlicSaves account free.
+
+### Fixes
+
+- Android: `EINVAL` on an IPv6 link-local channel without a scope
+  (`ChannelHost`): the interface that reaches the PS5 over IPv4 scopes it,
+  else IPv4 is used; the command channel falls back to IPv4 and the data
+  channel follows the host really used. A race in `UploadServer.stop()`.
+- Android: `UploadReach` logs when the PS5 cannot reach the device (NAT
+  10.0.2.x, another subnet). Without root the app also tries an upload on
+  high ports (41004-41006, announced host-request-port); whether the PS5
+  follows them still has to be confirmed on a real phone.
+- Sidebar: "GarlicTransfer" went 13 px past its edge in a low window (logo
+  50 px, title 15 px, less padding); the overflow check covers the brand row.
+
 ## 0.5.0 (based on GarlicTransfer 0.4.26)
 
 ### Additions

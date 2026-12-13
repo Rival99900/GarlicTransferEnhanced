@@ -10,7 +10,7 @@
 [![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.26-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.27-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -51,7 +51,7 @@ from your own jailbroken PS5.
 
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.26. Enhanced versions follow GarlicTransfer's
+Compared with GarlicTransfer 0.4.27. Enhanced versions follow GarlicTransfer's
 numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
@@ -70,6 +70,11 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - Confirmations in the app's own dialog, in the skin's colours, instead of
     Windows message boxes.
   - The interface in 25 languages.
+- **GarlicSaves free queue suspended**: transfers stop at once with a plain
+  message (Priority Queue members go on), Download, Upload and Help show
+  the options, and **Settings → Oracle → Set up a jailbroken PS5…** sends
+  the helper to a jailbroken PS5, tests its keys and save services, then
+  switches the app to it.
 - **The PS5 is not found?** Help checks this PC's network and firewall, and
   the PS5 at its address; on Windows, **Repair the network** fixes the usual
   causes (a Cancel in the Windows firewall window, a Public network, old
@@ -202,7 +207,7 @@ Get the latest build from the [releases page](https://github.com/Rival99900/Garl
 
 The iOS port is built from [`ios/`](ios/README.md), synced with
 [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) by [@jxz4y](https://github.com/jxz4y)
-(release 0.4.24; the commit is in [`ios/UPSTREAM.json`](ios/UPSTREAM.json)). Its default
+(release 0.4.27; the commit is in [`ios/UPSTREAM.json`](ios/UPSTREAM.json)). Its default
 icon, Angel Garlic, is the Enhanced icon from `build/ios-overrides/`; Classic and
 Enhanced stay available as alternate icons in the app's settings. To get its updates on the iPhone,
 add this source in SideStore or AltStore:
@@ -213,7 +218,16 @@ the prompt shown at startup or **Check for updates** at the bottom of
 Settings. macOS and `.deb` open the release page instead.
 
 You need a PS5 and a PC on the same local network, and either a GarlicSaves
-account (free) or a jailbroken PS5 for the local oracle.
+account or a jailbroken PS5 for the local oracle.
+
+> **GarlicSaves free queue suspended (12 December 2026).** GarlicSaves
+> stopped taking free jobs until further notice; its paid
+> [Priority Queue](https://garlicsaves.com/donate/priority) keeps working.
+> Every transfer needs keys that only a PS5 can make, so without a Priority
+> Queue you need a jailbroken PS5: **Settings → Oracle → Set up a jailbroken
+> PS5…** sends it the helper and tests it. Since 0.5.1 the app says so before
+> the PS5 session opens instead of waiting 30 minutes, and never sends free
+> jobs while the queue is suspended.
 
 ## Quick start
 

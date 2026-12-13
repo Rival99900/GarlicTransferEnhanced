@@ -2041,9 +2041,18 @@ a:focus-visible,
 }
 .local-oracle-dialog .settings-actions {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 14px;
+}
+.local-oracle-dialog .network-check-item strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.local-oracle-dialog .network-check-item p {
+  margin: 4px 0 0;
 }
 @media (max-width: 1000px) {
   .free-queue-options li {
