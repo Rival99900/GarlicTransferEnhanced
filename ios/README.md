@@ -32,86 +32,119 @@
   <a href="#installation">Installation</a> · <a href="#features">Features</a> · <a href="#getting-started">Getting started</a> · <a href="#credits">Credits</a>
 </p>
 
-> **Release status:** Stable 0.4.23 release in preparation. This is a standalone native Swift/SwiftUI port of [GarlicTransfer](https://github.com/earthonion/GarlicTransfer). The initial iOS contribution was merged upstream in [PR #70](https://github.com/earthonion/GarlicTransfer/pull/70), this standalone repository continues to develop and distribute its own builds. Public IPA downloads and source links become available when the corresponding release is published.
-
 ## Features
 
 | Feature | Description |
 | --- | --- |
-| **PS5 transfers** | Discover and pair your console, download original saves and upload compatible saves over your local network. |
-| **Save processing** | Decrypt, encrypt and resign through authorized GarlicSaves workers, with automatic compatible batching and recoverable queues. |
-| **Save library** | Organize saves by game and session, import/export ZIPs, edit decrypted workspaces in Files and manage original backups. |
-| **PSN accounts** | Detect PSN profiles, save account IDs and select target accounts. |
-| **ReRegion · Experimental** | Prepare saves for alternate PPSA title IDs, with optional destination samples. |
-| **Local JB Worker · Experimental** | Select local save processing and the transfer Oracle independently on compatible jailbroken consoles. |
-| **Personalization** | Custom skins, fonts, appearance, Privacy Mode and multilingual support. |
-| **Updates and activity** | Built-in public release updater, queue progress, activity logs and diagnostics. |
+| **PS5 transfers** | Discover and pair your PS5, download original saves and upload compatible saves. |
+| **Save processing** | Decrypt, encrypt and resign saves using authorized workers. |
+| **Save library** | Organize saves, import and export ZIPs, edit decrypted saves in Files and keep original backups. |
+| **PSN accounts** | Detect profiles, save account IDs and choose target accounts. |
+| **ReRegion (Experimental)** | Prepare saves for different PPSA title IDs. |
+| **Local JB Worker (Experimental)** | Use a compatible jailbroken PS5 for save processing or transfer keys. |
+| **Personalization** | Custom themes, skins, fonts, Privacy Mode and five supported languages. |
+| **Updates and activity** | Check for updates, manage your queue, view logs and access diagnostics. |
 
 ## Installation
 
 > [!WARNING]
 > **PS5 firmware and network requirements**
 >
-> For standard PS5 Data Transfer, your PS5 must:
-> - Run the **latest available PlayStation system software**.
-> - Be able to **connect to PlayStation servers**.
-> - **Not use a DNS configuration that blocks PlayStation servers.**
+> Standard PS5 Data Transfer requires the latest PlayStation system software and access to PlayStation servers without blocking DNS.
 >
-> Standard Data Transfer may fail if these requirements are not met.
->
-> These requirements apply to the standard transfer console only. Do not update a separate experimental jailbroken worker console to meet them.
+> Do not update a separate jailbroken worker console to meet these requirements.
 
 ### Requirements
 
 - iPhone or iPad running iOS or iPadOS 17 or newer.
-- A compatible PS5 on the same local network. The console can use Wi-Fi or Ethernet. Allow Local Network access on iOS.
-- A GarlicSaves account with the required authorization for remote processing or transfer keys.
-- A trusted signing method such as [SideStore](https://sidestore.io/), [AltStore Classic](https://faq.altstore.io/altstore-classic/your-altstore) or [Sideloadly](https://sideloadly.io/).
+- A compatible PS5 connected to the same local network through Wi-Fi or Ethernet.
+- A GarlicSaves account with the necessary authorization if using remote services.
+- A trusted signing app such as [SideStore](https://sidestore.io/), [AltStore Classic](https://faq.altstore.io/altstore-classic/your-altstore) or [Sideloadly](https://sideloadly.io/).
 
-A jailbreak is not required on the destination PS5 for supported remote-worker transfers. The experimental local backend requires a compatible jailbroken PS5.
+Your transfer console does not need to be jailbroken. The experimental local worker requires a compatible jailbroken PS5.
 
 ### Manual installation
 
-1. Open [Releases](https://github.com/jxz4y/GarlicTransfer-iOS/releases) and download the available public `GarlicTransfer-iOS-<version>.ipa`.
-2. Sign and install the IPA using your preferred trusted installation method.
+1. Download the IPA from [Releases](https://github.com/jxz4y/GarlicTransfer-iOS/releases).
+2. Sign and install it using your preferred signing method.
 3. Open GarlicTransfer and allow Local Network access.
 
-The IPA is ad-hoc signed and does not include an Apple provisioning profile. Re-sign as required by your installation method. Preserve the existing app data container when updating. Public update checks do not require a GitHub token.
+The IPA requires signing for your device. When updating, preserve the existing app data to keep your saves and settings.
 
-### Sideload sources (Experimental)
+Public update checks do not require a GitHub token.
 
-Use the buttons at the top to add the source through [AltDirect](https://github.com/StikDebug/altdirect) in a compatible installed signing app. Alternatively, copy this URL into a compatible source manager:
+### Sideload sources
+
+Use the buttons at the top of this page to add the source through [AltDirect](https://github.com/StikDebug/altdirect), or copy the following URL into a compatible signing app:
 
 ```text
 https://github.com/jxz4y/GarlicTransfer-iOS/releases/latest/download/sideload-source.json
 ```
 
-Sources list stable releases only and require a published release containing the source asset. Compatibility with ESign, KSign, Scarlet, LiveContainer and other signing apps may vary. Manual IPA installation remains available once an IPA is published.
+The source lists public stable releases. Compatibility with ESign, KSign, Scarlet, LiveContainer and other signing apps may vary.
+
+You can always download the IPA manually from Releases.
+
+**AltStore PAL:** Not supported. The source is intended for AltStore Classic and compatible signing apps.
 
 ## Getting started
 
 ### 1. Connect and authorize
 
-Locate your PS5 or enter its IP address, then pair with the console. Open **Settings → Oracle** and authorize GarlicSaves using your account and the displayed approval code. Local save processing and the transfer Oracle can be configured independently.
+Locate your PS5 or enter its IP address manually. Follow the pairing instructions on your console.
+
+Open **Settings → Oracle** and authorize GarlicSaves using your account and the displayed approval code.
+
+Local save processing and the transfer Oracle can be configured independently.
 
 ### 2. Download saves
 
-Open **Download Saves**, select your saves and follow the console instructions. Finish the session when complete. Original encrypted saves are available in the app library and Files. You can also save detected PSN profiles without downloading saves.
+Open **Download Saves**, select the saves you want to back up and follow the instructions on your PS5.
+
+Finish the transfer session when downloading is complete.
+
+Original saves are stored in the app library and can be accessed through Files. You can also save detected PSN profiles without downloading saves.
 
 ### 3. Process saves
 
-Choose **Decrypt**, **Encrypt** or **Resign** in Saves. Import supported files or select existing saves, choose the target PSN account where required and start the queue in Activity. Decrypted workspaces can be accessed through Files.
+Choose an operation in **Saves**:
 
-Compatible GarlicSaves jobs batch automatically. The release candidate supports up to 20 saves per job and a 1 GiB client-side combined archive limit, subject to device resources, compatibility and server restrictions. Larger inputs have not yet been verified against the live service or on the lowest-memory supported iOS device. Local worker jobs remain individual, with an 80 MiB input ceiling. Remote inputs above 80 MiB use chunked uploads.
+- **Decrypt:** Prepare an encrypted save for editing.
+- **Encrypt:** Prepare a decrypted save for use with a target account.
+- **Resign:** Prepare a compatible encrypted save for a different account.
 
-**Hosted free queue:** GarlicSaves limits the shared free queue to 250 queued jobs. When fresh free-queue statistics reach that limit, new free hosted submissions wait for space. Already accepted jobs remain recoverable, local saves stay intact, and verified Priority accounts are not subject to this free-tier limit. The server makes the final admission decision. Queue availability refreshes while the app is active (normally every 15 seconds, every 10 seconds near capacity, with backoff on errors). This is a read-only check, not automatic job submission. Interrupted jobs require a manual Start / resume queue action. Accepted job IDs and recovery checkpoints remain saved.
+Import your files or select existing saves, then choose the target PSN account where required.
+
+Open **Activity** and start the queue. Decrypted saves can be accessed and edited through Files.
+
+Compatible GarlicSaves jobs batch automatically. Processing limits depend on the app version, selected worker, available device resources and server restrictions.
+
+#### Hosted queue
+
+New free jobs may wait when the shared GarlicSaves queue is full or closed. Verified Priority accounts are not subject to the free-tier capacity limit, but the server determines admission.
+
+Queue availability refreshes while the app is active. Interrupted queues can be resumed manually from Activity.
+
+Accepted jobs and local saves are preserved for recovery.
 
 ### 4. Upload saves
 
 > [!CAUTION]
 > Standard PS5 Data Transfer requires the latest PS5 system software and access to PlayStation servers without blocking DNS.
 
-Select compatible encrypted or resigned results for one title and target account, or eligible original saves from the same download session. You can also import raw encrypted PS5 images or encrypted ZIPs directly in Upload Saves (up to 80 MiB per image). Imports preserve the encrypted bytes and do not resign saves or verify their embedded account or title. Confirm the original account and enter the correct destination title before transferring. Review the destination title and account, confirm the transfer and follow the PS5 prompts under **Settings → System → System Software → Data Transfer**. Keep the app open during the transfer.
+Select compatible saves from your upload library. Depending on your app version, these are organized as:
+
+- **Imported from Files:** Encrypted saves imported directly.
+- **Processed in GarlicTransfer:** Encrypted or resigned results.
+- **Originals from PS5:** Unmodified backups eligible for restoration to their original console and account.
+
+Imported encrypted saves are transferred without resigning. Confirm their ownership and compatibility before uploading.
+
+Review the destination title ID and target account before starting the transfer.
+
+Follow the PS5 prompts under **Settings → System → System Software → Data Transfer** and keep GarlicTransfer open until the transfer finishes.
+
+Save size limits depend on the installed app version, available device resources and save compatibility.
 
 > **Important:** Uploads can overwrite or remove console saves. Keep backups and verify the result in-game before deleting any original files.
 
@@ -119,40 +152,77 @@ Select compatible encrypted or resigned results for one title and target account
 
 ### ReRegion
 
-Choose a decrypted save, destination PPSA title ID and target account. The app prepares a separate workspace and queues encryption while preserving the original save. The default method changes regional metadata and retains the source keystone. A destination sample or keystone may be supplied when needed.
+Choose a decrypted save, destination PPSA title ID and target account.
 
-ReRegion is not a universal game-specific conversion or cryptographic re-key. Compatibility varies by game.
+GarlicTransfer creates a separate copy of the save and queues encryption while preserving the original save.
+
+The default method changes regional metadata and retains the source keystone. You can provide a destination sample or keystone when needed.
+
+ReRegion compatibility varies by game. It does not guarantee that every save can be converted between regions.
+
+### Local JB Worker
+
+Use a compatible jailbroken PS5 for local save processing or transfer key derivation.
+
+The two options can be configured independently:
+
+- **Local save processing:** Decrypt, encrypt and resign through your local worker.
+- **Local transfer Oracle:** Handle pairing and transfer key derivation through your local helper.
+
+Turning off the local transfer Oracle uses authorized GarlicSaves for transfer keys while keeping local processing enabled. There is no automatic remote fallback.
 
 <details>
-<summary><strong>Local JB Worker — setup and compatibility</strong></summary>
+<summary><strong>Local worker setup and troubleshooting</strong></summary>
 
-The [GarlicSaves server worker](https://github.com/earthonion/garlic-worker) (`garlic-worker-ps5.elf`) is not the local helper. GarlicTransfer iOS bundles the separate [GarlicTransfer local helper](https://github.com/earthonion/GarlicTransfer/tree/dad7aa1d01efaa408ffa85910e44985a1c5a0b11/poc/local_worker) (`garlic-local-worker.elf`). Loading the server worker alone will not make the local backend discoverable. Release-candidate builds recompile the pinned personal helper with the runtime process name `GarlicLocal.elf` for easier identification. The payload resource remains `garlic-local-worker.elf`. The official volunteer worker is unchanged. The renamed build requires PS5 hardware validation.
+The bundled [GarlicTransfer local helper](https://github.com/earthonion/GarlicTransfer/tree/dad7aa1d01efaa408ffa85910e44985a1c5a0b11/poc/local_worker) (`garlic-local-worker.elf`) is different from the [GarlicSaves server worker](https://github.com/earthonion/garlic-worker) (`garlic-worker-ps5.elf`).
 
-1. On your own compatible jailbroken PS5, start an ELF loader.
-2. In Configure JB Worker, locate the console or enter its IP and firmware and choose **Connect directly by IP**.
-3. Enable automatic deployment and choose **Start local helper**. The app deploys its bundled helper if the worker connection is refused.
-4. Run JB diagnostics again. A valid local worker greeting on TCP 9023 verifies the protocol, while TCP 9022 and 9024 check Oracle and shutdown reachability.
+1. Start an ELF loader on your compatible jailbroken PS5.
+2. Open **Configure JB Worker** and locate the console, or enter its IP address and firmware.
+3. Select **Connect directly by IP**, enable automatic deployment and choose **Start local helper**.
+4. Run JB diagnostics to verify the connection.
 
-If TCP 9021 (or your configured loader port) is reachable but 9023 is not verified, the loader is responding but the correct local helper has not been verified. Diagnostics alone never send a payload. Export the diagnostic report including the startup result if the helper does not respond. Firmware eligibility alone does not establish compatibility.
+| Port | Purpose |
+| --- | --- |
+| TCP 9021 | Default ELF loader |
+| TCP 9022 | Transfer Oracle |
+| TCP 9023 | Local worker |
+| TCP 9024 | Helper shutdown |
 
-The **Local save processing** switch controls decrypt, encrypt and resign. **Local transfer Oracle** controls pairing and the session-key derivation used by Download Saves and Upload Saves. Turning the transfer switch off uses authorized GarlicSaves for transfer keys only; local save jobs remain local. Firmware 5.50 testing confirmed local decrypt/resign and an OFW upload using GarlicSaves transfer keys. Local transfer key derivation and CoW encryption on this firmware still need investigation. No automatic remote fallback occurs.
+A reachable loader does not confirm that the helper is running. Diagnostics do not deploy payloads on their own.
 
+Firmware 5.50 testing confirmed local decryption, resigning and an upload to an official-firmware PS5 using GarlicSaves transfer keys. Local transfer key derivation and CoW encryption on that firmware still require investigation.
+
+If the helper does not respond, export a diagnostic report with the startup result. Compatibility depends on firmware and helper support.
 
 </details>
 
 ## Compatibility and privacy
 
-- Hardware and firmware coverage is not universal. Experimental features require additional validation.
-- Background execution is subject to iOS limits. Keep the app open during console transfers.
-- Privacy Mode masks supported information in the interface and reports. It does not encrypt saves or protect every external screen.
-- Local deletion does not delete saves on your PS5, remove separate exported copies or cancel hosted jobs.
-- Activity logs default to three-hour retention, with a Keep Forever option. Save files, Upload History and queue recovery data are managed separately.
+### Compatibility
+
+GarlicTransfer supports iPhone and iPad, but not every console firmware, save or experimental feature is verified.
+
+Keep the app open during PS5 transfers. Background execution is limited by iOS and iPadOS.
+
+### Privacy and save management
+
+**Privacy Mode** masks supported sensitive information in the app and reports. It does not encrypt your saves or protect external screens.
+
+Deleting a local save does not delete the copy on your PS5, remove separately exported files or cancel hosted jobs.
+
+Activity logs are retained for three hours by default. You can select **Keep Forever** if needed. Saves, Upload History and queue recovery data are managed separately.
 
 [Privacy Policy](PRIVACY.md) · [Terms of Use](TERMS.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Support
 
-Report bugs through [GitHub Issues](https://github.com/jxz4y/GarlicTransfer-iOS/issues). Include the app version, device OS, console firmware, operation and relevant redacted logs. Do not share credentials, account IDs, console identifiers or IP addresses. Report security vulnerabilities privately using [SECURITY.md](SECURITY.md).
+Report issues through [GitHub Issues](https://github.com/jxz4y/GarlicTransfer-iOS/issues).
+
+Include your app version, device OS, PS5 firmware, affected operation, any displayed diagnostic code and relevant redacted logs.
+
+Do not share credentials, account IDs, console identifiers or IP addresses.
+
+Report security vulnerabilities privately using [SECURITY.md](SECURITY.md).
 
 ## Credits
 
@@ -165,7 +235,9 @@ Report bugs through [GitHub Issues](https://github.com/jxz4y/GarlicTransfer-iOS/
 
 ## License
 
-Licensed under [GPL-3.0](LICENSE). Bundled components retain their respective licenses and source notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+GarlicTransfer iOS is licensed under [GPL-3.0](LICENSE).
+
+Bundled components retain their respective licenses and source notices. See [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 Game covers, artwork, logos and trademarks belong to their respective owners. GarlicTransfer iOS is an unofficial community project and is not affiliated with Sony Interactive Entertainment.
 
@@ -195,44 +267,40 @@ xcodebuild -project GarlicTransferIOS.xcodeproj -scheme GarlicTransferIOS \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 build
 ```
 
-The [CI workflow](.github/workflows/ios.yml) also bundles the GPL local worker and verifies its SHA-256. The release candidate builds the name-only variant from pinned source using `Scripts/BuildRenamedLocalHelper.sh`, verifies the generated manifest and retains corresponding source in the CI helper artifact. Other builds use the original checksum-pinned binary. Application and helper licenses and source notices are bundled. Use the same helper steps for equivalent local builds. No private signing credentials are needed for the ad-hoc signing stage. The local build command above compiles without signing, while CI signs nested code and the app with `codesign --sign -`, verifies the result and packages it. Public releases include the ad-hoc signed IPA and its SHA-256 checksum.
+The [CI workflow](.github/workflows/ios.yml) builds and packages the IPA, verifies the bundled local helper and includes the required licenses and source notices.
 
-The initial upstream integration places iOS alongside desktop and Android. Subsequent standalone changes require a separately reviewed synchronization before claiming upstream parity.
+The local build command above compiles without signing. CI applies ad-hoc signing to nested code and the app before packaging.
+
+Public releases include the IPA and its SHA-256 checksum.
+
+The initial iOS contribution was merged into [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/pull/70). This standalone repository maintains its own development and releases. Upstream and standalone versions may differ.
 
 </details>
 
 <details>
 <summary><strong>Release packaging and versioning</strong></summary>
 
-Stable releases use `v<version>` and prereleases use `v<version>-beta.1`, `-beta.2` and so on. Existing Git tags are never moved. The gated publication workflow supports a verified newer build under the same managed version tag. Ordinary candidate IPA filenames use `GarlicTransfer-iOS-<version>.ipa`; the prepared stable public workflow uses `GarlicTransfer-iOS-<version>.ipa`. Keep the checksum asset and its display label intact: it records the internal build number and Actions run ID for the updater independently of the editable release title and notes. The updated app also accepts legacy `ios-build-` releases as a fallback when no valid version-tagged public release is available. Older installed clients need to install a compatible build manually before they can discover version-tagged public releases.
+Stable releases use `v<version>`. Prereleases use `v<version>-beta.1`, `-beta.2` and so on.
 
+IPA filenames use `GarlicTransfer-iOS-<version>.ipa`. Keep the checksum asset and its label intact because the updater uses them to identify the internal build and Actions run.
+
+Existing Git tags are not moved. Publication of a newer build under a managed version tag requires the gated verification workflow.
+
+Older clients may require a manual update before they can discover version-tagged public releases.
 
 </details>
 
 ## Release History
 
 <!-- garlic-release-history:start -->
-## v0.4.24
-Latest build: 529
+## v0.4.27
+Latest build: 656
 
-### Build 529 - Initial release
+### Build 656 - Initial release
 #### What's Changed
 
-- Support native resizing of existing game files in original CoW experiment
-- Require resize-capable experimental helper and update iOS encryption guidance
-- Translate variable-size original CoW experiment guidance
-- Align marketing version with 0.4.23 and order Actions updates by build number
-- Add verified official volunteer payload transport and receipt policy
-- Add volunteer consent UI and protect personal jobs from worker conflicts
+- No user-facing changes recorded.
 
-<!-- garlic-source:d9738731c1f228e86c7d63261a9b7993b25defca -->
+<!-- garlic-source:656677360abe02cddda0262679d1534c8f2dd3ec -->
 
-
-## v0.4.23
-Latest build: 509
-
-### Build 509 - Initial release
-- Validate exact public release proof and run candidate CI
-
-<!-- garlic-source:e97f8ea29aa6fff9bb0439b06a9cddadd3d68adc -->
 <!-- garlic-release-history:end -->

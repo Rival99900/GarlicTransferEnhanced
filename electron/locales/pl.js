@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "Zaszyfrowane zapisy zapisano w folderze konta: {0}. Oryginały z LocalFolder zostają zachowane.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Opublikuj te zapisy PS4 z LocalFolder albo szyfruj je pojedynczo.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Przed szyfrowaniem wpisz 16-cyfrowe szesnastkowe ID konta.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "Szyfrowanie {0} zapisów, po jednym zadaniu GarlicSaves na zapis…",
+    "Encrypting {0} saves, in batches…": "Szyfrowanie {0} zapisów partiami…",
     "Encrypting {0} saves…": "Szyfrowanie zapisów: {0}…",
     "Encrypting your edited save…": "Szyfrowanie edytowanego zapisu…",
     "Replace {0} with your edited save? A backup will be created first.": "Zastąpić {0} edytowanym zapisem? Najpierw zostanie utworzona kopia zapasowa.",

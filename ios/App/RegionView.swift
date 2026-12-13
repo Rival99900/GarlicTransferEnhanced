@@ -418,6 +418,9 @@ import GarlicCore
             }
         } else {
             let results=candidates.filter{selected.contains($0.id)}
+            if Set(results.map{$0.account.lowercased()}).count>1 {
+                reasons.append("Select one game and one target account per transfer.")
+            }
             if results.contains(where:{!AccountID.valid($0.account) || model.resultURL($0)==nil}) {
                 reasons.append("Missing encrypted result or target account.")
             }
@@ -447,7 +450,7 @@ import GarlicCore
     private struct UploadGameGroup<Entry:Identifiable>:Identifiable where Entry.ID == UUID {
         let id:String
         let dates:[UploadDateGroup<Entry>]
-        var title:String {id == "imported" ? "Imported saves" : GameTitles.name(id)}
+        var title:String {id == "imported" ? "Unknown game" : GameTitles.name(id)}
         var ids:Set<UUID> {Set(dates.flatMap{$0.entries.map(\.id)})}
     }
     private struct UploadUserGroup<Entry:Identifiable>:Identifiable where Entry.ID == UUID {
@@ -531,7 +534,7 @@ import GarlicCore
             GameCoverThumbnail(titleID:id,accent:.accentColor,enabled:showCovers,width:40,height:56)
                 .accessibilityHidden(true)
             VStack(alignment:.leading,spacing:3) {
-                if id=="imported" {Text("Imported saves").garlicFont(.headline)}
+                if id=="imported" {Text("Unknown game").garlicFont(.headline)}
                 else {
                     Text(title).garlicFont(.headline)
                     Text(id).garlicFont(.caption).foregroundStyle(.secondary)
@@ -660,7 +663,9 @@ import GarlicCore
                 if model.showTransferFreeQueueNotice && !model.uploading {
                     Section {FreeQueueNotice(model:model)}
                 }
-                Section("Imported encrypted saves") {
+                Section("Imported from Files") {
+                    Text("Already-encrypted saves imported from Files. Transferred without resigning.")
+                        .garlicFont(.caption).foregroundStyle(.secondary)
                     Button {showEncryptedImport=true} label:{
                         Label("Import encrypted saves",systemImage:"folder.badge.plus")
                     }.disabled(!model.canManageSaves)
@@ -678,19 +683,25 @@ import GarlicCore
                         }
                     }
                 }
-                Section("Processed saves") {
-                    if processedCandidates.isEmpty {Text("Encrypt or resign a save first.")}
+                Section("Processed in GarlicTransfer") {
+                    Text("Saves you encrypted or resigned using GarlicTransfer.")
+                        .garlicFont(.caption).foregroundStyle(.secondary)
+                    if processedCandidates.isEmpty {Text("Encrypt or resign a save first.").garlicFont(.caption).foregroundStyle(.secondary)}
                     let ids=Set(processedCandidates.map(\.id))
                     Text("\(ids.intersection(selected).count) of \(ids.count) saves selected").garlicFont(.caption).foregroundStyle(.secondary)
                     groupedSaves(processedGroups(processedCandidates),original:false) {item in
                         VStack(alignment:.leading,spacing:5) {
                             selectionRow(item.filename,id:item.id,original:false)
+                            Text(LocalizedStringKey(item.operation == .encrypt ? "Encrypted result" : "Resigned result"))
+                                .garlicFont(.caption).foregroundStyle(.secondary)
                             if let region=detectedTitles[item.id] ?? item.targetTitleID {Text("Destination: \(region)").garlicFont(.caption)}
                             if let url=model.resultURL(item) {ShareLink(item:url){Label("Export ZIP",systemImage:"square.and.arrow.up")}}
                         }
                     }
                 }
-                Section("Downloaded PS5 Originals") {
+                Section("Originals from PS5") {
+                    Text("Unmodified backups for restoring to their original console and account.")
+                        .garlicFont(.caption).foregroundStyle(.secondary)
                     Text("\(originalIDs.intersection(selected).count) of \(originalIDs.count) saves selected").garlicFont(.caption).foregroundStyle(.secondary)
                     groupedSaves(originalGroups,original:true) {file in
                         selectionRow(file.name,id:file.id,original:true)
@@ -877,7 +888,7 @@ import GarlicCore
                 Section {
                     Button {picking=true} label:{Label("Import encrypted saves",systemImage:"folder.badge.plus")}
                         .disabled(!confirmed || !AccountID.valid(target) || target=="0000000000000000" || !model.canManageSaves)
-                    Text("Choose an encrypted PS5 image or ZIP. Maximum 80 MiB per image. Enter the destination title before transferring.")
+                    Text("Choose an encrypted PS5 image or ZIP. The destination title can be checked before transfer.")
                         .garlicFont(.caption).foregroundStyle(.secondary)
                 }
             }.garlicListBackground(palette.background)

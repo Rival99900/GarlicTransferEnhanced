@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "Зашифрованих збережень записано в теку облікового запису: {0}. Оригінали LocalFolder лишаються.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Опублікуйте ці збереження PS4 з LocalFolder або шифруйте їх по одному.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Перед шифруванням введіть 16-значний шістнадцятковий ID облікового запису.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "Шифрування {0} збережень, по одному завданню GarlicSaves на кожне…",
+    "Encrypting {0} saves, in batches…": "Шифрування збережень ({0}) пакетами…",
     "Encrypting {0} saves…": "Шифрування збережень ({0})…",
     "Encrypting your edited save…": "Шифрування зміненого збереження…",
     "Replace {0} with your edited save? A backup will be created first.": "Замінити {0} зміненим збереженням? Спершу буде створено резервну копію.",

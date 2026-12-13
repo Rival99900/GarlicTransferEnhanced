@@ -55,3 +55,9 @@ test('the macOS build asks for an ad hoc identity, so electron-builder 26 still 
   assert.equal(config.mac.identity, '-');
   assert.equal(path.resolve(path.join(__dirname, '../..'), config.mac.sign), hookPath);
 });
+
+test('the locked signing library exposes the promise-based signAsync API', () => {
+  const builderDir = path.dirname(require.resolve('app-builder-lib'));
+  const signer = require(require.resolve('@electron/osx-sign', { paths: [builderDir] }));
+  assert.equal(typeof signer.signAsync, 'function');
+});

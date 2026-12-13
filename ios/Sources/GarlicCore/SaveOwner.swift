@@ -680,7 +680,7 @@ extension SaveOwner {
             guard size>0,UploadWire.supportsImageSize(UInt64(size)),
                   entry.name.lowercased() != "manifest.json",
                   names.insert(entry.name.lowercased()).inserted,
-                  UInt64(size)<=512*1024*1024-total else {
+                  ConsoleTransferLimits.fitsAggregate(total:total,adding:UInt64(size)) else {
                 throw WorkerError.invalid("Invalid or oversized encrypted save image.")
             }
             // Exercise the same filename/path checks as the native upload.

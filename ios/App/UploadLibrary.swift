@@ -38,6 +38,33 @@ enum UploadLibrary {
         let final_header:String
     }
     private static func hex(_ data:Data)->String {data.map{String(format:"%02x",Int($0))}.joined()}
+    // Extract into a fresh private directory, then hash the image in bounded blocks.
+    private static func stageResult(_ source:URL,stage:URL,total:UInt64)throws->(name:String,url:URL,size:UInt64,digest:String) {
+        guard total<ConsoleTransferLimits.maxEntryBytes else{throw WorkerError.invalid("Upload library exceeds 1 GiB.")}
+        let directory=stage.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:false,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
+        let remaining=Int(ConsoleTransferLimits.maxEntryBytes)-Int(total)
+        let image=try SaveOwner.extractEncryptedResult(at:source,to:directory,limit:min(UploadWire.maxImageSize,remaining))
+        let size=try image.url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+        guard size>0,ConsoleTransferLimits.fitsAggregate(total:total,adding:UInt64(size)) else{throw WorkerError.invalid("Upload library exceeds 1 GiB.")}
+        let input=try FileHandle(forReadingFrom:image.url)
+        defer{try? input.close()}
+        var hash=SHA256(),remainingBytes=size
+        while remainingBytes>0 {
+            try BlockingIO.checkCancellation()
+            let count=min(DiskSaveIO.blockSize,remainingBytes)
+            guard let chunk=try input.read(upToCount:count),chunk.count==count else{throw WorkerError.invalid("Prepared image size changed.")}
+            hash.update(data:chunk);remainingBytes-=chunk.count
+        }
+        guard (try input.read(upToCount:1) ?? Data()).isEmpty else{throw WorkerError.invalid("Prepared image size changed.")}
+        return (image.name,image.url,UInt64(size),hex(Data(hash.finalize())))
+    }
+    private static func installStagedImage(_ source:URL,to destination:URL)throws {
+        let fm=FileManager.default
+        try fm.setAttributes([.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication],ofItemAtPath:source.path)
+        try fm.moveItem(at:source,to:destination)
+        try fm.removeItem(at:source.deletingLastPathComponent())
+    }
     private static func sqlQuote(_ value:String)->String {"'"+value.replacingOccurrences(of:"'",with:"''")+"'"}
     private static func createMetadata(context:ConsoleUploadContext.Context,output:URL,user:String,title:String,size:UInt64,backup:UInt64,external:Bool=false,expectedAccount:String?=nil)throws->(UInt32,String) {
         guard let numeric=UInt32(user,radix:16) else{throw WorkerError.invalid("Invalid console user")}
@@ -156,9 +183,9 @@ enum UploadLibrary {
             let bytes:UInt64,digest:String
             if input.unchangedOriginal {
                 guard UploadWire.supportsImageSize(original.size) else {
-                    throw WorkerError.invalid("Original save image exceeds the 80 MiB upload limit.")
+                    throw WorkerError.invalid("Original save image exceeds the 1 GiB upload limit.")
                 }
-                guard UInt64(size)==original.size,original.size<=512*1024*1024-total,
+                guard UInt64(size)==original.size,ConsoleTransferLimits.fitsAggregate(total:total,adding:original.size),
                       let saved=captured.files.first(where:{$0.id==original.id}),
                       saved.sha256==original.sha256,saved.size==original.size,
                       saved.sourceHostID==original.sourceHostID,saved.sourceAccountID==original.sourceAccountID else {
@@ -170,12 +197,12 @@ enum UploadLibrary {
                 bytes=original.size
             } else {
                 guard size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Invalid result ZIP")}
-                let image=try SaveOwner.encryptedRestoreImage(Data(contentsOf:input.result,options:.mappedIfSafe),limit:UploadWire.maxImageSize)
+                let image=try stageResult(input.result,stage:stage,total:total)
                 guard image.name==original.name else{throw WorkerError.invalid("Encrypted image name differs from original slot: "+original.name)}
-                bytes=UInt64(image.bytes.count)
-                guard bytes<=512*1024*1024-total else{throw WorkerError.invalid("Upload library exceeds 512 MiB")}
-                try image.bytes.write(to:destination,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
-                digest=hex(Data(SHA256.hash(data:image.bytes)))
+                bytes=image.size
+                guard ConsoleTransferLimits.fitsAggregate(total:total,adding:bytes) else{throw WorkerError.invalid("Upload library exceeds 1 GiB")}
+                try installStagedImage(image.url,to:destination)
+                digest=image.digest
             }
             let header=try UploadWire.restoredRecord(original.wireHeader,originalEntry:original.entryID,entry:entry,path:path,size:bytes)
             payloads.append(Payload(path:path,file:original.name,size:bytes,sha256:digest,header:hex(header)))
@@ -240,15 +267,15 @@ enum UploadLibrary {
             try Task.checkCancellation()
             let v=try input.result.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
             guard v.isRegularFile==true,v.isSymbolicLink != true,let size=v.fileSize,size>0,size<=WorkerClient.maxRemoteInput else{throw WorkerError.invalid("Invalid result ZIP.")}
-            let image=try SaveOwner.encryptedRestoreImage(Data(contentsOf:input.result,options:.mappedIfSafe),limit:UploadWire.maxImageSize)
+            let image=try stageResult(input.result,stage:stage,total:total)
             let name=image.name
             guard name.lowercased() != "manifest.json",names.insert(name.lowercased()).inserted else{throw WorkerError.invalid("Duplicate or reserved encrypted image filename.")}
             let path="/user/home/\(user.id)/savedata_prospero/\(title)/\(name)"
-            let bytes=UInt64(image.bytes.count)
-            guard bytes<=512*1024*1024-total else{throw WorkerError.invalid("Upload library exceeds 512 MiB.")}
+            let bytes=image.size
+            guard ConsoleTransferLimits.fitsAggregate(total:total,adding:bytes) else{throw WorkerError.invalid("Upload library exceeds 1 GiB.")}
             let header=try UploadWire.record(entry:entry,path:path,size:bytes)
-            try image.bytes.write(to:assets.appendingPathComponent(name),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
-            payloads.append(Payload(path:path,file:name,size:bytes,sha256:hex(Data(SHA256.hash(data:image.bytes))),header:hex(header)))
+            try installStagedImage(image.url,to:assets.appendingPathComponent(name))
+            payloads.append(Payload(path:path,file:name,size:bytes,sha256:image.digest,header:hex(header)))
             total+=bytes
             if name.hasPrefix("sdimg_sce_bu_") || (name.hasPrefix("sce_bu_") && name.hasSuffix(".bin")) {backup+=bytes}
         }

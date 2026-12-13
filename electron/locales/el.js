@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "{0} κρυπτογραφημένες αποθηκεύσεις αποθηκεύτηκαν στον φάκελο λογαριασμού. Τα πρωτότυπα του LocalFolder διατηρούνται.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Δημοσιεύστε αυτές τις αποθηκεύσεις PS4 από το LocalFolder ή κρυπτογραφήστε τις μία μία.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Εισαγάγετε δεκαεξαδικό ID λογαριασμού 16 ψηφίων πριν από την κρυπτογράφηση.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "Κρυπτογράφηση {0} αποθηκεύσεων, μία εργασία GarlicSaves για καθεμία…",
+    "Encrypting {0} saves, in batches…": "Κρυπτογράφηση {0} αποθηκεύσεων σε παρτίδες…",
     "Encrypting {0} saves…": "Κρυπτογράφηση {0} αποθηκεύσεων…",
     "Encrypting your edited save…": "Κρυπτογράφηση επεξεργασμένης αποθήκευσης…",
     "Replace {0} with your edited save? A backup will be created first.": "Αντικατάσταση του {0} με την επεξεργασμένη αποθήκευση; Θα δημιουργηθεί πρώτα αντίγραφο ασφαλείας.",

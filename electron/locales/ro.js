@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "Salvări criptate salvate în folderul contului: {0}. Originalele din LocalFolder se păstrează.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Publică aceste salvări PS4 din LocalFolder sau criptează-le pe rând.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Introdu un ID de cont hexazecimal de 16 cifre înainte de criptare.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "Se criptează {0} salvări, câte o lucrare GarlicSaves fiecare…",
+    "Encrypting {0} saves, in batches…": "Se criptează {0} salvări în loturi…",
     "Encrypting {0} saves…": "Se criptează salvările ({0})…",
     "Encrypting your edited save…": "Se criptează salvarea editată…",
     "Replace {0} with your edited save? A backup will be created first.": "Înlocuiești {0} cu salvarea editată? Mai întâi se creează o copie de rezervă.",

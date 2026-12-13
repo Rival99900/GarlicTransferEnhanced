@@ -1,7 +1,10 @@
 import copy
 import hashlib
 import unittest
-from PublishingPromotion import Promotion, exact_file, sha
+import subprocess
+import tempfile
+from pathlib import Path
+from PublishingPromotion import Promotion, exact_file, sha, source_sync_plan, apply_source_sync
 from PublishingRehearsal import file_record
 
 VERSION = "0.4.23"
@@ -85,11 +88,12 @@ def fixture(existing=True):
     return transport,manifest
 
 class PromotionTests(unittest.TestCase):
-    def test_release_title_omits_build_number(self):
-        for kind, expected in (("stable", "GarlicTransfer iOS 0.4.23"),
-                               ("prerelease", "GarlicTransfer iOS 0.4.23 - Prerelease")):
+    def test_release_title_is_version_tag(self):
+        for kind, expected in (("stable", "v0.4.23"),
+                               ("prerelease", "v0.4.23-beta.1")):
             t,m=fixture(False)
             m["kind"]=kind
+            m["tag"]=expected
             tx=Promotion(t,m,FILES,DESC,README)
             self.assertEqual(tx.title,expected)
             self.assertIn("Latest build: 385",tx.body)
@@ -152,3 +156,101 @@ class PromotionTests(unittest.TestCase):
         from PublishingPromotion import GitHubRelease
         with self.assertRaises(ValueError):
             GitHubRelease(writable=False).create_tag("v0.4.23","b"*40)
+
+
+
+class SourceSynchronizationTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        self.repo = self.root / "repo"
+        self.repo.mkdir()
+        self.git("init", "-b", "main")
+        self.git("config", "user.name", "Fixture")
+        self.git("config", "user.email", "fixture@example.invalid")
+        self.git("config", "commit.gpgsign", "false")
+        # Temporary repositories must not spawn background maintenance that
+        # races TemporaryDirectory cleanup on macOS.
+        self.git("config", "maintenance.auto", "false")
+        self.git("config", "maintenance.autoDetach", "false")
+        self.git("config", "gc.auto", "0")
+        self.git("config", "gc.autoDetach", "false")
+        (self.repo / "README.md").write_text("# App\n\nOriginal details\n\nKeep this section\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-m", "base")
+        self.git("checkout", "-b", "release-candidate")
+        (self.repo / "README.md").write_text("# App\n\nUpdated details\n\nKeep this section\n", encoding="utf-8")
+        (self.repo / "feature.txt").write_text("prepared feature", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-m", "prepared")
+        self.source = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "main")
+        (self.repo / "README.md").write_text("# App\n\nOriginal details\n\nKeep this section\n\nMain-only notes\n", encoding="utf-8")
+        (self.repo / "main-only.txt").write_text("preserve", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-m", "main-only")
+        self.head = self.git("rev-parse", "HEAD").strip()
+        self.remote = self.root / "remote.git"
+        self.git("clone", "--bare", str(self.repo), str(self.remote))
+        self.git("--git-dir", str(self.remote), "config", "maintenance.auto", "false")
+        self.git("--git-dir", str(self.remote), "config", "maintenance.autoDetach", "false")
+        self.git("--git-dir", str(self.remote), "config", "gc.auto", "0")
+        self.git("--git-dir", str(self.remote), "config", "gc.autoDetach", "false")
+        self.git("remote", "add", "origin", str(self.remote))
+        self.manifest = {"source_sha": self.source, "source_run_id": "300", "tag": "v0.4.23",
+                         "readme_sha": self.git("rev-parse", "HEAD:README.md").strip(),
+                         "update_readme": True}
+
+    def git(self, *args):
+        result = subprocess.run(["git", *args], cwd=self.repo, capture_output=True)
+        if result.returncode != 0:
+            raise ValueError("Git operation failed")
+        return result.stdout.decode("utf-8")
+
+    def plan(self, head=None, candidate=None):
+        return source_sync_plan(self.manifest, DESC, README, head or self.head,
+                                candidate or self.source, self.git)
+
+    def test_clean_merge_preserves_both_branches_and_resumes(self):
+        adjusted, readme, merge = self.plan()
+        self.assertIsNotNone(merge)
+        self.assertIn("Updated details", readme)
+        self.assertIn("Main-only notes", readme)
+        self.assertIn(DESC.strip(), readme)
+        self.assertEqual(self.git("ls-remote", "origin", "refs/heads/main").split()[0], self.head)
+        apply_source_sync(merge, self.git)
+        actual = self.git("ls-remote", "origin", "refs/heads/main").split()[0]
+        self.assertEqual(self.git("show", actual + ":main-only.txt"), "preserve")
+        self.assertEqual(self.git("show", actual + ":feature.txt"), "prepared feature")
+        self.assertEqual(self.git("show", "-s", "--format=%P", actual).split(), [self.head,self.source])
+        self.assertEqual(self.plan(head=actual), (adjusted,readme,None))
+
+    def test_unrelated_candidate_and_readme_change_fail_closed(self):
+        with self.assertRaises(ValueError):
+            self.plan(candidate=self.head)
+        self.manifest["readme_sha"] = "0"*40
+        with self.assertRaises(ValueError):
+            self.plan()
+        self.assertEqual(self.git("ls-remote", "origin", "refs/heads/main").split()[0], self.head)
+
+    def test_merge_conflict_does_not_move_main(self):
+        (self.repo / "README.md").write_text("# App\n\nConflicting details\n\nKeep this section\n", encoding="utf-8")
+        self.git("add", "README.md")
+        self.git("commit", "-m", "conflict")
+        conflicting = self.git("rev-parse", "HEAD").strip()
+        self.manifest["readme_sha"] = self.git("rev-parse", "HEAD:README.md").strip()
+        with self.assertRaises(ValueError):
+            self.plan(head=conflicting)
+        self.assertEqual(self.git("ls-remote", "origin", "refs/heads/main").split()[0], self.head)
+
+    def test_main_advance_rejects_stale_merge(self):
+        _, _, merge = self.plan()
+        (self.repo / "later.txt").write_text("later", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-m", "later")
+        self.git("push", "origin", "main")
+        with self.assertRaises(ValueError):
+            apply_source_sync(merge, self.git)
+        self.assertEqual(self.git("ls-remote", "origin", "refs/heads/main").split()[0],
+                         self.git("rev-parse", "HEAD").strip())

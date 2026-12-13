@@ -28,6 +28,7 @@ REPO = "jxz4y/GarlicTransfer-iOS"
 MAX_IPA = 128 * 1024 * 1024
 SHA = re.compile(r"[a-f0-9]{64}")
 COMMIT = re.compile(r"[a-f0-9]{40}")
+AUTO_SOURCE_SYNC = 1
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -156,6 +157,10 @@ class GitHubRelease:
         return rows
 
     def find(self, tag):
+        if self.release_id is not None:
+            exact = self.fetch(f"{self.root}/releases/{self.release_id}")
+            require(exact["tag_name"] == tag, "Release ID changed")
+            return exact
         rows = [r for r in self.releases() if r["tag_name"] == tag]
         require(len(rows) <= 1, "Ambiguous release")
         if not rows:
@@ -205,8 +210,11 @@ class GitHubRelease:
         self.request("POST", "git/refs", {"ref": "refs/tags/" + tag, "sha": commit})
 
     def create_release(self, tag, commit, name, body, pre):
-        self.request("POST", "releases", {"tag_name": tag, "target_commitish": commit,
+        created = self.request("POST", "releases", {"tag_name": tag, "target_commitish": commit,
                      "name": name, "body": body, "draft": True, "prerelease": pre, "make_latest": "false"})
+        require(type(created.get("id")) is int and created["id"] > 0
+                and created["tag_name"] == tag and created["draft"] is True, "Invalid draft creation response")
+        self.release_id = created["id"]
 
     def upload(self, name, file):
         data, label = file
@@ -239,7 +247,7 @@ class Promotion:
         self.pre = manifest["kind"] == "prerelease"
         self.old = manifest["release_snapshot"]
         self.baseline = self.old["assets"]
-        self.title = f"GarlicTransfer iOS {manifest['version']}" + (" - Prerelease" if self.pre else "")
+        self.title = self.tag
         self.body = description.rstrip() + f"\n\n<!-- garlic-promotion-run:{self.run} -->\n"
         if signature:
             self.body += f"<!-- garlic-update-signature:{signature} -->\n"
@@ -367,6 +375,89 @@ class Promotion:
                 and not any(n in assets for n in self.stage.values()),"Promotion incomplete")
         return release
 
+def git_command(*args):
+    result = subprocess.run(["git", *args], capture_output=True, timeout=180)
+    require(result.returncode == 0, "Source synchronization stopped: Git operation failed or merge conflict")
+    return result.stdout.decode("utf-8")
+
+
+def source_sync_plan(manifest, description, prepared_readme, head, candidate, git=git_command):
+    """Compute a clean merge of the signed source, without modifying any ref.
+
+    A prior synchronization is recovered from its exact two-parent merge
+    commit. The original rehearsed README must be the first parent's blob.
+    This permits the managed history update to preserve both branches' docs
+    without weakening the existing concurrent-README-change guard.
+    """
+    source = manifest["source_sha"]
+    require(all(COMMIT.fullmatch(s) for s in (head, candidate, source)), "Invalid source ref")
+    marker = "Integrate prepared GarlicTransfer source " + manifest["source_run_id"] + " " + source
+    integrated = git("merge-base", source, head).strip() == source
+    merge = None
+    if integrated:
+        matches = git("log", "--first-parent", "--format=%H", "--fixed-strings",
+                      "--grep=" + marker, head).splitlines()
+        if not matches:
+            return manifest, prepared_readme, None
+        require(len(matches) == 1, "Ambiguous source synchronization history")
+        commit = matches[0]
+        parents = git("show", "-s", "--format=%P", commit).split()
+        require(len(parents) == 2 and parents[1] == source
+                and git("show", "-s", "--format=%B", commit).strip() == marker,
+                "Invalid source synchronization receipt")
+        base = parents[0]
+        tree = git("rev-parse", commit + "^{tree}").strip()
+        require(git("merge-tree", "--write-tree", base, source).strip() == tree,
+                "Source synchronization tree changed")
+    else:
+        require(git("merge-base", source, candidate).strip() == source,
+                "Prepared source no longer belongs to release-candidate")
+        base = head
+        tree = git("merge-tree", "--write-tree", head, source).strip()
+        require(COMMIT.fullmatch(tree), "Invalid source synchronization tree")
+        merge = (head, source, tree, marker)
+    require(git("rev-parse", base + ":README.md").strip() == manifest["readme_sha"],
+            "README changed since preparation; do not overwrite it")
+    merged_blob = git("rev-parse", tree + ":README.md").strip()
+    require(COMMIT.fullmatch(merged_blob), "Invalid merged README")
+    merged_readme = git("show", tree + ":README.md")
+    require(len(merged_readme.encode("utf-8")) <= 2*1024*1024, "Merged README exceeds size limit")
+    # The IPA signature binds source, build, run, size and digest, not the
+    # README. Only the deterministic managed history is reapplied to the
+    # cleanly merged README; the prepared release description stays exact.
+    adjusted = dict(manifest, readme_sha=merged_blob)
+    target = (readme_with_history(merged_readme, manifest["tag"][1:], description)
+              if manifest["update_readme"] else merged_readme)
+    return adjusted, target, merge
+
+
+def apply_source_sync(merge, git=git_command):
+    head, source, tree, marker = merge
+    require(git("ls-remote", "--refs", "origin", "refs/heads/main").split()
+            == [head, "refs/heads/main"], "Main changed during source synchronization")
+    commit = git("-c", "user.name=GarlicTransfer release automation",
+                 "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                 "-c", "commit.gpgsign=false", "commit-tree", tree,
+                 "-p", head, "-p", source, "-m", marker).strip()
+    require(COMMIT.fullmatch(commit), "Invalid synchronization commit")
+    # A non-forced fast-forward push preserves unrelated main history and
+    # rejects a competing branch advance. Never retry an ambiguous push.
+    git("push", "origin", commit + ":refs/heads/main")
+    require(git("ls-remote", "--refs", "origin", "refs/heads/main").split()
+            == [commit, "refs/heads/main"], "Source synchronization not confirmed")
+    print("Prepared source synchronized to main")
+
+
+def live_source_plan(manifest, description, readme):
+    refs = ["+refs/heads/main:refs/remotes/origin/main",
+            "+refs/heads/release-candidate:refs/remotes/origin/release-candidate"]
+    shallow = ["--unshallow"] if git_command("rev-parse", "--is-shallow-repository").strip() == "true" else []
+    git_command("fetch", "--no-tags", *shallow, "origin", *refs)
+    head = git_command("rev-parse", "refs/remotes/origin/main").strip()
+    candidate = git_command("rev-parse", "refs/remotes/origin/release-candidate").strip()
+    return source_sync_plan(manifest, description, readme, head, candidate)
+
+
 def main():
     require(os.environ["GITHUB_REPOSITORY"].lower() == REPO.lower(),"Wrong repository")
     run = os.environ["PREPARED_RUN"]
@@ -379,11 +470,21 @@ def main():
                 "Live publishing locked or exact IPA confirmation missing")
         head = os.environ["GITHUB_SHA"]
         require(COMMIT.fullmatch(head),"Invalid main source")
-        comparison = gh(f"repos/{REPO}/compare/{m['source_sha']}...{head}")
-        require(comparison["status"] in ("ahead","identical"),"Prepared source must be contained in main")
     if live or signature:
         verify_update_signature(m, signature, configured_keys() & ipa_keys(files[m["ipa"]][0]))
     store = GitHubRelease(writable=live)
+    if live:
+        adjusted, target, merge = live_source_plan(m, description, readme)
+        if merge:
+            # Validate the existing release/tag/assets/README before the
+            # first write. The exact IPA and signature were checked above.
+            Promotion(store,m,files,description,readme,signature).state()
+            subprocess.run(["gh", "auth", "setup-git", "--hostname", "github.com"],
+                           capture_output=True, check=True, timeout=30)
+            apply_source_sync(merge)
+        m, readme = adjusted, target
+        comparison = gh(f"repos/{REPO}/compare/{m['source_sha']}...main")
+        require(comparison["status"] in ("ahead","identical"), "Prepared source must be contained in main")
     transaction = Promotion(store,m,files,description,readme,signature)
     transaction.state()
     if live:

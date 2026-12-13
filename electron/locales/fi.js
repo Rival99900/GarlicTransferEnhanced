@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "{0} salattua tallennusta tallennettu tilin kansioon. LocalFolderin alkuperäiset säilyvät.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Julkaise nämä PS4-tallennukset LocalFolderista tai salaa ne yksi kerrallaan.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Anna 16-numeroinen heksadesimaalinen tilitunnus ennen salausta.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "Salataan {0} tallennusta, yksi GarlicSaves-työ kullekin…",
+    "Encrypting {0} saves, in batches…": "Salataan {0} tallennusta erissä…",
     "Encrypting {0} saves…": "Salataan {0} tallennusta…",
     "Encrypting your edited save…": "Salataan muokattua tallennusta…",
     "Replace {0} with your edited save? A backup will be created first.": "Korvataanko {0} muokatulla tallennuksella? Ensin tehdään varmuuskopio.",

@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "已將 {0} 個加密存檔儲存到帳號資料夾，LocalFolder 原始存檔已保留。",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "請從 LocalFolder 發布這些 PS4 存檔，或逐一加密。",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "請輸入 16 位十六進位帳號 ID，再加密。",
-    "Encrypting {0} saves, one GarlicSaves job each…": "正在加密 {0} 個存檔，每個存檔一個 GarlicSaves 工作…",
+    "Encrypting {0} saves, in batches…": "正在分批加密 {0} 個存檔…",
     "Encrypting {0} saves…": "正在加密 {0} 個存檔…",
     "Encrypting your edited save…": "正在加密修改後的存檔…",
     "Replace {0} with your edited save? A backup will be created first.": "要用修改後的存檔替換 {0} 嗎？替換前會創建備份。",

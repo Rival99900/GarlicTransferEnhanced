@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "暗号化したセーブデータ{0}件をアカウントフォルダーに保存しました。LocalFolderの元ファイルは残ります。",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "これらの PS4 セーブは LocalFolder から公開するか、1件ずつ暗号化してください。",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "暗号化の前に16桁の16進アカウントIDを入力してください。",
-    "Encrypting {0} saves, one GarlicSaves job each…": "{0}件のセーブを暗号化中（1件ずつ GarlicSaves のジョブ）…",
+    "Encrypting {0} saves, in batches…": "{0} 件のセーブをまとめて暗号化しています…",
     "Encrypting {0} saves…": "{0}件のセーブデータを暗号化しています…",
     "Encrypting your edited save…": "編集したセーブデータを暗号化しています…",
     "Replace {0} with your edited save? A backup will be created first.": "{0}を編集したセーブデータで置き換えますか？先にバックアップを作成します。",

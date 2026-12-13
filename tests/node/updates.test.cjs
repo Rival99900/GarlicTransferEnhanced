@@ -226,3 +226,4 @@ test('update checks never accept releases from the upstream repository', async (
   ]) assert.equal(isUpdateUrl(url), false, url);
   assert.equal(isUpdateUrl('https://github.com/Rival99900/GarlicTransferEnhanced/releases/tag/v0.1.0'), true);
 });
+

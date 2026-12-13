@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "{0} simpanan terenkripsi disimpan di folder akun. Berkas asli LocalFolder tetap disimpan.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Terbitkan simpanan PS4 ini dari LocalFolder atau enkripsi satu per satu.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Masukkan ID akun heksadesimal 16 digit sebelum mengenkripsi.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "Mengenkripsi {0} simpanan, satu pekerjaan GarlicSaves untuk masing-masing…",
+    "Encrypting {0} saves, in batches…": "Mengenkripsi {0} save secara bertahap…",
     "Encrypting {0} saves…": "Mengenkripsi {0} simpanan…",
     "Encrypting your edited save…": "Mengenkripsi simpanan yang kamu sunting…",
     "Replace {0} with your edited save? A backup will be created first.": "Ganti {0} dengan simpanan yang kamu sunting? Cadangan dibuat terlebih dahulu.",

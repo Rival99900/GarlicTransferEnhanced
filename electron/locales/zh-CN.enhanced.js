@@ -772,5 +772,6 @@
     "Refresh users reads the list again from the PS5 (it restarts the Data Transfer). Then prepare the upload again.": "“刷新用户”会从 PS5 重新读取列表（数据传输会重新开始）。之后请重新准备上传。",
     "If it comes back, use Help → Report a problem: it sends the log.": "如果反复出现，请使用 帮助 → 报告问题：日志会一并发送。",
     "{0} is in the folder of Account ID {1}, not of {2} (Account ID {3}). Re-sign it for this Account ID first: the PS5 refuses a save signed for another account.": "{0} 位于 Account ID {1} 的文件夹中，而不是 {2}（Account ID {3}）的。请先为此 Account ID 重新签名：PS5 会拒绝为其他账户签名的存档。",
+    "Encrypting {0} saves, in batches…": "正在分批加密 {0} 个存档…",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

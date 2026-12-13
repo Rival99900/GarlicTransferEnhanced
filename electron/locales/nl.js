@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "{0} versleutelde save(s) opgeslagen in de accountmap. De LocalFolder-originelen blijven bewaard.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Publiceer deze PS4-saves vanuit LocalFolder of versleutel ze één voor één.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Voer een hexadecimale account-ID van 16 cijfers in voor het versleutelen.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "{0} saves versleutelen, één GarlicSaves-taak per save…",
+    "Encrypting {0} saves, in batches…": "{0} saves worden in batches versleuteld…",
     "Encrypting {0} saves…": "{0} saves worden versleuteld…",
     "Encrypting your edited save…": "Je bewerkte save wordt versleuteld…",
     "Replace {0} with your edited save? A backup will be created first.": "{0} vervangen door je bewerkte save? Er wordt eerst een reservekopie gemaakt.",

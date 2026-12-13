@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "암호화한 세이브 {0}개를 계정 폴더에 저장했습니다. LocalFolder 원본은 유지됩니다.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "이 PS4 세이브는 LocalFolder에서 게시하거나 하나씩 암호화하세요.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "암호화하기 전에 16자리 16진 계정 ID를 입력하세요.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "세이브 {0}개 암호화 중, 세이브마다 GarlicSaves 작업 하나…",
+    "Encrypting {0} saves, in batches…": "세이브 {0}개를 묶어서 암호화하는 중…",
     "Encrypting {0} saves…": "세이브 {0}개를 암호화하는 중…",
     "Encrypting your edited save…": "편집한 세이브를 암호화하는 중…",
     "Replace {0} with your edited save? A backup will be created first.": "{0}을(를) 편집한 세이브로 바꿀까요? 먼저 백업을 만듭니다.",

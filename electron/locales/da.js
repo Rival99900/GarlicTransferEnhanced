@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "{0} krypteret/krypterede gemmefil(er) gemt i kontomappen. Originalerne i LocalFolder beholdes.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Udgiv disse PS4-gemmefiler fra LocalFolder, eller krypter dem én ad gangen.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Indtast et 16-cifret hexadecimalt konto-id, før du krypterer.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "Krypterer {0} gemmefiler, ét GarlicSaves-job hver…",
+    "Encrypting {0} saves, in batches…": "Krypterer {0} gemte spil i portioner…",
     "Encrypting {0} saves…": "Krypterer {0} gemmefiler…",
     "Encrypting your edited save…": "Krypterer din redigerede gemmefil…",
     "Replace {0} with your edited save? A backup will be created first.": "Erstat {0} med din redigerede gemmefil? Der laves først en sikkerhedskopi.",

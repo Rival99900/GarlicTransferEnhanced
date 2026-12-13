@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "{0} şifreli kayıt hesap klasörüne kaydedildi. LocalFolder’daki özgün dosyalar korunur.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Bu PS4 kayıtlarını LocalFolder’dan yayınla ya da tek tek şifrele.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Şifrelemeden önce 16 haneli onaltılık bir hesap kimliği gir.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "{0} kayıt şifreleniyor, her biri için bir GarlicSaves işi…",
+    "Encrypting {0} saves, in batches…": "{0} kayıt toplu olarak şifreleniyor…",
     "Encrypting {0} saves…": "{0} kayıt şifreleniyor…",
     "Encrypting your edited save…": "Düzenlediğin kayıt şifreleniyor…",
     "Replace {0} with your edited save? A backup will be created first.": "{0}, düzenlediğin kayıtla değiştirilsin mi? Önce bir yedek kopya oluşturulur.",

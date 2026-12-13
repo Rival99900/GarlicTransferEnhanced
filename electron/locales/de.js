@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "{0} verschlüsselte(r) Spielstand/-stände im Kontoordner gespeichert. Die LocalFolder-Originale bleiben erhalten.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Diese PS4-Spielstände aus LocalFolder veröffentlichen oder einzeln verschlüsseln.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Gib vor dem Verschlüsseln eine 16-stellige hexadezimale Konto-ID ein.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "{0} Spielstände werden verschlüsselt, je ein GarlicSaves-Auftrag…",
+    "Encrypting {0} saves, in batches…": "{0} Spielstände werden stapelweise verschlüsselt…",
     "Encrypting {0} saves…": "Verschlüssle {0} Spielstände…",
     "Encrypting your edited save…": "Verschlüssle deinen bearbeiteten Spielstand…",
     "Replace {0} with your edited save? A backup will be created first.": "{0} durch deinen bearbeiteten Spielstand ersetzen? Zuerst wird eine Sicherungskopie angelegt.",

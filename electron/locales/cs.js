@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "Zašifrovaných uložených pozic uloženo do složky účtu: {0}. Originály v LocalFolder zůstanou zachovány.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Tyto uložené pozice PS4 publikujte z LocalFolder, nebo je šifrujte po jedné.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Před šifrováním zadejte šestnáctkové ID účtu o 16 číslicích.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "Šifruje se {0} uložených pozic, každá jako jedna úloha GarlicSaves…",
+    "Encrypting {0} saves, in batches…": "Šifruje se {0} uložených pozic po dávkách…",
     "Encrypting {0} saves…": "Šifrování uložených pozic ({0})…",
     "Encrypting your edited save…": "Šifrování upravené uložené pozice…",
     "Replace {0} with your edited save? A backup will be created first.": "Nahradit {0} upravenou uloženou pozicí? Nejdřív se vytvoří záloha.",

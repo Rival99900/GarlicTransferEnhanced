@@ -742,7 +742,7 @@
     "Saved {0} encrypted save(s) to the account folder. LocalFolder originals were kept.": "{0} titkosított mentés a fiókmappába mentve. A LocalFolder eredetijei megmaradnak.",
     "Publish these PS4 saves from LocalFolder or encrypt them one at a time.": "Ezeket a PS4-mentéseket a LocalFolderből tedd közzé, vagy titkosítsd őket egyenként.",
     "Enter a 16-digit hexadecimal account ID before encrypting.": "Titkosítás előtt adj meg egy 16 jegyű hexadecimális fiókazonosítót.",
-    "Encrypting {0} saves, one GarlicSaves job each…": "{0} mentés titkosítása, mindegyik egy GarlicSaves-feladat…",
+    "Encrypting {0} saves, in batches…": "{0} mentés titkosítása kötegekben…",
     "Encrypting {0} saves…": "{0} mentés titkosítása…",
     "Encrypting your edited save…": "A szerkesztett mentés titkosítása…",
     "Replace {0} with your edited save? A backup will be created first.": "Lecseréled ezt a szerkesztett mentésre: {0}? Előbb biztonsági másolat készül.",
