@@ -209,9 +209,31 @@ The iOS port is built from [`ios/`](ios/README.md), synced with
 [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) by [@jxz4y](https://github.com/jxz4y)
 (release 0.4.27; the commit is in [`ios/UPSTREAM.json`](ios/UPSTREAM.json)). Its default
 icon, Angel Garlic, is the Enhanced icon from `build/ios-overrides/`; Classic and
-Enhanced stay available as alternate icons in the app's settings. To get its updates on the iPhone,
-add this source in SideStore or AltStore:
-`https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json`
+Enhanced stay available as alternate icons in the app's settings.
+
+To get its updates on the iPhone, open one of these buttons on the iPhone to add the source
+to your signing app:
+
+<p>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=sidestore"><img src="https://img.shields.io/badge/SideStore-Add%20Source-6854D9?style=for-the-badge" alt="Add source to SideStore"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=altstore"><img src="https://img.shields.io/badge/AltStore%20Classic-Add%20Source-198754?style=for-the-badge" alt="Add source to AltStore Classic"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=feather"><img src="https://img.shields.io/badge/Feather-Add%20Source-3478F6?style=for-the-badge" alt="Add source to Feather"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=livecontainer"><img src="https://img.shields.io/badge/LiveContainer-Add%20Source-475569?style=for-the-badge" alt="Add source to LiveContainer"></a>
+</p>
+
+<details>
+<summary><strong>Source URL to copy by hand</strong></summary>
+
+```text
+https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
+```
+
+- If the source of [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) is already added, remove it
+  first: both list the same app, and a signing app may refuse a second source for it.
+- AltStore PAL is not supported; use AltStore Classic or SideStore.
+- Sideloadly and iloader install the IPA from the release instead (no source).
+
+</details>
 
 The Windows setup, the portable exe and the AppImage update themselves from
 the prompt shown at startup or **Check for updates** at the bottom of
