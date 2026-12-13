@@ -45,6 +45,11 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   History, network check and Help pages (our PR #92) are already in
   `electron/enhanced/`; upstream's background updater is not used (ours
   installs the setup, the portable exe and the AppImage).
+- Settings → GarlicSaves Priority Queue follows the GarlicSaves page of
+  December 2026: a single-use pack of 20 jobs ($1, not refundable) or
+  unlimited jobs for 30 days ($5, subscription or once), 15 jobs a minute
+  at most, PPR counted as a job. A `subscription_type` of `single_use` (or
+  `pack`) is shown as "Single use (20 jobs)" and never renews.
 - iOS: `ios/` synced with jxz4y/GarlicTransfer-iOS 17415d9 (0.4.27).
 - GitHub Actions on their Node 24 versions (checkout v5, setup-node v5,
   setup-python v6, setup-java v5, setup-gradle v5, upload-artifact v6,

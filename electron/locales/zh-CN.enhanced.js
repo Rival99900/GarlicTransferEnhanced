@@ -821,5 +821,18 @@
     "This PS5 makes transfer keys. Click “Use this PS5 for keys”.": "此 PS5 可以生成传输密钥。请点击“使用此 PS5 生成密钥”。",
     "The PS5 did not answer. Check that its ELF payload listener runs (port 9021) and that it is on this network.": "PS5 没有响应。请检查其 ELF 载荷监听器（端口 9021）是否在运行，以及它是否在此网络中。",
     "Could not test the PS5: {0}": "无法测试 PS5：{0}",
+    "GarlicSaves priority: a single-use pack of 20 jobs or unlimited jobs for 30 days. While the free queue is suspended, it is the only way to use GarlicSaves. See whether your account has it, then get, renew, manage or cancel it without leaving the app.": "GarlicSaves 优先：20 个任务的一次性套餐，或 30 天内无限任务。免费队列暂停期间，这是使用 GarlicSaves 的唯一方式。查看你的账号是否已开通，并且无需离开本应用即可开通、续订、管理或取消。",
+    "Your jobs go through the priority queue": "你的任务会通过优先队列处理",
+    "The keys of a transfer or a pairing count as one job (PPR); encrypt, decrypt and resign too": "一次传输或配对的密钥算作一个任务（PPR）；加密、解密和重新签名也一样",
+    "At most 15 jobs a minute": "每分钟最多 15 个任务",
+    "Single use": "一次性",
+    "$1 one time": "一次 1 美元",
+    "Up to 20 successful jobs, transfer keys included. Not refundable.": "最多 20 个成功任务，包含传输密钥。不可退款。",
+    "Unlimited for 30 days": "30 天无限",
+    "$5 for 30 days": "30 天 5 美元",
+    "Unlimited successful jobs for 30 days, as a subscription or once": "30 天内成功任务不限次数，可订阅或一次性购买",
+    "A single-use pack ends after 20 successful jobs. Get another one on GarlicSaves when it runs out.": "一次性套餐在 20 个成功任务后结束。用完后请在 GarlicSaves 再购买。",
+    "Single use (20 jobs)": "一次性（20 个任务）",
+    "This account has no priority. While the free queue is suspended, its GarlicSaves jobs cannot run.": "此账号没有优先权。免费队列暂停期间，它的 GarlicSaves 任务无法运行。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
