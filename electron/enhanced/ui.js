@@ -807,7 +807,7 @@
       const before = membership()?.state === 'active';
       priority = event.detail; priorityAt = Date.now();
       const now = membership()?.state === 'active';
-      if (last) paint();
+      if (last) { paint(); void announceFreeQueue(); }
       drawPanel(true);
       // Bought or ended: read the queues again for the new view.
       if (before !== now && dialog?.open) void refreshPanel();
@@ -864,9 +864,23 @@
       }
       paintChecked();
     };
+    // GarlicTransfer Enhanced 0.5.1: tell the free-queue cards (free_queue_view.js)
+    // when GarlicSaves suspends or reopens its free queue. A suspension is
+    // only announced once the Priority Queue status is known.
+    let freeQueueSuspended = null;
+    const announceFreeQueue = async () => {
+      const view = root.GarlicFreeQueueView;
+      if (!view) return;
+      if (view.suspended(last, false) && !priorityAt) await readPriority(true);
+      const now = view.suspended(last, membership()?.state === 'active');
+      if (now === freeQueueSuspended) return;
+      freeQueueSuspended = now;
+      document.dispatchEvent(new root.CustomEvent('garlic-free-queue', { detail: { suspended: now } }));
+    };
     const apply = (status, at = '') => {
       last = status; lastAt = Date.now(); checkedAt = at || new Date(lastAt).toISOString();
       paint(); drawPanel();
+      void announceFreeQueue();
     };
     const syncWatch = () => {
       badge.hidden = workers ? !workers.checked : false;

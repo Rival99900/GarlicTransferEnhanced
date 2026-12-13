@@ -24,6 +24,12 @@ test('real backend and main messages get the right code', () => {
   assert.equal(code('key oracle closed the connection without keys (0/40 bytes)'), 'GTE-GS-01');
   assert.equal(code('HTTP 401 Missing X-Worker-Key header'), 'GTE-GS-02');
   assert.equal(code('No volunteer worker finished the derivation'), 'GTE-GS-03');
+  // 0.5.1: the suspended free queue, also when it reaches Python as 0/40 bytes or comes back from a save job.
+  const { SUSPENDED } = require('../../electron/enhanced/free_queue.cjs');
+  assert.equal(code(SUSPENDED), 'GTE-GS-05');
+  assert.equal(code(`GarlicSaves: ${SUSPENDED} (key oracle closed the connection without keys (0/40 bytes))`), 'GTE-GS-05');
+  assert.equal(code('GarlicSaves returned HTTP 403: The free queue is suspended until further notice.'), 'GTE-GS-05');
+  assert.equal(code('GarlicSaves: GarlicSaves did not take the job within 30 minutes (Free submissions are closed). Try again later'), 'GTE-GS-04');
   assert.equal(code("ModuleNotFoundError: No module named 'cryptography'"), 'GTE-APP-02');
   assert.equal(code('unexpected GUR5 record: 3 bytes'), 'GTE-APP-01');
   assert.equal(code('Select at least one completed save to upload.'), null, 'already says what to do: no code');

@@ -56,6 +56,8 @@ const { classifyDroppedItem } = require('./enhanced/dropped_item.cjs');
 const { buildBackup, readBackup } = require('./enhanced/settings_backup.cjs');
 const { createStatusReader, createStatusWatch } = require('./enhanced/garlic_status.cjs');
 const { createAccountReader, createPriorityWindow } = require('./enhanced/priority_queue.cjs');
+const freeQueue = require('./enhanced/free_queue.cjs');
+const { checkLocalOracle } = require('./enhanced/local_oracle_check.cjs');
 registerSkinScheme(protocol);
 // Function = First Launch Import
 // Bring settings, account names and pairings over from an installed official
@@ -248,11 +250,18 @@ async function ensureOracle(options, session) {
       if (window && !window.isDestroyed()) window.webContents.send('device:event', { type: 'required' });
       throw new Error('Authorize the app first!');
     }
+    // GarlicTransfer Enhanced 0.5.1: a suspended GarlicSaves free queue stops
+    // the transfer before the PS5 session opens (Priority Queue members go on).
+    if ((await freeQueueGate.check()).suspended) {
+      send('log', { message: `[oracle] ${freeQueue.SUSPENDED}` });
+      throw Object.assign(new Error(freeQueue.SUSPENDED), { code: 'FREE_QUEUE_SUSPENDED' });
+    }
     const relay = await startRemoteOracle({
       serverUrl: options.serverUrl,
       workerKey: options.workerKey,
       proxyUrl: options.proxyUrl,
       waitMs: oracleWaitSeconds(options) * 1000,
+      retry: { freeQueueSuspended: async () => (await freeQueueGate.check()).suspended },
       onLog: (message) => { if (!session || active === session) send('log', { message }); },
     });
     if (session && active !== session) { stopRemoteOracle(relay); return; }
@@ -1603,6 +1612,23 @@ ipcMain.handle('enhanced:history-clear', () => {
 const garlicStatus = createStatusReader({
   fetchImpl: (url, options) => fetchRemote(url, options, loadSettings().proxyUrl),
   serverUrl: () => loadSettings().serverUrl,
+});
+// GarlicTransfer Enhanced 0.5.1: Settings → Oracle → "Set up a jailbroken PS5"
+// sends the helper and checks its key and save services.
+ipcMain.handle('enhanced:local-oracle-test', async (event, host) => {
+  if (!window || event.sender !== window.webContents) throw new Error('Not allowed.');
+  if (active || hasActiveSaveJob() || storageOperations) throw new Error('Finish the current transfer or save operation first.');
+  const result = await checkLocalOracle(host, {
+    ensureTransfer: (target, port) => localHelper.ensureTransfer(target, port),
+    ensureSave: target => localHelper.ensure(target),
+  });
+  send('log', { message: `[local] Jailbroken PS5 test: ${result.steps.map(step => `${step.id} ${step.state}`).join(', ')}` });
+  return result;
+});
+// GarlicTransfer Enhanced 0.5.1: is the free queue suspended (enhanced/free_queue.cjs)?
+const freeQueueGate = freeQueue.createFreeQueueGate({
+  readStats: () => garlicStatus.read(),
+  readPriority: () => priorityAccount.read(),
 });
 ipcMain.handle('enhanced:garlic-status', async (_event, { force = false } = {}) => {
   if (force === true) return garlicStatusWatch.refresh();

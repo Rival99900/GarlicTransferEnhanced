@@ -26,6 +26,13 @@
   const RULES = [
     // GarlicSaves and the key oracle
     // Before GS-01: "GarlicSaves: <reason> (key oracle closed …)" names the cause.
+    // 0.5.1: GarlicSaves suspended its free queue on 12/12/2026 (enhanced/free_queue.cjs).
+    { code: 'GTE-GS-05', family: 'garlicsaves',
+      match: /suspended its free queue|free queue (?:is |has been )?suspended|GarlicSaves[^\n]*(?:suspend|until further notice)/i,
+      title: t('The GarlicSaves free queue is suspended'),
+      steps: [t('GarlicSaves stopped taking free jobs until further notice: nothing is wrong with your PS5 or your PC.'),
+        t('To keep transferring: a Priority Queue subscription (Settings → GarlicSaves Priority Queue), or a jailbroken PS5 as local oracle (Settings → Oracle → Set up a jailbroken PS5).'),
+        t('Help → “The GarlicSaves free queue is suspended” explains each option.')] },
     { code: 'GTE-GS-04', family: 'garlicsaves',
       match: /GarlicSaves did not take the job|not taking free jobs|Free submissions are closed|queue is closed|operation was aborted due to timeout|GarlicSaves: .*(?:HTTP 429|HTTP 503|timeout)/i,
       title: t('GarlicSaves is overloaded'),

@@ -1,6 +1,7 @@
 const net = require('node:net');
 const { fetchRemote } = require('./proxy.cjs');
 const { createQueueEstimate, queueLine } = require('./enhanced/queue_eta.cjs');
+const { SUSPENDED, suspendedMessage } = require('./enhanced/free_queue.cjs');
 
 function apiBase(serverUrl) {
   return serverUrl.replace(/\/+$/, '');
@@ -70,9 +71,10 @@ async function requestJson(url, options, proxyUrl, { attempts = 1, retryOn = TRA
       failure = error;
     }
     const status = response?.status;
+    // A suspended free queue is not a passing error: no quick retries.
     const retryable = failure
       ? (status === undefined ? retryNetworkError(failure) : retryOn.has(status))
-      : retryOn.has(status);
+      : retryOn.has(status) && !suspendedMessage(data?.error);
     if (!retryable || attempt >= attempts) {
       if (failure) throw failure;
       return { response, data };
@@ -131,6 +133,11 @@ async function submitWhenOpen(serverUrl, workerKey, clientValue, serverValue, pr
     } catch (error) {
       const left = deadline - Date.now();
       if (!queueClosed(error) && error?.name !== 'TimeoutError') throw error;
+      // GarlicTransfer Enhanced 0.5.1: a suspended free queue does not open
+      // again in a few minutes; stop at once instead of asking every 30 s.
+      if (suspendedMessage(error.message) || (retry.freeQueueSuspended && await retry.freeQueueSuspended())) {
+        throw Object.assign(new Error(SUSPENDED), { code: 'FREE_QUEUE_SUSPENDED' });
+      }
       const pause = error.retryAfter ? Math.min(Math.max(error.retryAfter * 1000, 5000), 120000) : pauseMs;
       if (left <= pause) {
         throw new Error(`GarlicSaves did not take the job within ${Math.round((retry.deadlineMs || JOB_DEADLINE_MS) / 60000)} minutes `

@@ -167,6 +167,7 @@ contextBridge.exposeInMainWorld('garlicEnhanced', {
   supportLinks: () => ipcRenderer.invoke('enhanced:support-links'),
   openSupport: id => ipcRenderer.invoke('enhanced:open-support', id),
   priorityStatus: () => ipcRenderer.invoke('enhanced:priority-status'),
+  localOracleTest: host => ipcRenderer.invoke('enhanced:local-oracle-test', host),
   priorityOpen: kind => ipcRenderer.invoke('enhanced:priority-open', kind),
   openLink: url => ipcRenderer.invoke('enhanced:open-link', url),
   whatsNew: () => ipcRenderer.invoke('enhanced:whats-new'),

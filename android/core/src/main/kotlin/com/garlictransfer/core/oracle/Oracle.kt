@@ -168,6 +168,8 @@ class HtosDeriver(
     val sleeper: (Long) -> Unit = { Thread.sleep(it) },
     /** Technical lines (English) for the session log's details. */
     val onDetail: (String) -> Unit = {},
+    /** Read GarlicSaves' statistics to tell a suspended free queue from a full one. */
+    val checkFreeQueue: Boolean = true,
 ) : KeyDeriver {
     override fun derive(clientValue: ByteArray, serverValue: ByteArray): SessionKeys {
         require(clientValue.size == 16 && serverValue.size == 16) { "client/server values are 16 bytes" }
@@ -203,6 +205,12 @@ class HtosDeriver(
                 // GarlicSaves busy (429/503, closed free queue) or too slow to answer:
                 // keep the PS5 session and send the job again later.
                 if (status !in setOf(429, 503) && failure !is java.net.SocketTimeoutException) throw failure
+                // GarlicTransfer Enhanced 0.5.1: a suspended free queue does not
+                // open again in a few minutes; stop at once instead of asking every 30 s.
+                if (suspendedMessage(failure.message) || freeQueueSuspended(base)) {
+                    onDetail("[oracle] GarlicSaves free queue suspended: ${failure.message}")
+                    throw DtException(FREE_QUEUE_SUSPENDED, failure)
+                }
                 val left = deadline - clock()
                 if (left <= closedQueuePauseMs) {
                     throw DtException(
@@ -316,6 +324,34 @@ class HtosDeriver(
         }
     }
 
+    /**
+     * True when GarlicSaves' public statistics show a closed and empty free
+     * queue (a suspension, not a full queue) and this key has no active
+     * Priority Queue. Any reading problem answers false: never stop on a guess.
+     */
+    private fun freeQueueSuspended(base: String): Boolean {
+        if (!checkFreeQueue) return false
+        return try {
+            val stats = Json.parseToJsonElement(transport.get("$base/api/v1/stats", emptyMap())) as? JsonObject ?: return false
+            val closed = stats["free_queue_closed"]?.jsonPrimitive?.contentOrNull == "true"
+            val waiting = stats["free_queued"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+            if (!closed || waiting != 0L) return false
+            !priorityActive(base)
+        } catch (failure: Exception) {
+            false
+        }
+    }
+
+    private fun priorityActive(base: String): Boolean = try {
+        val account = Json.parseToJsonElement(transport.get("$base/api/v1/account", mapOf("X-Worker-Key" to workerKey))) as? JsonObject
+        val supporter = account?.get("supporter")?.jsonPrimitive?.contentOrNull == "true"
+        val until = account?.get("supporter_until")?.jsonPrimitive?.contentOrNull
+        supporter && (until == null || runCatching { java.time.Instant.parse(until).toEpochMilli() > clock() }.getOrDefault(true))
+    } catch (failure: Exception) {
+        // Unknown: let the transfer wait as before.
+        true
+    }
+
     private fun parseObject(body: String): JsonObject {
         val element = try {
             Json.parseToJsonElement(body)
@@ -354,6 +390,19 @@ class HtosDeriver(
         fun neverSent(failure: Exception): Boolean =
             failure is java.net.ConnectException || failure is java.net.UnknownHostException ||
                 failure is java.net.NoRouteToHostException
+
+        /** GarlicTransfer Enhanced 0.5.1: the free queue is suspended (12/12/2026). */
+        const val FREE_QUEUE_SUSPENDED = "GarlicSaves has suspended its free queue until further notice. " +
+            "Transfers need a Priority Queue subscription or a jailbroken PS5 as local oracle."
+
+        private val SUSPENDED_WORDS = Regex(
+            "\\bsuspend(?:ed|s)?\\b|until further notice|free (?:queue|tier|jobs|submissions)[^.]{0,40}\\b(?:paused|disabled|unavailable|not available|stopped)\\b|" +
+                "(?:priority|supporters?|paid|subscribers?)(?: members)? only|only (?:for )?(?:priority|supporters?|paid|subscribers?)",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /** True for a GarlicSaves answer that says the free queue is suspended. */
+        fun suspendedMessage(text: String?): Boolean = SUSPENDED_WORDS.containsMatchIn(text.orEmpty())
 
         const val MISSING_KEY = "No GarlicSaves key yet. Open Settings and tap Connect GarlicSaves, then try again."
         const val REFUSED_KEY = "GarlicSaves refused the saved key. Open Settings and tap Connect GarlicSaves again."

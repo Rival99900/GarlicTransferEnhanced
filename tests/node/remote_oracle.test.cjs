@@ -285,3 +285,29 @@ test('remote oracle names a closed queue when its wait runs out', async t => {
   assert.match(relay.lastError, /GarlicSaves did not take the job within 0 minutes .*Free submissions are closed/);
   assert.match(logs.at(-1), /^\[oracle\] GarlicSaves did not take the job/);
 });
+
+// GarlicTransfer Enhanced 0.5.1: a suspended free queue stops the wait at once.
+test('remote oracle stops at once when GarlicSaves says the free queue is suspended', async t => {
+  const { relay, requests, logs } = await scriptedOracle(t, () => [429, { error: 'The free queue is suspended until further notice. Paid services remain operational.' }],
+    { ...FAST, pauseMs: 60000, deadlineMs: 600000 });
+  const started = Date.now();
+  await derive(relay.port);
+  assert.ok(Date.now() - started < 5000, 'no 60 s pause');
+  assert.equal(requests.filter(line => line.startsWith('POST')).length, 1);
+  assert.match(relay.lastError, /suspended its free queue until further notice/);
+  assert.ok(!logs.some(line => /Trying again in/.test(line)), logs.join('\n'));
+});
+
+test('remote oracle stops when the statistics show a suspended queue, and waits for a full one', async t => {
+  const suspended = await scriptedOracle(t, () => [429, { error: 'Free submissions are closed.' }],
+    { ...FAST, pauseMs: 60000, deadlineMs: 600000, freeQueueSuspended: async () => true });
+  await derive(suspended.relay.port);
+  assert.match(suspended.relay.lastError, /suspended its free queue/);
+  let asked = 0;
+  const full = await scriptedOracle(t, (request, count) => (count <= 3 ? [429, { error: 'Free submissions are closed.' }]
+    : request.method === 'POST' ? [200, { job_id: 'job', job_token: 'token' }]
+      : request.url.endsWith('/result') ? [200, RESULT] : [200, { status: 'done' }]),
+  { ...FAST, pauseMs: 5, freeQueueSuspended: async () => { asked++; return false; } });
+  assert.equal((await derive(full.relay.port)).length, 40);
+  assert.equal(asked, 1);
+});

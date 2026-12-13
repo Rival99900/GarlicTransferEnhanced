@@ -247,6 +247,55 @@ class OracleTest {
         assertEquals("Transfer keys received from GarlicSaves", logs.last())
     }
 
+    // GarlicTransfer Enhanced 0.5.1: the GarlicSaves free queue suspended (12/12/2026).
+    @Test
+    fun `htos derive stops at once when GarlicSaves says the free queue is suspended`() {
+        var now = 0L
+        var posts = 0
+        val transport = object : HttpTransport {
+            override fun postMultipart(url: String, headers: Map<String, String>, fields: Map<String, String>): String {
+                posts++
+                throw DtException("HTOS POST $url failed with HTTP 429: {\"error\":\"The free queue is suspended until further notice\"}")
+            }
+            override fun get(url: String, headers: Map<String, String>): String = error("no stats needed")
+        }
+        val error = assertThrows<DtException> {
+            HtosDeriver("https://htos.example", "worker-123", transport, sleeper = { now += it }, clock = { now })
+                .derive(ByteArray(16), ByteArray(16))
+        }
+        assertEquals(HtosDeriver.FREE_QUEUE_SUSPENDED, error.message)
+        assertTrue(now < 30000, "no 30 s pause: $now ms")
+    }
+
+    @Test
+    fun `htos derive reads the statistics to tell a suspended free queue from a full one`() {
+        fun run(stats: String, account: String): DtException? {
+            var now = 0L
+            var posts = 0
+            val transport = object : HttpTransport {
+                override fun postMultipart(url: String, headers: Map<String, String>, fields: Map<String, String>): String {
+                    if (posts++ < 3) throw DtException("HTOS POST $url failed with HTTP 429: closed")
+                    return """{"job_id":"7","job_token":"t"}"""
+                }
+                override fun get(url: String, headers: Map<String, String>): String = when {
+                    url.endsWith("/api/v1/stats") -> stats
+                    url.endsWith("/api/v1/account") -> account
+                    url.endsWith("/result") -> """{"key1":"${"01".repeat(16)}","key2":"${"01".repeat(16)}","nonce1":"a1b2c3d4","nonce2":"a1b2c3d4"}"""
+                    else -> """{"status":"done"}"""
+                }
+            }
+            return runCatching {
+                HtosDeriver("https://htos.example", "worker-123", transport, pollIntervalMs = 1,
+                    sleeper = { now += it }, clock = { now }).derive(ByteArray(16), ByteArray(16))
+            }.exceptionOrNull() as DtException?
+        }
+        val empty = """{"queued":0,"workers_online":3,"free_queued":0,"free_queue_closed":true}"""
+        val full = """{"queued":500,"workers_online":3,"free_queued":500,"free_queue_closed":true}"""
+        assertEquals(HtosDeriver.FREE_QUEUE_SUSPENDED, run(empty, """{"username":"u","supporter":false}""")?.message)
+        assertEquals(null, run(empty, """{"username":"u","supporter":true,"supporter_until":null}"""), "a Priority Queue member waits")
+        assertEquals(null, run(full, """{"username":"u","supporter":false}"""), "a full queue: wait as before")
+    }
+
     @Test
     fun `htos derive names a closed queue when the wait runs out`() {
         var now = 0L
