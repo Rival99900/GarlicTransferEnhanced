@@ -241,3 +241,34 @@ test('a problem report says what happened, can leave out the log and the history
   assert.match(summary, /Last error in the log:/);
   assert.doesNotMatch(summary, /Someone|192\.168\.1\.20/);
 });
+
+test('a bug report names Python, the last network check and a suspended free queue (0.5.1)', () => {
+  const { reportText } = require('../../electron/enhanced/bug_report.cjs');
+  const osModule = { type: () => 'Linux', release: () => '6', platform: () => 'linux', arch: () => 'x64', totalmem: () => 8e9,
+    cpus: () => [1, 2], networkInterfaces: () => ({}) };
+  const text = reportText({ osModule, python: 'Python 3.12.4', networkCheck: [{ state: 'fail', title: 'The firewall blocks Python' }],
+    garlic: { level: 'ok', queued: 0, workersOnline: 30, freeQueueClosed: true, freeQueued: 0 } });
+  assert.match(text, /Python: Python 3\.12\.4/);
+  assert.match(text, /\[Network check\]\n\[fail\] The firewall blocks Python/);
+  assert.match(text, /free queue suspended \(closed and empty\) \(0 waiting\)/);
+  assert.match(reportText({ osModule }), /not run in this session/);
+});
+
+test('History statistics cut an unknown error at 110 characters and keep it whole in the tooltip (0.5.1)', () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<div id="historyStats"><span id="historyStatTransfers"></span><div id="historyStatErrors"><ul id="historyStatErrorList"></ul></div></div>', { url: 'http://localhost/' });
+  const { window } = dom;
+  global.window = window; global.document = window.document;
+  try {
+    window.eval(fs.readFileSync(path.join(__dirname, '../../electron/enhanced/ui.js'), 'utf8'));
+    const long = `Something unusual happened ${'x'.repeat(150)}`;
+    const stats = window.GarlicEnhancedUi.historyStats([{ outcome: 'error', message: long }, { outcome: 'error', message: long }]);
+    assert.equal(stats.errors[0].count, 2);
+    assert.equal(stats.errors[0].title.length, 110);
+    assert.ok(stats.errors[0].title.endsWith('…'));
+    assert.equal(stats.errors[0].full, long);
+  } finally {
+    delete global.window; delete global.document;
+    window.close();
+  }
+});

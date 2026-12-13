@@ -337,3 +337,20 @@ test('"Notify me" shows while GarlicSaves cannot take jobs and notifies once whe
     dom.window.close();
   }
 });
+
+test('the watch reads every 10 s instead of 5 while the window is hidden (0.5.1)', async () => {
+  const { createStatusWatch } = require('../../electron/enhanced/garlic_status.cjs');
+  const timers = [];
+  let hidden = false;
+  const reader = { read: async () => ({ queued: 1, workersOnline: 2 }) };
+  const watch = createStatusWatch({ reader, send: () => {}, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    clearTimer: () => {}, now: () => 0, hidden: () => hidden });
+  watch.watch(true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(timers.at(-1).ms, 5000);
+  hidden = true;
+  timers.at(-1).fn();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(timers.at(-1).ms, 10000);
+  watch.watch(false);
+});

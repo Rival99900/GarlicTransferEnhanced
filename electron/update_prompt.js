@@ -27,8 +27,10 @@
     function display() {
       versions.textContent = `${text('Installed')}: ${pending.currentVersion} · ${text('Available')}: ${pending.latestVersion}`;
       if (packageInfo) {
+        // GarlicTransfer Enhanced 0.5.1: the size of the download.
+        const size = pending.assetSize > 0 && view.GarlicSize ? ` (${view.GarlicSize.format(pending.assetSize)})` : '';
         packageInfo.textContent = pending.downloadMatched
-          ? `${text('Download for')} ${pending.systemLabel}: ${pending.assetName}`
+          ? `${text('Download for')} ${pending.systemLabel}: ${pending.assetName}${size}`
           : `${pending.systemLabel ? pending.systemLabel + '. ' : ''}${text('Choose the package for your system on the official releases page.')}`;
       }
       // GarlicTransfer Enhanced: the "In short" section, rendered (enhanced/release_notes.js).
@@ -148,6 +150,7 @@
           releaseNotes: typeof result.releaseNotes === 'string' ? result.releaseNotes.trim() : '',
           downloadMatched: result.downloadMatched === true && Boolean(result.assetName),
           autoInstall: result.autoInstall === true,
+          assetSize: Number.isSafeInteger(result.assetSize) && result.assetSize > 0 ? result.assetSize : 0,
         };
         message.textContent = '';
         if (dialog.open) display(); else present();

@@ -401,8 +401,11 @@
     for (const entry of entries) {
       if (entry.outcome !== 'error') continue;
       const known = catalog?.classify?.(entry.message);
-      const key = known ? known.code : String(entry.message || uiText('Unknown error')).slice(0, 80);
-      const item = errors.get(key) || { code: known?.code || '', title: known ? uiText(known.title) : key, count: 0 };
+      // 0.5.1: an unknown message is cut at 110 characters with "…", and
+      // the whole message stays in the tooltip (as on the upstream page).
+      const message = String(entry.message || uiText('Unknown error'));
+      const key = known ? known.code : message.length > 110 ? `${message.slice(0, 109).trimEnd()}…` : message;
+      const item = errors.get(key) || { code: known?.code || '', title: known ? uiText(known.title) : key, full: known ? '' : message, count: 0 };
       item.count++;
       errors.set(key, item);
     }
@@ -432,6 +435,7 @@
     list.replaceChildren(...stats.errors.map(error => {
       const item = document.createElement('li');
       item.textContent = `${error.title} (${error.count})`;
+      if (error.full && error.full !== error.title) item.title = error.full;
       return item;
     }));
   }
@@ -1139,7 +1143,20 @@
     return true;
   }
 
+  // Function = Page Links
+  // 0.5.1: a button with data-go-page="download" opens that page (empty states).
+  function wirePageLinks() {
+    if (!document.body || document.body.dataset.pageLinks) return false;
+    document.body.dataset.pageLinks = '1';
+    document.addEventListener('click', event => {
+      const page = event.target?.closest?.('[data-go-page]')?.dataset.goPage;
+      if (page) document.querySelector(`.nav-item[data-page="${page}"]`)?.click();
+    });
+    return true;
+  }
+
   function start() {
+    wirePageLinks();
     wireShortcuts();
     wireGarlicStatus();
     wireSettingsBackup();
@@ -1165,7 +1182,7 @@
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, filterHistory, historyStats, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize, uploadStopMinutes, wireUploadStop, oracleWaitMinutes, wireOracleWait, wireZoom, wireSessionLogs, wireNetworkCheck, wirePs5Code };
+  root.GarlicEnhancedUi = { wirePageLinks, wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, filterHistory, historyStats, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize, uploadStopMinutes, wireUploadStop, oracleWaitMinutes, wireOracleWait, wireZoom, wireSessionLogs, wireNetworkCheck, wirePs5Code };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

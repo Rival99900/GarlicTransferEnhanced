@@ -118,12 +118,14 @@ function cleanProblem(problem = {}) {
 function garlicLine(garlic) {
   if (!garlic) return 'Not checked';
   if (garlic.error) return `Not available (${garlic.error})`;
-  return `${garlic.level || 'unknown'}: ${garlic.queued} job(s) waiting, ${garlic.workersOnline} worker(s) online`;
+  const free = typeof garlic.freeQueueClosed === 'boolean'
+    ? `, free queue ${garlic.freeQueueClosed ? (garlic.freeQueued === 0 ? 'suspended (closed and empty)' : 'closed') : 'open'}${Number.isSafeInteger(garlic.freeQueued) ? ` (${garlic.freeQueued} waiting)` : ''}` : '';
+  return `${garlic.level || 'unknown'}: ${garlic.queued} job(s) waiting, ${garlic.workersOnline} worker(s) online${free}`;
 }
 
 // Function = Report Text
 function reportText({ app = {}, versions = process.versions, settings = {}, history = [], osModule = os,
-  now = new Date(), problem = {}, garlic = null } = {}) {
+  now = new Date(), problem = {}, garlic = null, python = '', networkCheck = null } = {}) {
   const asked = cleanProblem(problem);
   const lines = [
     'GarlicTransfer Enhanced bug report',
@@ -143,6 +145,7 @@ function reportText({ app = {}, versions = process.versions, settings = {}, hist
     `Portable: ${app.portable ? 'yes' : 'no'}`,
     `Interface language: ${app.language || 'unknown'}`,
     `Electron: ${versions.electron || '-'}, Chrome: ${versions.chrome || '-'}, Node: ${versions.node || '-'}`,
+    `Python: ${python || 'not checked'}`,
     '',
     '[System]',
     `OS: ${osModule.type()} ${osModule.release()} (${osModule.platform()} ${osModule.arch()})`,
@@ -152,6 +155,10 @@ function reportText({ app = {}, versions = process.versions, settings = {}, hist
     '',
     '[Network]',
     ...networkLines(osModule),
+    '',
+    '[Network check]',
+    ...(Array.isArray(networkCheck) && networkCheck.length ? networkCheck.slice(0, 30).map(item => `[${item.state}] ${item.title}`)
+      : ['not run in this session (Help → “The PS5 is not found?”)']),
     '',
     '[Settings]',
     ...SETTING_KEYS.filter(key => settings[key] !== undefined).map(key => `${key}: ${JSON.stringify(settings[key])}`),
@@ -184,10 +191,11 @@ function networkLines(osModule) {
 // Function = Build Bug Report
 // Returns the ZIP as a Buffer.
 // The activity log and the transfer history can be left out (Help page).
-function buildBugReport({ app, settings, history = [], log = '', previousLog = '', versions, osModule, now = new Date(), problem = {}, garlic = null } = {}) {
+function buildBugReport({ app, settings, history = [], log = '', previousLog = '', versions, osModule, now = new Date(), problem = {}, garlic = null,
+  python = '', networkCheck = null } = {}) {
   const asked = cleanProblem(problem);
   const cleanHistory = history.map(entry => ({ ...entry, message: redact(entry.message || '') }));
-  const files = [{ name: 'report.txt', data: reportText({ app, versions, settings, history, osModule, now, problem, garlic }) }];
+  const files = [{ name: 'report.txt', data: reportText({ app, versions, settings, history, osModule, now, problem, garlic, python, networkCheck }) }];
   if (asked.includeLog) files.push({ name: 'activity-log.txt', data: `${redact(log).trimEnd()}\n` });
   // The log file of the launch before this one (after a crash, the only
   // place its last lines are), masked the same way.

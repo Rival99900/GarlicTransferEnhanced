@@ -6,6 +6,7 @@ const CACHE_MS = 4 * 1000;
 // The sidebar and the statistics panel follow GarlicSaves every 5 seconds.
 const WATCH_MS = 5 * 1000;
 const WATCH_ERROR_MS = 15 * 1000;
+const HIDDEN_WATCH_MS = 10 * 1000;
 const FRESH_MS = 10 * 60 * 1000;
 
 // Function = Parse Stats
@@ -121,7 +122,10 @@ function createStatusReader({ fetchImpl, serverUrl = () => 'https://garlicsaves.
 // minimized or behind another application, unlike the page's own timers.
 // One request at a time; a failing server is asked every 15 seconds.
 function createStatusWatch({ reader, send, every = WATCH_MS, errorEvery = WATCH_ERROR_MS,
-  setTimer = setTimeout, clearTimer = clearTimeout, now = () => Date.now() }) {
+  setTimer = setTimeout, clearTimer = clearTimeout, now = () => Date.now(),
+  // 0.5.1: every 10 s instead of 5 while the window is minimized or hidden
+  // (fewer requests to garlicsaves.com; the sidebar is not looked at).
+  hidden = () => false, hiddenEvery = HIDDEN_WATCH_MS }) {
   let active = false, timer = null, running = null;
   const errorText = error => (error?.name === 'AbortError' ? 'GarlicSaves did not answer in time.' : error?.message || String(error));
   async function check() {
@@ -142,7 +146,7 @@ function createStatusWatch({ reader, send, every = WATCH_MS, errorEvery = WATCH_
     timer = null;
     if (!active) return;
     const status = await check();
-    schedule(status?.error ? errorEvery : every);
+    schedule(status?.error ? errorEvery : hidden() ? hiddenEvery : every);
   }
   return {
     // on = true starts at once; false stops the timer.
@@ -156,7 +160,7 @@ function createStatusWatch({ reader, send, every = WATCH_MS, errorEvery = WATCH_
     // "Refresh": read now and restart the 5-second count from here.
     async refresh() {
       const status = await check();
-      if (active) schedule(status?.error ? errorEvery : every);
+      if (active) schedule(status?.error ? errorEvery : hidden() ? hiddenEvery : every);
       return status;
     },
     get active() { return active; },

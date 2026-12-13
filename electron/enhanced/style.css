@@ -23,13 +23,22 @@
 .brand-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  max-width: 100%;
 }
+/* 0.5.1: a little less side padding next to the logo, for the sidebar's
+ * scroll bar in a low window. */
+.brand {
+  padding-left: 16px;
+  padding-right: 14px;
+}
+/* 0.5.1: 50 px and 15 px text, so "GarlicTransfer" fits the sidebar in every
+ * language and window size (it went 13 px past its edge). */
 .brand-logo {
   flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
+  width: 50px;
+  height: 50px;
+  border-radius: 11px;
 }
 .brand-text {
   display: inline-flex;
@@ -39,7 +48,7 @@
   min-width: 0;
 }
 .brand-text .classic-brand {
-  font-size: 16px;
+  font-size: 15px;
   white-space: nowrap;
 }
 .brand-text .brand-edition {
@@ -2043,5 +2052,26 @@ a:focus-visible,
   .free-queue-card .free-queue-options button {
     justify-self: start;
     text-align: left;
+  }
+}
+
+/* GarlicTransfer Enhanced 0.5.1: figures line up (sizes, speeds, counts). */
+table td,
+.history-list,
+.priority-row-value,
+.progress-text,
+#garlicStatusDetail {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 0.5.1: no animation for people who ask their system for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
   }
 }

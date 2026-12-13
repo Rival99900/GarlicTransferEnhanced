@@ -1465,6 +1465,7 @@ ipcMain.handle('updates:open', (_event, downloadUrl) => {
 ipcMain.handle('enhanced:about', () => aboutInfo(app.getVersion()));
 // "The PS5 is not found" (enhanced/network_check.cjs): read-only checks, and
 // on Windows one repair with an administrator approval.
+let lastNetworkCheck = null;
 ipcMain.handle('enhanced:network-check', async (_event, ps5) => {
   const host = typeof ps5 === 'string' && net.isIPv4(ps5.trim()) ? ps5.trim() : '';
   const results = networkCheck.cardChecks(networkCheck.cards(), { ps5: host });
@@ -1492,6 +1493,8 @@ ipcMain.handle('enhanced:network-check', async (_event, ps5) => {
     results.push({ id: 'system', state: 'info', title: 'The firewall could not be read', detail: String(error.message || error) });
   }
   sessionLog?.write('log', { message: `[network-check] ${results.map(item => `${item.state}:${item.id}`).join(' ')}` });
+  // 0.5.1: the last result goes into a bug report (titles only, no address).
+  lastNetworkCheck = results.map(item => ({ state: item.state, title: item.title }));
   return { platform: process.platform, results };
 });
 ipcMain.handle('enhanced:network-repair', async () => {
@@ -1638,6 +1641,7 @@ ipcMain.handle('enhanced:garlic-status', async (_event, { force = false } = {}) 
 // Every 5 seconds while the window asks for it, also in the background.
 const garlicStatusWatch = createStatusWatch({
   reader: garlicStatus,
+  hidden: () => !window || window.isDestroyed() || window.isMinimized() || !window.isVisible(),
   send: update => { if (window && !window.isDestroyed()) window.webContents.send('enhanced:garlic-status-update', update); },
 });
 ipcMain.handle('enhanced:garlic-status-watch', (_event, { on = false } = {}) => garlicStatusWatch.watch(on === true));
@@ -1686,6 +1690,13 @@ async function bugReportGarlic() {
     return await Promise.race([garlicStatus.read(), new Promise(resolve => setTimeout(() => resolve(null), 2500))]);
   } catch (error) { return { error: error.message }; }
 }
+// 0.5.1: the Python the backend runs, for a bug report.
+function bugReportPython() {
+  return new Promise(resolve => {
+    childProcess.execFile(pythonBin(), ['--version'], { timeout: 5000, windowsHide: true },
+      (error, stdout, stderr) => resolve(error ? `not found (${error.code || error.message})` : String(stdout || stderr).trim()));
+  });
+}
 function bugReportApp() {
   return { version: app.getVersion(), packaged: app.isPackaged, portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
     language: interfaceLanguage, systemLanguages: app.getPreferredSystemLanguages() };
@@ -1707,6 +1718,8 @@ ipcMain.handle('enhanced:bug-report', async (event, log, problem) => {
     previousLog: sessionLog?.previous ? readTail(sessionLog.previous.file) : '',
     problem,
     garlic: settings.useRemoteOracle === false ? null : await bugReportGarlic(),
+    python: await bugReportPython(),
+    networkCheck: lastNetworkCheck,
   });
   fs.writeFileSync(result.filePath, data);
   shell.showItemInFolder(result.filePath);

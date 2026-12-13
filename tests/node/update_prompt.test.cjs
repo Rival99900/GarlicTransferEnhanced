@@ -419,3 +419,10 @@ test('a superseded startup reply cannot interrupt pending or completed manual ch
     assert.deepEqual(f.errors, []);
   }
 });
+
+test('the prompt shows the size of the download when it is known (0.5.1)', t => {
+  const f = fixture(t);
+  f.dom.window.GarlicSize = require('../../electron/enhanced/size_text.js');
+  f.api.offer({ ...result, systemLabel: 'Windows x64', assetName: 'GarlicTransferEnhanced-0.5.1-win-x64.exe', downloadMatched: true, assetSize: 118 * 1024 * 1024 });
+  assert.match(f.document.getElementById('updateRequiredPackage').textContent, /win-x64\.exe \(118[.,]0 MB\)$/);
+});
