@@ -1967,10 +1967,79 @@ a:focus-visible,
   }
 }
 
-/* GarlicTransfer Enhanced 0.5.1: the GarlicSaves free queue suspended. */
+/* GarlicTransfer Enhanced: the GarlicSaves free queue, closed or open. */
 .free-queue-card {
   display: block;
-  border-left-color: var(--danger, #d64545);
+  border-left: 3px solid var(--danger, #d64545);
+}
+.free-queue-card.free-queue-open {
+  border-left-color: var(--success, #55d98d);
+}
+.free-queue-card [data-free-queue-when][hidden] {
+  display: none;
+}
+.free-queue-open-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.free-queue-open-row > div {
+  min-width: 0;
+}
+.free-queue-card .free-queue-open-row .card-hint {
+  margin: 0;
+}
+.free-queue-card .free-queue-open-row button {
+  flex: none;
+  white-space: nowrap;
+}
+.free-queue-status,
+.free-queue-card .free-queue-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.free-queue-status:empty {
+  display: none;
+}
+.faq .free-queue-status {
+  margin: 0 0 10px;
+}
+.free-queue-card .free-queue-status {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+}
+.free-queue-status-label {
+  color: var(--text);
+  font-weight: 600;
+}
+.free-queue-status-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.free-queue-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3, #888);
+  align-self: center;
+  flex: none;
+}
+.free-queue-status[data-state="closed"] .free-queue-status-dot {
+  background: var(--danger-border, #d64545);
+}
+.free-queue-status[data-state="open"] .free-queue-status-dot {
+  background: var(--success, #55d98d);
+}
+.free-queue-status[data-state="full"] .free-queue-status-dot {
+  background: var(--gold, #d6a545);
 }
 .free-queue-card[hidden] {
   display: none;

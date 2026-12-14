@@ -1,21 +1,25 @@
-// GarlicTransfer Enhanced 0.5.1: the GarlicSaves free queue suspended.
+// GarlicTransfer Enhanced: the GarlicSaves free queue, closed or open.
 //
-// On 12/12/2026 GarlicSaves suspended its free queue until further notice;
-// the Priority Queue keeps working. A transfer used to wait up to 30 minutes
-// for a free queue that is closed (Settings → Oracle), sending a job every
-// 30 seconds for nothing. Now:
-//   - a GarlicSaves answer that says the free queue is suspended stops the
-//     wait at once;
+// On 12/12/2026 GarlicSaves closed its free queue until further notice; the
+// Priority Queue keeps working. A transfer used to wait up to 30 minutes for
+// a free queue that is closed (Settings → Oracle), sending a job every 30
+// seconds for nothing. Now:
+//   - a GarlicSaves answer that says the free queue is closed stops the wait
+//     at once;
 //   - before a transfer opens the PS5 session, the public statistics are read:
-//     a closed free queue with no job in it is a suspension, not a full queue.
+//     a closed free queue with no job in it is closed for good, not full.
 //     A Priority Queue member is never stopped.
+//   - freeQueueState() tells open, closed and full apart for the live status
+//     shown on Download, Upload and Help (free_queue_view.js).
 // Nothing here sends a free job: the app only stops asking.
 
-const SUSPENDED = 'GarlicSaves has suspended its free queue until further notice. '
+const CLOSED = 'GarlicSaves has closed its free queue until further notice. '
   + 'Transfers need a Priority Queue subscription or a jailbroken PS5 as local oracle.';
+// The name of 0.5.1, kept for the callers.
+const SUSPENDED = CLOSED;
 
-// Words GarlicSaves (or a proxy in front of it) uses for a suspension, as
-// opposed to a full or busy queue.
+// Words GarlicSaves (or a proxy in front of it) uses for a closed free queue,
+// as opposed to a full or busy one.
 const SUSPENDED_WORDS = /\bsuspend(?:ed|s)?\b|until further notice|free (?:queue|tier|jobs|submissions)[^.]{0,40}\b(?:paused|disabled|unavailable|not available|stopped)\b|(?:priority|supporters?|paid|subscribers?)(?: members)? only|only (?:for )?(?:priority|supporters?|paid|subscribers?)/i;
 
 // Function = Suspended Message
@@ -23,12 +27,20 @@ function suspendedMessage(text) {
   return SUSPENDED_WORDS.test(String(text || ''));
 }
 
+// Function = Free Queue State
+// 'open', 'closed' (closed and empty: GarlicSaves takes no free jobs),
+// 'full' (closed because it is full: it still has jobs in it) or 'unknown'.
+function freeQueueState(status) {
+  if (!status || typeof status !== 'object' || status.error) return 'unknown';
+  if (status.freeQueueClosed === true) return status.freeQueued === 0 ? 'closed' : 'full';
+  if (status.freeQueueClosed === false || Number.isSafeInteger(status.freeQueued)) return 'open';
+  return 'unknown';
+}
+
 // Function = Suspended From Stats
-// A queue GarlicSaves closes because it is full still has jobs in it; a
-// suspended one is closed and empty.
+// True when the free queue is closed (not merely full).
 function suspendedFromStats(status) {
-  if (!status || typeof status !== 'object') return false;
-  return status.freeQueueClosed === true && status.freeQueued === 0;
+  return freeQueueState(status) === 'closed';
 }
 
 // Function = Priority Active
@@ -54,4 +66,4 @@ function createFreeQueueGate({ readStats, readPriority, timeoutMs = 4000 }) {
   return { check };
 }
 
-module.exports = { SUSPENDED, suspendedMessage, suspendedFromStats, priorityActive, createFreeQueueGate };
+module.exports = { CLOSED, SUSPENDED, freeQueueState, suspendedMessage, suspendedFromStats, priorityActive, createFreeQueueGate };

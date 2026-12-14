@@ -168,7 +168,7 @@ class HtosDeriver(
     val sleeper: (Long) -> Unit = { Thread.sleep(it) },
     /** Technical lines (English) for the session log's details. */
     val onDetail: (String) -> Unit = {},
-    /** Read GarlicSaves' statistics to tell a suspended free queue from a full one. */
+    /** Read GarlicSaves' statistics to tell a closed free queue from a full one. */
     val checkFreeQueue: Boolean = true,
 ) : KeyDeriver {
     override fun derive(clientValue: ByteArray, serverValue: ByteArray): SessionKeys {
@@ -205,10 +205,10 @@ class HtosDeriver(
                 // GarlicSaves busy (429/503, closed free queue) or too slow to answer:
                 // keep the PS5 session and send the job again later.
                 if (status !in setOf(429, 503) && failure !is java.net.SocketTimeoutException) throw failure
-                // GarlicTransfer Enhanced 0.5.1: a suspended free queue does not
+                // GarlicTransfer Enhanced 0.5.1: a closed free queue does not
                 // open again in a few minutes; stop at once instead of asking every 30 s.
                 if (suspendedMessage(failure.message) || freeQueueSuspended(base)) {
-                    onDetail("[oracle] GarlicSaves free queue suspended: ${failure.message}")
+                    onDetail("[oracle] GarlicSaves free queue closed: ${failure.message}")
                     throw DtException(FREE_QUEUE_SUSPENDED, failure)
                 }
                 val left = deadline - clock()
@@ -391,8 +391,8 @@ class HtosDeriver(
             failure is java.net.ConnectException || failure is java.net.UnknownHostException ||
                 failure is java.net.NoRouteToHostException
 
-        /** GarlicTransfer Enhanced 0.5.1: the free queue is suspended (12/12/2026). */
-        const val FREE_QUEUE_SUSPENDED = "GarlicSaves has suspended its free queue until further notice. " +
+        /** GarlicTransfer Enhanced: the free queue is closed (since 12/12/2026). */
+        const val FREE_QUEUE_SUSPENDED = "GarlicSaves has closed its free queue until further notice. " +
             "Transfers need a Priority Queue subscription or a jailbroken PS5 as local oracle."
 
         private val SUSPENDED_WORDS = Regex(

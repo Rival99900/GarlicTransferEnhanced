@@ -2,7 +2,7 @@
 // from a full one (electron/enhanced/free_queue.cjs).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { suspendedMessage, suspendedFromStats, createFreeQueueGate, SUSPENDED } = require('../../electron/enhanced/free_queue.cjs');
+const { suspendedMessage, suspendedFromStats, freeQueueState, createFreeQueueGate, SUSPENDED, CLOSED } = require('../../electron/enhanced/free_queue.cjs');
 
 test('a suspension message is told apart from a full or busy queue', () => {
   for (const text of [
@@ -23,7 +23,15 @@ test('a suspension message is told apart from a full or busy queue', () => {
   ]) assert.equal(suspendedMessage(text), false, String(text));
 });
 
-test('only a closed and empty free queue counts as suspended', () => {
+test('the free queue is open, closed, full or unknown', () => {
+  assert.equal(freeQueueState({ freeQueueClosed: false, freeQueued: 12 }), 'open');
+  assert.equal(freeQueueState({ freeQueueClosed: true, freeQueued: 0 }), 'closed');
+  assert.equal(freeQueueState({ freeQueueClosed: true, freeQueued: 480 }), 'full');
+  assert.equal(freeQueueState({ error: 'offline' }), 'unknown');
+  assert.equal(freeQueueState(null), 'unknown');
+});
+
+test('only a closed and empty free queue counts as closed', () => {
   assert.equal(suspendedFromStats({ freeQueueClosed: true, freeQueued: 0 }), true);
   assert.equal(suspendedFromStats({ freeQueueClosed: true, freeQueued: 480 }), false);
   assert.equal(suspendedFromStats({ freeQueueClosed: false, freeQueued: 0 }), false);
@@ -40,5 +48,6 @@ test('the gate never stops a Priority Queue member, and lets everything else go 
   assert.equal((await createFreeQueueGate({ readStats: async () => { throw new Error('offline'); }, readPriority: free }).check()).suspended, false);
   assert.equal((await createFreeQueueGate({ readStats: () => new Promise(() => {}), readPriority: free, timeoutMs: 20 }).check()).suspended, false);
   assert.equal((await createFreeQueueGate({ readStats: closed, readPriority: async () => ({ state: 'unavailable' }) }).check()).suspended, true);
-  assert.match(SUSPENDED, /Priority Queue subscription or a jailbroken PS5/);
+  assert.match(CLOSED, /closed its free queue.*Priority Queue subscription or a jailbroken PS5/);
+  assert.equal(SUSPENDED, CLOSED);
 });

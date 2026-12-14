@@ -1,10 +1,13 @@
-// GarlicTransfer Enhanced 0.5.1: the GarlicSaves free queue suspended (12/12/2026).
+// GarlicTransfer Enhanced: the GarlicSaves free queue, closed or open.
 //
-// - The card "The GarlicSaves free queue is suspended" on Download, Upload and
-//   Help, shown while the statistics say so (closed and empty free queue),
-//   GarlicSaves is the oracle and this account has no Priority Queue. Its
-//   buttons open the Priority Queue card, the jailbroken PS5 assistant or the
-//   Help answer.
+// - The card on Download, Upload and Help follows the statistics live (read
+//   every 5 seconds by the main process): "The GarlicSaves free queue is
+//   closed" while it is closed and empty, GarlicSaves is the oracle and this
+//   account has no Priority Queue; "… is open again" once it reopens, until
+//   hidden. Its buttons open the Priority Queue card, the jailbroken PS5
+//   assistant or the Help answer.
+// - A status line in each card and in the Help answer says whether the free
+//   queue is closed, open or full right now, with the time it was checked.
 // - The assistant "Set up a jailbroken PS5" (Settings → Oracle): it tests the
 //   PS5 (enhanced/local_oracle_check.cjs) and, once the keys answer, switches
 //   the app to that local oracle.
@@ -16,15 +19,89 @@
   const uiText = root?.GarlicI18n?.t || ((source, ...values) => (typeof source === 'string' ? source
     : source.reduce((text, part, index) => text + part + (index < values.length ? values[index] : ''), '')));
 
+  // Function = State
+  // The same rule as the main process (enhanced/free_queue.cjs, freeQueueState).
+  function state(status) {
+    if (!status || typeof status !== 'object' || status.error) return 'unknown';
+    if (status.freeQueueClosed === true) return status.freeQueued === 0 ? 'closed' : 'full';
+    if (status.freeQueueClosed === false || Number.isSafeInteger(status.freeQueued)) return 'open';
+    return 'unknown';
+  }
+
   // Function = Suspended
-  // The same rule as the main process (enhanced/free_queue.cjs).
+  // Closed for this account: closed and empty, and no Priority Queue.
   function suspended(status, priorityActive = false) {
-    return Boolean(status && !status.error && !priorityActive && status.freeQueueClosed === true && status.freeQueued === 0);
+    return !priorityActive && state(status) === 'closed';
+  }
+
+  // Function = Status Text
+  function statusText(detail, language = 'en') {
+    const date = new Date(detail?.at || 0);
+    const time = Number.isFinite(date.getTime()) && date.getTime() > 0
+      ? date.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+    const queued = Number.isSafeInteger(detail?.queued) ? detail.queued : 0;
+    switch (detail?.state) {
+      case 'closed': return time ? uiText`Closed right now (checked at ${time})` : uiText('Closed right now');
+      case 'open': return time ? uiText`Open right now (checked at ${time})` : uiText('Open right now');
+      case 'full': return time ? uiText`Full right now, ${queued} jobs waiting (checked at ${time})` : uiText`Full right now, ${queued} jobs waiting`;
+      default: return detail ? uiText('Not known: the GarlicSaves statistics did not answer.') : uiText('Not checked yet.');
+    }
+  }
+
+  // Function = Paint Status
+  function paintStatus(document, detail) {
+    const language = document.documentElement?.lang || 'en';
+    for (const line of document.querySelectorAll('[data-free-queue-status]')) {
+      const known = ['open', 'closed', 'full'].includes(detail?.state) ? detail.state : 'unknown';
+      line.dataset.state = known;
+      let label = line.querySelector('.free-queue-status-label');
+      let value = line.querySelector('.free-queue-status-value');
+      if (!label || !value) {
+        label = document.createElement('strong');
+        label.className = 'free-queue-status-label';
+        value = document.createElement('span');
+        value.className = 'free-queue-status-value';
+        const dot = document.createElement('span');
+        dot.className = 'free-queue-status-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        line.replaceChildren(dot, label, value);
+      }
+      label.textContent = uiText('GarlicSaves free queue:');
+      value.textContent = statusText(detail, language);
+    }
   }
 
   // Function = Show Cards
-  function showCards(document, show) {
-    for (const card of document.querySelectorAll('[data-free-queue]')) card.hidden = !show;
+  // mode: 'closed' (warning), 'open' (open again) or '' (hidden).
+  function showCards(document, mode) {
+    const show = mode === true ? 'closed' : mode || '';
+    for (const card of document.querySelectorAll('[data-free-queue]')) {
+      card.hidden = !show;
+      card.dataset.state = show || 'hidden';
+      card.classList.toggle('guide-warning', show === 'closed');
+      card.classList.toggle('free-queue-open', show === 'open');
+      for (const part of card.querySelectorAll('[data-free-queue-when]')) part.hidden = part.dataset.freeQueueWhen !== show;
+    }
+  }
+
+  // Function = Seen Closed
+  // Remembered between launches, so "open again" also shows after a restart.
+  // Kept in memory too when the page has no storage.
+  const SEEN_KEY = 'gte.freeQueueSeenClosed';
+  let seenInMemory = false;
+  function storage(document) {
+    try { return document?.defaultView?.localStorage || root?.localStorage || null; } catch { return null; }
+  }
+  function seenClosed(document) {
+    try { if (storage(document)?.getItem(SEEN_KEY) === '1') return true; } catch { /* storage off */ }
+    return seenInMemory;
+  }
+  function setSeenClosed(document, value) {
+    seenInMemory = Boolean(value);
+    try {
+      if (value) storage(document)?.setItem(SEEN_KEY, '1');
+      else storage(document)?.removeItem(SEEN_KEY);
+    } catch { /* storage off */ }
   }
 
   // Function = Open Page
@@ -152,11 +229,23 @@
     if (!document || document.body?.dataset.freeQueueWired) return false;
     document.body.dataset.freeQueueWired = '1';
     const assistant = wireAssistant(document, api);
-    let last = false;
+    let detail = null;
     const remoteBox = document.getElementById('useRemoteOracle');
-    const update = () => showCards(document, last && (remoteBox ? remoteBox.checked : true));
+    const update = () => {
+      const remote = remoteBox ? remoteBox.checked : true;
+      let mode = '';
+      if (detail?.suspended) {
+        setSeenClosed(document, true);
+        mode = 'closed';
+      } else if (detail?.state === 'open' && seenClosed(document)) {
+        mode = 'open';
+      }
+      // A jailbroken PS5 as oracle does not use GarlicSaves: no card.
+      showCards(document, remote ? mode : '');
+      paintStatus(document, detail);
+    };
     document.addEventListener('garlic-free-queue', event => {
-      last = event.detail?.suspended === true;
+      detail = event.detail || null;
       update();
     });
     remoteBox?.addEventListener('change', update);
@@ -173,8 +262,12 @@
         openPage(document, 'help');
         const answer = document.getElementById('faqFreeQueue');
         if (answer) { answer.open = true; answer.scrollIntoView?.({ block: 'start' }); }
+      } else if (action === 'dismiss') {
+        setSeenClosed(document, false);
+        update();
       }
     });
+    paintStatus(document, detail);
     return true;
   }
 
@@ -182,5 +275,5 @@
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', () => wire(), { once: true });
     else wire();
   }
-  return { suspended, wire, wireAssistant, renderSteps, showCards };
+  return { state, suspended, statusText, paintStatus, wire, wireAssistant, renderSteps, showCards };
 });

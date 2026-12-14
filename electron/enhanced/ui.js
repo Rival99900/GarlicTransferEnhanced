@@ -868,18 +868,33 @@
       }
       paintChecked();
     };
-    // GarlicTransfer Enhanced 0.5.1: tell the free-queue cards (free_queue_view.js)
-    // when GarlicSaves suspends or reopens its free queue. A suspension is
-    // only announced once the Priority Queue status is known.
-    let freeQueueSuspended = null;
+    // GarlicTransfer Enhanced: tell the free-queue cards (free_queue_view.js)
+    // whether the free queue is closed or open, live. The cards for this
+    // account (closed without a Priority Queue) only follow once the
+    // Priority Queue status is known. A change between closed and open is
+    // also written in the log.
+    let freeQueueSent = '', freeQueueLogged = '';
     const announceFreeQueue = async () => {
       const view = root.GarlicFreeQueueView;
       if (!view) return;
       if (view.suspended(last, false) && !priorityAt) await readPriority(true);
-      const now = view.suspended(last, membership()?.state === 'active');
-      if (now === freeQueueSuspended) return;
-      freeQueueSuspended = now;
-      document.dispatchEvent(new root.CustomEvent('garlic-free-queue', { detail: { suspended: now } }));
+      const state = view.state(last);
+      const suspended = view.suspended(last, membership()?.state === 'active');
+      const queued = Number.isSafeInteger(last?.freeQueued) ? last.freeQueued : null;
+      const key = `${state}|${suspended}|${queued}|${checkedAt}`;
+      if (key === freeQueueSent) return;
+      freeQueueSent = key;
+      document.dispatchEvent(new root.CustomEvent('garlic-free-queue', { detail: { state, suspended, queued, at: checkedAt } }));
+      if ((state === 'closed' || state === 'open') && state !== freeQueueLogged) {
+        const before = freeQueueLogged;
+        freeQueueLogged = state;
+        // The first reading is only written when the queue is closed.
+        if ((before || state === 'closed') && log?.appendStep && document.getElementById('log')) {
+          log.appendStep(document.getElementById('log'), state === 'closed'
+            ? { raw: '[enhanced] GarlicSaves free queue closed', text: uiText('The GarlicSaves free queue is closed.'), level: 'warning' }
+            : { raw: '[enhanced] GarlicSaves free queue open', text: uiText('The GarlicSaves free queue is open again.'), level: 'success' });
+        }
+      }
     };
     const apply = (status, at = '') => {
       last = status; lastAt = Date.now(); checkedAt = at || new Date(lastAt).toISOString();

@@ -6,6 +6,21 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## Unreleased
+
+### Modifications
+- The GarlicSaves free queue is "closed" or "open", no longer "suspended".
+  The cards on Download, Upload and Help and the Help answer ("The GarlicSaves
+  free queue: closed or open?") follow the statistics live, with a status line
+  (closed, open or full, and when it was checked). When the free queue opens
+  again, the cards turn green until hidden, and the activity log says so.
+
+### Fixes
+- PS5 consoles on firmware 14.00 to 14.21 answered the power request with
+  result 0x6 and never showed the power prompt (upstream issues #41 and #95):
+  the request now carries product code 0x284 from 14.00 on, and these
+  firmwares try 0x282 again if the PS5 refuses it. PC and Android.
+
 ## 0.5.1 (based on GarlicTransfer 0.4.27)
 
 ### Additions

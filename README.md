@@ -70,11 +70,13 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - Confirmations in the app's own dialog, in the skin's colours, instead of
     Windows message boxes.
   - The interface in 25 languages.
-- **GarlicSaves free queue suspended**: transfers stop at once with a plain
-  message (Priority Queue members go on), Download, Upload and Help show
-  the options, and **Settings → Oracle → Set up a jailbroken PS5…** sends
-  the helper to a jailbroken PS5, tests its keys and save services, then
-  switches the app to it.
+- **GarlicSaves free queue, closed or open**: while it is closed, transfers
+  stop at once with a plain message (Priority Queue members go on) and
+  Download, Upload and Help show the options; a live line says whether the
+  free queue is closed, open or full, and the cards turn green when it opens
+  again. **Settings → Oracle → Set up a jailbroken PS5…** sends the helper
+  to a jailbroken PS5, tests its keys and save services, then switches the
+  app to it.
 - **The PS5 is not found?** Help checks this PC's network and firewall, and
   the PS5 at its address; on Windows, **Repair the network** fixes the usual
   causes (a Cancel in the Windows firewall window, a Public network, old
@@ -242,14 +244,15 @@ Settings. macOS and `.deb` open the release page instead.
 You need a PS5 and a PC on the same local network, and either a GarlicSaves
 account or a jailbroken PS5 for the local oracle.
 
-> **GarlicSaves free queue suspended (12 December 2026).** GarlicSaves
+> **GarlicSaves free queue closed (since 12 December 2026).** GarlicSaves
 > stopped taking free jobs until further notice; its paid
 > [Priority Queue](https://garlicsaves.com/donate/priority) keeps working.
 > Every transfer needs keys that only a PS5 can make, so without a Priority
 > Queue you need a jailbroken PS5: **Settings → Oracle → Set up a jailbroken
 > PS5…** sends it the helper and tests it. Since 0.5.1 the app says so before
 > the PS5 session opens instead of waiting 30 minutes, and never sends free
-> jobs while the queue is suspended.
+> jobs while the queue is closed. Download, Upload and Help follow its state
+> live and say at once when it opens again.
 
 ## Quick start
 

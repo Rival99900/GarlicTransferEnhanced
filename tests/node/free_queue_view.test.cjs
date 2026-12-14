@@ -35,8 +35,14 @@ test('the cards follow the suspension and the oracle choice, and their buttons o
     const cards = [...document.querySelectorAll('[data-free-queue]')];
     assert.deepEqual(cards.map(card => card.id), ['freeQueueCardDownload', 'freeQueueCardUpload', 'freeQueueCardHelp']);
     assert.ok(cards.every(card => card.hidden));
-    document.dispatchEvent(new dom.window.CustomEvent('garlic-free-queue', { detail: { suspended: true } }));
+    const at = '2026-12-14T18:42:05.000Z';
+    document.dispatchEvent(new dom.window.CustomEvent('garlic-free-queue', { detail: { state: 'closed', suspended: true, queued: 0, at } }));
     assert.ok(cards.every(card => !card.hidden));
+    assert.ok(cards.every(card => card.dataset.state === 'closed' && card.classList.contains('guide-warning')));
+    assert.ok(cards.every(card => !card.querySelector('[data-free-queue-when="closed"]').hidden && card.querySelector('[data-free-queue-when="open"]').hidden));
+    const lines = [...document.querySelectorAll('[data-free-queue-status]')];
+    assert.equal(lines.length, 4, 'three cards and the Help answer');
+    assert.ok(lines.every(line => line.dataset.state === 'closed' && /^Closed right now \(checked at /.test(line.querySelector('.free-queue-status-value').textContent)));
     const remote = document.getElementById('useRemoteOracle');
     remote.checked = false;
     remote.dispatchEvent(new dom.window.Event('change'));
@@ -48,6 +54,20 @@ test('the cards follow the suspension and the oracle choice, and their buttons o
     cards[0].querySelector('[data-free-queue-action="local"]').click();
     assert.equal(document.getElementById('localOracleDialog').open, true);
     assert.deepEqual(opened, ['help', 'settings']);
+    // The free queue opens again: the cards say so, live, until hidden.
+    document.dispatchEvent(new dom.window.CustomEvent('garlic-free-queue', { detail: { state: 'open', suspended: false, queued: 3, at } }));
+    assert.ok(cards.every(card => !card.hidden && card.dataset.state === 'open' && card.classList.contains('free-queue-open')));
+    assert.ok(cards.every(card => card.querySelector('[data-free-queue-when="closed"]').hidden && !card.querySelector('[data-free-queue-when="open"]').hidden));
+    assert.ok(lines.every(line => line.dataset.state === 'open' && /^Open right now/.test(line.querySelector('.free-queue-status-value').textContent)));
+    cards[0].querySelector('[data-free-queue-action="dismiss"]').click();
+    assert.ok(cards.every(card => card.hidden));
+    document.dispatchEvent(new dom.window.CustomEvent('garlic-free-queue', { detail: { state: 'open', suspended: false, queued: 4, at } }));
+    assert.ok(cards.every(card => card.hidden), 'hidden until the queue closes again');
+    assert.match(document.querySelector('#faqFreeQueue [data-free-queue-status]').textContent, /Open right now/);
+    // A full queue is not a closed one: no card, the line says it is full.
+    document.dispatchEvent(new dom.window.CustomEvent('garlic-free-queue', { detail: { state: 'full', suspended: false, queued: 480, at } }));
+    assert.ok(cards.every(card => card.hidden));
+    assert.match(lines[0].textContent, /Full right now, 480 jobs waiting/);
   } finally {
     dom.window.close();
   }

@@ -119,7 +119,7 @@ function garlicLine(garlic) {
   if (!garlic) return 'Not checked';
   if (garlic.error) return `Not available (${garlic.error})`;
   const free = typeof garlic.freeQueueClosed === 'boolean'
-    ? `, free queue ${garlic.freeQueueClosed ? (garlic.freeQueued === 0 ? 'suspended (closed and empty)' : 'closed') : 'open'}${Number.isSafeInteger(garlic.freeQueued) ? ` (${garlic.freeQueued} waiting)` : ''}` : '';
+    ? `, free queue ${garlic.freeQueueClosed ? (garlic.freeQueued === 0 ? 'closed (empty)' : 'full') : 'open'}${Number.isSafeInteger(garlic.freeQueued) ? ` (${garlic.freeQueued} waiting)` : ''}` : '';
   return `${garlic.level || 'unknown'}: ${garlic.queued} job(s) waiting, ${garlic.workersOnline} worker(s) online${free}`;
 }
 

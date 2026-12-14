@@ -250,7 +250,7 @@ test('a bug report names Python, the last network check and a suspended free que
     garlic: { level: 'ok', queued: 0, workersOnline: 30, freeQueueClosed: true, freeQueued: 0 } });
   assert.match(text, /Python: Python 3\.12\.4/);
   assert.match(text, /\[Network check\]\n\[fail\] The firewall blocks Python/);
-  assert.match(text, /free queue suspended \(closed and empty\) \(0 waiting\)/);
+  assert.match(text, /free queue closed \(empty\) \(0 waiting\)/);
   assert.match(reportText({ osModule }), /not run in this session/);
 });
 
