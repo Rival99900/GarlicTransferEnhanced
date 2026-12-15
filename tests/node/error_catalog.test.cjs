@@ -16,6 +16,8 @@ test('real backend and main messages get the right code', () => {
   assert.equal(code('[WinError 10048] Only one usage of each socket address is normally permitted'), 'GTE-NET-05');
   assert.equal(code('Selected console identity changed; discover the PS5 again.'), 'GTE-PS5-01');
   assert.equal(code('entry 42 request failed: 0x80020019'), 'GTE-PS5-03');
+  assert.equal(code('RuntimeError: client rejected Data Transfer with result 0x6. The PS5 refused without asking for the power button.'), 'GTE-PS5-06');
+  assert.equal(code('client rejected Data Transfer with result 0x60.'), 'GTE-PS5-03');
   assert.equal(code('connection closed after 12/24 bytes'), 'GTE-PS5-04');
   assert.equal(code("The download contains an unsupported encrypted save filename: 'bad?name' (PPSA01234)."), 'GTE-SAVE-01');
   assert.equal(code('The save download is incomplete.'), 'GTE-SAVE-04');
@@ -30,6 +32,10 @@ test('real backend and main messages get the right code', () => {
   assert.equal(code(`GarlicSaves: ${SUSPENDED} (key oracle closed the connection without keys (0/40 bytes))`), 'GTE-GS-05');
   assert.equal(code('GarlicSaves returned HTTP 403: The free queue is suspended until further notice.'), 'GTE-GS-05');
   assert.equal(code('GarlicSaves: GarlicSaves did not take the job within 30 minutes (Free submissions are closed). Try again later'), 'GTE-GS-04');
+  // 15/12/2026: the free queue is back, 50 jobs a day per user.
+  const { DAILY_LIMIT } = require('../../electron/enhanced/free_queue.cjs');
+  assert.equal(code(DAILY_LIMIT), 'GTE-GS-06');
+  assert.equal(code('GarlicSaves returned HTTP 429: Daily limit reached (50 jobs per day).'), 'GTE-GS-06');
   assert.equal(code("ModuleNotFoundError: No module named 'cryptography'"), 'GTE-APP-02');
   assert.equal(code('unexpected GUR5 record: 3 bytes'), 'GTE-APP-01');
   assert.equal(code('Select at least one completed save to upload.'), null, 'already says what to do: no code');

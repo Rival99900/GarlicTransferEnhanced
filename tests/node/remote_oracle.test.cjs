@@ -311,3 +311,15 @@ test('remote oracle stops when the statistics show a suspended queue, and waits 
   assert.equal((await derive(full.relay.port)).length, 40);
   assert.equal(asked, 1);
 });
+
+// 15/12/2026: the free queue is back with 50 jobs a day per user; past it, no waiting.
+test('remote oracle stops at once when the free jobs of the day are used', async t => {
+  const { relay, requests, logs } = await scriptedOracle(t, () => [429, { error: 'Daily limit reached: 50 jobs per day.' }],
+    { ...FAST, pauseMs: 60000, deadlineMs: 600000 });
+  const started = Date.now();
+  await derive(relay.port);
+  assert.ok(Date.now() - started < 5000, 'no 60 s pause');
+  assert.equal(requests.filter(line => line.startsWith('POST')).length, 1);
+  assert.match(relay.lastError, /free GarlicSaves jobs for today \(50 a day per user\)/);
+  assert.ok(!logs.some(line => /Trying again in/.test(line)), logs.join('\n'));
+});

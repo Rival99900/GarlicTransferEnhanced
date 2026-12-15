@@ -862,5 +862,18 @@
     "This account has no priority. While the free queue is closed, its GarlicSaves jobs cannot run.": "此账户没有优先权。免费队列关闭期间，其 GarlicSaves 任务无法运行。",
     "The GarlicSaves free queue is closed.": "GarlicSaves 免费队列已关闭。",
     "The GarlicSaves free queue is open again.": "GarlicSaves 免费队列已重新开放。",
+    "A GarlicSaves account lets volunteer consoles create the keys a transfer needs: 50 free jobs a day per user, or no daily limit with a Priority Queue. A jailbroken PS5 can replace it.": "有了 GarlicSaves 账户，志愿者主机就能生成传输所需的密钥：每位用户每天 50 个免费任务，使用 Priority Queue 则没有每日限制。也可以用已越狱的 PS5 代替。",
+    "GarlicSaves takes free jobs again (50 a day per user): transfers get their keys from it, as before.": "GarlicSaves 重新接受免费任务（每位用户每天 50 个）：传输会像以前一样从它那里获取密钥。",
+    "On 15 December 2026 it opened again, limited to 50 jobs a day per user: about 30 volunteer consoles serve some 2,000 people online at once. When it is full, it closes for a while and opens again by itself; past 50 jobs in a day, the app says so at once instead of waiting.": "2026 年 12 月 15 日，免费队列重新开放，每位用户每天限 50 个任务：约 30 台志愿者主机同时服务约 2,000 名在线用户。队列满时会暂时关闭，然后自动重新开放；一天超过 50 个任务后，应用会立即提示，而不是一直等待。",
+    "A GarlicSaves account (50 free jobs a day per user, or no daily limit with a Priority Queue), or a jailbroken PS5 that replaces it.": "一个 GarlicSaves 账户（每位用户每天 50 个免费任务，使用 Priority Queue 则没有每日限制），或一台可替代它的已越狱 PS5。",
+    "The PS5 user is not signed in to PSN": "PS5 用户未登录 PSN",
+    "The PS5 refused without asking for the power button (result 0x6).": "PS5 未要求按电源键就拒绝了（结果 0x6）。",
+    "On the PS5, sign this user in to PSN. On firmware 14.00 to 14.21, signing in asks for a system update.": "请在 PS5 上让该用户登录 PSN。在 14.00 至 14.21 固件上，登录会要求系统更新。",
+    "Then browse again.": "然后重新浏览。",
+    "Your free GarlicSaves jobs for today are used": "你今天的 GarlicSaves 免费任务已用完",
+    "The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).": "GarlicSaves 免费队列每位用户每天允许 50 个任务。一次传输使用一个任务（每个要加密、解密或重新签名的存档再加一个）。",
+    "Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.": "请明天再试，或购买 Priority Queue（设置 → GarlicSaves Priority Queue），或使用已越狱的 PS5 作为本地 oracle。",
+    "Full right now, {0} jobs waiting; it reopens in about {1} min (checked at {2})": "当前已满，{0} 个任务在等待；约 {1} 分钟后重新开放（{2} 检查）",
+    "Full right now, {0} jobs waiting; it reopens in about {1} min": "当前已满，{0} 个任务在等待；约 {1} 分钟后重新开放",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

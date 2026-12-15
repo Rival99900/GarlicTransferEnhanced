@@ -2,7 +2,7 @@
 // from a full one (electron/enhanced/free_queue.cjs).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { suspendedMessage, suspendedFromStats, freeQueueState, createFreeQueueGate, SUSPENDED, CLOSED } = require('../../electron/enhanced/free_queue.cjs');
+const { suspendedMessage, suspendedFromStats, freeQueueState, createFreeQueueGate, SUSPENDED, CLOSED, dailyLimitMessage } = require('../../electron/enhanced/free_queue.cjs');
 
 test('a suspension message is told apart from a full or busy queue', () => {
   for (const text of [
@@ -50,4 +50,10 @@ test('the gate never stops a Priority Queue member, and lets everything else go 
   assert.equal((await createFreeQueueGate({ readStats: closed, readPriority: async () => ({ state: 'unavailable' }) }).check()).suspended, true);
   assert.match(CLOSED, /closed its free queue.*Priority Queue subscription or a jailbroken PS5/);
   assert.equal(SUSPENDED, CLOSED);
+});
+
+test('a daily-limit answer is told apart from a busy queue', () => {
+  for (const text of ['Daily limit reached (50 jobs per day).', 'You have reached your free job limit for today.',
+    'Free quota per day exceeded', 'limit: 50 jobs per 24h']) assert.ok(dailyLimitMessage(text), text);
+  for (const text of ['Free submissions are closed', 'queue is full', 'Too many requests', '', null]) assert.ok(!dailyLimitMessage(text), String(text));
 });

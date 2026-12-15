@@ -27,12 +27,25 @@
     // GarlicSaves and the key oracle
     // Before GS-01: "GarlicSaves: <reason> (key oracle closed …)" names the cause.
     // GarlicSaves closed its free queue on 12/12/2026 (enhanced/free_queue.cjs).
+    // Issues #41 / #95: 0x6 without a power prompt when the PS5 user is not signed in to PSN.
+    { code: 'GTE-PS5-06', family: 'ps5',
+      match: /rejected Data Transfer with result 0x6\b|refused without asking for the power button/i,
+      title: t('The PS5 user is not signed in to PSN'),
+      steps: [t('The PS5 refused without asking for the power button (result 0x6).'),
+        t('On the PS5, sign this user in to PSN. On firmware 14.00 to 14.21, signing in asks for a system update.'),
+        t('Then browse again.')] },
     { code: 'GTE-GS-05', family: 'garlicsaves',
       match: /(?:closed|suspended) its free queue|free queue (?:is |has been )?suspended|GarlicSaves[^\n]*(?:suspend|until further notice)/i,
       title: t('The GarlicSaves free queue is closed'),
       steps: [t('GarlicSaves takes no free jobs for now: nothing is wrong with your PS5 or your PC.'),
         t('To keep transferring: a Priority Queue subscription (Settings → GarlicSaves Priority Queue), or a jailbroken PS5 as local oracle (Settings → Oracle → Set up a jailbroken PS5).'),
         t('Help → “The GarlicSaves free queue: closed or open?” shows its state live and explains each option.')] },
+    // GarlicSaves free queue: 50 jobs a day per user since 15/12/2026 (enhanced/free_queue.cjs).
+    { code: 'GTE-GS-06', family: 'garlicsaves',
+      match: /used your free GarlicSaves jobs for today|\b(?:daily|per[- ]day)\b[^\n]{0,60}\b(?:limit|quota)\b/i,
+      title: t('Your free GarlicSaves jobs for today are used'),
+      steps: [t('The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).'),
+        t('Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.')] },
     { code: 'GTE-GS-04', family: 'garlicsaves',
       match: /GarlicSaves did not take the job|not taking free jobs|Free submissions are closed|queue is closed|operation was aborted due to timeout|GarlicSaves: .*(?:HTTP 429|HTTP 503|timeout)/i,
       title: t('GarlicSaves is overloaded'),

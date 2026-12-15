@@ -204,6 +204,11 @@ class HtosDeriver(
                 if (status in setOf(401, 403)) throw DtException(REFUSED_KEY, failure)
                 // GarlicSaves busy (429/503, closed free queue) or too slow to answer:
                 // keep the PS5 session and send the job again later.
+                // 15/12/2026: 50 free jobs a day per user; past it, nothing reopens before tomorrow.
+                if (dailyLimitMessage(failure.message)) {
+                    onDetail("[oracle] GarlicSaves daily limit: ${failure.message}")
+                    throw DtException(FREE_DAILY_LIMIT, failure)
+                }
                 if (status !in setOf(429, 503) && failure !is java.net.SocketTimeoutException) throw failure
                 // GarlicTransfer Enhanced 0.5.1: a closed free queue does not
                 // open again in a few minutes; stop at once instead of asking every 30 s.
@@ -312,7 +317,9 @@ class HtosDeriver(
                 return request()
             } catch (failure: Exception) {
                 val status = httpStatus(failure)
-                val retryable = if (status != null) status in statuses else failure is java.io.IOException && retryIo(failure)
+                // A closed free queue or a used daily limit is not a passing error: no quick retries.
+                val final = suspendedMessage(failure.message) || dailyLimitMessage(failure.message)
+                val retryable = if (status != null) status in statuses && !final else failure is java.io.IOException && retryIo(failure)
                 if (!retryable || attempt >= attempts) throw failure
                 val delay = minOf(1000L shl (attempt - 1), 15000L)
                 val reason = status?.let { "HTTP $it" } ?: "network error"
@@ -400,6 +407,19 @@ class HtosDeriver(
                 "(?:priority|supporters?|paid|subscribers?)(?: members)? only|only (?:for )?(?:priority|supporters?|paid|subscribers?)",
             RegexOption.IGNORE_CASE,
         )
+
+        /** The GarlicSaves free queue allows 50 jobs a day per user (since 15/12/2026). */
+        const val FREE_DAILY_LIMIT = "You have used your free GarlicSaves jobs for today (50 a day per user). " +
+            "Try again tomorrow, or use a Priority Queue subscription or a jailbroken PS5 as local oracle."
+
+        private val DAILY_LIMIT_WORDS = Regex(
+            "\\b(?:daily|per[- ]day|today|24 ?h(?:ours)?)\\b[^\\n]{0,60}\\b(?:limit|quota|jobs?)\\b|" +
+                "\\b(?:limit|quota)\\b[^\\n]{0,60}\\b(?:daily|per[- ]day|today|24 ?h(?:ours)?)\\b",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /** True for a GarlicSaves answer that says the free jobs of the day are used. */
+        fun dailyLimitMessage(text: String?): Boolean = DAILY_LIMIT_WORDS.containsMatchIn(text.orEmpty())
 
         /** True for a GarlicSaves answer that says the free queue is suspended. */
         fun suspendedMessage(text: String?): Boolean = SUSPENDED_WORDS.containsMatchIn(text.orEmpty())

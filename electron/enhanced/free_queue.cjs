@@ -22,6 +22,18 @@ const SUSPENDED = CLOSED;
 // as opposed to a full or busy one.
 const SUSPENDED_WORDS = /\bsuspend(?:ed|s)?\b|until further notice|free (?:queue|tier|jobs|submissions)[^.]{0,40}\b(?:paused|disabled|unavailable|not available|stopped)\b|(?:priority|supporters?|paid|subscribers?)(?: members)? only|only (?:for )?(?:priority|supporters?|paid|subscribers?)/i;
 
+// GarlicSaves reopened the free queue on 15/12/2026 with a limit of 50 jobs
+// per day per user. A job past that limit is refused: waiting is pointless
+// until the next day, so the transfer stops at once with a plain message.
+const DAILY_LIMIT = 'You have used your free GarlicSaves jobs for today (50 a day per user). '
+  + 'Try again tomorrow, or use a Priority Queue subscription or a jailbroken PS5 as local oracle.';
+const DAILY_LIMIT_WORDS = /\b(?:daily|per[- ]day|today|24 ?h(?:ours)?)\b[^\n]{0,60}\b(?:limit|quota|jobs?)\b|\b(?:limit|quota)\b[^\n]{0,60}\b(?:daily|per[- ]day|today|24 ?h(?:ours)?)\b/i;
+
+// Function = Daily Limit Message
+function dailyLimitMessage(text) {
+  return typeof text === 'string' && DAILY_LIMIT_WORDS.test(text);
+}
+
 // Function = Suspended Message
 function suspendedMessage(text) {
   return SUSPENDED_WORDS.test(String(text || ''));
@@ -66,4 +78,4 @@ function createFreeQueueGate({ readStats, readPriority, timeoutMs = 4000 }) {
   return { check };
 }
 
-module.exports = { CLOSED, SUSPENDED, freeQueueState, suspendedMessage, suspendedFromStats, priorityActive, createFreeQueueGate };
+module.exports = { CLOSED, SUSPENDED, DAILY_LIMIT, dailyLimitMessage, freeQueueState, suspendedMessage, suspendedFromStats, priorityActive, createFreeQueueGate };

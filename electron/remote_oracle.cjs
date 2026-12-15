@@ -1,7 +1,7 @@
 const net = require('node:net');
 const { fetchRemote } = require('./proxy.cjs');
 const { createQueueEstimate, queueLine } = require('./enhanced/queue_eta.cjs');
-const { SUSPENDED, suspendedMessage } = require('./enhanced/free_queue.cjs');
+const { SUSPENDED, suspendedMessage, DAILY_LIMIT, dailyLimitMessage } = require('./enhanced/free_queue.cjs');
 
 function apiBase(serverUrl) {
   return serverUrl.replace(/\/+$/, '');
@@ -74,7 +74,7 @@ async function requestJson(url, options, proxyUrl, { attempts = 1, retryOn = TRA
     // A suspended free queue is not a passing error: no quick retries.
     const retryable = failure
       ? (status === undefined ? retryNetworkError(failure) : retryOn.has(status))
-      : retryOn.has(status) && !suspendedMessage(data?.error);
+      : retryOn.has(status) && !suspendedMessage(data?.error) && !dailyLimitMessage(data?.error);
     if (!retryable || attempt >= attempts) {
       if (failure) throw failure;
       return { response, data };
@@ -132,6 +132,10 @@ async function submitWhenOpen(serverUrl, workerKey, clientValue, serverValue, pr
       return await submitDerivation(serverUrl, workerKey, clientValue, serverValue, proxyUrl, { ...retry, requestId });
     } catch (error) {
       const left = deadline - Date.now();
+      // The free jobs of the day are used: nothing opens again before tomorrow.
+      if (dailyLimitMessage(error?.message)) {
+        throw Object.assign(new Error(DAILY_LIMIT), { code: 'FREE_DAILY_LIMIT', detail: error.message });
+      }
       if (!queueClosed(error) && error?.name !== 'TimeoutError') throw error;
       // GarlicTransfer Enhanced 0.5.1: a suspended free queue does not open
       // again in a few minutes; stop at once instead of asking every 30 s.
