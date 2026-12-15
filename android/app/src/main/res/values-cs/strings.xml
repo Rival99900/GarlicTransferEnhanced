@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Pokračovat s rootem</string>
     <string name="root_dialog_try">Zkusit bez rootu</string>
     <string name="root_dialog_dont_show">Znovu nezobrazovat</string>
-    <string name="root_not_available">Root odmítnut nebo bez odpovědi. Otevřete Magisk (nebo KernelSU / APatch) → Superuživatel, povolte GarlicTransfer Enhanced a znovu klepněte na Udělit root.</string>
-    <string name="root_open_failed">Root je udělen, ale porty se nepodařilo otevřít: toto jádro nemá nastavení ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root odmítnut nebo bez odpovědi a nenalezena žádná aplikace pro root (Magisk, KernelSU, APatch). Pokud tento telefon nebo virtuální stroj zapíná root ve vlastním nastavení, povolte tam GarlicTransfer Enhanced a znovu klepněte na Udělit root. Když žádáte o pomoc, zkopírujte protokol: uvádí, co odpověděl su.</string>
+    <string name="root_open_failed">Root je udělen, ale tento telefon nedokáže otevřít porty PS5: jeho jádro nemá nastavení ip_unprivileged_port_start a ani iptables porty nepřesměroval. Nahrávání na tomto telefonu nefunguje (stahování ano): nahrávejte z aplikace pro PC a pro pomoc zkopírujte protokol (Technické podrobnosti).</string>
     <string name="cancel">Zrušit</string>
     <string name="settings_title">Nastavení přenosu</string>
     <string name="settings_remote_oracle">Použít dobrovolné workery (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Nahrajte uloženou pozici do PS5 (root)</string>
     <string name="help_upload_body">① Klepněte na Udělit root a povolte GarlicTransfer Enhanced v Magisku (nebo KernelSU / APatch).\n② Vyberte uživatele PS5 a pozice.\n③ Klepněte na Spustit přenos.\n④ Na PS5: Nastavení → Systém → Systémový software → Přenos dat → Pokračovat → GarlicTransfer.</string>
     <string name="help_trouble_title">Něco nefunguje?</string>
-    <string name="help_trouble_body">• Zasekne se na „Probouzím … pro přenos dat“, pak „nový pokus“: GarlicSaves je vytížený, nebo jsou vaše dnešní bezplatné úlohy vyčerpané. Počkejte, nebo si pořiďte Priority Queue (Nastavení).\n• PS5 nejde najít: stejná Wi-Fi? Ve virtuálním Androidu (Anderium, Waydroid…) zadejte IP adresu PS5.\n• „Port blokován“ i s rootem: klepněte na Udělit root v Nahrání a povolte aplikaci v Magisku.\n• Výsledek 0x6: uživatel PS5 není přihlášen k PSN.\n• Když žádáte o pomoc: zaškrtněte Technické podrobnosti nad protokolem a pak Kopírovat protokol.</string>
+    <string name="help_trouble_body">• Zasekne se na „Probouzím … pro přenos dat“, pak „nový pokus“: GarlicSaves je vytížený, nebo jsou vaše dnešní bezplatné úlohy vyčerpané. Počkejte, nebo si pořiďte Priority Queue (Nastavení).\n• PS5 nejde najít: stejná Wi-Fi? Ve virtuálním Androidu (Anderium, Waydroid…) zadejte IP adresu PS5.\n• „Port blokován“ i s rootem: klepněte na Udělit root v Nahrání a povolte aplikaci v Magisku.\n• Výsledek 0x6: uživatel PS5 není přihlášen k PSN.\n• „Root odmítnut nebo bez odpovědi“: KernelSU a APatch nikdy nezobrazí okno, zapněte aplikaci v jejich kartě Superuživatel. V Magisk → Nastavení musí přístup superuživatele povolovat aplikace a automatická odpověď musí být Zeptat se.\n• Starší telefony („žádné nastavení ip_unprivileged_port_start“): aplikace místo toho vede porty přes iptables. Pokud selže i to, nahrávání na tomto telefonu nefunguje: použijte aplikaci pro PC.\n• Když žádáte o pomoc: zaškrtněte Technické podrobnosti nad protokolem a pak Kopírovat protokol.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Vlastník %1$s · souborů: %2$d · %3$s</item>
         <item quantity="one">Vlastník %1$s · souborů: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Vlastník %1$s · souborů: %2$d · %3$s</item>
         <item quantity="other">Vlastník %1$s · souborů: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk odmítl nebo neodpověděl. V Magisk → Superuživatel zapněte GarlicTransfer Enhanced, pokud je v seznamu. V Magisk → Nastavení musí přístup superuživatele povolovat aplikace a automatická odpověď musí být Zeptat se. Pak znovu klepněte na Udělit root.</string>
+    <string name="root_denied_manual">%1$s nikdy nezobrazí okno: otevřete %1$s → Superuživatel, zapněte GarlicTransfer Enhanced a znovu klepněte na Udělit root.</string>
 </resources>

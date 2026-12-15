@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import com.garlictransfer.android.MainActivity
 import com.garlictransfer.android.R
 import com.garlictransfer.android.db.AndroidSqlDbFactory
+import com.garlictransfer.android.root.PortMode
 import com.garlictransfer.android.root.Ports
 import com.garlictransfer.android.root.RootHelper
 import com.garlictransfer.android.session.ConsoleSession
@@ -119,7 +120,9 @@ class UploadService : Service() {
             UploadController.appendLog("Upload metadata ready: ${entryIds.size} entr${if (entryIds.size == 1) "y" else "ies"} for $userName")
             // Without root the PS5 ports (1004-1006) cannot be opened: try the
             // experimental way (high ports, unasked search answers) instead.
-            val noRoot = !UploadController.portsOpenedByUs && Ports.lowPortsBlocked()
+            val mode = UploadController.portMode
+            val redirect = mode == PortMode.REDIRECT
+            val noRoot = mode == null && Ports.lowPortsBlocked()
             val announce = if (noRoot) NoRootUpload.targets(File(profileDir, ConsoleSession.CONSOLE_HOST_FILE)) else emptyList()
             if (noRoot) NoRootUpload.explain(UploadController::appendLog)
             // Behind NAT (virtual machine, emulator) the PS5 cannot connect back.
@@ -129,9 +132,12 @@ class UploadService : Service() {
                 metadataPath = uploadMetadata.absolutePath,
                 assetsPath = profileDir.absolutePath,
                 manifestPath = uploadManifest.absolutePath,
-                commandPort = if (noRoot) NoRootUpload.COMMAND_PORT else Ports.COMMAND_PORT,
-                dataPort = if (noRoot) NoRootUpload.DATA_PORT else Ports.DATA_PORT,
-                discoveryPort = if (noRoot) NoRootUpload.DISCOVERY_PORT else Ports.DISCOVERY_PORT,
+                commandPort = when { redirect -> RootHelper.REDIRECT_COMMAND_PORT; noRoot -> NoRootUpload.COMMAND_PORT; else -> Ports.COMMAND_PORT },
+                dataPort = when { redirect -> RootHelper.REDIRECT_DATA_PORT; noRoot -> NoRootUpload.DATA_PORT; else -> Ports.DATA_PORT },
+                discoveryPort = when { redirect -> RootHelper.REDIRECT_DISCOVERY_PORT; noRoot -> NoRootUpload.DISCOVERY_PORT; else -> Ports.DISCOVERY_PORT },
+                // Redirected by iptables: the PS5 still connects to 1004 (see RootHelper.openPorts).
+                advertisedCommandPort = if (redirect) Ports.COMMAND_PORT else null,
+                replyPort = if (redirect) RootHelper.REDIRECT_REPLY_PORT else null,
                 oracleHost = settings.oracleHost,
                 oraclePort = settings.oraclePort,
                 systemVersion = settings.systemVersion,
@@ -160,9 +166,9 @@ class UploadService : Service() {
             if (current != null) {
                 UploadController.stopServer()
             }
-            if (UploadController.portsOpenedByUs) {
-                UploadController.portsOpenedByUs = false
-                RootHelper.restoreDefaultPortFloor()
+            UploadController.portMode?.let { mode ->
+                UploadController.portMode = null
+                RootHelper.closePorts(mode)
             }
             ServiceCompat.stopForeground(this@UploadService, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()

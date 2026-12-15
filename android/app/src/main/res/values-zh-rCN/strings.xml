@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">使用 root 继续</string>
     <string name="root_dialog_try">不用 root 试试</string>
     <string name="root_dialog_dont_show">不再显示</string>
-    <string name="root_not_available">root 被拒绝或未响应。打开 Magisk（或 KernelSU / APatch）→ 超级用户，允许 GarlicTransfer Enhanced，然后再次点按“授予 root”。</string>
-    <string name="root_open_failed">已授予 root，但无法打开端口：此内核没有 ip_unprivileged_port_start 设置。</string>
+    <string name="root_not_available">root 被拒绝或未响应，也没有找到 root 应用（Magisk、KernelSU、APatch）。如果这部手机或虚拟机在自己的设置里开启 root，请在那里允许 GarlicTransfer Enhanced，然后再次点按“授予 root”。寻求帮助时请复制日志：里面有 su 的回应。</string>
+    <string name="root_open_failed">已授予 root，但这部手机无法打开 PS5 端口：它的内核没有 ip_unprivileged_port_start 设置，iptables 也无法转发端口。这部手机无法上传（可以下载）：请用电脑版应用上传，寻求帮助时请复制日志（技术详情）。</string>
     <string name="cancel">取消</string>
     <string name="settings_title">传输设置</string>
     <string name="settings_remote_oracle">使用志愿者工作者（HTOS）</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">把存档上传到 PS5（root）</string>
     <string name="help_upload_body">① 点按“授予 root”，并在 Magisk（或 KernelSU / APatch）中允许 GarlicTransfer Enhanced。\n② 选择 PS5 用户和存档。\n③ 点按“开始传输”。\n④ 在 PS5 上：设置 → 系统 → 系统软件 → 数据传输 → 继续 → GarlicTransfer。</string>
     <string name="help_trouble_title">遇到问题？</string>
-    <string name="help_trouble_body">• 卡在“正在唤醒 … 进行数据传输”，然后“正在重试”：GarlicSaves 正忙，或你今天的免费任务已用完。请等待，或使用 Priority Queue（设置）。\n• 找不到 PS5：是否在同一个 Wi-Fi？在 Android 虚拟机（Anderium、Waydroid 等）中，请输入 PS5 的 IP 地址。\n• 已有 root 仍显示“端口被阻止”：在“上传”中点按“授予 root”，并在 Magisk 中允许应用。\n• 结果 0x6：PS5 用户未登录 PSN。\n• 寻求帮助时：勾选日志上方的“技术详情”，然后点按“复制日志”。</string>
+    <string name="help_trouble_body">• 卡在“正在唤醒 … 进行数据传输”，然后“正在重试”：GarlicSaves 正忙，或你今天的免费任务已用完。请等待，或使用 Priority Queue（设置）。\n• 找不到 PS5：是否在同一个 Wi-Fi？在 Android 虚拟机（Anderium、Waydroid 等）中，请输入 PS5 的 IP 地址。\n• 已有 root 仍显示“端口被阻止”：在“上传”中点按“授予 root”，并在 Magisk 中允许应用。\n• 结果 0x6：PS5 用户未登录 PSN。\n•“root 被拒绝或未响应”：KernelSU 和 APatch 从不弹出窗口，请在它们的“超级用户”标签中打开本应用。在 Magisk → 设置中，超级用户访问必须允许应用，自动响应必须为“询问”。\n• 较旧的手机（“没有 ip_unprivileged_port_start 设置”）：应用改用 iptables 转发端口。如果这也失败，这部手机无法上传：请使用电脑版应用。\n• 寻求帮助时：勾选日志上方的“技术详情”，然后点按“复制日志”。</string>
     <plurals name="library_entry_details">
         <item quantity="zero">所有者 %1$s · 文件：%2$d · %3$s</item>
         <item quantity="one">所有者 %1$s · 文件：%2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">所有者 %1$s · 文件：%2$d · %3$s</item>
         <item quantity="other">所有者 %1$s · 文件：%2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk 拒绝了或没有响应。请在 Magisk → 超级用户中打开 GarlicTransfer Enhanced（如果在列表里）。在 Magisk → 设置中，超级用户访问必须允许应用，自动响应必须为“询问”。然后再次点按“授予 root”。</string>
+    <string name="root_denied_manual">%1$s 从不弹出确认窗口：打开 %1$s → 超级用户，打开 GarlicTransfer Enhanced，然后再次点按“授予 root”。</string>
 </resources>

@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">루트로 계속</string>
     <string name="root_dialog_try">루트 없이 시도</string>
     <string name="root_dialog_dont_show">다시 보지 않기</string>
-    <string name="root_not_available">root가 거부되었거나 응답이 없습니다. Magisk(또는 KernelSU / APatch) → 슈퍼유저에서 GarlicTransfer Enhanced를 허용한 뒤 root 허용을 다시 누르세요.</string>
-    <string name="root_open_failed">root는 허용되었지만 포트를 열지 못했습니다. 이 커널에는 ip_unprivileged_port_start 설정이 없습니다.</string>
+    <string name="root_not_available">root가 거부되었거나 응답이 없고, root 앱도 찾지 못했습니다(Magisk, KernelSU, APatch). 이 휴대전화나 가상 머신이 자체 설정에서 root를 켠다면 그곳에서 GarlicTransfer Enhanced를 허용한 뒤 root 허용을 다시 누르세요. 도움을 받으려면 로그를 복사하세요. su의 응답이 들어 있습니다.</string>
+    <string name="root_open_failed">root는 허용되었지만 이 휴대전화는 PS5 포트를 열 수 없습니다. 커널에 ip_unprivileged_port_start 설정이 없고 iptables로도 포트를 돌리지 못했습니다. 이 휴대전화에서는 업로드가 안 됩니다(다운로드는 됨). 업로드는 PC 앱을 쓰고, 도움을 받으려면 로그(기술 정보)를 복사하세요.</string>
     <string name="cancel">취소</string>
     <string name="settings_title">전송 설정</string>
     <string name="settings_remote_oracle">자원봉사 워커 사용(HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">세이브를 PS5로 업로드(root)</string>
     <string name="help_upload_body">① root 허용을 누르고 Magisk(또는 KernelSU / APatch)에서 GarlicTransfer Enhanced를 허용합니다.\n② PS5 사용자와 세이브를 고릅니다.\n③ 전송 시작을 누릅니다.\n④ PS5에서: 설정 → 시스템 → 시스템 소프트웨어 → 데이터 전송 → 계속 → GarlicTransfer.</string>
     <string name="help_trouble_title">문제가 있나요?</string>
-    <string name="help_trouble_body">• “데이터 전송을 위해 … 깨우는 중” 다음 “재시도”에서 멈춤: GarlicSaves가 바쁘거나 오늘 무료 작업을 다 썼습니다. 기다리거나 Priority Queue(설정)를 이용하세요.\n• PS5를 찾을 수 없음: 같은 Wi-Fi인가요? Android 가상 환경(Anderium, Waydroid 등)에서는 PS5의 IP 주소를 입력하세요.\n• root가 있는데도 “포트 차단”: 업로드에서 root 허용을 누르고 Magisk에서 앱을 허용하세요.\n• 결과 0x6: PS5 사용자가 PSN에 로그인하지 않았습니다.\n• 도움을 요청할 때: 로그 위의 기술 정보를 선택한 뒤 로그 복사.</string>
+    <string name="help_trouble_body">• “데이터 전송을 위해 … 깨우는 중” 다음 “재시도”에서 멈춤: GarlicSaves가 바쁘거나 오늘 무료 작업을 다 썼습니다. 기다리거나 Priority Queue(설정)를 이용하세요.\n• PS5를 찾을 수 없음: 같은 Wi-Fi인가요? Android 가상 환경(Anderium, Waydroid 등)에서는 PS5의 IP 주소를 입력하세요.\n• root가 있는데도 “포트 차단”: 업로드에서 root 허용을 누르고 Magisk에서 앱을 허용하세요.\n• 결과 0x6: PS5 사용자가 PSN에 로그인하지 않았습니다.\n• “root가 거부되었거나 응답이 없음”: KernelSU와 APatch는 확인 창을 띄우지 않으니 각 앱의 슈퍼유저 탭에서 앱을 켜세요. Magisk → 설정에서 슈퍼유저 접근이 앱을 허용하고 자동 응답이 \'묻기\'여야 합니다.\n• 오래된 휴대전화(“ip_unprivileged_port_start 설정 없음”): 앱이 대신 iptables로 포트를 넘깁니다. 그것도 실패하면 이 휴대전화에서는 업로드가 안 됩니다. PC 앱을 사용하세요.\n• 도움을 요청할 때: 로그 위의 기술 정보를 선택한 뒤 로그 복사.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">소유자 %1$s · 파일: %2$d · %3$s</item>
         <item quantity="one">소유자 %1$s · 파일: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">소유자 %1$s · 파일: %2$d · %3$s</item>
         <item quantity="other">소유자 %1$s · 파일: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk가 거부했거나 응답하지 않았습니다. Magisk → 슈퍼유저에 GarlicTransfer Enhanced가 있으면 켜세요. Magisk → 설정에서 슈퍼유저 접근이 앱을 허용하고 자동 응답이 \'묻기\'여야 합니다. 그런 다음 root 허용을 다시 누르세요.</string>
+    <string name="root_denied_manual">%1$s은(는) 확인 창을 띄우지 않습니다. %1$s → 슈퍼유저를 열고 GarlicTransfer Enhanced를 켠 뒤 root 허용을 다시 누르세요.</string>
 </resources>

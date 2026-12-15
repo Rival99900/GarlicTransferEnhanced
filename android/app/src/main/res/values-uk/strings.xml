@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Продовжити з root</string>
     <string name="root_dialog_try">Спробувати без root</string>
     <string name="root_dialog_dont_show">Більше не показувати</string>
-    <string name="root_not_available">Root відхилено або немає відповіді. Відкрийте Magisk (або KernelSU / APatch) → Суперкористувач, дозвольте GarlicTransfer Enhanced і знову торкніться «Надати root».</string>
-    <string name="root_open_failed">Root надано, але порти відкрити не вдалося: у цьому ядрі немає параметра ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root відхилено або немає відповіді, і застосунок для root не знайдено (Magisk, KernelSU, APatch). Якщо цей телефон або віртуальна машина вмикає root у власних налаштуваннях, дозвольте там GarlicTransfer Enhanced і знову торкніться «Надати root». Для допомоги скопіюйте журнал: у ньому видно, що відповів su.</string>
+    <string name="root_open_failed">Root надано, але цей телефон не може відкрити порти PS5: у його ядрі немає параметра ip_unprivileged_port_start, і iptables теж не зміг перенаправити порти. Надсилання на цьому телефоні не працює (завантаження працює): надсилайте із застосунку для ПК і для допомоги скопіюйте журнал («Технічні подробиці»).</string>
     <string name="cancel">Скасувати</string>
     <string name="settings_title">Налаштування передачі</string>
     <string name="settings_remote_oracle">Використовувати волонтерські workers (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Надішліть збереження на PS5 (root)</string>
     <string name="help_upload_body">① Торкніться «Надати root» і дозвольте GarlicTransfer Enhanced у Magisk (або KernelSU / APatch).\n② Виберіть користувача PS5 і збереження.\n③ Торкніться «Почати передачу».\n④ На PS5: Налаштування → Система → Системне програмне забезпечення → Перенесення даних → Продовжити → GarlicTransfer.</string>
     <string name="help_trouble_title">Щось не так?</string>
-    <string name="help_trouble_body">• Зависає на «Пробудження … для перенесення даних», потім «повтор»: GarlicSaves зайнятий або безкоштовні завдання на сьогодні закінчилися. Зачекайте або оформіть Priority Queue (Налаштування).\n• PS5 не знаходиться: та сама Wi-Fi? У віртуальному Android (Anderium, Waydroid…) введіть IP-адресу PS5.\n• «Порт заблоковано», хоча є root: торкніться «Надати root» у розділі «Надсилання» й дозвольте застосунок у Magisk.\n• Результат 0x6: користувач PS5 не ввійшов у PSN.\n• Щоб попросити допомоги: позначте «Технічні подробиці» над журналом, потім «Копіювати журнал».</string>
+    <string name="help_trouble_body">• Зависає на «Пробудження … для перенесення даних», потім «повтор»: GarlicSaves зайнятий або безкоштовні завдання на сьогодні закінчилися. Зачекайте або оформіть Priority Queue (Налаштування).\n• PS5 не знаходиться: та сама Wi-Fi? У віртуальному Android (Anderium, Waydroid…) введіть IP-адресу PS5.\n• «Порт заблоковано», хоча є root: торкніться «Надати root» у розділі «Надсилання» й дозвольте застосунок у Magisk.\n• Результат 0x6: користувач PS5 не ввійшов у PSN.\n• «Root відхилено або немає відповіді»: KernelSU і APatch ніколи не показують вікно, увімкніть застосунок на їхній вкладці «Суперкористувач». У Magisk → Налаштування доступ суперкористувача має дозволяти застосунки, а автоматична відповідь має бути «Запитувати».\n• Старі телефони («немає параметра ip_unprivileged_port_start»): застосунок пускає порти через iptables. Якщо й це не вдається, надсилання на цьому телефоні не працює: використовуйте застосунок для ПК.\n• Щоб попросити допомоги: позначте «Технічні подробиці» над журналом, потім «Копіювати журнал».</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Власник %1$s · файлів: %2$d · %3$s</item>
         <item quantity="one">Власник %1$s · файлів: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Власник %1$s · файлів: %2$d · %3$s</item>
         <item quantity="other">Власник %1$s · файлів: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk відмовив або не відповів. У Magisk → Суперкористувач увімкніть GarlicTransfer Enhanced, якщо він є у списку. У Magisk → Налаштування доступ суперкористувача має дозволяти застосунки, а автоматична відповідь має бути «Запитувати». Потім знову торкніться «Надати root».</string>
+    <string name="root_denied_manual">%1$s ніколи не показує вікно: відкрийте %1$s → Суперкористувач, увімкніть GarlicTransfer Enhanced і знову торкніться «Надати root».</string>
 </resources>

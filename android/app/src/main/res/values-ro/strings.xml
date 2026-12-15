@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Continuă cu root</string>
     <string name="root_dialog_try">Încearcă fără root</string>
     <string name="root_dialog_dont_show">Nu mai afișa</string>
-    <string name="root_not_available">Root refuzat sau fără răspuns. Deschide Magisk (sau KernelSU / APatch) → Superutilizator, permite GarlicTransfer Enhanced, apoi atinge din nou Acordă root.</string>
-    <string name="root_open_failed">Root-ul este acordat, dar porturile nu au putut fi deschise: acest kernel nu are setarea ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root refuzat sau fără răspuns și nu s-a găsit nicio aplicație de root (Magisk, KernelSU, APatch). Dacă acest telefon sau această mașină virtuală pornește root-ul din propriile setări, permite acolo GarlicTransfer Enhanced, apoi atinge din nou Acordă root. Pentru ajutor, copiază jurnalul: arată ce a răspuns su.</string>
+    <string name="root_open_failed">Root-ul este acordat, dar acest telefon nu poate deschide porturile PS5: kernelul lui nu are setarea ip_unprivileged_port_start, iar nici iptables nu a putut redirecționa porturile. Încărcarea nu merge pe acest telefon (descărcarea merge): încarcă din aplicația pentru PC și copiază jurnalul (Detalii tehnice) pentru ajutor.</string>
     <string name="cancel">Anulează</string>
     <string name="settings_title">Setări de transfer</string>
     <string name="settings_remote_oracle">Folosește workeri voluntari (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Încarcă o salvare pe PS5 (root)</string>
     <string name="help_upload_body">① Atinge Acordă root, apoi permite GarlicTransfer Enhanced în Magisk (sau KernelSU / APatch).\n② Alege utilizatorul PS5 și salvările.\n③ Atinge Pornește transferul.\n④ Pe PS5: Setări → Sistem → Software de sistem → Transfer de date → Continuă → GarlicTransfer.</string>
     <string name="help_trouble_title">Ceva nu merge?</string>
-    <string name="help_trouble_body">• Blocat la „Se trezește … pentru transferul de date”, apoi „se reîncearcă”: GarlicSaves e ocupat sau lucrările gratuite de azi s-au terminat. Așteaptă sau ia Priority Queue (Setări).\n• PS5-ul nu e găsit: același Wi-Fi? Într-o mașină virtuală Android (Anderium, Waydroid…), scrie adresa IP a PS5-ului.\n• „Port blocat” chiar și cu root: atinge Acordă root la Încărcare și permite aplicația în Magisk.\n• Rezultatul 0x6: utilizatorul PS5 nu e conectat la PSN.\n• Pentru ajutor: bifează Detalii tehnice deasupra jurnalului, apoi Copiază jurnalul.</string>
+    <string name="help_trouble_body">• Blocat la „Se trezește … pentru transferul de date”, apoi „se reîncearcă”: GarlicSaves e ocupat sau lucrările gratuite de azi s-au terminat. Așteaptă sau ia Priority Queue (Setări).\n• PS5-ul nu e găsit: același Wi-Fi? Într-o mașină virtuală Android (Anderium, Waydroid…), scrie adresa IP a PS5-ului.\n• „Port blocat” chiar și cu root: atinge Acordă root la Încărcare și permite aplicația în Magisk.\n• Rezultatul 0x6: utilizatorul PS5 nu e conectat la PSN.\n• „Root refuzat sau fără răspuns”: KernelSU și APatch nu afișează niciodată o fereastră, activează aplicația în fila lor Superutilizator. În Magisk → Setări, accesul de superutilizator trebuie să permită aplicațiile, iar răspunsul automat trebuie să fie Întreabă.\n• Telefoane mai vechi („fără setarea ip_unprivileged_port_start”): aplicația trece porturile prin iptables. Dacă și asta eșuează, încărcarea nu merge pe acest telefon: folosește aplicația pentru PC.\n• Pentru ajutor: bifează Detalii tehnice deasupra jurnalului, apoi Copiază jurnalul.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Proprietar %1$s · fișiere: %2$d · %3$s</item>
         <item quantity="one">Proprietar %1$s · fișiere: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Proprietar %1$s · fișiere: %2$d · %3$s</item>
         <item quantity="other">Proprietar %1$s · fișiere: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk a refuzat sau nu a răspuns. În Magisk → Superutilizator, activează GarlicTransfer Enhanced dacă apare în listă. În Magisk → Setări, accesul de superutilizator trebuie să permită aplicațiile, iar răspunsul automat trebuie să fie Întreabă. Apoi atinge din nou Acordă root.</string>
+    <string name="root_denied_manual">%1$s nu afișează niciodată o fereastră: deschide %1$s → Superutilizator, activează GarlicTransfer Enhanced, apoi atinge din nou Acordă root.</string>
 </resources>

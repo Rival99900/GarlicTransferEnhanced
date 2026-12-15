@@ -6,6 +6,34 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## Unreleased
+
+### Modifications
+- GarlicSaves statistics: the free queue takes up to **200** waiting jobs
+  since 16 December 2026 (was 500): *Jobs waiting* shows `XX/200` and turns
+  red only above it (`FREE_QUEUE_LIMIT`).
+- Android: when root is refused or not answered, the message says where to
+  allow it for the root manager installed (`RootManager`): KernelSU and
+  APatch never show a popup (turn the app on in their Superuser tab); Magisk
+  needs Superuser access for apps and Automatic response on Prompt. What `su`
+  answered goes to the log. KernelSU and APatch hide `su` from apps they have
+  not allowed, so an installed manager counts as root found. Two new Help
+  bullets; 5 texts in 24 languages.
+
+### Fixes
+- Android: on kernels without `ip_unprivileged_port_start` (before Linux
+  4.11), root opened nothing and upload stopped with "this kernel has no
+  ip_unprivileged_port_start setting". Root now redirects TCP 1004/1005 and
+  UDP 1006 to 41004-41006 with iptables (own `GTE_PRE` / `GTE_POST` chains,
+  removed after the transfer); the server binds the high ports and still
+  announces 1004, and search answers also leave from 41007, rewritten to UDP
+  1006 (`UploadConfig.advertisedCommandPort`, `replyPort`; same for pairing).
+- The same error no longer shows two or three times in the activity log (the
+  backend line, the error event, then the GTE code line, as with "0/40
+  bytes"): a repeated error and the plain lines under a code line go under
+  **Show technical details** (`GarlicActivityLog.quietDuplicates`), and stay
+  in **Copy**.
+
 ## 0.5.2 (based on GarlicTransfer 0.4.27)
 
 ### Additions

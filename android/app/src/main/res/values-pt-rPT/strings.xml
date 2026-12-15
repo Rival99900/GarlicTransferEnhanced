@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Continuar com root</string>
     <string name="root_dialog_try">Tentar sem root</string>
     <string name="root_dialog_dont_show">Não mostrar de novo</string>
-    <string name="root_not_available">Root recusado ou sem resposta. Abra o Magisk (ou KernelSU / APatch) → Superutilizador, autorize o GarlicTransfer Enhanced e toque novamente em Conceder root.</string>
-    <string name="root_open_failed">O root foi concedido, mas não foi possível abrir as portas: este kernel não tem a definição ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root recusado ou sem resposta, e não foi encontrada nenhuma aplicação de root (Magisk, KernelSU, APatch). Se este telemóvel ou máquina virtual ativa o root nas próprias definições, autorize lá o GarlicTransfer Enhanced e toque novamente em Conceder root. Para pedir ajuda, copie o registo: indica o que o su respondeu.</string>
+    <string name="root_open_failed">O root foi concedido, mas este telemóvel não consegue abrir as portas da PS5: o kernel não tem a definição ip_unprivileged_port_start, e o iptables também não conseguiu redirecionar as portas. O envio não funciona neste telemóvel (a transferência para o telemóvel funciona): use a aplicação para PC para enviar e copie o registo (Detalhes técnicos) para pedir ajuda.</string>
     <string name="cancel">Cancelar</string>
     <string name="settings_title">Definições de transferência</string>
     <string name="settings_remote_oracle">Usar workers voluntários (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Enviar um save para a PS5 (root)</string>
     <string name="help_upload_body">① Toque em Conceder root e autorize o GarlicTransfer Enhanced no Magisk (ou KernelSU / APatch).\n② Escolha o utilizador da PS5 e os saves.\n③ Toque em Iniciar transferência.\n④ Na PS5: Definições → Sistema → Software do sistema → Transferência de dados → Continuar → GarlicTransfer.</string>
     <string name="help_trouble_title">Algo não corre bem?</string>
-    <string name="help_trouble_body">• Parado em «A acordar … para a transferência de dados» e depois «nova tentativa»: o GarlicSaves está ocupado ou os seus trabalhos gratuitos de hoje acabaram. Aguarde ou use a Priority Queue (Definições).\n• A PS5 não é encontrada: mesma rede Wi-Fi? Numa VM Android (Anderium, Waydroid…), escreva o IP da PS5.\n• «Porta bloqueada» mesmo com root: toque em Conceder root em Envio e autorize a aplicação no Magisk.\n• Resultado 0x6: o utilizador da PS5 não tem sessão iniciada na PSN.\n• Para pedir ajuda: marque Detalhes técnicos acima do registo e depois Copiar registo.</string>
+    <string name="help_trouble_body">• Parado em «A acordar … para a transferência de dados» e depois «nova tentativa»: o GarlicSaves está ocupado ou os seus trabalhos gratuitos de hoje acabaram. Aguarde ou use a Priority Queue (Definições).\n• A PS5 não é encontrada: mesma rede Wi-Fi? Numa VM Android (Anderium, Waydroid…), escreva o IP da PS5.\n• «Porta bloqueada» mesmo com root: toque em Conceder root em Envio e autorize a aplicação no Magisk.\n• Resultado 0x6: o utilizador da PS5 não tem sessão iniciada na PSN.\n• «Root recusado ou sem resposta»: o KernelSU e o APatch nunca mostram janela, ative a aplicação no separador Superutilizador deles. No Magisk → Definições, o acesso de superutilizador deve permitir aplicações e a resposta automática deve ser Perguntar.\n• Telemóveis mais antigos («sem a definição ip_unprivileged_port_start»): a aplicação passa as portas pelo iptables. Se também falhar, o envio não funciona neste telemóvel: use a aplicação para PC.\n• Para pedir ajuda: marque Detalhes técnicos acima do registo e depois Copiar registo.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Dono %1$s · ficheiros: %2$d · %3$s</item>
         <item quantity="one">Dono %1$s · ficheiros: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Dono %1$s · ficheiros: %2$d · %3$s</item>
         <item quantity="other">Dono %1$s · ficheiros: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">O Magisk recusou ou não respondeu. No Magisk → Superutilizador, ative o GarlicTransfer Enhanced se estiver na lista. No Magisk → Definições, o acesso de superutilizador deve permitir aplicações e a resposta automática deve ser Perguntar. Depois toque novamente em Conceder root.</string>
+    <string name="root_denied_manual">O %1$s nunca mostra uma janela: abra o %1$s → Superutilizador, ative o GarlicTransfer Enhanced e toque novamente em Conceder root.</string>
 </resources>

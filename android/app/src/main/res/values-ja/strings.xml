@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">root で続ける</string>
     <string name="root_dialog_try">root なしで試す</string>
     <string name="root_dialog_dont_show">今後表示しない</string>
-    <string name="root_not_available">root が拒否されたか、応答がありませんでした。Magisk（または KernelSU / APatch）→ スーパーユーザーを開き、GarlicTransfer Enhanced を許可してから、もう一度「root を許可」をタップしてください。</string>
-    <string name="root_open_failed">root は許可されていますが、ポートを開けませんでした。このカーネルには ip_unprivileged_port_start の設定がありません。</string>
+    <string name="root_not_available">root が拒否されたか応答がなく、root アプリも見つかりません（Magisk、KernelSU、APatch）。このスマホや仮想マシンが独自の設定で root をオンにする場合は、そこで GarlicTransfer Enhanced を許可し、もう一度「root を許可」をタップしてください。サポートを頼むときはログをコピーしてください。su の応答が載っています。</string>
+    <string name="root_open_failed">root は許可されていますが、このスマホは PS5 のポートを開けません。カーネルに ip_unprivileged_port_start の設定がなく、iptables でもポートを転送できませんでした。このスマホではアップロードできません（ダウンロードは可能）。アップロードは PC アプリを使い、サポートにはログ（技術的な詳細）をコピーしてください。</string>
     <string name="cancel">キャンセル</string>
     <string name="settings_title">転送設定</string>
     <string name="settings_remote_oracle">ボランティアのワーカーを使う（HTOS）</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">セーブを PS5 にアップロード（root）</string>
     <string name="help_upload_body">①「root を許可」をタップし、Magisk（または KernelSU / APatch）で GarlicTransfer Enhanced を許可。\n② PS5 のユーザーとセーブを選択。\n③「転送を開始」をタップ。\n④ PS5：設定 → システム → システムソフトウェア → データ転送 → 続ける → GarlicTransfer。</string>
     <string name="help_trouble_title">うまくいかないときは</string>
-    <string name="help_trouble_body">•「データ転送のため … を起動中」のあと「再試行」で止まる：GarlicSaves が混んでいるか、今日の無料ジョブを使い切っています。待つか、Priority Queue（設定）を利用してください。\n• PS5 が見つからない：同じ Wi-Fi ですか？Android の仮想環境（Anderium、Waydroid など）では PS5 の IP アドレスを入力してください。\n• root があるのに「ポートがブロック」：アップロードで「root を許可」をタップし、Magisk でアプリを許可してください。\n• 結果 0x6：PS5 のユーザーが PSN にサインインしていません。\n• サポートを頼むとき：ログの上の「技術的な詳細」にチェックを入れ、「ログをコピー」。</string>
+    <string name="help_trouble_body">•「データ転送のため … を起動中」のあと「再試行」で止まる：GarlicSaves が混んでいるか、今日の無料ジョブを使い切っています。待つか、Priority Queue（設定）を利用してください。\n• PS5 が見つからない：同じ Wi-Fi ですか？Android の仮想環境（Anderium、Waydroid など）では PS5 の IP アドレスを入力してください。\n• root があるのに「ポートがブロック」：アップロードで「root を許可」をタップし、Magisk でアプリを許可してください。\n• 結果 0x6：PS5 のユーザーが PSN にサインインしていません。\n•「root が拒否されたか応答がない」：KernelSU と APatch は確認画面を出さないので、それぞれのスーパーユーザータブでアプリをオンにしてください。Magisk → 設定では、スーパーユーザーアクセスがアプリを許可し、自動応答が「確認する」である必要があります。\n• 古いスマホ（「ip_unprivileged_port_start の設定がない」）：アプリは代わりに iptables でポートを通します。それも失敗する場合、このスマホではアップロードできません。PC アプリを使ってください。\n• サポートを頼むとき：ログの上の「技術的な詳細」にチェックを入れ、「ログをコピー」。</string>
     <plurals name="library_entry_details">
         <item quantity="zero">所有者 %1$s · ファイル：%2$d · %3$s</item>
         <item quantity="one">所有者 %1$s · ファイル：%2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">所有者 %1$s · ファイル：%2$d · %3$s</item>
         <item quantity="other">所有者 %1$s · ファイル：%2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk が拒否したか、応答しませんでした。Magisk → スーパーユーザーに GarlicTransfer Enhanced があればオンにしてください。Magisk → 設定で、スーパーユーザーアクセスがアプリを許可し、自動応答が「確認する」になっている必要があります。その後、もう一度「root を許可」をタップしてください。</string>
+    <string name="root_denied_manual">%1$s は確認画面を表示しません。%1$s → スーパーユーザーを開いて GarlicTransfer Enhanced をオンにし、もう一度「root を許可」をタップしてください。</string>
 </resources>

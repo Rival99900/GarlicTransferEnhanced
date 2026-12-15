@@ -143,6 +143,7 @@ class UploadServer(
     private val threads = CopyOnWriteArrayList<Thread>()
     private val sessions = ConcurrentHashMap.newKeySet<Socket>()
     private var discoverySocket: DatagramSocket? = null
+    private var replySocket: DatagramSocket? = null
     private var commandListener: ServerSocket? = null
     private var dataListener: ServerSocket? = null
     private val random = SecureRandom()
@@ -167,6 +168,12 @@ class UploadServer(
                 data.reuseAddress = true
                 data.bind(if (bind != null) InetSocketAddress(bind, config.dataPort) else InetSocketAddress(config.dataPort), 1)
                 discoverySocket = udp
+                replySocket = config.replyPort?.let { port ->
+                    DatagramSocket(null).apply {
+                        reuseAddress = true
+                        bind(if (bind != null) InetSocketAddress(bind, port) else InetSocketAddress(port))
+                    }
+                }
                 commandListener = command
                 dataListener = data
                 running = true
@@ -180,9 +187,11 @@ class UploadServer(
             } catch (e: Exception) {
                 running = false
                 runCatching { discoverySocket?.close() }
+                runCatching { replySocket?.close() }
                 runCatching { commandListener?.close() }
                 runCatching { dataListener?.close() }
                 discoverySocket = null
+                replySocket = null
                 commandListener = null
                 dataListener = null
                 if (e is DtException) throw e
@@ -203,8 +212,10 @@ class UploadServer(
             if (!running && discoverySocket == null && commandListener == null && dataListener == null) return
             running = false
             runCatching { discoverySocket?.close() }
+            runCatching { replySocket?.close() }
             runCatching { commandListener?.close() }
             runCatching { dataListener?.close() }
+            replySocket = null
             discoverySocket = null
             commandListener = null
             dataListener = null
@@ -270,7 +281,7 @@ class UploadServer(
             detectDataAddress(packet.address)
             val common = "HTTP/1.1 200 Ok\n" +
                 "host-id:${config.hostId}\n" +
-                "host-request-port:${config.commandPort}\n" +
+                "host-request-port:${config.advertisedCommandPort ?: config.commandPort}\n" +
                 "device-discovery-protocol-version:00030010\n"
             val reply = if (verb == "SRCH") {
                 common + "host-type:PS5\nhost-name:${config.hostName}\nsystem-version:${config.systemVersion}\n"
@@ -280,6 +291,9 @@ class UploadServer(
             try {
                 val bytes = reply.toByteArray(Charsets.US_ASCII)
                 socket.send(DatagramPacket(bytes, bytes.size, packet.address, packet.port))
+                // Redirected ports: the same answer from the high port that
+                // root makes leave from UDP 1006 (see UploadConfig.replyPort).
+                replySocket?.let { runCatching { it.send(DatagramPacket(bytes, bytes.size, packet.address, packet.port)) } }
             } catch (e: Exception) {
                 if (!running || socket.isClosed) break
             }
@@ -306,7 +320,7 @@ class UploadServer(
             if (peer != null) detectDataAddress(peer)
             val reply = ("HTTP/1.1 200 Ok\n" +
                 "host-id:${config.hostId}\n" +
-                "host-request-port:${config.commandPort}\n" +
+                "host-request-port:${config.advertisedCommandPort ?: config.commandPort}\n" +
                 "device-discovery-protocol-version:00030010\n" +
                 "host-type:PS5\nhost-name:${config.hostName}\nsystem-version:${config.systemVersion}\n").toByteArray(Charsets.US_ASCII)
             for (target in targets) {

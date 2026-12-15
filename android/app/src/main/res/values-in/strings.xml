@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Lanjutkan dengan root</string>
     <string name="root_dialog_try">Coba tanpa root</string>
     <string name="root_dialog_dont_show">Jangan tampilkan lagi</string>
-    <string name="root_not_available">Root ditolak atau tidak dijawab. Buka Magisk (atau KernelSU / APatch) → Superuser, izinkan GarlicTransfer Enhanced, lalu ketuk Berikan root lagi.</string>
-    <string name="root_open_failed">Root sudah diberikan, tapi port tidak bisa dibuka: kernel ini tidak punya pengaturan ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root ditolak atau tidak dijawab, dan tidak ada aplikasi root yang ditemukan (Magisk, KernelSU, APatch). Jika ponsel atau mesin virtual ini menyalakan root di pengaturannya sendiri, izinkan GarlicTransfer Enhanced di sana, lalu ketuk Berikan root lagi. Untuk bantuan, salin log: log menunjukkan jawaban su.</string>
+    <string name="root_open_failed">Root sudah diberikan, tapi ponsel ini tidak bisa membuka port PS5: kernelnya tidak punya pengaturan ip_unprivileged_port_start, dan iptables juga tidak bisa mengalihkan port. Unggah tidak bisa di ponsel ini (unduh bisa): unggah dengan aplikasi PC, dan salin log (Detail teknis) untuk bantuan.</string>
     <string name="cancel">Batal</string>
     <string name="settings_title">Pengaturan transfer</string>
     <string name="settings_remote_oracle">Pakai worker sukarelawan (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Unggah save ke PS5 (root)</string>
     <string name="help_upload_body">① Ketuk Berikan root, lalu izinkan GarlicTransfer Enhanced di Magisk (atau KernelSU / APatch).\n② Pilih pengguna PS5 dan save-nya.\n③ Ketuk Mulai transfer.\n④ Di PS5: Pengaturan → Sistem → Perangkat Lunak Sistem → Transfer Data → Lanjutkan → GarlicTransfer.</string>
     <string name="help_trouble_title">Ada yang salah?</string>
-    <string name="help_trouble_body">• Tertahan di “Membangunkan … untuk transfer data”, lalu “mencoba lagi”: GarlicSaves sedang sibuk, atau pekerjaan gratis Anda hari ini sudah habis. Tunggu, atau ambil Priority Queue (Pengaturan).\n• PS5 tidak ditemukan: Wi-Fi yang sama? Di VM Android (Anderium, Waydroid…), ketik alamat IP PS5.\n• “Port diblokir” padahal sudah root: ketuk Berikan root di Unggah dan izinkan aplikasi di Magisk.\n• Hasil 0x6: pengguna PS5 belum masuk ke PSN.\n• Saat minta bantuan: centang Detail teknis di atas log, lalu Salin log.</string>
+    <string name="help_trouble_body">• Tertahan di “Membangunkan … untuk transfer data”, lalu “mencoba lagi”: GarlicSaves sedang sibuk, atau pekerjaan gratis Anda hari ini sudah habis. Tunggu, atau ambil Priority Queue (Pengaturan).\n• PS5 tidak ditemukan: Wi-Fi yang sama? Di VM Android (Anderium, Waydroid…), ketik alamat IP PS5.\n• “Port diblokir” padahal sudah root: ketuk Berikan root di Unggah dan izinkan aplikasi di Magisk.\n• Hasil 0x6: pengguna PS5 belum masuk ke PSN.\n• “Root ditolak atau tidak dijawab”: KernelSU dan APatch tidak pernah menampilkan jendela, nyalakan aplikasi di tab Superuser mereka. Di Magisk → Pengaturan, akses superuser harus mengizinkan aplikasi dan respons otomatis harus Tanya.\n• Ponsel lama (“tidak ada pengaturan ip_unprivileged_port_start”): aplikasi mengalirkan port lewat iptables sebagai gantinya. Jika itu juga gagal, unggah tidak bisa di ponsel ini: gunakan aplikasi PC.\n• Saat minta bantuan: centang Detail teknis di atas log, lalu Salin log.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Pemilik %1$s · file: %2$d · %3$s</item>
         <item quantity="one">Pemilik %1$s · file: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Pemilik %1$s · file: %2$d · %3$s</item>
         <item quantity="other">Pemilik %1$s · file: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk menolak atau tidak menjawab. Di Magisk → Superuser, nyalakan GarlicTransfer Enhanced jika ada di daftar. Di Magisk → Pengaturan, akses superuser harus mengizinkan aplikasi dan respons otomatis harus Tanya. Lalu ketuk Berikan root lagi.</string>
+    <string name="root_denied_manual">%1$s tidak pernah menampilkan jendela: buka %1$s → Superuser, nyalakan GarlicTransfer Enhanced, lalu ketuk Berikan root lagi.</string>
 </resources>

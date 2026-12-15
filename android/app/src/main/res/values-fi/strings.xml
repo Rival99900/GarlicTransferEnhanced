@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Jatka rootilla</string>
     <string name="root_dialog_try">Kokeile ilman rootia</string>
     <string name="root_dialog_dont_show">Älä näytä uudelleen</string>
-    <string name="root_not_available">Root evättiin tai siihen ei vastattu. Avaa Magisk (tai KernelSU / APatch) → Superkäyttäjä, salli GarlicTransfer Enhanced ja napauta Myönnä root uudelleen.</string>
-    <string name="root_open_failed">Root on myönnetty, mutta portteja ei voitu avata: tässä ytimessä ei ole asetusta ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root evättiin tai siihen ei vastattu, eikä root-sovellusta löytynyt (Magisk, KernelSU, APatch). Jos tämä puhelin tai virtuaalikone kytkee rootin päälle omista asetuksistaan, salli siellä GarlicTransfer Enhanced ja napauta Myönnä root uudelleen. Avun saamiseksi kopioi loki: siinä näkyy, mitä su vastasi.</string>
+    <string name="root_open_failed">Root on myönnetty, mutta puhelin ei pysty avaamaan PS5:n portteja: ytimessä ei ole asetusta ip_unprivileged_port_start, eikä iptables pystynyt ohjaamaan portteja. Lähetys ei toimi tällä puhelimella (lataus toimii): lähetä PC-sovelluksella ja kopioi loki (Tekniset tiedot) avun saamiseksi.</string>
     <string name="cancel">Peruuta</string>
     <string name="settings_title">Siirtoasetukset</string>
     <string name="settings_remote_oracle">Käytä vapaaehtoisten workereita (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Lähetä tallennus PS5:lle (root)</string>
     <string name="help_upload_body">① Napauta Myönnä root ja salli GarlicTransfer Enhanced Magiskissa (tai KernelSU:ssa / APatchissa).\n② Valitse PS5-käyttäjä ja tallennukset.\n③ Napauta Aloita siirto.\n④ PS5:llä: Asetukset → Järjestelmä → Järjestelmäohjelmisto → Tiedonsiirto → Jatka → GarlicTransfer.</string>
     <string name="help_trouble_title">Jokin vialla?</string>
-    <string name="help_trouble_body">• Jumittuu kohtaan ”Herätetään … tiedonsiirtoa varten” ja sitten ”yritetään uudelleen”: GarlicSaves on kiireinen tai tämän päivän ilmaiset työt on käytetty. Odota tai ota Priority Queue (Asetukset).\n• PS5:tä ei löydy: sama Wi-Fi? Android-virtuaalikoneessa (Anderium, Waydroid…) kirjoita PS5:n IP-osoite.\n• ”Portti estetty” rootista huolimatta: napauta Lähetys-kohdassa Myönnä root ja salli sovellus Magiskissa.\n• Tulos 0x6: PS5-käyttäjä ei ole kirjautunut PSN:ään.\n• Avun pyytäminen: valitse Tekniset tiedot lokin yläpuolelta ja sitten Kopioi loki.</string>
+    <string name="help_trouble_body">• Jumittuu kohtaan ”Herätetään … tiedonsiirtoa varten” ja sitten ”yritetään uudelleen”: GarlicSaves on kiireinen tai tämän päivän ilmaiset työt on käytetty. Odota tai ota Priority Queue (Asetukset).\n• PS5:tä ei löydy: sama Wi-Fi? Android-virtuaalikoneessa (Anderium, Waydroid…) kirjoita PS5:n IP-osoite.\n• ”Portti estetty” rootista huolimatta: napauta Lähetys-kohdassa Myönnä root ja salli sovellus Magiskissa.\n• Tulos 0x6: PS5-käyttäjä ei ole kirjautunut PSN:ään.\n• ”Root evättiin tai siihen ei vastattu”: KernelSU ja APatch eivät koskaan näytä ikkunaa, kytke sovellus päälle niiden Superkäyttäjä-välilehdellä. Kohdassa Magisk → Asetukset superkäyttäjän käytön täytyy sallia sovellukset ja automaattisen vastauksen olla Kysy.\n• Vanhemmat puhelimet (”ei asetusta ip_unprivileged_port_start”): sovellus ohjaa portit iptablesin kautta. Jos sekin epäonnistuu, lähetys ei toimi tällä puhelimella: käytä PC-sovellusta.\n• Avun pyytäminen: valitse Tekniset tiedot lokin yläpuolelta ja sitten Kopioi loki.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Omistaja %1$s · tiedostoja: %2$d · %3$s</item>
         <item quantity="one">Omistaja %1$s · tiedostoja: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Omistaja %1$s · tiedostoja: %2$d · %3$s</item>
         <item quantity="other">Omistaja %1$s · tiedostoja: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk kieltäytyi tai ei vastannut. Kytke GarlicTransfer Enhanced päälle kohdassa Magisk → Superkäyttäjä, jos se on luettelossa. Kohdassa Magisk → Asetukset superkäyttäjän käytön täytyy sallia sovellukset ja automaattisen vastauksen olla Kysy. Napauta sitten Myönnä root uudelleen.</string>
+    <string name="root_denied_manual">%1$s ei koskaan näytä ikkunaa: avaa %1$s → Superkäyttäjä, kytke GarlicTransfer Enhanced päälle ja napauta Myönnä root uudelleen.</string>
 </resources>

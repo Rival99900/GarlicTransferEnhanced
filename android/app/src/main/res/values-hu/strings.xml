@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Folytatás roottal</string>
     <string name="root_dialog_try">Próba root nélkül</string>
     <string name="root_dialog_dont_show">Ne jelenjen meg újra</string>
-    <string name="root_not_available">A root kérést elutasították vagy nem válaszoltak rá. Nyisd meg a Magiskot (vagy KernelSU-t / APatch-et) → Superuser, engedélyezd a GarlicTransfer Enhancedet, majd koppints újra a Root engedélyezése gombra.</string>
-    <string name="root_open_failed">A root engedélyezve van, de a portokat nem sikerült megnyitni: ebben a kernelben nincs ip_unprivileged_port_start beállítás.</string>
+    <string name="root_not_available">A root kérést elutasították vagy nem válaszoltak rá, és nem található root alkalmazás (Magisk, KernelSU, APatch). Ha ez a telefon vagy virtuális gép a saját beállításaiban kapcsolja be a rootot, ott engedélyezd a GarlicTransfer Enhancedet, majd koppints újra a Root engedélyezése gombra. Segítségkéréshez másold a naplót: látszik benne, mit válaszolt az su.</string>
+    <string name="root_open_failed">A root engedélyezve van, de ez a telefon nem tudja megnyitni a PS5 portjait: a kernelében nincs ip_unprivileged_port_start beállítás, és az iptables sem tudta átirányítani a portokat. A feltöltés ezen a telefonon nem működik (a letöltés igen): tölts fel a PC-s alkalmazással, és segítségkéréshez másold a naplót (Technikai részletek).</string>
     <string name="cancel">Mégse</string>
     <string name="settings_title">Átviteli beállítások</string>
     <string name="settings_remote_oracle">Önkéntes workerek használata (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Mentés feltöltése a PS5-re (root)</string>
     <string name="help_upload_body">① Koppints a Root engedélyezése gombra, és engedélyezd a GarlicTransfer Enhancedet a Magiskban (vagy KernelSU-ban / APatch-ben).\n② Válaszd ki a PS5-felhasználót és a mentéseket.\n③ Koppints az Átvitel indítása gombra.\n④ A PS5-ön: Beállítások → Rendszer → Rendszerszoftver → Adatátvitel → Folytatás → GarlicTransfer.</string>
     <string name="help_trouble_title">Valami nem működik?</string>
-    <string name="help_trouble_body">• Elakad itt: „… felébresztése az adatátvitelhez”, majd „újrapróbálás”: a GarlicSaves leterhelt, vagy elfogytak a mai ingyenes feladataid. Várj, vagy vegyél Priority Queue-t (Beállítások).\n• Nem található a PS5: ugyanaz a Wi-Fi? Android virtuális gépen (Anderium, Waydroid…) írd be a PS5 IP-címét.\n• „Port letiltva” root mellett is: a Feltöltésnél koppints a Root engedélyezése gombra, és engedélyezd az alkalmazást a Magiskban.\n• 0x6-os eredmény: a PS5 felhasználója nincs bejelentkezve a PSN-be.\n• Segítségkéréshez: jelöld be a Technikai részletek opciót a napló felett, majd Napló másolása.</string>
+    <string name="help_trouble_body">• Elakad itt: „… felébresztése az adatátvitelhez”, majd „újrapróbálás”: a GarlicSaves leterhelt, vagy elfogytak a mai ingyenes feladataid. Várj, vagy vegyél Priority Queue-t (Beállítások).\n• Nem található a PS5: ugyanaz a Wi-Fi? Android virtuális gépen (Anderium, Waydroid…) írd be a PS5 IP-címét.\n• „Port letiltva” root mellett is: a Feltöltésnél koppints a Root engedélyezése gombra, és engedélyezd az alkalmazást a Magiskban.\n• 0x6-os eredmény: a PS5 felhasználója nincs bejelentkezve a PSN-be.\n• „A root kérést elutasították vagy nem válaszoltak rá”: a KernelSU és az APatch soha nem jelenít meg ablakot, kapcsold be az alkalmazást a Superuser lapjukon. A Magisk → Beállítások alatt a superuser hozzáférésnek engedélyeznie kell az alkalmazásokat, az automatikus válasznak pedig Kérdezés-nek kell lennie.\n• Régebbi telefonok („nincs ip_unprivileged_port_start beállítás”): az alkalmazás iptables-en át vezeti a portokat. Ha ez sem sikerül, a feltöltés ezen a telefonon nem működik: használd a PC-s alkalmazást.\n• Segítségkéréshez: jelöld be a Technikai részletek opciót a napló felett, majd Napló másolása.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Tulajdonos %1$s · fájlok: %2$d · %3$s</item>
         <item quantity="one">Tulajdonos %1$s · fájlok: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Tulajdonos %1$s · fájlok: %2$d · %3$s</item>
         <item quantity="other">Tulajdonos %1$s · fájlok: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">A Magisk elutasította vagy nem válaszolt. A Magisk → Superuser menüben kapcsold be a GarlicTransfer Enhancedet, ha szerepel a listában. A Magisk → Beállítások alatt a superuser hozzáférésnek engedélyeznie kell az alkalmazásokat, az automatikus válasznak pedig Kérdezés-nek kell lennie. Ezután koppints újra a Root engedélyezése gombra.</string>
+    <string name="root_denied_manual">A(z) %1$s soha nem jelenít meg ablakot: nyisd meg: %1$s → Superuser, kapcsold be a GarlicTransfer Enhancedet, majd koppints újra a Root engedélyezése gombra.</string>
 </resources>

@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Doorgaan met root</string>
     <string name="root_dialog_try">Proberen zonder root</string>
     <string name="root_dialog_dont_show">Niet meer tonen</string>
-    <string name="root_not_available">Root geweigerd of geen antwoord. Open Magisk (of KernelSU / APatch) → Superuser, sta GarlicTransfer Enhanced toe en tik nogmaals op Root toestaan.</string>
-    <string name="root_open_failed">Root is toegestaan, maar de poorten konden niet worden geopend: deze kernel heeft geen instelling ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root geweigerd of geen antwoord, en er is geen root-app gevonden (Magisk, KernelSU, APatch). Zet deze telefoon of virtuele machine root aan in de eigen instellingen, sta daar GarlicTransfer Enhanced toe en tik opnieuw op Root toestaan. Kopieer voor hulp het logboek: daarin staat wat su antwoordde.</string>
+    <string name="root_open_failed">Root is toegestaan, maar deze telefoon kan de PS5-poorten niet openen: de kernel heeft geen instelling ip_unprivileged_port_start, en iptables kon de poorten ook niet omleiden. Uploaden werkt niet op deze telefoon (downloaden wel): upload met de pc-app en kopieer het logboek (Technische details) voor hulp.</string>
     <string name="cancel">Annuleren</string>
     <string name="settings_title">Overdrachtinstellingen</string>
     <string name="settings_remote_oracle">Vrijwillige workers gebruiken (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Een save naar de PS5 uploaden (root)</string>
     <string name="help_upload_body">① Tik op Root toestaan en sta GarlicTransfer Enhanced toe in Magisk (of KernelSU / APatch).\n② Kies de PS5-gebruiker en de saves.\n③ Tik op Overdracht starten.\n④ Op de PS5: Instellingen → Systeem → Systeemsoftware → Gegevensoverdracht → Doorgaan → GarlicTransfer.</string>
     <string name="help_trouble_title">Gaat er iets mis?</string>
-    <string name="help_trouble_body">• Blijft hangen op ‘… wekken voor gegevensoverdracht’ en daarna ‘opnieuw proberen’: GarlicSaves is druk of je gratis taken voor vandaag zijn op. Wacht, of neem de Priority Queue (Instellingen).\n• De PS5 wordt niet gevonden: dezelfde wifi? Typ in een Android-VM (Anderium, Waydroid…) het IP-adres van de PS5.\n• ‘Poort geblokkeerd’ ondanks root: tik op Root toestaan bij Uploaden en sta de app toe in Magisk.\n• Resultaat 0x6: de PS5-gebruiker is niet aangemeld bij PSN.\n• Hulp vragen: vink Technische details boven het logboek aan en tik op Logboek kopiëren.</string>
+    <string name="help_trouble_body">• Blijft hangen op ‘… wekken voor gegevensoverdracht’ en daarna ‘opnieuw proberen’: GarlicSaves is druk of je gratis taken voor vandaag zijn op. Wacht, of neem de Priority Queue (Instellingen).\n• De PS5 wordt niet gevonden: dezelfde wifi? Typ in een Android-VM (Anderium, Waydroid…) het IP-adres van de PS5.\n• ‘Poort geblokkeerd’ ondanks root: tik op Root toestaan bij Uploaden en sta de app toe in Magisk.\n• Resultaat 0x6: de PS5-gebruiker is niet aangemeld bij PSN.\n• ‘Root geweigerd of geen antwoord’: KernelSU en APatch tonen nooit een venster, zet de app aan in hun Superuser-tabblad. In Magisk → Instellingen moet superuser-toegang apps toestaan en moet het automatische antwoord Vragen zijn.\n• Oudere telefoons (‘geen instelling ip_unprivileged_port_start’): de app stuurt de poorten dan via iptables. Mislukt dat ook, dan werkt uploaden niet op deze telefoon: gebruik de pc-app.\n• Hulp vragen: vink Technische details boven het logboek aan en tik op Logboek kopiëren.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Eigenaar %1$s · bestanden: %2$d · %3$s</item>
         <item quantity="one">Eigenaar %1$s · bestanden: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Eigenaar %1$s · bestanden: %2$d · %3$s</item>
         <item quantity="other">Eigenaar %1$s · bestanden: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk weigerde of antwoordde niet. Zet in Magisk → Superuser GarlicTransfer Enhanced aan als het in de lijst staat. In Magisk → Instellingen moet superuser-toegang apps toestaan en moet het automatische antwoord Vragen zijn. Tik daarna opnieuw op Root toestaan.</string>
+    <string name="root_denied_manual">%1$s toont nooit een venster: open %1$s → Superuser, zet GarlicTransfer Enhanced aan en tik opnieuw op Root toestaan.</string>
 </resources>

@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Root ile devam et</string>
     <string name="root_dialog_try">Root olmadan dene</string>
     <string name="root_dialog_dont_show">Bir daha gösterme</string>
-    <string name="root_not_available">Root reddedildi veya yanıt verilmedi. Magisk\'i (veya KernelSU / APatch\'i) açın → Süper kullanıcı, GarlicTransfer Enhanced\'a izin verin ve Root ver\'e yeniden dokunun.</string>
-    <string name="root_open_failed">Root verildi ama portlar açılamadı: bu çekirdekte ip_unprivileged_port_start ayarı yok.</string>
+    <string name="root_not_available">Root reddedildi veya yanıt verilmedi ve hiçbir root uygulaması bulunamadı (Magisk, KernelSU, APatch). Bu telefon veya sanal makine root\'u kendi ayarlarından açıyorsa orada GarlicTransfer Enhanced\'a izin verin, sonra Root ver\'e yeniden dokunun. Yardım için günlüğü kopyalayın: su\'nun ne yanıt verdiğini gösterir.</string>
+    <string name="root_open_failed">Root verildi ama bu telefon PS5 portlarını açamıyor: çekirdeğinde ip_unprivileged_port_start ayarı yok ve iptables da portları yönlendiremedi. Bu telefonda gönderim çalışmaz (indirme çalışır): göndermek için PC uygulamasını kullanın ve yardım için günlüğü (Teknik ayrıntılar) kopyalayın.</string>
     <string name="cancel">İptal</string>
     <string name="settings_title">Aktarım ayarları</string>
     <string name="settings_remote_oracle">Gönüllü worker’ları kullan (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">PS5\'e kayıt gönderin (root)</string>
     <string name="help_upload_body">① Root ver\'e dokunun, Magisk\'te (veya KernelSU / APatch\'te) GarlicTransfer Enhanced\'a izin verin.\n② PS5 kullanıcısını ve kayıtları seçin.\n③ Aktarımı başlat\'a dokunun.\n④ PS5\'te: Ayarlar → Sistem → Sistem Yazılımı → Veri Aktarımı → Devam → GarlicTransfer.</string>
     <string name="help_trouble_title">Bir sorun mu var?</string>
-    <string name="help_trouble_body">• “Veri aktarımı için … uyandırılıyor”, sonra “yeniden deneniyor” aşamasında takılıyor: GarlicSaves meşgul veya bugünkü ücretsiz işleriniz bitti. Bekleyin veya Priority Queue alın (Ayarlar).\n• PS5 bulunamıyor: aynı Wi-Fi mi? Bir Android sanal makinesinde (Anderium, Waydroid…) PS5\'in IP adresini yazın.\n• Root olduğu hâlde “Port engellendi”: Gönder bölümünde Root ver\'e dokunun ve Magisk\'te uygulamaya izin verin.\n• Sonuç 0x6: PS5 kullanıcısı PSN\'de oturum açmamış.\n• Yardım isterken: günlüğün üstündeki Teknik ayrıntılar\'ı işaretleyin, sonra Günlüğü kopyala.</string>
+    <string name="help_trouble_body">• “Veri aktarımı için … uyandırılıyor”, sonra “yeniden deneniyor” aşamasında takılıyor: GarlicSaves meşgul veya bugünkü ücretsiz işleriniz bitti. Bekleyin veya Priority Queue alın (Ayarlar).\n• PS5 bulunamıyor: aynı Wi-Fi mi? Bir Android sanal makinesinde (Anderium, Waydroid…) PS5\'in IP adresini yazın.\n• Root olduğu hâlde “Port engellendi”: Gönder bölümünde Root ver\'e dokunun ve Magisk\'te uygulamaya izin verin.\n• Sonuç 0x6: PS5 kullanıcısı PSN\'de oturum açmamış.\n• “Root reddedildi veya yanıt verilmedi”: KernelSU ve APatch hiçbir zaman pencere göstermez, uygulamayı onların Süper kullanıcı sekmesinde açın. Magisk → Ayarlar\'da süper kullanıcı erişimi uygulamalara izin vermeli ve otomatik yanıt Sor olmalı.\n• Eski telefonlar (“ip_unprivileged_port_start ayarı yok”): uygulama portları bunun yerine iptables üzerinden geçirir. Bu da başarısız olursa bu telefonda gönderim çalışmaz: PC uygulamasını kullanın.\n• Yardım isterken: günlüğün üstündeki Teknik ayrıntılar\'ı işaretleyin, sonra Günlüğü kopyala.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Sahip %1$s · dosya: %2$d · %3$s</item>
         <item quantity="one">Sahip %1$s · dosya: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Sahip %1$s · dosya: %2$d · %3$s</item>
         <item quantity="other">Sahip %1$s · dosya: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk reddetti veya yanıt vermedi. Magisk → Süper kullanıcı\'da listede varsa GarlicTransfer Enhanced\'ı açın. Magisk → Ayarlar\'da süper kullanıcı erişimi uygulamalara izin vermeli ve otomatik yanıt Sor olmalı. Sonra Root ver\'e yeniden dokunun.</string>
+    <string name="root_denied_manual">%1$s hiçbir zaman pencere göstermez: %1$s → Süper kullanıcı\'yı açın, GarlicTransfer Enhanced\'ı açın, sonra Root ver\'e yeniden dokunun.</string>
 </resources>

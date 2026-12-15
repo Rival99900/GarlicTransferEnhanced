@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Fortsett med root</string>
     <string name="root_dialog_try">Prøv uten root</string>
     <string name="root_dialog_dont_show">Ikke vis igjen</string>
-    <string name="root_not_available">Root ble avvist eller ikke besvart. Åpne Magisk (eller KernelSU / APatch) → Superbruker, tillat GarlicTransfer Enhanced, og trykk på Gi root igjen.</string>
-    <string name="root_open_failed">Root er gitt, men portene kunne ikke åpnes: denne kjernen har ikke innstillingen ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root ble avvist eller ikke besvart, og ingen root-app ble funnet (Magisk, KernelSU, APatch). Hvis denne telefonen eller virtuelle maskinen slår på root i sine egne innstillinger, tillat GarlicTransfer Enhanced der og trykk på Gi root igjen. Kopier loggen for hjelp: den viser hva su svarte.</string>
+    <string name="root_open_failed">Root er gitt, men telefonen kan ikke åpne PS5-portene: kjernen har ikke innstillingen ip_unprivileged_port_start, og iptables kunne heller ikke omdirigere portene. Opplasting virker ikke på denne telefonen (nedlasting virker): last opp med PC-appen, og kopier loggen (Tekniske detaljer) for hjelp.</string>
     <string name="cancel">Avbryt</string>
     <string name="settings_title">Overføringsinnstillinger</string>
     <string name="settings_remote_oracle">Bruk frivillige workere (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Last opp et lagret spill til PS5-en (root)</string>
     <string name="help_upload_body">① Trykk på Gi root, og tillat GarlicTransfer Enhanced i Magisk (eller KernelSU / APatch).\n② Velg PS5-brukeren og de lagrede spillene.\n③ Trykk på Start overføring.\n④ På PS5-en: Innstillinger → System → Systemprogramvare → Dataoverføring → Fortsett → GarlicTransfer.</string>
     <string name="help_trouble_title">Noe er galt?</string>
-    <string name="help_trouble_body">• Står fast på «Vekker … for dataoverføring» og så «prøver igjen»: GarlicSaves er opptatt, eller dagens gratis jobber er brukt opp. Vent, eller ta Priority Queue (Innstillinger).\n• PS5-en blir ikke funnet: samme Wi-Fi? I en Android-VM (Anderium, Waydroid…) skriver du inn IP-adressen til PS5-en.\n• «Port sperret» selv med root: trykk på Gi root under Last opp, og tillat appen i Magisk.\n• Resultat 0x6: PS5-brukeren er ikke logget på PSN.\n• Be om hjelp: huk av Tekniske detaljer over loggen, og trykk så på Kopier logg.</string>
+    <string name="help_trouble_body">• Står fast på «Vekker … for dataoverføring» og så «prøver igjen»: GarlicSaves er opptatt, eller dagens gratis jobber er brukt opp. Vent, eller ta Priority Queue (Innstillinger).\n• PS5-en blir ikke funnet: samme Wi-Fi? I en Android-VM (Anderium, Waydroid…) skriver du inn IP-adressen til PS5-en.\n• «Port sperret» selv med root: trykk på Gi root under Last opp, og tillat appen i Magisk.\n• Resultat 0x6: PS5-brukeren er ikke logget på PSN.\n• «Root ble avvist eller ikke besvart»: KernelSU og APatch viser aldri noe vindu, slå på appen i fanen Superbruker deres. I Magisk → Innstillinger må superbrukertilgang tillate apper og automatisk svar være Spør.\n• Eldre telefoner («ingen innstilling ip_unprivileged_port_start»): appen sender portene gjennom iptables i stedet. Mislykkes også det, virker ikke opplasting på denne telefonen: bruk PC-appen.\n• Be om hjelp: huk av Tekniske detaljer over loggen, og trykk så på Kopier logg.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Eier %1$s · filer: %2$d · %3$s</item>
         <item quantity="one">Eier %1$s · filer: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Eier %1$s · filer: %2$d · %3$s</item>
         <item quantity="other">Eier %1$s · filer: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk avviste eller svarte ikke. Slå på GarlicTransfer Enhanced i Magisk → Superbruker hvis den står i listen. I Magisk → Innstillinger må superbrukertilgang tillate apper og automatisk svar være Spør. Trykk så på Gi root igjen.</string>
+    <string name="root_denied_manual">%1$s viser aldri noe vindu: åpne %1$s → Superbruker, slå på GarlicTransfer Enhanced og trykk på Gi root igjen.</string>
 </resources>

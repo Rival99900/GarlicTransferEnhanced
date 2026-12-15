@@ -82,8 +82,8 @@
     <string name="root_dialog_continue">Continua con root</string>
     <string name="root_dialog_try">Prova senza root</string>
     <string name="root_dialog_dont_show">Non mostrare più</string>
-    <string name="root_not_available">Root rifiutato o senza risposta. Apri Magisk (o KernelSU / APatch) → Superutente, consenti GarlicTransfer Enhanced, poi tocca di nuovo Concedi root.</string>
-    <string name="root_open_failed">Il root è concesso, ma non è stato possibile aprire le porte: questo kernel non ha l’impostazione ip_unprivileged_port_start.</string>
+    <string name="root_not_available">Root rifiutato o senza risposta, e nessuna app di root trovata (Magisk, KernelSU, APatch). Se questo telefono o questa macchina virtuale attiva il root nelle proprie impostazioni, consenti lì GarlicTransfer Enhanced, poi tocca di nuovo Concedi root. Per chiedere aiuto, copia il registro: dice cosa ha risposto su.</string>
+    <string name="root_open_failed">Il root è concesso, ma questo telefono non riesce ad aprire le porte della PS5: il suo kernel non ha l’impostazione ip_unprivileged_port_start, e nemmeno iptables è riuscito a reindirizzare le porte. L’upload non funziona su questo telefono (il download sì): usa l’app per PC per caricare e copia il registro (Dettagli tecnici) per chiedere aiuto.</string>
     <string name="cancel">Annulla</string>
     <string name="settings_title">Impostazioni di trasferimento</string>
     <string name="settings_remote_oracle">Usa i worker volontari (HTOS)</string>
@@ -142,7 +142,7 @@
     <string name="help_upload_title">Carica un salvataggio sulla PS5 (root)</string>
     <string name="help_upload_body">① Tocca Concedi root, poi consenti GarlicTransfer Enhanced in Magisk (o KernelSU / APatch).\n② Scegli l’utente della PS5 e i salvataggi.\n③ Tocca Avvia trasferimento.\n④ Sulla PS5: Impostazioni → Sistema → Software di sistema → Trasferimento dati → Continua → GarlicTransfer.</string>
     <string name="help_trouble_title">Qualcosa non va?</string>
-    <string name="help_trouble_body">• Fermo su «Risveglio … per il trasferimento dati», poi «nuovo tentativo»: GarlicSaves è occupato o i tuoi lavori gratuiti di oggi sono finiti. Aspetta, oppure prendi la Priority Queue (Impostazioni).\n• La PS5 non si trova: stessa Wi-Fi? In una VM Android (Anderium, Waydroid…), inserisci l’IP della PS5.\n• «Porta bloccata» anche con il root: tocca Concedi root in Upload e consenti l’app in Magisk.\n• Risultato 0x6: l’utente della PS5 non è connesso al PSN.\n• Per chiedere aiuto: seleziona Dettagli tecnici sopra il registro, poi Copia registro.</string>
+    <string name="help_trouble_body">• Fermo su «Risveglio … per il trasferimento dati», poi «nuovo tentativo»: GarlicSaves è occupato o i tuoi lavori gratuiti di oggi sono finiti. Aspetta, oppure prendi la Priority Queue (Impostazioni).\n• La PS5 non si trova: stessa Wi-Fi? In una VM Android (Anderium, Waydroid…), inserisci l’IP della PS5.\n• «Porta bloccata» anche con il root: tocca Concedi root in Upload e consenti l’app in Magisk.\n• Risultato 0x6: l’utente della PS5 non è connesso al PSN.\n• «Root rifiutato o senza risposta»: KernelSU e APatch non mostrano mai una finestra, attiva l’app nella loro scheda Superutente. In Magisk → Impostazioni, l’accesso superutente deve consentire le app e la risposta automatica deve essere Chiedi.\n• Telefoni più vecchi («nessuna impostazione ip_unprivileged_port_start»): l’app fa passare le porte tramite iptables. Se fallisce anche questo, l’upload non funziona su questo telefono: usa l’app per PC.\n• Per chiedere aiuto: seleziona Dettagli tecnici sopra il registro, poi Copia registro.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Proprietario %1$s · file: %2$d · %3$s</item>
         <item quantity="one">Proprietario %1$s · file: %2$d · %3$s</item>
@@ -151,4 +151,6 @@
         <item quantity="many">Proprietario %1$s · file: %2$d · %3$s</item>
         <item quantity="other">Proprietario %1$s · file: %2$d · %3$s</item>
     </plurals>
+    <string name="root_denied_magisk">Magisk ha rifiutato o non ha risposto. In Magisk → Superutente, attiva GarlicTransfer Enhanced se è nell’elenco. In Magisk → Impostazioni, l’accesso superutente deve consentire le app e la risposta automatica deve essere Chiedi. Poi tocca di nuovo Concedi root.</string>
+    <string name="root_denied_manual">%1$s non mostra mai una finestra: apri %1$s → Superutente, attiva GarlicTransfer Enhanced, poi tocca di nuovo Concedi root.</string>
 </resources>
