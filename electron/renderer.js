@@ -2935,6 +2935,10 @@ window.saveTransfer.onEvent((event) => {
     // other known errors (enhanced/error_catalog.js).
     const known = ps5Error ? null : window.GarlicErrorCatalog?.classify(event.message);
     if (known) window.GarlicActivityLog?.appendStep?.(controls.log, { raw: `[${known.code}] ${event.message}`, text: window.GarlicErrorCatalog.line(known, uiText), level: 'error' });
+    // GarlicTransfer Enhanced 0.5.2: one visible line per error. The code
+    // line (or the PS5 error line) says it all, so the plain lines of the
+    // same error just above it go under "Show technical details".
+    if (known || ps5Error) window.GarlicActivityLog?.quietDuplicates?.(controls.log, reason);
     // GarlicTransfer Enhanced: the usual reason the PS5 sends nothing back.
     if (failedUpload && UPLOAD_NOTHING_SENT.has(event.message)) {
       window.GarlicActivityLog?.appendStep(controls.log, { raw: UPLOAD_SKIPPED_HINT, text: uiText(UPLOAD_SKIPPED_HINT), level: 'warning' });

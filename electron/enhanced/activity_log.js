@@ -213,12 +213,46 @@
     let last = null;
     for (const line of lines) {
       last = entry(document, line, options);
+      // The same error often arrives twice (the backend line, then the
+      // error event): the copy stays under "Show technical details".
+      if (last.dataset.level === 'error' && !last.dataset.technical && recentError(container, textOf(last))) last.dataset.technical = '1';
       container.append(last);
     }
     trim(container);
     if (follow) container.scrollTop = container.scrollHeight;
     if (last) onEntry(container, last);
     return last;
+  }
+
+  // Function = Recent Error
+  // GarlicTransfer Enhanced 0.5.2: a visible error row with this text among
+  // the last few rows, or null.
+  const RECENT_ROWS = 8;
+  function textOf(row) {
+    return row.querySelector('.log-text')?.textContent || '';
+  }
+  function recentRows(container) {
+    return [...container.querySelectorAll(':scope > .log-entry')].slice(-RECENT_ROWS);
+  }
+  function recentError(container, text) {
+    if (!text) return null;
+    return recentRows(container).find(row => row.dataset.level === 'error' && !row.dataset.technical && textOf(row) === text) || null;
+  }
+
+  // Function = Quiet Duplicates
+  // A clearer line (an error code with what to do) replaces the plain error
+  // rows just above it that say the same thing: they move under "Show
+  // technical details" and stay in "Copy". Returns how many were moved.
+  function quietDuplicates(container, texts) {
+    if (!container) return 0;
+    const wanted = new Set((Array.isArray(texts) ? texts : [texts]).filter(Boolean));
+    let moved = 0;
+    for (const row of recentRows(container)) {
+      if (row.dataset.level !== 'error' || row.dataset.technical || !wanted.has(textOf(row))) continue;
+      row.dataset.technical = '1';
+      moved++;
+    }
+    return moved;
   }
 
   // Function = Append Step
@@ -330,5 +364,5 @@
     return () => listeners.delete(listener);
   }
 
-  return { describe, append, appendStep, section, applyView, matchesFilter, progressNode, rawText, subscribe, cleanError, setContext };
+  return { describe, append, appendStep, quietDuplicates, section, applyView, matchesFilter, progressNode, rawText, subscribe, cleanError, setContext };
 });

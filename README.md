@@ -118,7 +118,7 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Your PS5, your names**: a name and a color for each PS5, and the
   **GarlicSaves status** (jobs waiting in your queue, workers online) in the
   sidebar, with a full statistics panel one click away, refreshed every 5
-  seconds: the free queue (jobs waiting against its 500-job limit, red when
+  seconds: the free queue (jobs waiting against its 200-job limit, red when
   full or closed) or, with the Priority Queue, your priority jobs, plus every
   GarlicSaves figure. The sidebar and the panel show the same queue.
 - **PS5 errors explained**: when the PS5 ends a transfer with an error, the

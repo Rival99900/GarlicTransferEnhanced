@@ -144,3 +144,21 @@ test('a step written as technical stays under "Show technical details"', () => {
   assert.equal(repeat.dataset.technical, '1');
   assert.match(log.rawText(container), /found again/);
 });
+
+// 0.5.2: one visible line per error (the 0/40 bytes error showed two or three times).
+test('the same error shows once: the copy and the plain line under a code go to technical details', () => {
+  const dom = new JSDOM('<div id="log"></div>');
+  const box = dom.window.document.getElementById('log');
+  const message = 'key oracle closed the connection without keys (0/40 bytes)';
+  log.append(box, `[cmd] session ended: ${message}`);
+  log.append(box, `[error] ${message}`);
+  const visible = () => [...box.children].filter(row => !row.dataset.technical);
+  assert.equal(visible().length, 1, 'the error event repeats the backend line');
+  assert.equal(box.children.length, 2, 'both stay for Copy');
+  log.appendStep(box, { raw: `[GTE-GS-01] ${message}`, text: 'GTE-GS-01 GarlicSaves gave no keys', level: 'error' });
+  const reason = log.describe(`[error] ${message}`).text;
+  assert.equal(log.quietDuplicates(box, reason), 1);
+  assert.deepEqual(visible().map(row => row.querySelector('.log-text').textContent), ['GTE-GS-01 GarlicSaves gave no keys']);
+  log.append(box, '[error] another problem');
+  assert.equal(visible().length, 2, 'a different error still shows');
+});
