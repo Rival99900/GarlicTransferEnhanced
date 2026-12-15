@@ -70,13 +70,14 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - Confirmations in the app's own dialog, in the skin's colours, instead of
     Windows message boxes.
   - The interface in 25 languages.
-- **GarlicSaves free queue, closed or open**: while it is closed, transfers
-  stop at once with a plain message (Priority Queue members go on) and
-  Download, Upload and Help show the options; a live line says whether the
-  free queue is closed, open or full, and the cards turn green when it opens
-  again. **Settings → Oracle → Set up a jailbroken PS5…** sends the helper
-  to a jailbroken PS5, tests its keys and save services, then switches the
-  app to it.
+- **GarlicSaves free queue, live**: a line on Download, Upload and Help says
+  whether the free queue is closed, open or full, and when a full queue
+  reopens; the cards turn green when it opens again. While it is closed,
+  transfers stop at once with a plain message (Priority Queue members go on).
+  Past the 50 free jobs a day, the app says so at once instead of waiting.
+  **Settings → Oracle → Set up a jailbroken PS5…** sends the helper to a
+  jailbroken PS5, tests its keys and save services, then switches the app
+  to it.
 - **The PS5 is not found?** Help checks this PC's network and firewall, and
   the PS5 at its address; on Windows, **Repair the network** fixes the usual
   causes (a Cancel in the Windows firewall window, a Public network, old
@@ -151,6 +152,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Android**: the power button step works on PS5 firmware 14.40 and later,
   and **Technical details** in the session log (with **Copy log**) show where
   a transfer stops.
+- **Android for beginners**: a **Help** page explains every step with marked
+  screenshots; on a rooted phone, **Grant root** opens the Magisk, KernelSU
+  or APatch prompt that Upload needs; PS5s are found even from an Android VM
+  (remembered PS5s, then every address of the network).
 - **Upload over IPv4** to a hardware-ID-3 PS5 whose network adapter has no
   IPv6 ([#72](https://github.com/earthonion/GarlicTransfer/issues/72)).
 - **Steadier GarlicSaves jobs**: a busy or briefly unreachable server no longer
@@ -244,15 +249,14 @@ Settings. macOS and `.deb` open the release page instead.
 You need a PS5 and a PC on the same local network, and either a GarlicSaves
 account or a jailbroken PS5 for the local oracle.
 
-> **GarlicSaves free queue closed (since 12 December 2026).** GarlicSaves
-> stopped taking free jobs until further notice; its paid
-> [Priority Queue](https://garlicsaves.com/donate/priority) keeps working.
-> Every transfer needs keys that only a PS5 can make, so without a Priority
-> Queue you need a jailbroken PS5: **Settings → Oracle → Set up a jailbroken
-> PS5…** sends it the helper and tests it. Since 0.5.1 the app says so before
-> the PS5 session opens instead of waiting 30 minutes, and never sends free
-> jobs while the queue is closed. Download, Upload and Help follow its state
-> live and say at once when it opens again.
+> **GarlicSaves free queue: 50 jobs a day per user (since 15 December 2026).**
+> GarlicSaves closed its free queue on 12 December and opened it again on
+> 15 December with a daily limit. When it is full it closes for a while and
+> reopens by itself: Download, Upload and Help show its state live (closed,
+> open or full, and when it reopens). Past 50 jobs in a day, the app says so
+> at once. The paid [Priority Queue](https://garlicsaves.com/donate/priority)
+> skips the free queue and its limit, and a jailbroken PS5 can make the keys
+> instead (**Settings → Oracle → Set up a jailbroken PS5…**).
 
 ## Quick start
 
@@ -267,6 +271,14 @@ steps and turns each one green when it is done:
    To replace a save that is already on the PS5, use **Replace a save that is
    already on my PS5** on the Upload page.
 
+**On Android**, tap the **?** at the top (or **New here? Read how it works**
+on Discover): the Help page walks through each step with marked screenshots.
+Downloading works without root; uploading needs root, and **Grant root** on
+the Upload page opens the root prompt (Magisk, KernelSU or APatch). In an
+Android VM, type the PS5's IP address if the search finds nothing.
+
+<img src="docs/images/android-help-root.webp" alt="Android: the Help page, Discover with its help link, and Upload asking for root">
+
 The [user guide](docs/USER-GUIDE.md) covers every step, the account ID and
 pairing options, uploads, the local library and troubleshooting notes.
 
@@ -274,6 +286,29 @@ pairing options, uploads, the local library and troubleshooting notes.
 <summary><b>Activity log</b></summary>
 <br>
 <img src="docs/images/activity-log.webp" alt="Activity log with plain messages">
+</details>
+
+<details open>
+<summary><b>GarlicSaves free queue, live</b></summary>
+<br>
+<img src="docs/images/free-queue-open.webp" alt="Download page: the GarlicSaves free queue is open again, with its live status line">
+<br><br>
+<img src="docs/images/free-queue-full.webp" alt="Help: the free queue is full right now and reopens in about 12 minutes">
+</details>
+
+<details>
+<summary><b>Settings: GarlicSaves Priority Queue</b></summary>
+<br>
+<p>
+  <img src="docs/images/priority-queue.webp" alt="Priority Queue card: not taken, with the 20-job pack and 30 days unlimited" width="49%">
+  <img src="docs/images/priority-queue-active.webp" alt="Priority Queue card: active, days left, plan and end date" width="49%">
+</p>
+</details>
+
+<details>
+<summary><b>Settings → Oracle: set up a jailbroken PS5</b></summary>
+<br>
+<img src="docs/images/jailbroken-ps5-oracle.webp" alt="Set up a jailbroken PS5: helper sent, transfer keys and save services checked">
 </details>
 
 <details>

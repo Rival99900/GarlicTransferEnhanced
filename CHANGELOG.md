@@ -6,7 +6,18 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## Unreleased
+## 0.5.2 (based on GarlicTransfer 0.4.27)
+
+### Additions
+- Android: a **Help page** (`HelpScreen.kt`, the **?** in the top bar or
+  **New here? Read how it works** on Discover) walks a beginner through each
+  step with marked screenshots (`res/drawable-nodpi/help_*.webp`): what is
+  needed, finding the PS5, downloading, the Library, uploading with root and
+  common problems (busy GarlicSaves or daily limit, Android VM, port blocked
+  with root, result 0x6, sending a log). 26 texts in 24 languages.
+- Android, Upload: a card shows whether root is missing, found but not
+  granted, or granted (`RootHelper.state()`), and **Grant root** opens the
+  root prompt of Magisk, KernelSU or APatch (`RootHelper.requestRoot()`).
 
 ### Modifications
 - The GarlicSaves free queue is "closed" or "open", no longer "suspended".
@@ -14,12 +25,30 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   free queue: closed or open?") follow the statistics live, with a status line
   (closed, open or full, and when it was checked). When the free queue opens
   again, the cards turn green until hidden, and the activity log says so.
+- GarlicSaves opened its free queue again on 15 December 2026, limited to 50
+  jobs a day per user. An answer saying the daily jobs are used stops the
+  transfer at once with `DAILY_LIMIT` (`enhanced/free_queue.cjs`,
+  `remote_oracle.cjs`, code `GTE-GS-06`; Android `FREE_DAILY_LIMIT` in
+  `Oracle.kt`), with no retries. The statistics' `free_queue_cooldown` and
+  `free_queue_reopen_in` are read: a full queue says when it reopens.
+  GarlicSaves texts, the FAQ and the Priority Queue card mention the 50 jobs
+  a day (priority jobs skip that limit); 15 texts in 24 languages.
+- Android, Discover: remembered PS5s (`KnownConsoles`) are asked directly,
+  and when nothing answers the app sends a search to every address of its
+  /24, plus common home ranges behind a VM NAT (`Ddp.discoverHosts`,
+  `Ddp.sweepTargets`).
 
 ### Fixes
-- PS5 consoles on firmware 14.00 to 14.21 answered the power request with
-  result 0x6 and never showed the power prompt (upstream issues #41 and #95):
-  the request now carries product code 0x284 from 14.00 on, and these
-  firmwares try 0x282 again if the PS5 refuses it. PC and Android.
+- Android: rooted phones never got the root prompt and Upload said the ports
+  were blocked: `Shell.isAppGrantedRoot()` answered nothing before a root
+  shell was opened. The ports are now set with `sysctl`, or through
+  `/proc/sys/net/ipv4/ip_unprivileged_port_start`, and read back.
+- Result 0x6 without a power prompt (PS5 firmware 14.00 to 14.21, upstream
+  issues #41 and #95) comes from a PS5 user not signed in to PSN (signing in
+  there asks for a system update). The message says so on PC and Android
+  (`GTE-PS5-06`). The 0x284 product code from 14.00 and the 0x282 retry of
+  the test builds are removed: tested on 14.10, they did not change the
+  result.
 
 ## 0.5.1 (based on GarlicTransfer 0.4.27)
 
