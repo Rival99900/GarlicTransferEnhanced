@@ -119,7 +119,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   assert.equal(document.querySelector('[data-page="console"]').textContent, '主机');
   assert.equal(document.querySelector('[data-page="settings"]').textContent, '设置');
   assert.equal(byId('settingsPage').hidden, false);
-  assert.equal(byId('downloadBtn').querySelector('small').textContent, '在主机上启动数据传输以列出存档');
+  assert.equal(byId('downloadBtn').querySelector('small').textContent, '在主机上启动“数据传输”，查看存档列表');
   assert.match(byId('saveSearch').placeholder, /游戏 ID/);
   assert.equal(byId('pairingState'), null);
   assert.equal(byId('pairBtn'), null);
@@ -200,7 +200,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   assert.equal(byId('youtubeModeStatus').textContent, '隐私模式已关闭。');
 
   assert.equal(byId('updateRequiredHeading').textContent, '有可用更新');
-  assert.equal(byId('updateRequiredDescription').textContent, '立即下载最新版本，或选择“稍后下载”以继续当前会话。');
+  assert.equal(byId('updateRequiredDescription').textContent, '可立即下载最新版本，或选择“稍后下载”继续使用当前版本。');
   assert.equal(byId('updateRequiredNotesHeading').textContent, '更新说明');
   assert.equal(byId('updateRequiredDownload').textContent, '下载更新');
   assert.equal(byId('updateRequiredLater').textContent, '稍后下载');
@@ -217,7 +217,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
   assert.equal(byId('updateRequiredPackage').textContent, '下载适用于 Windows: GarlicTransfer-Setup.exe');
   byId('updateRequiredDownload').click();
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(byId('updateRequiredStatus').textContent, '下载链接已打开。请安装更新，并在准备好后重启应用。');
+  assert.equal(byId('updateRequiredStatus').textContent, '已打开下载链接。请在安装更新后重启应用。');
   byId('updateRequiredLater').click();
   assert.equal(byId('updateRequiredDialog').open, false);
   assert.equal(dom.window.GarlicI18n.t('Do you want to replace {0}?'), '要替换 {0} 吗？');

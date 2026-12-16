@@ -342,6 +342,7 @@ npm start
 | `npm run check` | Syntax check of every JavaScript file. |
 | `npm run lint` | ESLint and the renderer shared-globals check. |
 | `npm test` | Node, PowerShell (where installed), Python and native worker tests. |
+| `npm run preview` | The interface in a browser at http://127.0.0.1:4173/ with simulated consoles and saves (`?language=en`, `&page=settings`, `&skin=cmp`; another port: `npm run preview -- 4174`). It never connects to a PS5 or writes `config.ini`. |
 | `npm run dist:win` / `dist:mac` / `dist:linux` | Installers (see [build/windows/build.bat](build/windows/build.bat) for the bundled Windows Python). |
 
 On Linux, uploads bind ports 1004–1006 through `pkexec` (PolicyKit); do not run
