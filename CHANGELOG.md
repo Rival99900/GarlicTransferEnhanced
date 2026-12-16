@@ -9,6 +9,18 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 ## Unreleased
 
 ### Modifications
+- Settings → GarlicSaves Priority Queue follows the GarlicSaves offer of
+  16 December 2026: three cards like the GarlicSaves page (*Good* 24-hour
+  pass, $3, up to 100 successful API jobs; *Better* unlimited for 30 days,
+  $5, highlighted as the most popular; *Best* Supporter for 65 days, $10,
+  with the Supporter Discord role). The 24-hour pass and the Supporter plan
+  (`day_pass`, `supporter`) are their own plans and never renew. An active
+  plan shows a big figure with a bar: API jobs left for a 24-hour pass or a
+  single-use pack (`limits.single_use_*`, like the iOS port), else hours or
+  days left; gold when it runs low, red when the jobs are used up, which
+  ends priority before the end date. The renewal note has an icon and the
+  benefits say that only successful API jobs count. 28 texts in 24
+  languages.
 - GarlicSaves statistics: the free queue takes up to **200** waiting jobs
   since 16 December 2026 (was 500): *Jobs waiting* shows `XX/200` and turns
   red only above it (`FREE_QUEUE_LIMIT`).

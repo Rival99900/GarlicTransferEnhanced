@@ -300,8 +300,8 @@ pairing options, uploads, the local library and troubleshooting notes.
 <summary><b>Settings: GarlicSaves Priority Queue</b></summary>
 <br>
 <p>
-  <img src="docs/images/priority-queue.webp" alt="Priority Queue card: not taken, with the 20-job pack and 30 days unlimited" width="49%">
-  <img src="docs/images/priority-queue-active.webp" alt="Priority Queue card: active, days left, plan and end date" width="49%">
+  <img src="docs/images/priority-queue.webp" alt="Priority Queue card: not taken, with the three GarlicSaves plans (24-hour pass, 30 days unlimited, 65-day Supporter)" width="49%">
+  <img src="docs/images/priority-queue-active.webp" alt="Priority Queue card: a 24-hour pass with its API jobs left, plan and end time" width="49%">
 </p>
 </details>
 
