@@ -6,7 +6,19 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## Unreleased
+## 0.5.3 (based on GarlicTransfer 0.4.28)
+
+### Additions
+- Merge of GarlicTransfer 0.4.28: Simplified Chinese reworded by
+  @owendswang (consistent terms, product and skin names kept in English:
+  *GarlicTransfer*, *Garlic Classic*, *Spicy Garlic*), and `npm run preview`,
+  a browser preview of the interface with simulated consoles and saves
+  (`scripts/preview.cjs`, adapted to the WebP mascots and `electron/enhanced`).
+  Our own changes that GarlicTransfer took in through pull requests #97 and
+  #102 were already here and stay in `electron/enhanced/`.
+- Skin logos and mascots have a translated description (`{0} logo`,
+  `{0} mascot`, 2 texts in 24 languages).
+- The GitHub release is named `vX.Y.Z` only.
 
 ### Modifications
 - Settings → GarlicSaves Priority Queue follows the GarlicSaves offer of

@@ -384,7 +384,7 @@ jobs:
         with:
           # A manual run with release_tag updates that release and replaces its files.
           tag_name: ${{ env.RELEASE_TAG }}
-          name: GarlicTransfer Enhanced ${{ env.RELEASE_TAG }}
+          name: ${{ env.RELEASE_TAG }}
           overwrite_files: true
           files: artifacts/*
           body_path: ${{ steps.notes.outputs.path }}
