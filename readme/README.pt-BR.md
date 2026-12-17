@@ -10,7 +10,7 @@
 [![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.29-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -55,7 +55,7 @@ GarlicSaves ou do seu próprio PS5 desbloqueado (jailbreak).
 
 ## O que o Enhanced adiciona
 
-Em comparação com o GarlicTransfer 0.4.29. As versões do Enhanced seguem a
+Em comparação com o GarlicTransfer 0.4.30. As versões do Enhanced seguem a
 numeração do GarlicTransfer e ficam acima da versão mais recente dele, por isso a
 primeira é a **0.4.30**.
 

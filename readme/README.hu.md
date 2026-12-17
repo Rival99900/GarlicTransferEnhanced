@@ -10,7 +10,7 @@
 [![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.29-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -56,7 +56,7 @@ GarlicSaves önkéntes workereitől vagy a saját jailbreakelt PS5-jéről érke
 
 ## Amit az Enhanced hozzáad
 
-A GarlicTransfer 0.4.29-hoz képest. Az Enhanced verziói a GarlicTransfer
+A GarlicTransfer 0.4.30-hoz képest. Az Enhanced verziói a GarlicTransfer
 számozását követik, és mindig a legújabb verziója fölött maradnak, ezért az első a
 **0.4.30**.
 

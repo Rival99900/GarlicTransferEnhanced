@@ -6,7 +6,7 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## 0.5.6 (based on GarlicTransfer 0.4.29)
+## 0.5.6 (based on GarlicTransfer 0.4.30)
 
 ### Additions
 - Activity log: "PS5 connected; asking the key oracle for the pairing keys."
@@ -18,10 +18,15 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   error code: the pairing keys did not arrive within N min (GTE-GS-03), the
   PS5 stopped sending its pairing request (GTE-PS5-02), the key oracle did not
   answer (GTE-PS5-02). 5 texts in 24 languages.
-- Merged GarlicTransfer 0.4.29: it is PR #103 (already in 0.5.5) plus its
-  release metadata, so no file changes.
+- A GarlicSaves relay (127.0.0.1) that does not answer gets its own message:
+  start pairing again, then restart the app. 1 text in 24 languages.
+- Merged GarlicTransfer 0.4.29 (PR #103, already in 0.5.5) and 0.4.30 (the
+  same pairing fix as below); main keeps its own files.
 
 ### Fixes
+- With Use remote oracle on, pairing asked the local oracle IP from Settings
+  on port 9022 instead of the GarlicSaves relay (since 0.5.5: the relay
+  address was set on a copy of the options) and stopped after a few seconds.
 - Pairing ended with "Pairing stopped (TimeoutError): timed out" when
   GarlicSaves was slow to take or answer the key job, with nothing in the log
   to say why.

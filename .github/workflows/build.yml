@@ -83,6 +83,9 @@ jobs:
           for readme in README.md readme/README.*.md; do
             grep -q "GarlicTransfer%20$upstream" "$readme" || { echo "::error::$readme badge does not say GarlicTransfer $upstream"; exit 1; }
           done
+          # The CHANGELOG section and the release notes name the same GarlicTransfer version.
+          grep -Eq "^## ${version//./\\.} \(based on GarlicTransfer ${upstream//./\\.}\)" CHANGELOG.md || { echo "::error::CHANGELOG.md section $version is not based on GarlicTransfer $upstream"; exit 1; }
+          head -n 1 "$notes" | grep -qF "[GarlicTransfer](https://github.com/earthonion/GarlicTransfer) $upstream " || { echo "::error::$notes does not say GarlicTransfer $upstream on its first line"; exit 1; }
           echo "Version $version, Android $name ($code), iOS $ios, based on GarlicTransfer $upstream"
 
   build-linux:

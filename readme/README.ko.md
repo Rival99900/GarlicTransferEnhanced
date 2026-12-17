@@ -10,7 +10,7 @@
 [![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.29-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -52,7 +52,7 @@ PPR 키는 GarlicSaves 자원봉사 워커나 직접 가진 탈옥 PS5에서 받
 
 ## Enhanced가 더한 것
 
-GarlicTransfer 0.4.29과 비교한 내용입니다. Enhanced 버전은 GarlicTransfer의 번호를
+GarlicTransfer 0.4.30과 비교한 내용입니다. Enhanced 버전은 GarlicTransfer의 번호를
 따르면서 그 최신 버전보다 높게 유지되므로, 첫 버전은 **0.4.30**입니다.
 
 - **초보자를 위한 설계**
