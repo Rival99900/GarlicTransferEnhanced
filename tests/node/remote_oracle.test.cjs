@@ -323,3 +323,16 @@ test('remote oracle stops at once when the free jobs of the day are used', async
   assert.match(relay.lastError, /free GarlicSaves jobs for today \(50 a day per user\)/);
   assert.ok(!logs.some(line => /Trying again in/.test(line)), logs.join('\n'));
 });
+
+test('a GarlicSaves job that waits without news still says so', async t => {
+  let polls = 0;
+  const { relay, logs } = await scriptedOracle(t, request => {
+    if (request.method === 'POST') return [200, { job_id: 'ppr-job', job_token: 'read-secret' }];
+    if (request.url.endsWith('/result')) return [200, RESULT];
+    polls++;
+    return [200, polls < 30 ? { status: 'running', logs: [] } : { status: 'done', logs: [] }];
+  }, { ...FAST, pollMs: 10, noteMs: 100 });
+  const keys = await derive(relay.port);
+  assert.equal(keys.length, 40, logs.join('\n'));
+  assert.ok(logs.includes('[oracle] still waiting for GarlicSaves (running)'), logs.join('\n'));
+});

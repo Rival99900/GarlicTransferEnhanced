@@ -59,7 +59,7 @@
       title: t('GarlicSaves did not accept this installation'),
       steps: [t('Settings → Oracle → Authorize this installation again.')] },
     { code: 'GTE-GS-03', family: 'garlicsaves',
-      match: /No volunteer worker|HTOS returned|volunteer worker failed|GarlicSaves (?:job submission|job status|job result): (?:HTTP 5\d\d|timeout|network error)|stopped answering about this job/i,
+      match: /pairing keys did not arrive|No volunteer worker|HTOS returned|volunteer worker failed|GarlicSaves (?:job submission|job status|job result): (?:HTTP 5\d\d|timeout|network error)|stopped answering about this job/i,
       title: t('GarlicSaves could not do the job now'),
       steps: [t('Wait a few minutes and retry. The GarlicSaves statistics can notify you when it takes jobs again.')] },
     // Network

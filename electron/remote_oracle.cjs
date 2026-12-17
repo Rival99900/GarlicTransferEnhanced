@@ -162,18 +162,27 @@ async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, pr
   let queuePosition = 0;
   const queueEstimate = createQueueEstimate();
   let done = false;
+  // GarlicTransfer Enhanced 0.5.6: a job that waits without news still says
+  // so every 30 s, so a long wait never looks like a frozen pairing.
+  let lastNote = Date.now();
   while (Date.now() < deadline) {
     const { response, data } = await requestJson(`${apiBase(serverUrl)}/api/v1/jobs/${jobId}`, { headers }, proxyUrl,
       { attempts: 5, label: 'job status', onLog, ...retry });
     if (!response.ok) throw new Error(data.error || 'Could not read the derivation job');
     const jobLogs = data.logs || [];
+    if (jobLogs.length > logCount) lastNote = Date.now();
     for (const entry of jobLogs.slice(logCount)) {
       if (entry.msg) onLog(`[worker] ${entry.msg}`);
     }
     logCount = jobLogs.length;
     if (data.status === 'queued' && data.queue_position > 0 && data.queue_position !== queuePosition) {
       queuePosition = data.queue_position;
+      lastNote = Date.now();
       onLog(queueLine(queuePosition, data.queue_total, queueEstimate.update(queuePosition)));
+    }
+    if (!['done', 'failed'].includes(data.status) && Date.now() - lastNote >= (retry.noteMs || 30000)) {
+      lastNote = Date.now();
+      onLog(`[oracle] still waiting for GarlicSaves (${data.status || 'unknown'})`);
     }
     if (data.status === 'done') {
       done = true;

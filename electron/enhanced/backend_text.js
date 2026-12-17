@@ -16,6 +16,7 @@
     // poc/dt_pair.py
     'Pairing listener ready. Select GarlicTransfer Pairing on the PS5.',
     'PS5 connected; reading its Data Transfer request.',
+    'PS5 connected; asking the key oracle for the pairing keys.',
     // electron/main.cjs, upload that the PS5 ends without reconnecting
     'Saves sent. The PS5 closed Data Transfer, so the transfer is finished.',
     'Saves sent. The PS5 did not reconnect after restarting. Check the save on the PS5.',
@@ -68,6 +69,13 @@
       'Save list ready ({0} already in the library).'],
     [/^Pairing stopped \(EOFError\): key oracle closed the connection without keys \((\d+)\/40 bytes\)$/,
       'Pairing stopped: the key oracle closed the connection without sending keys ({0}/40 bytes). With your own jailbroken PS5 (Use remote oracle off), check that GarlicWorker runs on it at the local oracle IP, or turn Use remote oracle on in Settings → Oracle.'],
+    // poc/dt_pair.py 0.5.6: the stalled side is named.
+    [/^Pairing stopped \(TimeoutError\): the pairing keys did not arrive within (\d+) min \(GarlicSaves or the key oracle did not answer in time\)$/,
+      'Pairing stopped: the pairing keys did not arrive within {0} min. GarlicSaves may be busy or its free queue full: try again later, or give pairing more time in Settings → Pairing waits up to. With your own jailbroken PS5, check that GarlicWorker runs on it.'],
+    [/^Pairing stopped \(TimeoutError\): the PS5 stopped sending its pairing request$/,
+      'Pairing stopped: the PS5 stopped sending its pairing request. On the PS5, leave Data Transfer, then select GarlicTransfer Pairing again.'],
+    [/^Pairing stopped \(TimeoutError\): the key oracle at (.+) did not answer$/,
+      'Pairing stopped: the key oracle at {0} did not answer. With your own jailbroken PS5, check that GarlicWorker runs on it, or turn Use remote oracle on in Settings → Oracle.'],
     [/^Pairing stopped \([A-Za-z]+\): (.+)$/s, 'Pairing stopped: {0}'],
     [/^Pairing exited with status (-?\d+)$/, 'Pairing stopped (status {0}). Return the PS5 to its home screen and try again.'],
     [/^another transfer is already running$/i, 'Another transfer is still running. Wait for it to finish, or click Cancel.'],

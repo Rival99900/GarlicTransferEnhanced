@@ -91,6 +91,8 @@
       match => translate`Removed ${match[1]} MB of temporary files left by an earlier session.`],
     [/^\[library\] Copied (\d+) files from GarlicTransfer/, 'progress',
       match => translate`Copying the GarlicTransfer saves: ${match[1]} files…`],
+    [/^\[oracle\] still waiting for GarlicSaves/i, 'info',
+      () => translate('Still waiting for GarlicSaves; keep the PS5 on the Data Transfer screen.')],
     [/\[oracle\] submitted PPR job/i, 'info',
       () => translate('Key request sent to GarlicSaves.')],
     [/\[worker\] PPR derivation complete/i, 'success',

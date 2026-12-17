@@ -977,5 +977,10 @@
     "Open the firewall for the app": "为应用打开防火墙",
     "Turn off the VPN for this network": "为此网络关闭 VPN",
     "Open the firewall settings": "打开防火墙设置",
+    "PS5 connected; asking the key oracle for the pairing keys.": "PS5 已连接；正在向密钥 Oracle 请求配对密钥。",
+    "Pairing stopped: the pairing keys did not arrive within {0} min. GarlicSaves may be busy or its free queue full: try again later, or give pairing more time in Settings → Pairing waits up to. With your own jailbroken PS5, check that GarlicWorker runs on it.": "配对已停止：配对密钥未在 {0} 分钟内送达。GarlicSaves 可能繁忙或免费队列已满：请稍后再试，或在 设置 → 配对最长等待 中给配对更多时间。使用自己已越狱的 PS5 时，请检查其上的 GarlicWorker 是否在运行。",
+    "Pairing stopped: the PS5 stopped sending its pairing request. On the PS5, leave Data Transfer, then select GarlicTransfer Pairing again.": "配对已停止：PS5 不再发送配对请求。请在 PS5 上退出数据传输，然后再次选择 GarlicTransfer Pairing。",
+    "Pairing stopped: the key oracle at {0} did not answer. With your own jailbroken PS5, check that GarlicWorker runs on it, or turn Use remote oracle on in Settings → Oracle.": "配对已停止：{0} 上的密钥 Oracle 没有响应。使用自己已越狱的 PS5 时，请检查其上的 GarlicWorker 是否在运行，或在 设置 → Oracle 中打开“使用远程 Oracle”。",
+    "Still waiting for GarlicSaves; keep the PS5 on the Data Transfer screen.": "仍在等待 GarlicSaves；请让 PS5 停留在 Data Transfer 界面。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
