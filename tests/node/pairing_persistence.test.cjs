@@ -20,7 +20,7 @@ function putPairing(root) {
   return file;
 }
 
-function fixture(t, initialSettings = {}) {
+function fixture(t, initialSettings = {}, mocks = {}) {
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-persistence-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   let settings = { uiLanguage: 'en', ...initialSettings };
@@ -32,6 +32,7 @@ function fixture(t, initialSettings = {}) {
     class Store {}
     const context = vm.createContext({ __dirname: path.dirname(filename), process, console, Buffer, setTimeout, clearTimeout,
       require(name) {
+        if (mocks[name]) return mocks[name];
         if (name === 'electron') return { app, ipcMain: { handle: (name, handler) => routes.set(name, handler) }, dialog: {}, shell: {} };
         if (name === 'node:child_process') return { spawn(command, args, options) {
           const child = new EventEmitter();
@@ -217,5 +218,33 @@ test('a saved pairing the PS5 refuses is set aside, the real error is shown and 
   assert.equal(session.children.length, 2);
   assert.equal(session.children[1].args.some(arg => arg.includes('poc.dt_pair')), true, 'pairing starts again');
   assert.equal(session.call('transfer:pair-status', identity), false);
+  session.quit();
+});
+
+
+test('pairing through GarlicSaves sends the relay, not the local oracle IP, to Python', async t => {
+  const relay = { port: 45678, sockets: new Set(), server: { close() {} } };
+  const session = fixture(t, {}, {
+    './remote_oracle.cjs': { startRemoteOracle: async () => relay, stopRemoteOracle() {} },
+    './enhanced/free_queue.cjs': { ...actualRequire('./enhanced/free_queue.cjs'),
+      createFreeQueueGate: () => ({ check: async () => ({ suspended: false }) }) },
+  }).launch();
+  session.context.startPairing({ ...session.options, useRemoteOracle: true, workerKey: 'worker-key',
+    serverUrl: 'https://garlicsaves.example' });
+  for (let i = 0; i < 10 && !session.children.length; i++) await tick();
+  assert.equal(session.children.length, 1);
+  const input = JSON.parse(session.children[0].input);
+  assert.equal(input.oracleHost, '127.0.0.1');
+  assert.equal(input.oraclePort, 45678);
+  session.quit();
+});
+
+test('pairing with the local oracle sends its IP from Settings to Python', async t => {
+  const session = fixture(t).launch();
+  session.context.startPairing({ ...session.options });
+  for (let i = 0; i < 10 && !session.children.length; i++) await tick();
+  const input = JSON.parse(session.children[0].input);
+  assert.equal(input.oracleHost, '192.0.2.43');
+  assert.equal(input.oraclePort, 9022);
   session.quit();
 });

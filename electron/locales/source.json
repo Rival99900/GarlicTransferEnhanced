@@ -1745,6 +1745,7 @@
  "Pairing stopped: the key oracle closed the connection without sending keys ({0}/40 bytes). With your own jailbroken PS5 (Use remote oracle off), check that GarlicWorker runs on it at the local oracle IP, or turn Use remote oracle on in Settings → Oracle.",
  "Pairing stopped: the pairing keys did not arrive within {0} min. GarlicSaves may be busy or its free queue full: try again later, or give pairing more time in Settings → Pairing waits up to. With your own jailbroken PS5, check that GarlicWorker runs on it.",
  "Pairing stopped: the PS5 stopped sending its pairing request. On the PS5, leave Data Transfer, then select GarlicTransfer Pairing again.",
+ "Pairing stopped: the app could not reach its GarlicSaves relay. Start pairing again; if it happens again, restart the app.",
  "Pairing stopped: the key oracle at {0} did not answer. With your own jailbroken PS5, check that GarlicWorker runs on it, or turn Use remote oracle on in Settings → Oracle.",
  "Pairing stopped: {0}",
  "Pairing stopped (status {0}). Return the PS5 to its home screen and try again.",

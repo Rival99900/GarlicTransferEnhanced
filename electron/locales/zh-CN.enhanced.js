@@ -982,5 +982,6 @@
     "Pairing stopped: the PS5 stopped sending its pairing request. On the PS5, leave Data Transfer, then select GarlicTransfer Pairing again.": "配对已停止：PS5 不再发送配对请求。请在 PS5 上退出数据传输，然后再次选择 GarlicTransfer Pairing。",
     "Pairing stopped: the key oracle at {0} did not answer. With your own jailbroken PS5, check that GarlicWorker runs on it, or turn Use remote oracle on in Settings → Oracle.": "配对已停止：{0} 上的密钥 Oracle 没有响应。使用自己已越狱的 PS5 时，请检查其上的 GarlicWorker 是否在运行，或在 设置 → Oracle 中打开“使用远程 Oracle”。",
     "Still waiting for GarlicSaves; keep the PS5 on the Data Transfer screen.": "仍在等待 GarlicSaves；请让 PS5 停留在 Data Transfer 界面。",
+    "Pairing stopped: the app could not reach its GarlicSaves relay. Start pairing again; if it happens again, restart the app.": "配对已停止：应用无法连接到它的 GarlicSaves 中继。请重新开始配对；如果再次出现，请重启应用。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

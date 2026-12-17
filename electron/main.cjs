@@ -508,7 +508,12 @@ function startPairing(options) {
   const session = active;
   send('pairingStarted');
   (async () => {
-    await ensureOracle({ ...options, oracleWaitMinutes: Math.max(pairWaitSeconds(options) / 60, 5) }, session);
+    // GarlicTransfer Enhanced 0.5.6: ensureOracle() writes the oracle it
+    // chose (the GarlicSaves relay on 127.0.0.1, or the local oracle) into
+    // these options; pairing must send that one to Python, not the local
+    // oracle IP from Settings.
+    const oracleOptions = { ...options, oracleWaitMinutes: Math.max(pairWaitSeconds(options) / 60, 5) };
+    await ensureOracle(oracleOptions, session);
     if (active !== session) {
       if (!active) stopOracle();
       return;
@@ -536,8 +541,8 @@ function startPairing(options) {
       ps5Ip: options.clientHost,
       hostId: options.hostId,
       systemVersion: options.systemVersion,
-      oracleHost: options.oracleHost,
-      oraclePort: Number(options.oraclePort || 9022),
+      oracleHost: oracleOptions.oracleHost,
+      oraclePort: Number(oracleOptions.oraclePort || 9022),
       prefixPath,
       duration: pairWaitSeconds(options),
     })}\n`);
