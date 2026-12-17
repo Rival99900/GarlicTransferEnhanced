@@ -6,7 +6,7 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## Unreleased
+## 0.5.5 (based on GarlicTransfer 0.4.28)
 
 ### Additions
 - Network check in five steps (Help → The PS5 is not found?): same network
@@ -26,12 +26,22 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - The star and note of a save show in the Library list and in History.
 - Help → **Tester mode**: technical details of the log on, platform and kind
   of install in the bug report, and the tester sheet
-  (docs/TESTING-COMMUNITY.md).
+  (tests/TESTING-COMMUNITY.md).
 - Linux on a Chromebook is detected at start: the Console page says the PS5
   cannot reach the app there and links the Android app.
 - Settings → **Pairing waits up to** 5, 10, 15, 20, 25 or 30 minutes (5 by
   default), on PC, Android and iOS: the pairing keys wait in the GarlicSaves
   queue too. The 30-second limit on each read is gone.
+
+### Modifications
+- The README is translated into the 24 other languages of the app, in
+  `readme/`; each README links every language at the top. The Simplified
+  Chinese README of GarlicTransfer is replaced by `readme/README.zh-CN.md`.
+- The tester sheet is `tests/TESTING-COMMUNITY.md`.
+- Our iOS changes are kept as patches in `build/ios-patches/`;
+  `scripts/sync-ios.cjs` applies them after each sync and lists them in
+  `ios/UPSTREAM.json`. The release checks that they are applied, and that
+  every translated README links back to the English one.
 
 ### Fixes
 - An external save uploaded to the PS5 showed 1/1/1970 00:00: the file

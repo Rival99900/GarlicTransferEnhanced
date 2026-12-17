@@ -14,7 +14,7 @@
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[English](README.md) | [简体中文](readme/README.zh-CN.md) | [繁體中文](readme/README.zh-TW.md) | [Čeština](readme/README.cs.md) | [Dansk](readme/README.da.md) | [Deutsch](readme/README.de.md) | [Ελληνικά](readme/README.el.md) | [Español](readme/README.es.md) | [Suomi](readme/README.fi.md) | [Français](readme/README.fr.md) | [Magyar](readme/README.hu.md) | [Bahasa Indonesia](readme/README.id.md) | [Italiano](readme/README.it.md) | [日本語](readme/README.ja.md) | [한국어](readme/README.ko.md) | [Norsk bokmål](readme/README.nb.md) | [Nederlands](readme/README.nl.md) | [Polski](readme/README.pl.md) | [Português (Brasil)](readme/README.pt-BR.md) | [Português (Portugal)](readme/README.pt-PT.md) | [Română](readme/README.ro.md) | [Русский](readme/README.ru.md) | [Svenska](readme/README.sv.md) | [Türkçe](readme/README.tr.md) | [Українська](readme/README.uk.md)
 
 </div>
 
@@ -70,6 +70,22 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - Confirmations in the app's own dialog, in the skin's colours, instead of
     Windows message boxes.
   - The interface in 25 languages.
+- **Saves keep their date**: a save sent to the PS5 shows its real date, not
+  1/1/1970, and a download keeps the PS5's date on the file.
+- **External PS4 saves with their key**: **Add external save…** takes the save
+  and its `.bin` together, and adds the `.bin` next to a chosen save by itself,
+  also when you drop it.
+- **Pairing that waits for the queue**: **Settings → Pairing waits up to** 5 to
+  30 minutes, on PC, Android and iOS, so a long GarlicSaves queue no longer
+  ends it.
+- **Send one by one**: each save is its own transfer, one that fails does not
+  stop the next ones, and History groups the queue.
+- **Compare with Library** after Browse (only on the PS5, only on this PC, on
+  both) with **Download what is missing**; Library filters (PS5 / PS4, size)
+  and sort; the star and note of a save in the Library list and in History.
+- **Tester mode** in Help for people who test new versions (see the
+  [tester sheet](tests/TESTING-COMMUNITY.md)); on a Chromebook, the app says
+  that Linux apps cannot be reached by the PS5 and links the Android app.
 - **GarlicSaves free queue, live**: a line on Download, Upload and Help says
   whether the free queue is closed, open or full, and when a full queue
   reopens; the cards turn green when it opens again. While it is closed,
@@ -78,8 +94,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   **Settings → Oracle → Set up a jailbroken PS5…** sends the helper to a
   jailbroken PS5, tests its keys and save services, then switches the app
   to it.
-- **The PS5 is not found?** Help checks this PC's network and firewall, and
-  the PS5 at its address; on Windows, **Repair the network** fixes the usual
+- **The PS5 is not found?** Help checks in five steps (same network as the
+  PS5, firewall, ports free, IPv6 link-local, VPN), each green, orange or red
+  with its action, and the PS5 at its address; on Windows, **Repair the network** fixes the usual
   causes (a Cancel in the Windows firewall window, a Public network, old
   rules of portable versions) with one administrator approval. When the
   router drops network-wide searches, the app asks each address of the
@@ -357,7 +374,8 @@ Project layout:
 | `android/`, `ios/` | Mobile ports |
 | `build/` | Packaging resources (icons, Linux, macOS, `build/windows/`) |
 | `scripts/` | Checks, translation tools, test runners |
-| `tests/node/`, `tests/python/`, `tests/powershell/` | Tests |
+| `tests/node/`, `tests/python/`, `tests/powershell/` | Tests; `tests/TESTING-COMMUNITY.md` is the sheet for testers |
+| `readme/` | This README in the 24 other languages of the app |
 | `examples/` | Skin examples and template |
 | `docs/` | User guide, architecture, skin format, reports |
 

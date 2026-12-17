@@ -1,0 +1,398 @@
+<div align="center">
+
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+
+# GarlicTransfer Enhanced
+
+**無需越獄，把 PS5 存檔下載到電腦，再上傳回主機。**
+
+[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.28-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
+
+[English](../README.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [Čeština](README.cs.md) | [Dansk](README.da.md) | [Deutsch](README.de.md) | [Ελληνικά](README.el.md) | [Español](README.es.md) | [Suomi](README.fi.md) | [Français](README.fr.md) | [Magyar](README.hu.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Norsk bokmål](README.nb.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [Português (Brasil)](README.pt-BR.md) | [Português (Portugal)](README.pt-PT.md) | [Română](README.ro.md) | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Türkçe](README.tr.md) | [Українська](README.uk.md)
+
+</div>
+
+*本文譯自[英文 README](../README.md)，如有出入，以英文版為準。*
+
+GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer)
+的分支版本。它透過 Sony 的資料傳輸（Data Transfer）通訊協定與 PS5 通訊，把存檔容器
+下載到電腦、進行編輯，再傳送回執行最新韌體的主機。PPR 金鑰來自 GarlicSaves
+的志願工作節點，或你自己已越獄的 PS5。
+
+> [!NOTE]
+> **PS5 必須執行最新韌體。** 使用本工具時，請勿使用遮蔽 Sony 伺服器的 DNS
+> （與 GarlicTransfer 的說明相同）。
+
+> [!IMPORTANT]
+> 本軟體仍處於實驗階段。**上傳前請先備份存檔。** 上傳可能覆蓋或移除主機上的
+> 存檔資料，並且流程會要求你先刪除原有存檔。應用內的**說明**頁面會說明原因。
+
+> [!NOTE]
+> GarlicTransfer Enhanced 可與官方 GarlicTransfer 同時安裝。首次啟動時，它會
+> 複製你的 GarlicTransfer 設定、已儲存的帳號名稱和 PS5 配對。存檔儲存在
+> `Documents/GarlicTransferEnhanced`；存檔庫頁面會提議複製
+> `Documents/GarlicTransfer` 中的存檔（原檔案保留）。請在**設定 → Oracle**
+> 中為新安裝授權一次。
+
+<p align="center">
+  <img src="../docs/images/console-classic.webp" alt="Console page: PS5 list with names, pairing and the Getting started checklist (Garlic Classic skin)" width="49%">
+  <img src="../docs/images/upload-classic.webp" alt="Upload page: saves grouped by account, Refresh users, external save with PS5 or PS4 game ID" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
+  <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+
+## Enhanced 新增的內容
+
+與 GarlicTransfer 0.4.28 相比。Enhanced 的版本號沿用 GarlicTransfer 的編號，
+並始終高於其最新版本，因此第一個版本是 **0.4.30**。
+
+- **為新手設計**
+  - 預設皮膚為 Garlic Classic。
+  - 主機頁面上的「入門」清單，下載和上傳頁面上的「工作原理」步驟，以及帶搜尋的
+    **說明**頁面（首次傳輸、安全、GarlicSaves、OFW 與 JB、PS4 存檔、帳號 ID、
+    常見訊息），還有可匯出不含個人資訊的錯誤報告的**報告問題**表單。
+  - 上傳頁面上的助手，用於替換 PS5 上已有的存檔（保留副本、在 PS5 上刪除、
+    再上傳）。
+  - 易讀的彩色活動日誌：每個傳輸步驟都用通俗的話描述（已收到存檔列表、可以
+    下載、存檔已傳送、PS5 關閉資料傳輸），常見錯誤用一句話說明，通訊協定細節只在
+    「顯示技術細節」中出現。
+  - 確認提示使用應用自己的對話方塊，配色跟隨皮膚，而不是 Windows 訊息框。
+  - 介面支援 25 種語言。
+- **存檔保留日期**：傳送到 PS5 的存檔顯示真實日期，而不是 1/1/1970；下載時
+  檔案也會保留 PS5 上的日期。
+- **PS4 外部存檔連同金鑰一起新增**：**新增外部存檔…** 可同時選擇存檔和它的
+  `.bin`，並會自動加入所選存檔旁邊的 `.bin`，拖放時也一樣。
+- **配對會等待佇列**：**設定 → 配對最長等待** 5 到 30 分鐘，適用於電腦、
+  Android 和 iOS；GarlicSaves 佇列很長時也不會再中斷配對。
+- **逐個傳送**：每個存檔單獨傳輸，失敗的不會中斷後面的，歷史記錄會把這一組
+  歸在一起。
+- 瀏覽後可**與存檔庫比較**（僅在 PS5 上、僅在本電腦上、兩邊都有），並可
+  **下載缺少的存檔**；存檔庫篩選（PS5 / PS4、大小）和排序；存檔的星標和備註
+  顯示在存檔庫列表和歷史記錄中。
+- 說明中的**測試者模式**，供測試新版本的使用者使用（見
+  [測試者說明](../tests/TESTING-COMMUNITY.md)）；在 Chromebook 上，應用會說明
+  PS5 無法連線到 Linux 應用，並提供 Android 應用的連結。
+- **GarlicSaves 免費佇列即時狀態**：下載、上傳和說明頁面上的一行文字會顯示
+  免費佇列是關閉、開放還是已滿，以及已滿的佇列何時重新開放；重新開放時卡片
+  會變成綠色。佇列關閉期間，傳輸會立即停止並給出清楚的提示（優先佇列成員不
+  受影響）。超過每天 50 個免費任務後，應用會立即提示，而不是一直等待。
+  **設定 → Oracle → 設定已越獄的 PS5…** 會把輔助程式傳送到已越獄的 PS5，
+  測試其金鑰和存檔服務，然後讓應用切換過去。
+- **找不到 PS5？** 說明頁面分五步檢查（與 PS5 同一網路、防火牆、埠空閒、
+  IPv6 鏈路本地地址、VPN），每一步顯示綠色、橙色或紅色以及對應操作，並檢查
+  指定地址的 PS5；在 Windows 上，**修復網路**只需一次管理員確認即可解決常見
+  原因（在 Windows 防火牆視窗中點了取消、公用網路、便攜版留下的舊規則）。
+  當路由器攔截全網搜尋時，應用會逐個詢問網路中的地址。見
+  [docs/network-setup.md](../docs/network-setup.md)。
+- **告訴你該怎麼做的錯誤提示**：用介面語言給出簡單的標題和步驟，說明頁面也有
+  常見錯誤的解答；**PS5 螢幕上有錯誤代碼？** 可解釋在說明中輸入的 PS5 代碼，
+  並連結到 [GarlicSaves 錯誤查詢](https://garlicsaves.com/tools/error-lookup)。
+  活動日誌也會儲存到磁碟，每次啟動一個檔案，崩潰會在下次啟動時報告。
+- **自動安裝更新**（Windows 安裝版、Windows 便攜版 exe、Linux AppImage）：
+  應用會下載新版本、校驗其校驗和、安裝並重啟。
+- **持續跟蹤 PS5**：每次傳輸後以及空閒時每 30 秒，應用都會檢查所選 PS5 是否
+  仍有響應，因此 PS5 重啟後馬上就能再次配對。
+- **啟動更快、安裝更小**：視窗開啟約快一秒，遊戲名稱列表只在需要時載入，只構建
+  正在使用的語言，Chromium 只保留 25 種介面語言，皮膚使用小巧的 WebP 吉祥物。
+  便攜版 exe 解壓時會顯示啟動畫面。
+- **不再卡住的上傳**：存檔傳送完成後，PS5 關閉資料傳輸即結束上傳，不會再出現
+  「another transfer is already running」而卡住應用。應用在傳輸期間模擬的主機
+  也不會再顯示為第二臺 PS5。
+- **更快地備份和傳送**：一鍵**備份全部存檔**，並可把存檔檔案、資料夾或 ZIP
+  拖到上傳頁面，甚至在「準備上傳」之前。PS5 傳送的每個存檔檔名都會保留
+  （Phasmophobia、「.txt」、「.json」…），而不只是幾個已知字尾。外部存檔接受
+  PS5（PPSA）或 PS4（CUSA）遊戲 ID，並顯示其檔案和大小；存檔 ZIP 可以把檔案
+  放在資料夾中。準備上傳時返回下載頁面，存檔列表仍保持開啟。
+- **合理的上傳列表**：存檔按 PS5 使用者分組，存檔庫中其他帳號的存檔歸在該帳號
+  名下，**重新整理使用者**可讀取剛新增到 PS5 的使用者。
+- 每次下載和上傳的**歷史記錄**（PS5、使用者、存檔、時間、失敗原因），並可
+  **再次下載 / 再次傳送這些存檔**。
+- **你的 PS5，你來命名**：為每臺 PS5 設定名稱和顏色；側邊欄顯示
+  **GarlicSaves 狀態**（你所在佇列中等待的任務、線上工作節點），點選即可開啟
+  每 5 秒重新整理的完整統計面板：免費佇列（等待任務與 200 個任務上限的對比，已滿
+  或關閉時顯示紅色），或使用優先佇列時你的優先任務，以及 GarlicSaves 的所有
+  資料。側邊欄和面板顯示同一個佇列。
+- **PS5 錯誤說明**：當 PS5 因錯誤結束傳輸時，日誌和視窗會顯示錯誤代碼（如
+  NW-102264）、含義以及處理方法。上傳為其他帳號重新簽名的存檔前會先詢問。
+- **設定遷移到另一臺電腦**（匯出和匯入，從不包含 GarlicSaves 金鑰和配對），
+  可**手動新增任意帳號 ID**，支援鍵盤快捷鍵，日誌帶搜尋和篩選。
+- **任意磁碟上的存檔庫**：位於 FAT32 或 exFAT 磁碟（U 盤、SD 卡）上的存檔庫
+  也能使用；磁碟無法連結檔案時會改為複製存檔。
+- **已提交到上游的修復**
+  - 「Remember PS5 pairing」：PS5 拒絕的配對會被擱置，應用重新配對，而不是每次
+    啟動都以「download backend exited with status 1」失敗
+    （[#74](https://github.com/earthonion/GarlicTransfer/pull/74)，已包含在 GarlicTransfer 0.4.23）。
+  - PS5 在你下載後重新編號存檔時，上傳不再以「save manifest for entry …
+    contains no files」失敗
+    （[#45](https://github.com/earthonion/GarlicTransfer/issues/45)，來自 [#65](https://github.com/earthonion/GarlicTransfer/pull/65)）。
+  - macOS 版本自帶 Python，瀏覽器無法開啟時仍可授權安裝
+    （[#66](https://github.com/earthonion/GarlicTransfer/pull/66)）。
+- **設定中的 GarlicSaves 優先佇列**：檢視帳號是否有優先權、方案、剩餘天數、
+  結束日期和續訂情況，並可在應用視窗中開通、續訂、管理或取消，就像 iPhone
+  應用的支持者卡片一樣。
+- **清楚的金鑰 Oracle 錯誤**：當已越獄 PS5 上的 GarlicWorker 沒有返回金鑰
+  （「0/40 bytes」）時，應用會指出是金鑰 Oracle 的問題，並建議檢查它或重新開啟
+  **使用遠端 Oracle**；關閉時，設定 → Oracle 會說明金鑰來自哪裡。
+- **Android**：所有版本使用同一個簽名金鑰（從 0.5.0 起可直接覆蓋安裝更新），
+  擁有與上游不同的應用 ID，可把**全部備份**到 ZIP 並恢復，熄屏時下載繼續進行，
+  APK 僅 1.4 MB。
+- **Android**：電源鍵步驟適用於 PS5 韌體 14.40 及更高版本，會話日誌中的
+  **技術細節**（以及**複製日誌**）會顯示傳輸在哪裡停止。
+- **適合新手的 Android 版**：**說明**頁面用帶標註的截圖講解每個步驟；在已
+  root 的手機上，**授予 root** 會彈出上傳所需的 Magisk、KernelSU 或 APatch
+  請求；即使在 Android 虛擬機器中也能找到 PS5（先找記住的 PS5，再逐個嘗試網路
+  中的地址）。
+- 對網路介面卡不支援 IPv6 的硬體 ID 3 PS5，**透過 IPv4 上傳**
+  （[#72](https://github.com/earthonion/GarlicTransfer/issues/72)）。
+- **更穩定的 GarlicSaves 任務**：伺服器繁忙或短暫無法訪問時不再結束資料傳輸
+  會話。請求會重試並有時間限制，HTML 錯誤頁面會被簡化為一行可讀文字。
+- **與官方應用並存**：擁有獨立的資料資料夾、安裝包和更新渠道；只匯入一次你的
+  設定，也絕不會把上游版本當作「更新」推送。
+- **設定中的支援卡片**，附有專案背後各位的 Ko-fi 頁面。
+- **診斷工具**：`poc/dt_roundtrip_diff.py`（[#5](https://github.com/earthonion/GarlicTransfer/pull/5)）比較同一存檔的兩次下載，
+  現已支援當前的 `Saves/` + `Transfer-Metadata/` 結構。
+- **原生 iOS 移植**（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)，alpha）和 Android 移植，與桌面應用並行。
+- **面向開發者**：`npm run verify`（語法檢查、ESLint、渲染程序共享全域性變數
+  檢查，以及 Node、Python 和原生工作程式測試）、
+  [架構指南](../docs/ARCHITECTURE.md)和[更新日誌](../CHANGELOG.md)。
+
+## 功能
+
+- 在區域網中查詢 PS5 主機，或手動輸入 IP 地址。
+- 只需配對一次 PS5，之後即可從主介面瀏覽其存檔。
+- 下載一個或多個存檔；保持會話開啟以繼續下載。
+- 一次把多個存檔上傳給你選擇的使用者。
+- 本地存檔庫，支援搜尋、匯入、匯出和解密後的 ZIP 匯出。
+- 存檔編輯器：解密、編輯檔案、加密、為其他帳號重新簽名、ReRegion。
+- 皮膚（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）
+  和社群外掛，見 [SKINS.md](../docs/SKINS.md)。
+- 介面支援 25 種語言：English、Čeština、Dansk、Deutsch、Ελληνικά、Español、
+  Suomi、Français、Magyar、Bahasa Indonesia、Italiano、日本語、한국어、
+  Norsk bokmål、Nederlands、Polski、Português（巴西和葡萄牙）、Română、
+  Русский、Svenska、Türkçe、Українська、簡體中文和繁體中文。
+- 離線顯示 PS4/PS5 遊戲名稱，資料來自
+  [PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)。
+- Monster Hunter Wilds：在存檔編輯器中開啟 `data001Slot.bin` 時，以只讀方式
+  列出每位獵人的道具箱、道具袋和裝備組合中的物品
+  （[#73](https://github.com/earthonion/GarlicTransfer/pull/73)，不含 Ollama 助手）。
+
+## 下載
+
+在[釋出頁面](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)獲取最新版本：
+
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![All downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=all%20downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+
+| 系統 | 檔案 |
+| --- | --- |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe`（安裝版）或 `GarlicTransferEnhanced-<version>-win-x64-portable.exe`（免安裝，可從任意資料夾執行；每個版本首次啟動時解壓一次，之後立即啟動） |
+| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` 或 `.deb` |
+| Android | `GarlicTransferEnhanced-<version>-android.apk`（上傳需要 root） |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（alpha，ad-hoc 簽名：用 SideStore、AltStore、Sideloadly 或 iloader 安裝） |
+
+iOS 移植由 [`ios/`](../ios/README.md) 構建，與 [@jxz4y](https://github.com/jxz4y) 的
+[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) 同步
+（版本 0.4.27；提交記錄見 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)）。其預設圖示
+Angel Garlic 是 `build/ios-overrides/` 中的 Enhanced 圖示；Classic 和 Enhanced
+仍可在應用設定中作為備用圖示使用。
+
+要在 iPhone 上獲取更新，請在 iPhone 上開啟以下任一按鈕，把來源新增到你的簽名
+應用：
+
+<p>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=sidestore"><img src="https://img.shields.io/badge/SideStore-Add%20Source-6854D9?style=for-the-badge" alt="Add source to SideStore"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=altstore"><img src="https://img.shields.io/badge/AltStore%20Classic-Add%20Source-198754?style=for-the-badge" alt="Add source to AltStore Classic"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=feather"><img src="https://img.shields.io/badge/Feather-Add%20Source-3478F6?style=for-the-badge" alt="Add source to Feather"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=livecontainer"><img src="https://img.shields.io/badge/LiveContainer-Add%20Source-475569?style=for-the-badge" alt="Add source to LiveContainer"></a>
+</p>
+
+<details>
+<summary><strong>手動複製的來源位址</strong></summary>
+
+```text
+https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
+```
+
+- 如果已經新增了 [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) 的來源，請先移除：兩者列出的是同一個應用，
+  簽名應用可能會拒絕為它新增第二個來源。
+- 不支援 AltStore PAL；請使用 AltStore Classic 或 SideStore。
+- Sideloadly 和 iloader 則直接安裝釋出頁面中的 IPA（無需來源）。
+
+</details>
+
+Windows 安裝版、便攜版 exe 和 AppImage 會透過啟動時的提示，或設定底部的
+**檢查更新**自動更新。macOS 和 `.deb` 則會開啟發布頁面。
+
+你需要讓 PS5 和電腦處於同一區域網，並擁有 GarlicSaves 帳號或用於本地 Oracle
+的已越獄 PS5。
+
+> **GarlicSaves 免費佇列：每位使用者每天 50 個任務（自 2026 年 12 月 15 日起）。**
+> GarlicSaves 於 12 月 12 日關閉了免費佇列，並於 12 月 15 日以每日上限的方式
+> 重新開放。佇列滿時會暫時關閉，之後自動重新開放：下載、上傳和說明頁面會即時
+> 顯示其狀態（關閉、開放或已滿，以及何時重新開放）。一天內超過 50 個任務時，
+> 應用會立即提示。付費的[優先佇列](https://garlicsaves.com/donate/priority)
+> 可跳過免費佇列及其上限，已越獄的 PS5 也可以改為生成金鑰（**設定 → Oracle →
+> 設定已越獄的 PS5…**）。
+
+## 快速開始
+
+主機頁面上的**入門**清單會引導你完成以下步驟，每完成一步就變成綠色：
+
+1. 在**設定 → Oracle**中點選**授權此安裝**，並用你的
+   [GarlicSaves](https://garlicsaves.com/register) 帳號確認。
+2. 在**主機**頁面點選**查詢 PlayStation**，選擇你的主機並配對。
+3. 用**下載**把存檔複製到電腦，用**上傳**把它們傳送回去。要替換 PS5 上已有的
+   存檔，請使用上傳頁面上的**替換 PS5 上已有的存檔**。
+
+**在 Android 上**，點選頂部的 **?**（或發現頁面上的**新使用者？瞭解使用方法**）：
+說明頁面會用帶標註的截圖講解每個步驟。下載無需 root；上傳需要 root，上傳頁面
+上的**授予 root**會彈出 root 請求（Magisk、KernelSU 或 APatch）。在 Android
+虛擬機器中，如果搜尋不到，請輸入 PS5 的 IP 地址。
+
+<img src="../docs/images/android-help-root.webp" alt="Android: the Help page, Discover with its help link, and Upload asking for root">
+
+[使用者指南](../docs/USER-GUIDE.md)涵蓋每個步驟、帳號 ID 與配對選項、上傳、本地
+存檔庫以及故障排除說明。
+
+<details>
+<summary><b>活動日誌</b></summary>
+<br>
+<img src="../docs/images/activity-log.webp" alt="Activity log with plain messages">
+</details>
+
+<details open>
+<summary><b>GarlicSaves 免費佇列即時狀態</b></summary>
+<br>
+<img src="../docs/images/free-queue-open.webp" alt="Download page: the GarlicSaves free queue is open again, with its live status line">
+<br><br>
+<img src="../docs/images/free-queue-full.webp" alt="Help: the free queue is full right now and reopens in about 12 minutes">
+</details>
+
+<details>
+<summary><b>設定：GarlicSaves 優先佇列</b></summary>
+<br>
+<p>
+  <img src="../docs/images/priority-queue.webp" alt="Priority Queue card: not taken, with the three GarlicSaves plans (24-hour pass, 30 days unlimited, 65-day Supporter)" width="49%">
+  <img src="../docs/images/priority-queue-active.webp" alt="Priority Queue card: a 24-hour pass with its API jobs left, plan and end time" width="49%">
+</p>
+</details>
+
+<details>
+<summary><b>設定 → Oracle：設定已越獄的 PS5</b></summary>
+<br>
+<img src="../docs/images/jailbroken-ps5-oracle.webp" alt="Set up a jailbroken PS5: helper sent, transfer keys and save services checked">
+</details>
+
+<details>
+<summary><b>GarlicSaves 統計（每 5 秒重新整理）</b></summary>
+<br>
+<img src="../docs/images/garlicsaves-stats.webp" alt="GarlicSaves statistics panel: free queue, workers online, jobs by operation">
+</details>
+
+<details>
+<summary><b>設定：支援專案</b></summary>
+<br>
+<img src="../docs/images/settings-support.webp" alt="Support the project card in Settings">
+</details>
+
+## 從原始碼構建
+
+要求：Node.js 18+（推薦 22）、Python 3.10+。
+
+```bash
+git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
+cd GarlicTransferEnhanced
+npm ci
+python3 -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+npm start
+```
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run verify` | 執行以下全部檢查，與 CI 相同。 |
+| `npm run check` | 檢查每個 JavaScript 檔案的語法。 |
+| `npm run lint` | ESLint 和渲染程序共享全域性變數檢查。 |
+| `npm test` | Node、PowerShell（如已安裝）、Python 和原生工作程式測試。 |
+| `npm run preview` | 在瀏覽器中透過 http://127.0.0.1:4173/ 預覽介面，使用模擬的主機和存檔（`?language=zh-TW`、`&page=settings`、`&skin=cmp`；換埠：`npm run preview -- 4174`）。不會連線 PS5，也不會寫入 `config.ini`。 |
+| `npm run dist:win` / `dist:mac` / `dist:linux` | 安裝包（內建的 Windows Python 見 [build/windows/build.bat](../build/windows/build.bat)）。 |
+
+在 Linux 上，上傳會透過 `pkexec`（PolicyKit）繫結 1004–1006 埠；請勿以 root
+身份執行整個應用。
+
+專案結構：
+
+| 資料夾 | 內容 |
+| --- | --- |
+| `electron/` | 桌面應用；`electron/enhanced/` 包含 GarlicTransfer Enhanced 新增的全部內容 |
+| `poc/` | Python 後端（資料傳輸通訊協定、存檔庫、存檔編輯器） |
+| `android/`、`ios/` | 移動端移植 |
+| `build/` | 打包資源（圖示、Linux、macOS、`build/windows/`） |
+| `scripts/` | 檢查、翻譯工具、測試執行器 |
+| `tests/node/`、`tests/python/`、`tests/powershell/` | 測試；`tests/TESTING-COMMUNITY.md` 是測試者說明 |
+| `readme/` | 本 README 的其他 24 種語言版本 |
+| `examples/` | 皮膚示例和模板 |
+| `docs/` | 使用者指南、架構、皮膚格式、報告 |
+
+你的設定、GarlicSaves 憑據、存檔和日誌（`config.ini`、`dt_downloads/`、
+`*.log`）都會被 Git 忽略，因此不會出現在提交中。
+
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) 說明了 Electron 應用、Python 後端
+和 Oracle 如何協同工作，以及如何合併上游 GarlicTransfer 的新版本。
+
+## 支援專案
+
+GarlicTransfer Enhanced 是免費的。如果它保住了你的進度，你可以支援讓它成為
+可能的人：
+
+| 誰 | 做了什麼 | 支援 |
+| --- | --- | --- |
+| **Rival960** | GarlicTransfer Enhanced | [Ko-fi](https://ko-fi.com/rival960) |
+| **earthonion** | GarlicTransfer、GarlicSaves 及其託管 | [Ko-fi](https://ko-fi.com/earthonion) |
+| **GarlicSaves** | 志願工作節點佇列 | [優先佇列](https://garlicsaves.com/donate/priority)（任務更快；應用內：設定 → GarlicSaves 優先佇列） |
+
+同樣的連結也在**設定 → 支援專案**中。
+
+## 致謝
+
+GarlicTransfer Enhanced 的存在離不開 GarlicTransfer 和以下各位。每次釋出也會
+列出他們。
+
+- [@earthonion](https://github.com/earthonion)：GarlicTransfer、GarlicSaves 和志願工作節點網路
+  （[Ko-fi](https://ko-fi.com/earthonion)）。應用圖示是對
+  [garlic-save-companion](https://github.com/earthonion/garlic-save-companion)
+  中 GarlicSaves 大蒜圖案的現代化重繪（`build/branding/garlic-enhanced.svg`）。
+- [@SkillerCMP](https://github.com/SkillerCMP)（Skiller）：上游的皮膚、CMP 佈局、存檔編輯器等眾多內容，
+  以及 Enhanced 中的 [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
+  （配對 / 重新配對 / 移除配對，存檔編輯器檔案移出 AppData）。
+- [@jxz4y](https://github.com/jxz4y)：iOS 應用 [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
+  （[#70](https://github.com/earthonion/GarlicTransfer/pull/70)），連同本地 JB
+  工作程式、更新程式、存檔工具和應用圖示（Angel Garlic、Classic 和 Enhanced）
+  一起復制到 `ios/`。
+- [@m2k7m](https://github.com/m2k7m)：[ReRegion](https://github.com/m2k7m/re-region-web)，供 iOS 應用使用。
+- **nobunaga_ita**（Discord）：在已越獄的 PS5 上測試本地工作程式。
+- [@Rival99900](https://github.com/Rival99900)：GarlicTransfer Enhanced（[Ko-fi](https://ko-fi.com/rival960)）。
+- 上游貢獻者：[@XingChenwa](https://github.com/XingChenwa), [@tangestani](https://github.com/tangestani), [@YonghaoZhao722](https://github.com/YonghaoZhao722),
+  [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
+  [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911)，以及所有在 Discord 上報告問題或傳送日誌的人。
+- 合併到 Enhanced 的拉取請求：[@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))，以及來自
+  [#73](https://github.com/earthonion/GarlicTransfer/pull/73) 的 Wilds 物品讀取功能。
+- Monster Hunter Wilds 物品名稱：[@kvasszn](https://github.com/kvasszn) 的 [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。
+- PS4/PS5 遊戲資料：[@andshrew](https://github.com/andshrew) 的 [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)（MIT）。
+
+## 許可證
+
+GPL-3.0，與 GarlicTransfer 相同。見 [LICENSE](../LICENSE)。隨附的遊戲名稱資料保留其
+自己的 MIT 許可證（[data/PlayStation-Titles-LICENSE.txt](../data/PlayStation-Titles-LICENSE.txt)）。

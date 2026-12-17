@@ -62,6 +62,16 @@ jobs:
             }
             console.log(ios);
           ')"
+          # Our iOS changes (build/ios-patches/, listed in ios/UPSTREAM.json)
+          # are applied on top of the synced port.
+          for patch in $(node -p '(require("./ios/UPSTREAM.json").patches || []).join(" ")'); do
+            git apply --reverse --check "build/ios-patches/$patch" \
+              || { echo "::error::build/ios-patches/$patch is not applied to ios/: run scripts/sync-ios.cjs"; exit 1; }
+          done
+          # The translated READMEs in readme/ link back to the English one.
+          for readme in readme/README.*.md; do
+            grep -q '(../README.md)' "$readme" || { echo "::error::$readme has no link to the English README"; exit 1; }
+          done
           # CHANGELOG.md has a section for this version (not "not released yet").
           grep -Eq "^## ${version//./\\.} \(based on GarlicTransfer " CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $version (based on GarlicTransfer ...)' section"; exit 1; }
           # README badge and Settings > Support name the same GarlicTransfer version.

@@ -556,7 +556,7 @@
   // 0.5.5 (A9): Help → Tester mode turns on the technical details of the
   // log, adds the platform and the kind of install to the bug report and
   // shows the tester sheet. Kept on this PC (gte.testerMode).
-  const TESTER_SHEET = 'https://github.com/Rival99900/GarlicTransferEnhanced/blob/main/docs/TESTING-COMMUNITY.md';
+  const TESTER_SHEET = 'https://github.com/Rival99900/GarlicTransferEnhanced/blob/main/tests/TESTING-COMMUNITY.md';
   function testerMode(storage) {
     try { return (storage || root.localStorage)?.getItem('gte.testerMode') === '1'; } catch { return false; }
   }

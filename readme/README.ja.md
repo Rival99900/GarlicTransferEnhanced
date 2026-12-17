@@ -1,0 +1,447 @@
+<div align="center">
+
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+
+# GarlicTransfer Enhanced
+
+**脱獄なしで、PS5 のセーブデータを PC にダウンロードし、また PS5 に戻せます。**
+
+[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.28-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
+
+[English](../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Čeština](README.cs.md) | [Dansk](README.da.md) | [Deutsch](README.de.md) | [Ελληνικά](README.el.md) | [Español](README.es.md) | [Suomi](README.fi.md) | [Français](README.fr.md) | [Magyar](README.hu.md) | [Bahasa Indonesia](README.id.md) | [Italiano](README.it.md) | **日本語** | [한국어](README.ko.md) | [Norsk bokmål](README.nb.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [Português (Brasil)](README.pt-BR.md) | [Português (Portugal)](README.pt-PT.md) | [Română](README.ro.md) | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Türkçe](README.tr.md) | [Українська](README.uk.md)
+
+</div>
+
+*[英語版 README](../README.md) の翻訳です。内容に違いがある場合は英語版が優先されます。*
+
+GarlicTransfer Enhanced は、earthonion による [GarlicTransfer](https://github.com/earthonion/GarlicTransfer)
+のフォークです。Sony のデータ転送（Data Transfer）プロトコルで PS5 と通信し、
+セーブコンテナを PC にダウンロードして編集し、最新ファームウェアのコンソールへ
+送り返します。PPR キーは GarlicSaves のボランティアワーカー、またはあなた自身の
+脱獄済み PS5 から取得します。
+
+> [!NOTE]
+> **PS5 は最新ファームウェアである必要があります。** このツールでは Sony の
+> サーバーをブロックする DNS を使わないでください（GarlicTransfer と同じ注意です）。
+
+> [!IMPORTANT]
+> これは研究用ソフトウェアです。**アップロード前にセーブデータをバックアップ
+> してください。** アップロードはコンソール上のデータを上書き・削除することがあり、
+> 手順の中で先に元のセーブデータを削除するよう求められます。理由はアプリの
+> **ヘルプ** ページで説明しています。
+
+> [!NOTE]
+> GarlicTransfer Enhanced は公式の GarlicTransfer と並べてインストールできます。
+> 初回起動時に、GarlicTransfer の設定、保存済みのアカウント名、PS5 のペアリングを
+> コピーします。セーブデータは `Documents/GarlicTransferEnhanced` に保存され、
+> ライブラリページで `Documents/GarlicTransfer` のセーブデータをコピーできます
+> （元のファイルは残ります）。新しいインストールは **設定 → Oracle** で一度
+> 認証してください。
+
+<p align="center">
+  <img src="../docs/images/console-classic.webp" alt="Console page: PS5 list with names, pairing and the Getting started checklist (Garlic Classic skin)" width="49%">
+  <img src="../docs/images/upload-classic.webp" alt="Upload page: saves grouped by account, Refresh users, external save with PS5 or PS4 game ID" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
+  <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+
+## Enhanced で追加されたもの
+
+GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは GarlicTransfer の番号に
+合わせ、その最新版より上になるようにしているため、最初のバージョンは
+**0.4.30** です。
+
+- **初心者向け**
+  - 既定のスキンは Garlic Classic です。
+  - コンソールページの「はじめに」チェックリスト、ダウンロードとアップロードの
+    「しくみ」の手順、検索付きの **ヘルプ** ページ（初めての転送、安全性、
+    GarlicSaves、OFW と JB、PS4 セーブ、アカウント ID、よくあるメッセージ）、
+    個人情報を含まないバグレポートを書き出す **問題を報告** フォーム。
+  - PS5 上に既にあるセーブデータを置き換えるための、アップロードページの
+    アシスタント（コピーを残す、PS5 で削除する、アップロードする）。
+  - 読みやすいカラーのアクティビティログ：転送の各ステップをわかりやすい言葉で
+    表示（セーブ一覧を受信、ダウンロード準備完了、セーブを送信、PS5 がデータ転送を
+    終了）。よくあるエラーには明確な一文、プロトコルの行は「技術的な詳細を表示」
+    のときだけ。
+  - Windows のメッセージボックスではなく、スキンの色に合わせたアプリ独自の
+    確認ダイアログ。
+  - 25 言語のインターフェース。
+- **セーブデータの日付を保持**：PS5 に送ったセーブデータは 1970/1/1 ではなく本来の
+  日付を表示し、ダウンロードしたファイルにも PS5 上の日付が残ります。
+- **PS4 の外部セーブをキーと一緒に**：**外部セーブを追加…** はセーブデータと
+  その `.bin` をまとめて受け取り、選んだセーブの隣にある `.bin` を自動で追加
+  します。ドラッグ＆ドロップでも同じです。
+- **キューを待てるペアリング**：**設定 → ペアリングの最大待ち時間** を 5〜30 分に
+  設定できます（PC、Android、iOS）。GarlicSaves のキューが長くてもペアリングが
+  途中で切れなくなりました。
+- **1 つずつ送信**：セーブごとに別々の転送になり、失敗しても次のセーブは
+  止まりません。履歴ではキューがまとめて表示されます。
+- 参照後の **ライブラリと比較**（PS5 のみ、この PC のみ、両方）と
+  **足りないものをダウンロード**。ライブラリのフィルター（PS5 / PS4、サイズ）と
+  並べ替え。セーブのスターとメモをライブラリ一覧と履歴にも表示。
+- 新しいバージョンをテストする人のための、ヘルプの **テスターモード**
+  （[テスター向けシート](../tests/TESTING-COMMUNITY.md) を参照）。Chromebook では、
+  PS5 から Linux アプリには接続できないことを説明し、Android アプリへのリンクを
+  表示します。
+- **GarlicSaves 無料キューをリアルタイム表示**：ダウンロード、アップロード、
+  ヘルプの各ページに、無料キューが閉鎖中・開放中・満杯のどれか、満杯のキューが
+  いつ再開するかを表示し、再開するとカードが緑になります。閉鎖中は転送がすぐに
+  止まり、わかりやすいメッセージが出ます（Priority Queue メンバーは続行）。
+  1 日 50 件の無料ジョブを超えると、待たずにすぐ知らせます。
+  **設定 → Oracle → 脱獄済み PS5 を設定…** はヘルパーを脱獄済み PS5 に送り、
+  キーとセーブサービスをテストしてから、アプリをそちらに切り替えます。
+- **PS5 が見つからない？** ヘルプが 5 つのステップ（PS5 と同じネットワーク、
+  ファイアウォール、空きポート、IPv6 リンクローカル、VPN）で確認し、それぞれを
+  緑・オレンジ・赤と対応する操作で示し、指定したアドレスの PS5 も確認します。
+  Windows では **ネットワークを修復** が、よくある原因（Windows ファイアウォールの
+  画面でキャンセルした、パブリックネットワーク、ポータブル版の古いルール）を
+  1 回の管理者承認で直します。ルーターがネットワーク全体の検索を落とす場合は、
+  ネットワーク内の各アドレスに順に問い合わせます。
+  [docs/network-setup.md](../docs/network-setup.md) を参照してください。
+- **何をすればよいかがわかるエラー**：インターフェースの言語で簡単なタイトルと
+  手順を表示し、よくあるエラーにはヘルプの回答もあります。**PS5 の画面に
+  コードが出た？** では、ヘルプに入力した PS5 のコードを説明し、
+  [GarlicSaves のエラー検索](https://garlicsaves.com/tools/error-lookup) への
+  リンクも表示します。アクティビティログは起動ごとに 1 ファイルとしてディスクにも
+  保存され、クラッシュは次回起動時に報告されます。
+- **アップデートを自動インストール**（Windows インストーラー版、Windows
+  ポータブル exe、Linux AppImage）：新しいバージョンをダウンロードし、
+  チェックサムを確認してインストールし、再起動します。
+- **PS5 を追跡**：転送のたび、また待機中は 30 秒ごとに、選んだ PS5 が応答するか
+  確認するので、PS5 を再起動した直後でもすぐにペアリングできます。
+- **起動が速く、サイズが小さい**：ウィンドウが約 1 秒早く開き、タイトル一覧は
+  必要なときだけ読み込み、使用中の言語だけを組み立て、Chromium は 25 の
+  インターフェース言語だけを残し、スキンは小さな WebP マスコットを使います。
+  ポータブル exe は展開中にスプラッシュ画面を表示します。
+- **アップロードが止まらない**：セーブ送信後に PS5 がデータ転送を閉じると、
+  「another transfer is already running」でアプリが固まるのではなく、
+  アップロードが終了します。転送中にアプリがエミュレートするコンソールが、
+  2 台目の PS5 として表示されることもなくなりました。
+- **バックアップと送信をもっと速く**：ワンクリックで **すべてのセーブを
+  バックアップ**。セーブファイル、フォルダー、ZIP をアップロードページに
+  ドロップでき、「アップロードを準備」の前でも使えます。PS5 が送るファイル名は
+  一部の既知の拡張子だけでなく、すべて保持されます（Phasmophobia、「.txt」、
+  「.json」…）。外部セーブは PS5（PPSA）または PS4（CUSA）のゲーム ID を受け付け、
+  ファイルとサイズを表示します。セーブ ZIP はフォルダー内にファイルがあっても
+  構いません。アップロード準備中にダウンロードへ戻っても、セーブ一覧は開いた
+  ままです。
+- **わかりやすいアップロード一覧**：セーブを PS5 ユーザーごとにまとめ、別の
+  アカウントのライブラリのセーブはそのアカウント名の下に表示し、
+  **ユーザーを更新** で PS5 に追加したばかりのユーザーを読み込めます。
+- ダウンロードとアップロードすべての **履歴**（PS5、ユーザー、セーブ、時刻、
+  失敗の理由）と、**これらのセーブを再ダウンロード / 再送信**。
+- **あなたの PS5 に、あなたの名前を**：PS5 ごとに名前と色を設定でき、サイドバーに
+  **GarlicSaves の状態**（あなたのキューで待機中のジョブ、オンラインのワーカー）
+  を表示。クリックひとつで 5 秒ごとに更新される統計パネルを開けます：無料キュー
+  （待機中のジョブと上限 200 件の比較、満杯または閉鎖中は赤）、または
+  Priority Queue 利用時はあなたの優先ジョブ、さらに GarlicSaves のすべての数値。
+  サイドバーとパネルは同じキューを表示します。
+- **PS5 のエラーを解説**：PS5 がエラーで転送を終えると、ログとウィンドウに
+  コード（NW-102264 など）、その意味、対処方法を表示します。別のアカウント用に
+  再署名したセーブをアップロードする前には確認が入ります。
+- **設定を別の PC へ**（エクスポートとインポート。GarlicSaves のキーとペアリング
+  は含みません）、**手入力で追加したアカウント ID**、キーボードショートカット、
+  検索とフィルター付きのログ。
+- **どのドライブでもライブラリ**：FAT32 や exFAT のドライブ（USB メモリ、SD
+  カード）上のライブラリも使えます。ファイルをリンクできないドライブでは
+  セーブをコピーします。
+- **上流に送った修正**
+  - 「Remember PS5 pairing」：PS5 が拒否したペアリングは脇に置かれ、アプリが
+    ペアリングし直します。起動のたびに「download backend exited with status 1」
+    で失敗することはなくなりました
+    （[#74](https://github.com/earthonion/GarlicTransfer/pull/74)、GarlicTransfer 0.4.23 に収録）。
+  - ダウンロード後に PS5 がセーブの番号を振り直した場合でも、「save manifest for
+    entry … contains no files」でアップロードが失敗しなくなりました
+    （[#45](https://github.com/earthonion/GarlicTransfer/issues/45)、[#65](https://github.com/earthonion/GarlicTransfer/pull/65) より）。
+  - macOS 版は独自の Python を同梱し、ブラウザーが開けなくてもインストールを
+    認証できます（[#66](https://github.com/earthonion/GarlicTransfer/pull/66)）。
+- **設定内の GarlicSaves Priority Queue**：アカウントに優先権があるか、プラン、
+  残り日数、終了日、更新を確認でき、iPhone アプリのサポーターカードのように
+  アプリのウィンドウ内で購入・更新・管理・解約できます。
+- **わかりやすいキーオラクルのエラー**：脱獄済み PS5 上の GarlicWorker がキーを
+  返さない（「0/40 bytes」）とき、キーオラクルの問題だと示し、確認するか
+  **リモートオラクルを使用** を再度オンにするよう案内します。オフのときは
+  設定 → Oracle にキーの取得元が表示されます。
+- **Android**：すべてのバージョンで同じ署名キー（0.5.0 以降は上書きで
+  アップデート可能）、上流とは別のアプリ ID、ZIP への **すべてをバックアップ**
+  と復元、画面オフでも続くダウンロード、1.4 MB の APK。
+- **Android**：電源ボタンの手順は PS5 ファームウェア 14.40 以降で動作し、
+  セッションログの **技術的な詳細**（**ログをコピー** 付き）で転送が止まった
+  場所がわかります。
+- **初心者向けの Android**：**ヘルプ** ページが印付きのスクリーンショットで各手順を
+  説明します。root 化した端末では **root を許可** で、アップロードに必要な
+  Magisk、KernelSU、APatch の確認画面を開きます。Android の仮想マシンからでも
+  PS5 を見つけられます（記憶した PS5、次にネットワーク内の各アドレス）。
+- ネットワークアダプターに IPv6 がないハードウェア ID 3 の PS5 へ
+  **IPv4 でアップロード**（[#72](https://github.com/earthonion/GarlicTransfer/issues/72)）。
+- **より安定した GarlicSaves ジョブ**：サーバーが混雑していたり一時的に接続
+  できなかったりしても、データ転送のセッションは終わりません。リクエストは
+  時間制限付きで再試行され、HTML のエラーページは読みやすい 1 行にまとめられます。
+- **公式アプリと共存**：独自のデータフォルダー、インストーラー、更新チャンネルを
+  持ち、設定のインポートは一度だけ。上流の版を「アップデート」として案内する
+  ことはありません。
+- プロジェクトを支える人たちの Ko-fi ページを載せた、設定内の **サポートカード**。
+- **診断ツール**：`poc/dt_roundtrip_diff.py`（[#5](https://github.com/earthonion/GarlicTransfer/pull/5)）で同じセーブの 2 回の
+  ダウンロードを比較できます。現在の `Saves/` + `Transfer-Metadata/` 構成に対応。
+- デスクトップアプリと並ぶ **ネイティブ iOS 版**（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)、アルファ）と
+  Android 版。
+- **開発者向け**：`npm run verify`（構文チェック、ESLint、レンダラーの共有
+  グローバルのチェック、Node・Python・ネイティブワーカーのテスト）、
+  [アーキテクチャガイド](../docs/ARCHITECTURE.md)、[変更履歴](../CHANGELOG.md)。
+
+## 機能
+
+- ネットワーク上の PS5 を探す、または IP アドレスを手入力。
+- PS5 を一度ペアリングすれば、ホーム画面からセーブを参照可能。
+- 1 つまたは複数のセーブをダウンロード。セッションを開いたまま続けられます。
+- 選んだユーザーへ複数のセーブを一度にアップロード。
+- 検索、インポート、エクスポート、復号済み ZIP のエクスポートができる
+  ローカルライブラリ。
+- セーブエディター：復号、ファイル編集、暗号化、別アカウント用の再署名、
+  ReRegion。
+- スキン（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）と
+  コミュニティのアドイン。[SKINS.md](../docs/SKINS.md) を参照。
+- 25 言語のインターフェース：English、Čeština、Dansk、Deutsch、Ελληνικά、
+  Español、Suomi、Français、Magyar、Bahasa Indonesia、Italiano、日本語、한국어、
+  Norsk bokmål、Nederlands、Polski、Português（Brasil と Portugal）、Română、
+  Русский、Svenska、Türkçe、Українська、简体中文、繁體中文。
+- [PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) による
+  オフラインの PS4/PS5 ゲーム名。
+- モンスターハンターワイルズ：セーブエディターで `data001Slot.bin` を開くと、
+  各ハンターのアイテムボックス、ポーチ、装備セットのアイテムを読み取り専用で一覧
+  表示（[#73](https://github.com/earthonion/GarlicTransfer/pull/73)、Ollama
+  アシスタントは除く）。
+
+## ダウンロード
+
+最新版は [リリースページ](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest) から入手できます：
+
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![All downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=all%20downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+
+| システム | ファイル |
+| --- | --- |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe`（インストーラー）または `GarlicTransferEnhanced-<version>-win-x64-portable.exe`（インストール不要、どのフォルダーからでも実行可能。各バージョンの初回起動時に一度だけ展開し、以降はすぐに起動） |
+| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` または `.deb` |
+| Android | `GarlicTransferEnhanced-<version>-android.apk`（アップロードには root が必要） |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（アルファ、ad-hoc 署名：SideStore、AltStore、Sideloadly、iloader でインストール） |
+
+iOS 版は [`ios/`](../ios/README.md) からビルドされ、[@jxz4y](https://github.com/jxz4y) による
+[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) と同期しています
+（リリース 0.4.27。コミットは [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) に記載）。
+既定のアイコン Angel Garlic は `build/ios-overrides/` の Enhanced アイコンで、
+Classic と Enhanced もアプリの設定で代替アイコンとして選べます。
+
+iPhone でアップデートを受け取るには、iPhone で次のいずれかのボタンを開き、
+署名アプリにソースを追加してください：
+
+<p>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=sidestore"><img src="https://img.shields.io/badge/SideStore-Add%20Source-6854D9?style=for-the-badge" alt="Add source to SideStore"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=altstore"><img src="https://img.shields.io/badge/AltStore%20Classic-Add%20Source-198754?style=for-the-badge" alt="Add source to AltStore Classic"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=feather"><img src="https://img.shields.io/badge/Feather-Add%20Source-3478F6?style=for-the-badge" alt="Add source to Feather"></a>
+  <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FRival99900%2FGarlicTransferEnhanced%2Freleases%2Flatest%2Fdownload%2Faltstore-source.json&amp;r=livecontainer"><img src="https://img.shields.io/badge/LiveContainer-Add%20Source-475569?style=for-the-badge" alt="Add source to LiveContainer"></a>
+</p>
+
+<details>
+<summary><strong>手動でコピーするソース URL</strong></summary>
+
+```text
+https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
+```
+
+- [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) のソースを既に追加している場合は、先に削除してください。
+  どちらも同じアプリを載せているため、署名アプリが 2 つ目のソースを拒否する
+  ことがあります。
+- AltStore PAL には対応していません。AltStore Classic か SideStore を使って
+  ください。
+- Sideloadly と iloader は、ソースを使わずリリースの IPA を直接インストールします。
+
+</details>
+
+Windows のインストーラー版、ポータブル exe、AppImage は、起動時の案内または設定の
+一番下にある **アップデートを確認** から自動で更新されます。macOS と `.deb` では
+リリースページが開きます。
+
+PS5 と PC を同じローカルネットワークに置き、GarlicSaves アカウントか、ローカル
+オラクル用の脱獄済み PS5 のどちらかが必要です。
+
+> **GarlicSaves 無料キュー：1 ユーザーあたり 1 日 50 件（2026 年 12 月 15 日から）。**
+> GarlicSaves は 12 月 12 日に無料キューを閉鎖し、12 月 15 日に 1 日の上限付きで
+> 再開しました。満杯になるとしばらく閉じ、自動的に再開します。ダウンロード、
+> アップロード、ヘルプの各ページでその状態（閉鎖中・開放中・満杯、再開時刻）を
+> リアルタイムで表示します。1 日に 50 件を超えると、アプリがすぐに知らせます。
+> 有料の [Priority Queue](https://garlicsaves.com/donate/priority) は無料キューと
+> その上限を飛ばせます。脱獄済み PS5 でキーを作ることもできます
+> （**設定 → Oracle → 脱獄済み PS5 を設定…**）。
+
+## クイックスタート
+
+コンソールページの **はじめに** チェックリストが次の手順を案内し、完了した
+手順を緑にします：
+
+1. **設定 → Oracle** で **このインストールを認証** をクリックし、
+   [GarlicSaves](https://garlicsaves.com/register) アカウントで承認します。
+2. **コンソール** で **PlayStation を探す** をクリックし、コンソールを選んで
+   ペアリングします。
+3. **ダウンロード** でセーブを PC にコピーし、**アップロード** で送り返します。
+   PS5 上に既にあるセーブを置き換えるには、アップロードページの
+   **PS5 に既にあるセーブを置き換える** を使ってください。
+
+**Android では**、上部の **?**（または「見つける」の **はじめての方へ：使い方を
+見る**）をタップしてください。ヘルプページが印付きのスクリーンショットで各手順を
+説明します。ダウンロードは root なしで動作します。アップロードには root が必要で、
+アップロードページの **root を許可** で root の確認画面（Magisk、KernelSU、
+APatch）が開きます。Android の仮想マシンでは、検索で見つからない場合に PS5 の
+IP アドレスを入力してください。
+
+<img src="../docs/images/android-help-root.webp" alt="Android: the Help page, Discover with its help link, and Upload asking for root">
+
+[ユーザーガイド](../docs/USER-GUIDE.md) では、各手順、アカウント ID とペアリングの
+オプション、アップロード、ローカルライブラリ、トラブルシューティングを説明して
+います。
+
+<details>
+<summary><b>アクティビティログ</b></summary>
+<br>
+<img src="../docs/images/activity-log.webp" alt="Activity log with plain messages">
+</details>
+
+<details open>
+<summary><b>GarlicSaves 無料キューのリアルタイム表示</b></summary>
+<br>
+<img src="../docs/images/free-queue-open.webp" alt="Download page: the GarlicSaves free queue is open again, with its live status line">
+<br><br>
+<img src="../docs/images/free-queue-full.webp" alt="Help: the free queue is full right now and reopens in about 12 minutes">
+</details>
+
+<details>
+<summary><b>設定：GarlicSaves Priority Queue</b></summary>
+<br>
+<p>
+  <img src="../docs/images/priority-queue.webp" alt="Priority Queue card: not taken, with the three GarlicSaves plans (24-hour pass, 30 days unlimited, 65-day Supporter)" width="49%">
+  <img src="../docs/images/priority-queue-active.webp" alt="Priority Queue card: a 24-hour pass with its API jobs left, plan and end time" width="49%">
+</p>
+</details>
+
+<details>
+<summary><b>設定 → Oracle：脱獄済み PS5 の設定</b></summary>
+<br>
+<img src="../docs/images/jailbroken-ps5-oracle.webp" alt="Set up a jailbroken PS5: helper sent, transfer keys and save services checked">
+</details>
+
+<details>
+<summary><b>GarlicSaves の統計（5 秒ごと）</b></summary>
+<br>
+<img src="../docs/images/garlicsaves-stats.webp" alt="GarlicSaves statistics panel: free queue, workers online, jobs by operation">
+</details>
+
+<details>
+<summary><b>設定：プロジェクトを支援</b></summary>
+<br>
+<img src="../docs/images/settings-support.webp" alt="Support the project card in Settings">
+</details>
+
+## ソースからビルド
+
+必要なもの：Node.js 18 以上（22 推奨）、Python 3.10 以上。
+
+```bash
+git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
+cd GarlicTransferEnhanced
+npm ci
+python3 -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+npm start
+```
+
+| コマンド | 用途 |
+| --- | --- |
+| `npm run verify` | 以下すべて（CI と同じ）。 |
+| `npm run check` | すべての JavaScript ファイルの構文チェック。 |
+| `npm run lint` | ESLint とレンダラーの共有グローバルのチェック。 |
+| `npm test` | Node、PowerShell（インストール済みの場合）、Python、ネイティブワーカーのテスト。 |
+| `npm run preview` | シミュレートしたコンソールとセーブで、ブラウザー（http://127.0.0.1:4173/）にインターフェースを表示（`?language=ja`、`&page=settings`、`&skin=cmp`。別のポート：`npm run preview -- 4174`）。PS5 には接続せず、`config.ini` も書き込みません。 |
+| `npm run dist:win` / `dist:mac` / `dist:linux` | インストーラー（同梱の Windows 用 Python は [build/windows/build.bat](../build/windows/build.bat) を参照）。 |
+
+Linux では、アップロード時に `pkexec`（PolicyKit）で 1004〜1006 番ポートを
+使います。アプリ全体を root で実行しないでください。
+
+プロジェクト構成：
+
+| フォルダー | 内容 |
+| --- | --- |
+| `electron/` | デスクトップアプリ。`electron/enhanced/` に GarlicTransfer Enhanced の追加分がすべて入っています |
+| `poc/` | Python バックエンド（データ転送プロトコル、ライブラリ、セーブエディター） |
+| `android/`、`ios/` | モバイル版 |
+| `build/` | パッケージング用リソース（アイコン、Linux、macOS、`build/windows/`） |
+| `scripts/` | チェック、翻訳ツール、テストランナー |
+| `tests/node/`、`tests/python/`、`tests/powershell/` | テスト。`tests/TESTING-COMMUNITY.md` はテスター向けシート |
+| `readme/` | この README のアプリの他 24 言語版 |
+| `examples/` | スキンの例とテンプレート |
+| `docs/` | ユーザーガイド、アーキテクチャ、スキン形式、レポート |
+
+設定、GarlicSaves の認証情報、セーブ、ログ（`config.ini`、`dt_downloads/`、
+`*.log`）は Git で無視されるので、コミットに含まれることはありません。
+
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) では、Electron アプリ、Python
+バックエンド、オラクルの関係と、上流 GarlicTransfer の新しいバージョンを
+マージする方法を説明しています。
+
+## プロジェクトを支援
+
+GarlicTransfer Enhanced は無料です。進行状況を救えたなら、これを可能にしている
+人たちを支援できます：
+
+| 誰 | 担当 | 支援 |
+| --- | --- | --- |
+| **Rival960** | GarlicTransfer Enhanced | [Ko-fi](https://ko-fi.com/rival960) |
+| **earthonion** | GarlicTransfer、GarlicSaves とそのホスティング | [Ko-fi](https://ko-fi.com/earthonion) |
+| **GarlicSaves** | ボランティアワーカーのキュー | [Priority Queue](https://garlicsaves.com/donate/priority)（ジョブが速くなります。アプリ内：設定 → GarlicSaves Priority Queue） |
+
+同じリンクは **設定 → プロジェクトを支援** にもあります。
+
+## クレジット
+
+GarlicTransfer Enhanced は GarlicTransfer と以下の方々のおかげで存在しています。
+各リリースにも記載しています。
+
+- [@earthonion](https://github.com/earthonion)：GarlicTransfer、GarlicSaves、ボランティアワーカーのネットワーク
+  （[Ko-fi](https://ko-fi.com/earthonion)）。アプリアイコンは
+  [garlic-save-companion](https://github.com/earthonion/garlic-save-companion) の
+  GarlicSaves のニンニクを現代風に描き直したものです
+  （`build/branding/garlic-enhanced.svg`）。
+- [@SkillerCMP](https://github.com/SkillerCMP)（Skiller）：上流のスキン、CMP レイアウト、セーブエディターなど多数、
+  さらに Enhanced の [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
+  （ペアリング / 再ペアリング / 削除、エディターのファイルを AppData の外へ）。
+- [@jxz4y](https://github.com/jxz4y)：iOS アプリ [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
+  （[#70](https://github.com/earthonion/GarlicTransfer/pull/70)）。ローカル JB
+  ワーカー、アップデーター、セーブツール、アプリアイコン（Angel Garlic、Classic、
+  Enhanced）とともに `ios/` にコピーしています。
+- [@m2k7m](https://github.com/m2k7m)：iOS アプリで使われている [ReRegion](https://github.com/m2k7m/re-region-web)。
+- **nobunaga_ita**（Discord）：脱獄済み PS5 でローカルワーカーをテスト。
+- [@Rival99900](https://github.com/Rival99900)：GarlicTransfer Enhanced（[Ko-fi](https://ko-fi.com/rival960)）。
+- 上流のコントリビューター：[@XingChenwa](https://github.com/XingChenwa), [@tangestani](https://github.com/tangestani), [@YonghaoZhao722](https://github.com/YonghaoZhao722),
+  [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
+  [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911)、そして Discord で問題を報告したりログを送ったりしてくれたすべての方。
+- Enhanced に取り込んだプルリクエスト：[@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))、
+  [#73](https://github.com/earthonion/GarlicTransfer/pull/73) のワイルズのインベントリ読み取り。
+- モンスターハンターワイルズのアイテム名：[@kvasszn](https://github.com/kvasszn) の [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。
+- PS4/PS5 のタイトルデータ：[@andshrew](https://github.com/andshrew) の [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)（MIT）。
+
+## ライセンス
+
+GarlicTransfer と同じく GPL-3.0 です。[LICENSE](../LICENSE) を参照してください。
+同梱のタイトルデータは独自の MIT ライセンスのままです
+（[data/PlayStation-Titles-LICENSE.txt](../data/PlayStation-Titles-LICENSE.txt)）。
