@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">A Magisk elutasította vagy nem válaszolt. A Magisk → Superuser menüben kapcsold be a GarlicTransfer Enhancedet, ha szerepel a listában. A Magisk → Beállítások alatt a superuser hozzáférésnek engedélyeznie kell az alkalmazásokat, az automatikus válasznak pedig Kérdezés-nek kell lennie. Ezután koppints újra a Root engedélyezése gombra.</string>
     <string name="root_denied_manual">A(z) %1$s soha nem jelenít meg ablakot: nyisd meg: %1$s → Superuser, kapcsold be a GarlicTransfer Enhancedet, majd koppints újra a Root engedélyezése gombra.</string>
+    <string name="settings_pair_wait">A párosítás legfeljebb ennyit vár</string>
+    <string name="settings_pair_wait_minutes">%1$d perc</string>
+    <string name="settings_pair_wait_hint">A párosítás vár a jóváhagyásodra a PS5-ön és a GarlicSaves kulcsaira, amelyek szintén a sorban várnak. Növeld, ha hosszú a sor.</string>
+    <string name="net_title">Nem található a PS5?</string>
+    <string name="net_intro">Négy lépésben ellenőrzi a telefon hálózatát. Írd be a PS5 IP-címét, hogy azt is ellenőrizze.</string>
+    <string name="net_ps5_ip">A PS5 IP-címe (nem kötelező)</string>
+    <string name="net_check">Hálózatom ellenőrzése</string>
+    <string name="net_checking">Ellenőrzés…</string>
+    <string name="net_step_network">Ugyanaz a hálózat, mint a PS5-é</string>
+    <string name="net_step_ports">Portok</string>
+    <string name="net_step_ipv6">Link-local IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Ellenőrizendő</string>
+    <string name="net_state_problem">Probléma</string>
+    <string name="net_network_ok">Ez a telefon (%1$s) ugyanazon a hálózaton van, mint a PS5.</string>
+    <string name="net_network_unknown">Ez a telefon egy hálózaton van (%1$s). Írd be a PS5 IP-címét az összevetéshez.</string>
+    <string name="net_network_none">Ez a telefon nincs hálózaton. Csatlakoztasd a PS5 Wi-Fi-jéhez.</string>
+    <string name="net_network_nat">Ez az eszköz NAT mögötti virtuális gép (%1$s): a PS5 nem éri el, így a feltöltés itt nem működik. A letöltés működik.</string>
+    <string name="net_network_other">Ez a telefon (%1$s) más hálózaton van, mint a PS5 (%2$s). Ugyanazt a Wi-Fit használd, ne vendéghálózatot.</string>
+    <string name="net_network_silent">A PS5 (%1$s) nem válaszol. Be van kapcsolva, a kezdőképernyőn van, és ezen a Wi-Fin?</string>
+    <string name="net_ports_ok">Az 1004–1006 portok szabadok: a feltöltés root nélkül működik.</string>
+    <string name="net_ports_root">A feltöltéshez ezen a telefonon root kell (1024 alatti portok): koppints a Root engedélyezése gombra a Feltöltésnél. A letöltés nélküle is működik.</string>
+    <string name="net_ipv6_ok">Nincs mit módosítani.</string>
+    <string name="net_ipv6_off">Az „IPv6-csatornák előnyben” be van kapcsolva, de a telefonnak nincs link-local IPv6-ja. Kapcsold ki a Beállításokban.</string>
+    <string name="net_vpn_ok">Nincs aktív VPN.</string>
+    <string name="net_vpn_on">Aktív VPN van: elrejtheti a PS5-öt. Kapcsold ki az átvitelek idejére.</string>
+    <string name="net_vpn_settings">VPN-beállítások megnyitása</string>
 </resources>

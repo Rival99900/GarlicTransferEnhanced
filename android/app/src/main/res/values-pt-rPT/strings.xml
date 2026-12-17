@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">O Magisk recusou ou não respondeu. No Magisk → Superutilizador, ative o GarlicTransfer Enhanced se estiver na lista. No Magisk → Definições, o acesso de superutilizador deve permitir aplicações e a resposta automática deve ser Perguntar. Depois toque novamente em Conceder root.</string>
     <string name="root_denied_manual">O %1$s nunca mostra uma janela: abra o %1$s → Superutilizador, ative o GarlicTransfer Enhanced e toque novamente em Conceder root.</string>
+    <string name="settings_pair_wait">O emparelhamento espera até</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">O emparelhamento espera a sua aprovação na PS5 e as chaves do GarlicSaves, que também esperam na fila. Aumente quando a fila estiver longa.</string>
+    <string name="net_title">A PS5 não é encontrada?</string>
+    <string name="net_intro">Verifica a rede deste telemóvel em quatro passos. Escreva o IP da PS5 para a verificar também.</string>
+    <string name="net_ps5_ip">Endereço IP da PS5 (opcional)</string>
+    <string name="net_check">Verificar a minha rede</string>
+    <string name="net_checking">A verificar…</string>
+    <string name="net_step_network">Mesma rede da PS5</string>
+    <string name="net_step_ports">Portas</string>
+    <string name="net_step_ipv6">IPv6 link-local</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">A verificar</string>
+    <string name="net_state_problem">Problema</string>
+    <string name="net_network_ok">Este telemóvel (%1$s) está na mesma rede da PS5.</string>
+    <string name="net_network_unknown">Este telemóvel está numa rede (%1$s). Escreva o IP da PS5 para comparar.</string>
+    <string name="net_network_none">Este telemóvel não está em nenhuma rede. Ligue-o ao Wi-Fi da PS5.</string>
+    <string name="net_network_nat">Este dispositivo é uma máquina virtual atrás de NAT (%1$s): a PS5 não lhe consegue chegar, por isso o envio não funciona aqui. A transferência para o telemóvel funciona.</string>
+    <string name="net_network_other">Este telemóvel (%1$s) está noutra rede que a PS5 (%2$s). Use o mesmo Wi-Fi, não uma rede de convidados.</string>
+    <string name="net_network_silent">A PS5 (%1$s) não responde. Está ligada, no ecrã inicial e neste Wi-Fi?</string>
+    <string name="net_ports_ok">As portas 1004 a 1006 estão livres: o envio funciona sem root.</string>
+    <string name="net_ports_root">O envio precisa de root neste telemóvel (portas abaixo de 1024): toque em Conceder root em Envio. A transferência para o telemóvel funciona sem.</string>
+    <string name="net_ipv6_ok">Nada a mudar.</string>
+    <string name="net_ipv6_off">«Preferir canais IPv6» está ativado, mas este telemóvel não tem IPv6 link-local. Desative-o nas Definições.</string>
+    <string name="net_vpn_ok">Nenhuma VPN ativa.</string>
+    <string name="net_vpn_on">Há uma VPN ativa: pode esconder a PS5. Desligue-a durante as transferências.</string>
+    <string name="net_vpn_settings">Abrir definições de VPN</string>
 </resources>

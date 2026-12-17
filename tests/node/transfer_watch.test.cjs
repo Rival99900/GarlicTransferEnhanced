@@ -272,3 +272,14 @@ test('History statistics cut an unknown error at 110 characters and keep it whol
     window.close();
   }
 });
+
+test('0.5.5 (A4): an upload of a queue keeps its queue in History; a bad queue is dropped', t => {
+  const { result, history } = watch(t);
+  result.begin('upload', { names: ['ASTRO BOT (PPSA01325)'], count: 1, entryIds: [4], queue: { id: 'qabc1', index: 2, size: 3 } });
+  result.event('done', {});
+  result.begin('upload', { names: ['Other'], count: 1, queue: { id: 'bad id!', index: 1, size: 2 } });
+  result.event('done', {});
+  const [second, first] = history.list();
+  assert.deepEqual(first.queue, { id: 'qabc1', index: 2, size: 3 });
+  assert.equal(second.queue, undefined);
+});

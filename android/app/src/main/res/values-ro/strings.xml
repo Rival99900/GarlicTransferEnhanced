@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk a refuzat sau nu a răspuns. În Magisk → Superutilizator, activează GarlicTransfer Enhanced dacă apare în listă. În Magisk → Setări, accesul de superutilizator trebuie să permită aplicațiile, iar răspunsul automat trebuie să fie Întreabă. Apoi atinge din nou Acordă root.</string>
     <string name="root_denied_manual">%1$s nu afișează niciodată o fereastră: deschide %1$s → Superutilizator, activează GarlicTransfer Enhanced, apoi atinge din nou Acordă root.</string>
+    <string name="settings_pair_wait">Asocierea așteaptă până la</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">Asocierea așteaptă aprobarea ta pe PS5 și cheile GarlicSaves, care așteaptă și ele în coadă. Mărește timpul când coada e lungă.</string>
+    <string name="net_title">PS5 nu este găsită?</string>
+    <string name="net_intro">Verifică rețeaua acestui telefon în patru pași. Scrie IP-ul PS5 ca s-o verifice și pe ea.</string>
+    <string name="net_ps5_ip">Adresa IP a PS5 (opțional)</string>
+    <string name="net_check">Verifică rețeaua mea</string>
+    <string name="net_checking">Se verifică…</string>
+    <string name="net_step_network">Aceeași rețea ca PS5</string>
+    <string name="net_step_ports">Porturi</string>
+    <string name="net_step_ipv6">IPv6 link-local</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">De verificat</string>
+    <string name="net_state_problem">Problemă</string>
+    <string name="net_network_ok">Acest telefon (%1$s) este în aceeași rețea ca PS5.</string>
+    <string name="net_network_unknown">Acest telefon este într-o rețea (%1$s). Scrie IP-ul PS5 pentru comparație.</string>
+    <string name="net_network_none">Acest telefon nu este în nicio rețea. Conectează-l la Wi-Fi-ul PS5.</string>
+    <string name="net_network_nat">Acest dispozitiv este o mașină virtuală în spatele NAT (%1$s): PS5 nu poate ajunge la el, deci trimiterea nu merge aici. Descărcarea merge.</string>
+    <string name="net_network_other">Acest telefon (%1$s) este în altă rețea decât PS5 (%2$s). Folosește același Wi-Fi, nu o rețea pentru oaspeți.</string>
+    <string name="net_network_silent">PS5 (%1$s) nu răspunde. Este pornită, pe ecranul principal și pe acest Wi-Fi?</string>
+    <string name="net_ports_ok">Porturile 1004–1006 sunt libere: trimiterea merge fără root.</string>
+    <string name="net_ports_root">Trimiterea are nevoie de root pe acest telefon (porturi sub 1024): atinge Acordă root la Trimitere. Descărcarea merge fără.</string>
+    <string name="net_ipv6_ok">Nimic de schimbat.</string>
+    <string name="net_ipv6_off">„Preferă canalele IPv6” este activat, dar telefonul nu are IPv6 link-local. Dezactivează-l în Setări.</string>
+    <string name="net_vpn_ok">Niciun VPN activ.</string>
+    <string name="net_vpn_on">Un VPN este activ: poate ascunde PS5. Oprește-l în timpul transferurilor.</string>
+    <string name="net_vpn_settings">Deschide setările VPN</string>
 </resources>

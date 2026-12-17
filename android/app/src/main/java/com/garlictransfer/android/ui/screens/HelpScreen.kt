@@ -1,6 +1,25 @@
 package com.garlictransfer.android.ui.screens
 
 import androidx.annotation.DrawableRes
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import com.garlictransfer.android.upload.NetworkSteps
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -70,6 +89,78 @@ fun HelpScreen() {
         }
         steps.forEach { step ->
             item(key = step.title) { HelpStepCard(step) }
+        }
+        // GarlicTransfer Enhanced 0.5.5 (A3): the network check in four steps.
+        item(key = "network-check") { NetworkCheckCard() }
+    }
+}
+
+@Composable
+private fun NetworkCheckCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var address by remember { mutableStateOf(KnownConsoles.load(context).firstOrNull().orEmpty()) }
+    var results by remember { mutableStateOf<List<NetworkSteps.Step>>(emptyList()) }
+    var checking by remember { mutableStateOf(false) }
+    SectionCard {
+        Text(stringResource(R.string.net_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.net_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = address,
+            onValueChange = { address = it.filter { char -> char.isDigit() || char == '.' }.take(15) },
+            label = { Text(stringResource(R.string.net_ps5_ip)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = {
+                checking = true
+                scope.launch {
+                    results = withContext(Dispatchers.IO) { NetworkSteps.run(context, address.ifBlank { null }) }
+                    checking = false
+                }
+            },
+            enabled = !checking,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(if (checking) R.string.net_checking else R.string.net_check)) }
+        results.forEachIndexed { index, step -> NetworkStepRow(index + 1, step) }
+    }
+}
+
+@Composable
+private fun NetworkStepRow(number: Int, step: NetworkSteps.Step) {
+    val context = LocalContext.current
+    val color = when (step.state) {
+        NetworkSteps.State.OK -> Color(0xFF2F9E6A)
+        NetworkSteps.State.WARN -> Color(0xFFC98A1B)
+        NetworkSteps.State.FAIL -> Color(0xFFD64545)
+    }
+    val state = stringResource(
+        when (step.state) {
+            NetworkSteps.State.OK -> R.string.net_state_ok
+            NetworkSteps.State.WARN -> R.string.net_state_check
+            NetworkSteps.State.FAIL -> R.string.net_state_problem
+        },
+    )
+    Row(verticalAlignment = Alignment.Top) {
+        Box(
+            modifier = Modifier.size(28.dp).clip(CircleShape).background(color),
+            contentAlignment = Alignment.Center,
+        ) { Text(number.toString(), style = MaterialTheme.typography.labelLarge, color = Color.White) }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text("${stringResource(step.title)} · $state", style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(step.text, *step.args.toTypedArray()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (step.action == NetworkSteps.Action.VPN_SETTINGS) {
+                TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }) { Text(stringResource(R.string.net_vpn_settings)) }
+            }
         }
     }
 }

@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk menolak atau tidak menjawab. Di Magisk → Superuser, nyalakan GarlicTransfer Enhanced jika ada di daftar. Di Magisk → Pengaturan, akses superuser harus mengizinkan aplikasi dan respons otomatis harus Tanya. Lalu ketuk Berikan root lagi.</string>
     <string name="root_denied_manual">%1$s tidak pernah menampilkan jendela: buka %1$s → Superuser, nyalakan GarlicTransfer Enhanced, lalu ketuk Berikan root lagi.</string>
+    <string name="settings_pair_wait">Pemasangan menunggu hingga</string>
+    <string name="settings_pair_wait_minutes">%1$d mnt</string>
+    <string name="settings_pair_wait_hint">Pemasangan menunggu persetujuanmu di PS5 dan kunci GarlicSaves, yang juga menunggu di antrean. Naikkan saat antrean panjang.</string>
+    <string name="net_title">PS5 tidak ditemukan?</string>
+    <string name="net_intro">Memeriksa jaringan ponsel ini dalam empat langkah. Ketik IP PS5 untuk memeriksanya juga.</string>
+    <string name="net_ps5_ip">Alamat IP PS5 (opsional)</string>
+    <string name="net_check">Periksa jaringan saya</string>
+    <string name="net_checking">Memeriksa…</string>
+    <string name="net_step_network">Jaringan yang sama dengan PS5</string>
+    <string name="net_step_ports">Port</string>
+    <string name="net_step_ipv6">IPv6 link-local</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Perlu dicek</string>
+    <string name="net_state_problem">Masalah</string>
+    <string name="net_network_ok">Ponsel ini (%1$s) ada di jaringan yang sama dengan PS5.</string>
+    <string name="net_network_unknown">Ponsel ini ada di jaringan (%1$s). Ketik IP PS5 untuk membandingkan.</string>
+    <string name="net_network_none">Ponsel ini tidak terhubung ke jaringan. Hubungkan ke Wi-Fi PS5.</string>
+    <string name="net_network_nat">Perangkat ini adalah mesin virtual di balik NAT (%1$s): PS5 tidak bisa menjangkaunya, jadi kirim tidak bisa di sini. Unduh tetap bisa.</string>
+    <string name="net_network_other">Ponsel ini (%1$s) ada di jaringan lain dari PS5 (%2$s). Pakai Wi-Fi yang sama, bukan jaringan tamu.</string>
+    <string name="net_network_silent">PS5 (%1$s) tidak menjawab. Apakah menyala, di layar beranda, dan di Wi-Fi ini?</string>
+    <string name="net_ports_ok">Port 1004 sampai 1006 bebas: kirim berfungsi tanpa root.</string>
+    <string name="net_ports_root">Kirim perlu root di ponsel ini (port di bawah 1024): ketuk Berikan root di Kirim. Unduh berfungsi tanpanya.</string>
+    <string name="net_ipv6_ok">Tidak ada yang perlu diubah.</string>
+    <string name="net_ipv6_off">“Utamakan kanal IPv6” aktif, tapi ponsel ini tidak punya IPv6 link-local. Matikan di Pengaturan.</string>
+    <string name="net_vpn_ok">Tidak ada VPN aktif.</string>
+    <string name="net_vpn_on">Ada VPN aktif: bisa menyembunyikan PS5. Matikan saat transfer.</string>
+    <string name="net_vpn_settings">Buka pengaturan VPN</string>
 </resources>

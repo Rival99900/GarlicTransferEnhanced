@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk weigerde of antwoordde niet. Zet in Magisk → Superuser GarlicTransfer Enhanced aan als het in de lijst staat. In Magisk → Instellingen moet superuser-toegang apps toestaan en moet het automatische antwoord Vragen zijn. Tik daarna opnieuw op Root toestaan.</string>
     <string name="root_denied_manual">%1$s toont nooit een venster: open %1$s → Superuser, zet GarlicTransfer Enhanced aan en tik opnieuw op Root toestaan.</string>
+    <string name="settings_pair_wait">Koppelen wacht tot</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">Koppelen wacht op je goedkeuring op de PS5 en op de GarlicSaves-sleutels, die ook in de wachtrij staan. Verhoog dit als de wachtrij lang is.</string>
+    <string name="net_title">De PS5 wordt niet gevonden?</string>
+    <string name="net_intro">Controleert het netwerk van deze telefoon in vier stappen. Typ het IP-adres van de PS5 om die ook te controleren.</string>
+    <string name="net_ps5_ip">IP-adres van de PS5 (optioneel)</string>
+    <string name="net_check">Mijn netwerk controleren</string>
+    <string name="net_checking">Controleren…</string>
+    <string name="net_step_network">Zelfde netwerk als de PS5</string>
+    <string name="net_step_ports">Poorten</string>
+    <string name="net_step_ipv6">Link-local IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Controleren</string>
+    <string name="net_state_problem">Probleem</string>
+    <string name="net_network_ok">Deze telefoon (%1$s) zit op hetzelfde netwerk als de PS5.</string>
+    <string name="net_network_unknown">Deze telefoon zit op een netwerk (%1$s). Typ het IP-adres van de PS5 om te vergelijken.</string>
+    <string name="net_network_none">Deze telefoon zit op geen netwerk. Verbind hem met de wifi van de PS5.</string>
+    <string name="net_network_nat">Dit apparaat is een virtuele machine achter NAT (%1$s): de PS5 kan het niet bereiken, dus uploaden werkt hier niet. Downloaden wel.</string>
+    <string name="net_network_other">Deze telefoon (%1$s) zit op een ander netwerk dan de PS5 (%2$s). Gebruik dezelfde wifi, geen gastnetwerk.</string>
+    <string name="net_network_silent">De PS5 (%1$s) antwoordt niet. Staat hij aan, op het startscherm en op deze wifi?</string>
+    <string name="net_ports_ok">Poorten 1004 tot 1006 zijn vrij: uploaden werkt zonder root.</string>
+    <string name="net_ports_root">Uploaden heeft op deze telefoon root nodig (poorten onder 1024): tik op Root toestaan bij Uploaden. Downloaden werkt zonder.</string>
+    <string name="net_ipv6_ok">Niets te veranderen.</string>
+    <string name="net_ipv6_off">„IPv6-kanalen voorkeur geven” staat aan, maar deze telefoon heeft geen link-local IPv6. Zet het uit in Instellingen.</string>
+    <string name="net_vpn_ok">Geen VPN actief.</string>
+    <string name="net_vpn_on">Er is een VPN actief: die kan de PS5 verbergen. Zet hem uit tijdens overdrachten.</string>
+    <string name="net_vpn_settings">VPN-instellingen openen</string>
 </resources>

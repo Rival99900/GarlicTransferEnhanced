@@ -6,6 +6,43 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## Unreleased
+
+### Additions
+- Network check in five steps (Help → The PS5 is not found?): same network
+  as the PS5, firewall, ports free, IPv6 link-local, VPN and virtual cards,
+  each green, orange or red with its action (open the firewall for the app,
+  turn off the VPN). New checks: TCP 1004/1005 and UDP 1006 held by another
+  program, link-local IPv6 cards. Android gets the same check in Help, in
+  four steps (no firewall on a phone).
+- Upload queue: **Send one by one** on the Upload page sends each selected
+  save as its own transfer; one that fails does not stop the next ones.
+  History shows the queue as one item with its transfers.
+- Download → **Compare with Library** after Browse: saves only on the PS5,
+  only on this PC, or on both (with a different size marked), and
+  **Download what is missing**.
+- Library filters: platform (PS5 / PS4), size and sort (newest, oldest, game
+  name, largest); the search also finds an Account ID.
+- The star and note of a save show in the Library list and in History.
+- Help → **Tester mode**: technical details of the log on, platform and kind
+  of install in the bug report, and the tester sheet
+  (docs/TESTING-COMMUNITY.md).
+- Linux on a Chromebook is detected at start: the Console page says the PS5
+  cannot reach the app there and links the Android app.
+- Settings → **Pairing waits up to** 5, 10, 15, 20, 25 or 30 minutes (5 by
+  default), on PC, Android and iOS: the pairing keys wait in the GarlicSaves
+  queue too. The 30-second limit on each read is gone.
+
+### Fixes
+- An external save uploaded to the PS5 showed 1/1/1970 00:00: the file
+  records now carry their times (modified, created, accessed, changed), and
+  a download keeps the PS5's date on the file. Same fix on iOS.
+- External PS4 saves: **Add external save** takes the save and its `.bin`
+  key together, and adds the `.bin` next to a chosen save (or the save next
+  to a chosen `.bin`) by itself, also when dropped. A PS4 save added this
+  way goes to `savedata/` instead of `savedata_prospero/`.
+- Android: saving the settings no longer turned Technical details off.
+
 ## 0.5.3 (based on GarlicTransfer 0.4.28)
 
 ### Additions

@@ -7,5 +7,8 @@
   "build": "112",
   "overrides": [
     "Branding/AngelGarlic.webp"
+  ],
+  "patches": [
+    "enhanced-0.5.5.patch"
   ]
 }

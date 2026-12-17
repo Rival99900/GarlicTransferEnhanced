@@ -2267,3 +2267,225 @@ table td,
     scroll-behavior: auto !important;
   }
 }
+
+/* GarlicTransfer Enhanced 0.5.5 (A7): Library filters next to Favourites only. */
+.library-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 14px;
+  margin: 4px 0 10px;
+}
+.library-filters .save-favourites-only {
+  margin: 0 auto 6px 0;
+}
+.library-filters > label:not(.checkbox) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.library-filters select {
+  min-width: 128px;
+}
+
+/* 0.5.5 (A8): the star and note of a save, in the Library list and History. */
+.cmp-file-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--gold);
+  font-size: 11px;
+}
+.history-item .history-notes {
+  color: var(--gold);
+  font-size: 12px;
+}
+
+/* 0.5.5 (A4): an upload queue in History, its transfers inside. */
+.history-queue-facts {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.history-queue-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.history-queue-list .history-item {
+  background: var(--bg-input);
+}
+.upload-queue-toggle {
+  margin: 10px 0 4px;
+}
+
+/* 0.5.5 (A5): PS5 and Library side by side. */
+.compare-modal {
+  width: min(920px, 94vw);
+}
+.compare-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.compare-column {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg-input);
+  min-width: 0;
+}
+.compare-column[data-column="ps5"] {
+  border-top: 3px solid var(--primary);
+}
+.compare-column[data-column="both"] {
+  border-top: 3px solid var(--success);
+}
+.compare-column[data-column="pc"] {
+  border-top: 3px solid var(--gold);
+}
+.compare-column h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.compare-count {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.compare-column ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 46vh;
+  overflow: auto;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.compare-column li {
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.compare-column li.compare-empty {
+  color: var(--text-3);
+}
+.compare-differs {
+  color: var(--gold);
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  .compare-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 0.5.5 (A3): the network check in five steps. */
+.network-check-steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.network-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--text-3);
+  background: var(--bg-input);
+}
+.network-step.is-ok {
+  border-left-color: #2f9e6a;
+}
+.network-step.is-warn {
+  border-left-color: #c98a1b;
+}
+.network-step.is-fail {
+  border-left-color: #d64545;
+}
+.network-step-number {
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  background: var(--text-3);
+}
+.network-step.is-ok .network-step-number {
+  background: #2f9e6a;
+}
+.network-step.is-warn .network-step-number {
+  background: #c98a1b;
+}
+.network-step.is-fail .network-step-number {
+  background: #d64545;
+}
+.network-step-body {
+  min-width: 0;
+  flex: 1;
+}
+.network-step-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.network-step-state {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.network-step-body p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.network-step-action {
+  margin-top: 8px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.network-check-details {
+  margin-top: 10px;
+}
+
+/* 0.5.5 (A10): Linux on a Chromebook. */
+.chromeos-notice {
+  border-left: 4px solid var(--gold);
+}
+.chromeos-notice p {
+  margin: 6px 0 0;
+  color: var(--text-2);
+}
+
+/* 0.5.5 (A9): tester mode. */
+.tester-card #testerSheetBtn {
+  margin-top: 8px;
+}
+.chromeos-notice .settings-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
+}

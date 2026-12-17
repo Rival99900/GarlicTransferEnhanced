@@ -7,8 +7,11 @@
 // that are gone upstream are removed), and ios/UPSTREAM.json records the
 // commit, version and latest release tag. Files in build/ios-overrides/ then replace their
 // counterpart (the Enhanced app icon, for example) and are listed in
-// ios/UPSTREAM.json. The build itself is .github/workflows/ios.yml, adapted
-// from the port's own workflow.
+// ios/UPSTREAM.json. Then the patches in build/ios-patches/ (changes of
+// GarlicTransfer Enhanced, such as the pairing window of 0.5.5) are applied
+// with git apply; one that no longer applies is reported and left out.
+// The build itself is .github/workflows/ios.yml, adapted from the port's own
+// workflow.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -57,6 +60,20 @@ for (const file of wanted) {
   if (dir !== target && !fs.readdirSync(dir).length) fs.rmdirSync(dir);
 })(target);
 
+// Function = Apply Patches
+const patchFolder = path.resolve(__dirname, '../build/ios-patches');
+const repository = path.resolve(__dirname, '..');
+const patches = { applied: [], failed: [] };
+for (const name of fs.existsSync(patchFolder) ? fs.readdirSync(patchFolder).filter(file => file.endsWith('.patch')).sort() : []) {
+  try {
+    execFileSync('git', ['apply', '--whitespace=nowarn', path.join(patchFolder, name)], { cwd: repository, stdio: 'pipe' });
+    patches.applied.push(name);
+  } catch (error) {
+    patches.failed.push(name);
+    console.warn(`Patch ${name} no longer applies: ${String(error.stderr || error.message).trim()}`);
+  }
+}
+
 const git = args => execFileSync('git', ['-C', source, ...args], { encoding: 'utf8' }).trim();
 const project = fs.readFileSync(path.join(source, 'project.yml'), 'utf8');
 const record = {
@@ -71,6 +88,9 @@ const record = {
   })(),
   build: (project.match(/CURRENT_PROJECT_VERSION:\s*(\d+)/) || [])[1] || '',
   overrides: overridden.map(file => file.split(path.sep).join('/')).sort(),
+  patches: patches.applied,
 };
 fs.writeFileSync(path.join(target, 'UPSTREAM.json'), JSON.stringify(record, null, 2) + '\n');
-console.log(`ios/ synced with ${record.commit.slice(0, 7)} (${record.release || record.version}): ${copied} files updated, ${removed} removed`);
+console.log(`ios/ synced with ${record.commit.slice(0, 7)} (${record.release || record.version}): ${copied} files updated, ${removed} removed`
+  + `, ${patches.applied.length} patch(es) applied`);
+if (patches.failed.length) process.exitCode = 1;

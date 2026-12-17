@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk avviste eller svarte ikke. Slå på GarlicTransfer Enhanced i Magisk → Superbruker hvis den står i listen. I Magisk → Innstillinger må superbrukertilgang tillate apper og automatisk svar være Spør. Trykk så på Gi root igjen.</string>
     <string name="root_denied_manual">%1$s viser aldri noe vindu: åpne %1$s → Superbruker, slå på GarlicTransfer Enhanced og trykk på Gi root igjen.</string>
+    <string name="settings_pair_wait">Paringen venter opptil</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">Paringen venter på godkjenningen din på PS5 og på GarlicSaves-nøklene, som også venter i køen. Øk den når køen er lang.</string>
+    <string name="net_title">Finner du ikke PS5?</string>
+    <string name="net_intro">Sjekker nettverket til denne telefonen i fire trinn. Skriv inn IP-adressen til PS5 for å sjekke den også.</string>
+    <string name="net_ps5_ip">IP-adressen til PS5 (valgfritt)</string>
+    <string name="net_check">Sjekk nettverket mitt</string>
+    <string name="net_checking">Sjekker…</string>
+    <string name="net_step_network">Samme nettverk som PS5</string>
+    <string name="net_step_ports">Porter</string>
+    <string name="net_step_ipv6">Link-local IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Sjekk</string>
+    <string name="net_state_problem">Problem</string>
+    <string name="net_network_ok">Denne telefonen (%1$s) er på samme nettverk som PS5.</string>
+    <string name="net_network_unknown">Denne telefonen er på et nettverk (%1$s). Skriv inn IP-adressen til PS5 for å sammenligne.</string>
+    <string name="net_network_none">Denne telefonen er ikke på noe nettverk. Koble den til wifi-en til PS5.</string>
+    <string name="net_network_nat">Denne enheten er en virtuell maskin bak NAT (%1$s): PS5 når den ikke, så opplasting fungerer ikke her. Nedlasting fungerer.</string>
+    <string name="net_network_other">Denne telefonen (%1$s) er på et annet nettverk enn PS5 (%2$s). Bruk samme wifi, ikke et gjestenettverk.</string>
+    <string name="net_network_silent">PS5 (%1$s) svarer ikke. Er den på, på startskjermen og på denne wifi-en?</string>
+    <string name="net_ports_ok">Port 1004 til 1006 er ledige: opplasting fungerer uten root.</string>
+    <string name="net_ports_root">Opplasting krever root på denne telefonen (porter under 1024): trykk Gi root under Opplasting. Nedlasting fungerer uten.</string>
+    <string name="net_ipv6_ok">Ingenting å endre.</string>
+    <string name="net_ipv6_off">«Foretrekk IPv6-kanaler» er på, men telefonen har ingen link-local IPv6. Slå det av i Innstillinger.</string>
+    <string name="net_vpn_ok">Ingen VPN er aktiv.</string>
+    <string name="net_vpn_on">En VPN er aktiv: den kan skjule PS5. Slå den av under overføringer.</string>
+    <string name="net_vpn_settings">Åpne VPN-innstillinger</string>
 </resources>

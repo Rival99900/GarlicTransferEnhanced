@@ -6,6 +6,8 @@ const { registerSkinScheme, registerSkinHandler } = require('./skin_protocol.cjs
 const { PROJECT, supportLink, aboutInfo, publicSupportLinks } = require('./enhanced/project.cjs');
 const { resolveMetadata, readManifestEntry, localSaveFile, consoleManifest, consoleSaveFolder } = require('./download_layout.cjs');
 const { metadataPath, otherDataPath, consoleProfilePath } = require('./folder_paths.js');
+const externalFiles = require('./enhanced/external_files.cjs');
+const chromeOs = require('./enhanced/chromeos.cjs');
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Notification, session, screen } = require('electron');
 const { spawn } = require('node:child_process');
 const childProcess = require('node:child_process');
@@ -236,6 +238,15 @@ const transferWatch = createTransferWatch({
 function oracleWaitSeconds(options) {
   const minutes = Number(options?.oracleWaitMinutes);
   return (Number.isFinite(minutes) && minutes >= 5 && minutes <= 60 ? Math.round(minutes) : 30) * 60;
+}
+
+// Function = Pair Wait
+// GarlicTransfer Enhanced 0.5.5: the pairing window (Settings → Oracle,
+// 5 to 30 minutes, 5 by default). The GarlicSaves keys of a pairing wait in
+// the same queue, so the relay waits as long.
+function pairWaitSeconds(options) {
+  const minutes = Number(options?.pairWaitMinutes);
+  return (Number.isFinite(minutes) && minutes >= 1 && minutes <= 30 ? Math.round(minutes) : 5) * 60;
 }
 
 function stopOracle() {
@@ -497,7 +508,7 @@ function startPairing(options) {
   const session = active;
   send('pairingStarted');
   (async () => {
-    await ensureOracle(options, session);
+    await ensureOracle({ ...options, oracleWaitMinutes: Math.max(pairWaitSeconds(options) / 60, 5) }, session);
     if (active !== session) {
       if (!active) stopOracle();
       return;
@@ -528,7 +539,7 @@ function startPairing(options) {
       oracleHost: options.oracleHost,
       oraclePort: Number(options.oraclePort || 9022),
       prefixPath,
-      duration: oracleWaitSeconds(options),
+      duration: pairWaitSeconds(options),
     })}\n`);
     let buffer = '';
     child.stdout.on('data', (chunk) => {
@@ -856,7 +867,8 @@ function startUpload(options) {
     .map(id => String(id)).map(id => (/^[A-Z]{4}\d{5}$/i.test(id) ? `${titleName(id)} (${id.toUpperCase()})` : id));
   transferWatch.begin('upload', { names: saveNames, count: Array.isArray(options.entryIds) ? options.entryIds.length || 1 : 1,
     consoleName: options.historyConsole, userName: options.userName,
-    entryIds: options.uploadKind === 'save' ? options.entryIds : [], storage: options.storage === true });
+    entryIds: options.uploadKind === 'save' ? options.entryIds : [], storage: options.storage === true,
+    queue: options.historyQueue || null });
   (async () => {
     await createMetadata(options, session);
     if (active !== session) return;
@@ -1253,13 +1265,26 @@ ipcMain.handle('upload:external-info', async (_event, { image } = {}) => {
   return { bytes: files.reduce((sum, file) => sum + file.size, 0), files };
 });
 
-ipcMain.handle('dialog:external-save', async () => {
+ipcMain.handle('dialog:external-save', async (_event, { output } = {}) => {
+  // GarlicTransfer Enhanced 0.5.5: for an upload (a saves folder is given),
+  // the save and its .bin key can be chosen together, and the key next to a
+  // chosen save is added anyway. Replacing one file of a save stays one file.
+  const upload = typeof output === 'string' && output.trim() !== '';
   const result = await dialog.showOpenDialog(window, {
-    properties: ['openFile'],
+    properties: upload ? ['openFile', 'multiSelections'] : ['openFile'],
     filters: [{ name: i18n.t('All files'), extensions: ['*'] }],
   });
-  return result.canceled ? null : result.filePaths[0];
+  if (result.canceled || !result.filePaths.length) return null;
+  return upload ? stagePairedExternal(result.filePaths, output) : result.filePaths[0];
 });
+
+// Function = Stage Paired External
+// One file stays where it is; a save with its key is copied to one folder.
+function stagePairedExternal(selected, output) {
+  const files = externalFiles.pairedFiles(selected);
+  if (files.length > 1 && (typeof output !== 'string' || !output.trim())) throw new Error('Choose a saves folder in Settings first.');
+  return externalFiles.stageExternalFiles(files, files.length > 1 ? otherDataPath(output, `external-files-${Date.now()}`) : '');
+}
 
 function runExportZip(args) {
   return new Promise((resolve, reject) => {
@@ -1315,6 +1340,7 @@ ipcMain.handle('dialog:external-zip', async (_event, { output }) => {
 // the Upload page. Same checks as the three Add buttons, without a dialog.
 ipcMain.handle('upload:dropped-item', async (_event, { droppedPath, output } = {}) => {
   const item = classifyDroppedItem(droppedPath);
+  if (item.kind === 'save') return { kind: 'save', path: stagePairedExternal([item.path], output) };
   if (item.kind !== 'zip') return item;
   if (typeof output !== 'string' || !output.trim()) throw new Error('Choose a saves folder in Settings first.');
   const workspace = otherDataPath(output, `external-zip-${Date.now()}`);
@@ -1492,10 +1518,28 @@ ipcMain.handle('enhanced:network-check', async (_event, ps5) => {
   } catch (error) {
     results.push({ id: 'system', state: 'info', title: 'The firewall could not be read', detail: String(error.message || error) });
   }
+  // 0.5.5 (A3): ports free, link-local IPv6, then the five steps.
+  const settings = loadSettings();
+  const ports = [[Number(settings.sourcePort) || 1004, 'tcp'], [Number(settings.dataPort) || 1005, 'tcp'], [Number(settings.discoveryPort) || 1006, 'udp']];
+  const running = Boolean(active);
+  const states = running ? [] : await Promise.all(ports.map(([port, protocol]) => networkCheck.portState(port, protocol)));
+  results.push(...networkCheck.portChecks(ports.map(([port, protocol], index) => ({ port, protocol, state: states[index] })), { transferRunning: running }));
+  results.push(...networkCheck.ipv6Checks(require('node:os').networkInterfaces()));
   sessionLog?.write('log', { message: `[network-check] ${results.map(item => `${item.state}:${item.id}`).join(' ')}` });
   // 0.5.1: the last result goes into a bug report (titles only, no address).
   lastNetworkCheck = results.map(item => ({ state: item.state, title: item.title }));
-  return { platform: process.platform, results };
+  return { platform: process.platform, results, steps: networkCheck.steps(results) };
+});
+// 0.5.5 (A3): the system page that fixes a step (VPN, firewall).
+ipcMain.handle('enhanced:open-network-settings', async (_event, kind) => {
+  const pages = {
+    win32: { 'vpn-settings': 'ms-settings:network-vpn', 'firewall-settings': 'ms-settings:windowsdefender' },
+    darwin: { 'vpn-settings': 'x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI', 'firewall-settings': 'x-apple.systempreferences:com.apple.preference.security?Firewall' },
+  }[process.platform] || {};
+  const page = pages[kind];
+  if (!page) return false;
+  await shell.openExternal(page);
+  return true;
 });
 ipcMain.handle('enhanced:network-repair', async () => {
   if (process.platform !== 'win32') throw new Error('Repair is available on Windows. Follow the steps for your system.');
@@ -1699,8 +1743,11 @@ function bugReportPython() {
 }
 function bugReportApp() {
   return { version: app.getVersion(), packaged: app.isPackaged, portable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
-    language: interfaceLanguage, systemLanguages: app.getPreferredSystemLanguages() };
+    language: interfaceLanguage, systemLanguages: app.getPreferredSystemLanguages(),
+    installKind: updateInstallKind(), chromeos: chromeOs.isChromeOs() };
 }
+// 0.5.5 (A10): Linux on a Chromebook, told on the Console page.
+ipcMain.handle('enhanced:platform-info', () => ({ platform: process.platform, arch: process.arch, chromeos: chromeOs.isChromeOs() }));
 ipcMain.handle('enhanced:bug-summary', (_event, problem) => summaryText({ app: bugReportApp(), problem }));
 ipcMain.handle('enhanced:bug-report', async (event, log, problem) => {
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');

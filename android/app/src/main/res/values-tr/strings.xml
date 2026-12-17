@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk reddetti veya yanıt vermedi. Magisk → Süper kullanıcı\'da listede varsa GarlicTransfer Enhanced\'ı açın. Magisk → Ayarlar\'da süper kullanıcı erişimi uygulamalara izin vermeli ve otomatik yanıt Sor olmalı. Sonra Root ver\'e yeniden dokunun.</string>
     <string name="root_denied_manual">%1$s hiçbir zaman pencere göstermez: %1$s → Süper kullanıcı\'yı açın, GarlicTransfer Enhanced\'ı açın, sonra Root ver\'e yeniden dokunun.</string>
+    <string name="settings_pair_wait">Eşleştirme en fazla bekler</string>
+    <string name="settings_pair_wait_minutes">%1$d dk</string>
+    <string name="settings_pair_wait_hint">Eşleştirme, PS5\'teki onayını ve kuyrukta bekleyen GarlicSaves anahtarlarını bekler. Kuyruk uzunsa süreyi artır.</string>
+    <string name="net_title">PS5 bulunamıyor mu?</string>
+    <string name="net_intro">Bu telefonun ağını dört adımda denetler. PS5\'in IP adresini yazarsan onu da denetler.</string>
+    <string name="net_ps5_ip">PS5 IP adresi (isteğe bağlı)</string>
+    <string name="net_check">Ağımı denetle</string>
+    <string name="net_checking">Denetleniyor…</string>
+    <string name="net_step_network">PS5 ile aynı ağ</string>
+    <string name="net_step_ports">Portlar</string>
+    <string name="net_step_ipv6">Bağlantı yerel IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">Tamam</string>
+    <string name="net_state_check">Denetlenmeli</string>
+    <string name="net_state_problem">Sorun</string>
+    <string name="net_network_ok">Bu telefon (%1$s) PS5 ile aynı ağda.</string>
+    <string name="net_network_unknown">Bu telefon bir ağda (%1$s). Karşılaştırmak için PS5\'in IP adresini yaz.</string>
+    <string name="net_network_none">Bu telefon hiçbir ağa bağlı değil. PS5\'in Wi-Fi ağına bağla.</string>
+    <string name="net_network_nat">Bu cihaz NAT arkasında bir sanal makine (%1$s): PS5 ona ulaşamaz, bu yüzden gönderme burada çalışmaz. İndirme çalışır.</string>
+    <string name="net_network_other">Bu telefon (%1$s) PS5\'ten (%2$s) farklı bir ağda. Misafir ağı değil, aynı Wi-Fi\'yi kullan.</string>
+    <string name="net_network_silent">PS5 (%1$s) yanıt vermiyor. Açık mı, ana ekranda mı ve bu Wi-Fi\'da mı?</string>
+    <string name="net_ports_ok">1004–1006 portları boş: gönderme root olmadan çalışır.</string>
+    <string name="net_ports_root">Bu telefonda gönderme root gerektirir (1024 altı portlar): Gönder\'de Root ver\'e dokun. İndirme root olmadan çalışır.</string>
+    <string name="net_ipv6_ok">Değiştirilecek bir şey yok.</string>
+    <string name="net_ipv6_off">“IPv6 kanallarını tercih et” açık, ama bu telefonda bağlantı yerel IPv6 yok. Ayarlar\'dan kapat.</string>
+    <string name="net_vpn_ok">Etkin VPN yok.</string>
+    <string name="net_vpn_on">Etkin bir VPN var: PS5\'i gizleyebilir. Aktarımlar sırasında kapat.</string>
+    <string name="net_vpn_settings">VPN ayarlarını aç</string>
 </resources>

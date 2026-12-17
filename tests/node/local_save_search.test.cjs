@@ -24,7 +24,7 @@ test('local library search filters both layouts with the download matcher', () =
   assert.match(saves, /libraryTree\.render\(\{ saves: searched,/);
   // The tree shows a search-specific message instead of "no downloaded saves".
   // 0.5.0: "Favourites only" can replace the empty text first.
-  assert.match(saves, /emptyText: favouritesEmptyText\(\) \|\| \(query && mySaves\.length \? uiText`No saves match “\$\{query\}”\.` : undefined\)/);
+  assert.match(saves, /emptyText: favouritesEmptyText\(\) \|\| filteredEmpty \|\| \(query && mySaves\.length \? uiText`No saves match “\$\{query\}”\.` : undefined\)/);
   const bridge = fs.readFileSync(path.join(root, 'electron', 'tree_bridge.js'), 'utf8');
   const skin = fs.readFileSync(path.join(root, 'electron', 'cmp_skin.js'), 'utf8');
   assert.match(bridge, /function render\(\{\s*saves\b/);

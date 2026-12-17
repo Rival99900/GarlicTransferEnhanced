@@ -214,6 +214,7 @@ function options() {
     discoveryPort: Number(controls.discoveryPort.value || 1006),
     uploadStopMinutes: window.GarlicEnhancedUi?.uploadStopMinutes?.() ?? 6,
     oracleWaitMinutes: window.GarlicEnhancedUi?.oracleWaitMinutes?.() ?? 30,
+    pairWaitMinutes: window.GarlicEnhancedUi?.pairWaitMinutes?.() ?? 5,
     uploadDisplayName: privateName(controls.uploadDisplayName.value.trim()) || 'GarlicTransfer',
     preferIpv6: 'auto',
     rememberPairing: controls.rememberPairing.checked,
@@ -887,6 +888,8 @@ function updateSelection() {
   controls.selectAllEntries.indeterminate = visibleSelected > 0 && visibleSelected < visible.length;
   controls.selectAllEntries.disabled = locked || !visible.length;
   controls.downloadSelectedBtn.disabled = locked || count === 0;
+  const compare = document.getElementById('compareLibraryBtn');
+  if (compare) compare.disabled = locked || !availableEntries.some(entry => entry.kind === 'save');
   updateDownloadSessionControls();
   for (const checkbox of document.querySelectorAll('.entry-check')) checkbox.disabled = locked;
   for (const button of document.querySelectorAll('.row-download')) button.disabled = locked;
@@ -1095,6 +1098,7 @@ function resetUploadUI() {
   dataTransferArmedHost = null;
   hideUploadModal();
   controls.confirmUploadBtn.hidden = true;
+  byId('uploadQueueLabel').hidden = true;
   controls.userSelectLabel.hidden = true;
   controls.uploadSaveSelectLabel.hidden = true;
   byId('uploadUsersOutdated').hidden = true;
@@ -1553,26 +1557,92 @@ async function startUploadSource() {
     historyConsole: historyConsoleName(),
     historyTitles: uploadSaves.map(save => save.title || save.titleId).filter(Boolean).slice(0, 50),
   };
+  // GarlicTransfer Enhanced 0.5.5 (A4): "Send one by one" makes a queue: one
+  // transfer per save, the next one starts when the previous one ends, even
+  // after an error. History groups them.
+  const queued = byId('uploadOneByOne')?.checked === true && !externalSelected && entryIds.length > 1;
+  uploadQueue = queued ? window.GarlicUploadQueue.create({ base: current, entryIds, saves: uploadSaves,
+    userId: selectedUser.value }) : null;
+  const first = queued ? window.GarlicUploadQueue.request(uploadQueue, 0) : current;
   await endBrowseSessionForUpload();
   if (transferStartLocked() || activeTransfer) return;
   activeTransfer = 'upload';
   showUploadModal();
   logSection('upload');
-  runningUpload = { current: target, userId: selectedUser.value, saves: uploadSaves };
+  runningUpload = { current: target, userId: selectedUser.value, saves: queued ? [uploadSaves[0]] : uploadSaves };
   busy(true);
+  byId('uploadQueueLabel').hidden = true;
   controls.confirmUploadBtn.hidden = true;
   controls.userSelectLabel.hidden = true;
   controls.uploadSaveSelectLabel.hidden = true;
   byId('uploadUsersOutdated').hidden = true;
-  status(uiText`Step 1/3: building metadata for ${externalSelected ? 1 : entryIds.length} entries.`);
+  status(queued ? uiText`Upload queue: save 1 of ${entryIds.length}.`
+    : uiText`Step 1/3: building metadata for ${externalSelected ? 1 : entryIds.length} entries.`);
+  if (queued) appendLog(uiText`Upload queue: ${entryIds.length} saves, one transfer each.`);
   try {
-    await window.saveTransfer.upload(current);
+    await window.saveTransfer.upload(first);
   } catch (error) {
     status(uiText`Could not start upload: ${error.message}`);
+    uploadQueue = null;
     activeTransfer = null;
     resetUploadUI();
     busy(false);
   }
+}
+
+// Function = Upload Queue
+// 0.5.5 (A4): after each transfer of a queue, the next save, a few seconds
+// later (the PS5 ends Data Transfer between two saves). Cancel stops the queue.
+let uploadQueue = null;
+let uploadQueueTimer = null;
+function continueUploadQueue(outcome, message = '') {
+  const queue = uploadQueue;
+  if (!queue) return false;
+  window.GarlicUploadQueue.record(queue, outcome, message);
+  const next = window.GarlicUploadQueue.next(queue);
+  if (next === null) {
+    uploadQueue = null;
+    const summary = window.GarlicUploadQueue.summary(queue);
+    const line = uiText`Upload queue finished: ${summary.done} sent, ${summary.failed} failed.`;
+    appendLog(line);
+    status(line);
+    return false;
+  }
+  clearTimeout(uploadQueueTimer);
+  uploadQueueTimer = setTimeout(() => { void sendQueuedUpload(queue, next); }, 4000);
+  status(uiText`Upload queue: save ${next + 1} of ${queue.items.length} in a few seconds. Keep the PS5 on.`);
+  return true;
+}
+async function sendQueuedUpload(queue, index) {
+  if (uploadQueue !== queue || accountClosing) return;
+  if (activeTransfer || transferStartLocked()) {
+    // Something else runs (a Browse, a download): try again shortly.
+    uploadQueueTimer = setTimeout(() => { void sendQueuedUpload(queue, index); }, 3000);
+    return;
+  }
+  const request = window.GarlicUploadQueue.request(queue, index);
+  activeTransfer = 'upload';
+  showUploadModal();
+  logSection('upload');
+  runningUpload = { current: queue.base, userId: queue.userId, saves: [queue.items[index].save].filter(Boolean) };
+  busy(true);
+  status(uiText`Upload queue: save ${index + 1} of ${queue.items.length}.`);
+  try {
+    await window.saveTransfer.upload(request);
+  } catch (error) {
+    activeTransfer = null;
+    runningUpload = null;
+    busy(false);
+    appendLog(`[error] ${error.message}`);
+    continueUploadQueue('error', error.message);
+  }
+}
+function stopUploadQueue() {
+  clearTimeout(uploadQueueTimer);
+  if (!uploadQueue) return;
+  const summary = window.GarlicUploadQueue.summary(uploadQueue);
+  uploadQueue = null;
+  appendLog(uiText`Upload queue stopped: ${summary.done} sent, ${summary.failed} failed, ${summary.left} not sent.`);
 }
 
 function showUploadConfirmation({ entries = availableEntries, users = availableUsers } = {}) {
@@ -1681,6 +1751,7 @@ function showUploadConfirmation({ entries = availableEntries, users = availableU
   controls.userSelectLabel.hidden = false;
   controls.uploadSaveSelectLabel.hidden = false;
   controls.confirmUploadBtn.hidden = false;
+  byId('uploadQueueLabel').hidden = false;
   renderCmpUpload();
   status(uiText('Select downloaded entries, or add an external encrypted save.'));
 }
@@ -2584,6 +2655,58 @@ function continueRedoDownload() {
     : uiText('None of the saves from History are on this PS5 now.'));
 }
 controls.downloadSelectedBtn.addEventListener('click', () => startDownload([...selectedEntryIds]));
+
+// Function = Compare With Library
+// 0.5.5 (A5): what is only on the PS5, only on this PC, or on both. "Download
+// what is missing" ticks the saves only on the PS5 and downloads them.
+let compareMissing = [];
+async function openLibraryComparison() {
+  if (!window.GarlicSaveCompare || activeTransfer) return;
+  let library = [];
+  try { library = (await window.saveTransfer.storageInventory())?.entries || []; } catch { library = []; }
+  const users = new Map(availableUsers.map(user => [String(user.id).toLowerCase(), user.name]));
+  const result = window.GarlicSaveCompare.compare(availableEntries, library);
+  compareMissing = result.ps5Only.map(entry => entry.id);
+  const label = entry => {
+    const name = entry.name && entry.name !== 'Unknown title' && entry.name !== entry.title ? `${entry.name} · ${entry.title}` : entry.title;
+    const user = users.get(String(entry.owner || '').toLowerCase());
+    return user ? `${name} — ${user}` : name;
+  };
+  const fill = (id, items, text, mark = () => '') => {
+    const list = byId(id);
+    list.replaceChildren(...items.map(item => {
+      const row = document.createElement('li');
+      row.textContent = text(item);
+      const note = mark(item);
+      if (note) { row.dataset.state = 'differs'; row.title = note; row.append(' ', Object.assign(document.createElement('span'), { className: 'compare-differs', textContent: note })); }
+      row.dataset.youtubePrivate = '';
+      return row;
+    }));
+    if (!items.length) list.append(Object.assign(document.createElement('li'), { className: 'compare-empty', textContent: uiText('None') }));
+  };
+  fill('compareListPs5', result.ps5Only, label);
+  fill('compareListBoth', result.both, pair => label(pair.ps5), pair => (pair.sameSize ? '' : uiText('different size')));
+  fill('compareListPc', result.pcOnly, label);
+  byId('compareCountPs5').textContent = String(result.ps5Only.length);
+  byId('compareCountBoth').textContent = String(result.both.length);
+  byId('compareCountPc').textContent = String(result.pcOnly.length);
+  const differs = result.both.filter(pair => !pair.sameSize).length;
+  byId('compareSummary').textContent = uiText`${result.ps5Only.length} only on the PS5, ${result.both.length} on both (${differs} with another size), ${result.pcOnly.length} only on this PC.`;
+  byId('compareDownloadBtn').disabled = !compareMissing.length || Boolean(activeTransfer) || transferStartLocked();
+  const modal = byId('compareModal');
+  if (!modal.open) modal.showModal();
+}
+byId('compareLibraryBtn')?.addEventListener('click', () => { void openLibraryComparison(); });
+byId('compareCloseBtn')?.addEventListener('click', () => byId('compareModal').close());
+byId('compareDownloadBtn')?.addEventListener('click', () => {
+  byId('compareModal').close();
+  const ids = compareMissing.filter(id => availableEntries.some(entry => entry.id === id));
+  if (!ids.length || activeTransfer || transferStartLocked()) return;
+  selectedEntryIds.clear();
+  for (const id of ids) selectedEntryIds.add(id);
+  renderEntries();
+  void startDownload(ids);
+});
 async function openDownloadLocation(entryId) {
   if (transferStartLocked() || activeTransfer || openingDownloadFolder) return;
   openingDownloadFolder = true;
@@ -2651,6 +2774,7 @@ controls.cancelBtn.addEventListener('click', async () => {
   }
   endFileProgress('Cancelled');
   downloadedAccountOffers.clear();
+  stopUploadQueue();
   await window.saveTransfer.cancel();
   activeTransfer = null;
   hidePairingModal();
@@ -2796,6 +2920,8 @@ window.saveTransfer.onEvent((event) => {
     status(transferStatus(event));
     if (event.step === 3) hidePowerModal();
     if (event.message === 'Transfer stopped.') {
+      // 0.5.5 (A4): the PS5 ended this save early; Cancel already stopped the queue.
+      if (uploadQueue && activeTransfer === 'upload') setTimeout(() => continueUploadQueue('stopped', event.message), 0);
       endFileProgress('Stopped');
       downloadedAccountOffers.clear();
       activeTransfer = null;
@@ -2899,6 +3025,7 @@ window.saveTransfer.onEvent((event) => {
     if (mode === 'upload') {
       if (runningUpload) rememberUploadedSaves(runningUpload.current, runningUpload.userId, runningUpload.saves);
       resetUploadUI();
+      if (continueUploadQueue('done')) { runningUpload = null; busy(false); return; }
     }
     runningUpload = null;
     if (mode === 'download') {
@@ -2915,6 +3042,8 @@ window.saveTransfer.onEvent((event) => {
   }
   if (event.type === 'error') {
     const failedUpload = activeTransfer === 'upload';
+    // 0.5.5 (A4): a failed save of a queue does not stop the next ones.
+    if (failedUpload && uploadQueue) setTimeout(() => continueUploadQueue('error', event.message), 0);
     runningUpload = null;
     endFileProgress('Failed');
     downloadedAccountOffers.clear();
@@ -2950,7 +3079,7 @@ window.saveTransfer.onEvent((event) => {
 
 async function addExternalUpload(folder = false) {
   if (accountClosing) return;
-  const image = folder ? await window.saveTransfer.chooseExternalFolder() : await window.saveTransfer.chooseExternalSave();
+  const image = folder ? await window.saveTransfer.chooseExternalFolder() : await window.saveTransfer.chooseExternalSave(options().output);
   if (accountClosing || !image) return;
   useExternalImage(image);
 }

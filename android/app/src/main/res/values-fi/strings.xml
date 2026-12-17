@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk kieltäytyi tai ei vastannut. Kytke GarlicTransfer Enhanced päälle kohdassa Magisk → Superkäyttäjä, jos se on luettelossa. Kohdassa Magisk → Asetukset superkäyttäjän käytön täytyy sallia sovellukset ja automaattisen vastauksen olla Kysy. Napauta sitten Myönnä root uudelleen.</string>
     <string name="root_denied_manual">%1$s ei koskaan näytä ikkunaa: avaa %1$s → Superkäyttäjä, kytke GarlicTransfer Enhanced päälle ja napauta Myönnä root uudelleen.</string>
+    <string name="settings_pair_wait">Pariliitos odottaa enintään</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">Pariliitos odottaa hyväksyntääsi PS5:llä ja GarlicSavesin avaimia, jotka myös odottavat jonossa. Kasvata aikaa, kun jono on pitkä.</string>
+    <string name="net_title">Eikö PS5 löydy?</string>
+    <string name="net_intro">Tarkistaa puhelimen verkon neljässä vaiheessa. Kirjoita PS5:n IP-osoite, niin sekin tarkistetaan.</string>
+    <string name="net_ps5_ip">PS5:n IP-osoite (valinnainen)</string>
+    <string name="net_check">Tarkista verkkoni</string>
+    <string name="net_checking">Tarkistetaan…</string>
+    <string name="net_step_network">Sama verkko kuin PS5:llä</string>
+    <string name="net_step_ports">Portit</string>
+    <string name="net_step_ipv6">Link-local-IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Tarkista</string>
+    <string name="net_state_problem">Ongelma</string>
+    <string name="net_network_ok">Tämä puhelin (%1$s) on samassa verkossa kuin PS5.</string>
+    <string name="net_network_unknown">Tämä puhelin on verkossa (%1$s). Kirjoita PS5:n IP-osoite vertailua varten.</string>
+    <string name="net_network_none">Tämä puhelin ei ole missään verkossa. Yhdistä se PS5:n Wi-Fi-verkkoon.</string>
+    <string name="net_network_nat">Tämä laite on virtuaalikone NATin takana (%1$s): PS5 ei tavoita sitä, joten lähetys ei toimi täällä. Lataus toimii.</string>
+    <string name="net_network_other">Tämä puhelin (%1$s) on eri verkossa kuin PS5 (%2$s). Käytä samaa Wi-Fiä, älä vierasverkkoa.</string>
+    <string name="net_network_silent">PS5 (%1$s) ei vastaa. Onko se päällä, aloitusnäytössä ja tässä Wi-Fissä?</string>
+    <string name="net_ports_ok">Portit 1004–1006 ovat vapaina: lähetys toimii ilman rootia.</string>
+    <string name="net_ports_root">Lähetys vaatii tässä puhelimessa rootin (portit alle 1024): napauta Lähetä-näkymässä Myönnä root. Lataus toimii ilman.</string>
+    <string name="net_ipv6_ok">Ei muutettavaa.</string>
+    <string name="net_ipv6_off">”Suosi IPv6-kanavia” on päällä, mutta puhelimessa ei ole link-local-IPv6:tta. Poista se käytöstä asetuksissa.</string>
+    <string name="net_vpn_ok">VPN ei ole käytössä.</string>
+    <string name="net_vpn_on">VPN on käytössä: se voi piilottaa PS5:n. Sammuta se siirtojen ajaksi.</string>
+    <string name="net_vpn_settings">Avaa VPN-asetukset</string>
 </resources>

@@ -648,9 +648,20 @@ function searchedMySaves() {
   const matches = save => window.DownloadSearch.matches({ ...save.entry, files: [save.file] }, query, cmpLocalUsers);
   // GarlicTransfer Enhanced 0.5.0: the search also finds the notes, and
   // "Favourites only" keeps the starred saves.
-  if (window.GarlicSaveNotes) return window.GarlicSaveNotes.filter(mySaves, { query, favourites, alsoMatches: matches });
-  if (!query.trim()) return mySaves;
-  return mySaves.filter(matches);
+  const found = window.GarlicSaveNotes ? window.GarlicSaveNotes.filter(mySaves, { query, favourites, alsoMatches: matches })
+    : !query.trim() ? mySaves : mySaves.filter(matches);
+  // GarlicTransfer Enhanced 0.5.5 (A7): platform, size and sort.
+  const filters = window.GarlicLibraryFilters;
+  if (!filters) return found;
+  const choice = filters.read();
+  return filters.active(choice) || choice.sort !== 'default' ? filters.apply(found, choice) : found;
+}
+
+// Function = Library Filtered
+// True when the search, Favourites only or a filter hides saves.
+function libraryNarrowed() {
+  return Boolean(myControls.mySavesSearch.value.trim()) || document.getElementById('mySavesFavouritesOnly')?.checked === true
+    || Boolean(window.GarlicLibraryFilters?.active(window.GarlicLibraryFilters.read()));
 }
 
 // Function = Favourites Empty
@@ -688,6 +699,8 @@ function wireSaveNote() {
     const item = window.GarlicSaveNotes.get(selectedLocalSave);
     window.GarlicSaveNotes.set(selectedLocalSave, { star: item.star, note: note.value });
     showSaveNote(selectedLocalSave);
+    // 0.5.5 (A8): the note shows in the Library list too.
+    renderMySaves();
   });
   favourites?.addEventListener('change', () => renderMySaves());
 }
@@ -809,13 +822,15 @@ function renderMySaves() {
   goToLibraryStep(currentWizardStep);
   const query = myControls.mySavesSearch.value.trim();
   const searched = searchedMySaves();
-  myControls.mySavesSearchCount.hidden = !query || !mySaves.length;
-  myControls.mySavesSearchCount.textContent = query
+  const narrowed = libraryNarrowed();
+  myControls.mySavesSearchCount.hidden = !narrowed || !mySaves.length;
+  myControls.mySavesSearchCount.textContent = narrowed
     ? uiText`· ${searched.length} of ${mySaves.length} saves in ${myTitleCount(searched)} titles` : '';
+  const filteredEmpty = !query && narrowed && mySaves.length && !searched.length ? uiText('No saves match these filters.') : '';
   if (cmpLayout.active) {
     libraryTree.render({ saves: searched, allSaves: mySaves, users: cmpLocalUsers,
       filter: myControls.localUserSelect.value.toLowerCase(), busy: saveControlsBlocked(), selected: selectedLocalSave,
-      emptyText: favouritesEmptyText() || (query && mySaves.length ? uiText`No saves match “${query}”.` : undefined) });
+      emptyText: favouritesEmptyText() || filteredEmpty || (query && mySaves.length ? uiText`No saves match “${query}”.` : undefined) });
     return;
   }
   renderClassicMySaves(searched, query);
@@ -830,7 +845,8 @@ function renderClassicMySaves(saves, query) {
     filter: myControls.localUserSelect.value.toLowerCase(),
     busy: saveControlsBlocked(),
     selected: selectedLocalSave,
-    emptyText: favouritesEmptyText() || (query && mySaves.length ? uiText`No saves match “${query}”.` : emptyLocalMessage()),
+    emptyText: favouritesEmptyText() || (!query && libraryNarrowed() && mySaves.length ? uiText('No saves match these filters.') : '')
+      || (query && mySaves.length ? uiText`No saves match “${query}”.` : emptyLocalMessage()),
   });
 }
 
@@ -853,6 +869,7 @@ document.getElementById('importAndroidBackupBtn')?.addEventListener('click', () 
   });
 });
 myControls.mySavesSearch.addEventListener('input', () => renderMySaves());
+window.GarlicLibraryFilters?.wire(document, () => renderMySaves());
 myControls.mySavesSearch.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && myControls.mySavesSearch.value) {
     event.preventDefault();

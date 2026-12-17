@@ -319,7 +319,7 @@
       });
       const nextSignature = JSON.stringify({
         rows: rows.map(({ entry, files }) => [saveKey(entry), entry.owner, entry.title, entry.name, entry.size, entry.external, entry.downloaded, entry.platform, entry.kind,
-          files.map((file) => [file.file, file.path, file.size, file.modifiedAt, file.archive])]),
+          files.map((file) => [file.file, file.path, file.size, file.modifiedAt, file.archive, options.fileNote?.(entry, file) || null])]),
         users: options.users || [], toggles: Boolean(options.onToggle), empty: options.emptyText, inlineActions: options.inlineActionCount || 1,
         fileActionMenu: Boolean(options.fileActionMenu),
         gameActionMenu: Boolean(options.gameActions),
@@ -403,7 +403,15 @@
                   label.addEventListener('click', () => { const action = open(); if (!current.busy && action && !action.disabled) action.run(); });
                   buttons.push({ button: label, action: open });
                   selectedRows.push({ line, selected: () => current.selectedFile?.(getEntry(), getFile()) });
-                  line.append(label, fileDate(file), node('span', 'cmp-tree-meta cmp-file-size', sizeText(file.size)));
+                  line.append(label);
+                  // GarlicTransfer Enhanced 0.5.5 (A8): star and note, never sent to the PS5.
+                  const marked = current.fileNote?.(entry, file);
+                  if (marked && (marked.star || marked.note)) {
+                    const note = node('span', 'cmp-file-note', `${marked.star ? '★ ' : ''}${marked.note || ''}`.trim());
+                    note.title = marked.note || uiText('Favourite');
+                    line.append(note);
+                  }
+                  line.append(fileDate(file), node('span', 'cmp-tree-meta cmp-file-size', sizeText(file.size)));
                   if (items.length > 1 && current.inlineActionCount > 1 && file === files[0]) appendInlineActions(line, getActions, key);
                   if (current.fileActionMenu) {
                     const button = menuButton(fileActions, `${key}:${identity}`);

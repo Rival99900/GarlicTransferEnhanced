@@ -198,7 +198,7 @@ test('Report a problem sends what happened and leaves out the log when asked', a
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(sent[0][0], '', 'no log when unchecked');
     assert.deepEqual(sent[0][1], { area: 'upload', text: 'Stuck at [hidden]', includeLog: false, includeHistory: true,
-      errors: ['Upload failed at [hidden]'] });
+      errors: ['Upload failed at [hidden]'], tester: false });
     dom.window.document.getElementById('bugSummaryBtn').click();
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.deepEqual(copied, ['summary upload']);

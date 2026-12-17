@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk が拒否したか、応答しませんでした。Magisk → スーパーユーザーに GarlicTransfer Enhanced があればオンにしてください。Magisk → 設定で、スーパーユーザーアクセスがアプリを許可し、自動応答が「確認する」になっている必要があります。その後、もう一度「root を許可」をタップしてください。</string>
     <string name="root_denied_manual">%1$s は確認画面を表示しません。%1$s → スーパーユーザーを開いて GarlicTransfer Enhanced をオンにし、もう一度「root を許可」をタップしてください。</string>
+    <string name="settings_pair_wait">ペアリングの待ち時間</string>
+    <string name="settings_pair_wait_minutes">%1$d 分</string>
+    <string name="settings_pair_wait_hint">ペアリングは PS5 での承認と、キューで待つ GarlicSaves のキーを待ちます。キューが長いときは長くしてください。</string>
+    <string name="net_title">PS5 が見つからない?</string>
+    <string name="net_intro">このスマートフォンのネットワークを 4 ステップで確認します。PS5 の IP アドレスを入れると PS5 も確認します。</string>
+    <string name="net_ps5_ip">PS5 の IP アドレス(任意)</string>
+    <string name="net_check">ネットワークを確認</string>
+    <string name="net_checking">確認中…</string>
+    <string name="net_step_network">PS5 と同じネットワーク</string>
+    <string name="net_step_ports">ポート</string>
+    <string name="net_step_ipv6">リンクローカル IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">要確認</string>
+    <string name="net_state_problem">問題あり</string>
+    <string name="net_network_ok">このスマートフォン(%1$s)は PS5 と同じネットワークにあります。</string>
+    <string name="net_network_unknown">このスマートフォンはネットワーク(%1$s)に接続しています。比較するには PS5 の IP アドレスを入れてください。</string>
+    <string name="net_network_none">このスマートフォンはネットワークに接続していません。PS5 の Wi-Fi に接続してください。</string>
+    <string name="net_network_nat">このデバイスは NAT の内側の仮想マシン(%1$s)です。PS5 から接続できないため、ここではアップロードできません。ダウンロードはできます。</string>
+    <string name="net_network_other">このスマートフォン(%1$s)は PS5(%2$s)と別のネットワークにあります。ゲスト用ではなく同じ Wi-Fi を使ってください。</string>
+    <string name="net_network_silent">PS5(%1$s)が応答しません。電源が入り、ホーム画面で、この Wi-Fi に接続していますか?</string>
+    <string name="net_ports_ok">ポート 1004〜1006 は空いています: root なしでアップロードできます。</string>
+    <string name="net_ports_root">このスマートフォンでのアップロードには root が必要です(1024 未満のポート)。アップロードで「root を許可」をタップしてください。ダウンロードは root なしでできます。</string>
+    <string name="net_ipv6_ok">変更は不要です。</string>
+    <string name="net_ipv6_off">「IPv6 チャネルを優先」がオンですが、このスマートフォンにはリンクローカル IPv6 がありません。設定でオフにしてください。</string>
+    <string name="net_vpn_ok">有効な VPN はありません。</string>
+    <string name="net_vpn_on">VPN が有効です: PS5 が見えなくなることがあります。転送中はオフにしてください。</string>
+    <string name="net_vpn_settings">VPN 設定を開く</string>
 </resources>

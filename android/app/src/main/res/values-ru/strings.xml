@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk отказал или не ответил. В Magisk → Суперпользователь включите GarlicTransfer Enhanced, если оно есть в списке. В Magisk → Настройки доступ суперпользователя должен разрешать приложения, а автоматический ответ — «Запрашивать». Затем снова нажмите «Выдать root».</string>
     <string name="root_denied_manual">%1$s никогда не показывает окно: откройте %1$s → Суперпользователь, включите GarlicTransfer Enhanced и снова нажмите «Выдать root».</string>
+    <string name="settings_pair_wait">Сопряжение ждёт до</string>
+    <string name="settings_pair_wait_minutes">%1$d мин</string>
+    <string name="settings_pair_wait_hint">Сопряжение ждёт вашего подтверждения на PS5 и ключей GarlicSaves, которые тоже ждут в очереди. Увеличьте время, если очередь длинная.</string>
+    <string name="net_title">PS5 не находится?</string>
+    <string name="net_intro">Проверяет сеть этого телефона в четыре шага. Введите IP PS5, чтобы проверить и её.</string>
+    <string name="net_ps5_ip">IP-адрес PS5 (необязательно)</string>
+    <string name="net_check">Проверить мою сеть</string>
+    <string name="net_checking">Проверка…</string>
+    <string name="net_step_network">Та же сеть, что и у PS5</string>
+    <string name="net_step_ports">Порты</string>
+    <string name="net_step_ipv6">Link-local IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Проверить</string>
+    <string name="net_state_problem">Проблема</string>
+    <string name="net_network_ok">Этот телефон (%1$s) в той же сети, что и PS5.</string>
+    <string name="net_network_unknown">Этот телефон в сети (%1$s). Введите IP PS5 для сравнения.</string>
+    <string name="net_network_none">Этот телефон не подключён к сети. Подключите его к Wi-Fi консоли PS5.</string>
+    <string name="net_network_nat">Это устройство — виртуальная машина за NAT (%1$s): PS5 не может до него достучаться, поэтому отправка здесь не работает. Загрузка работает.</string>
+    <string name="net_network_other">Этот телефон (%1$s) в другой сети, чем PS5 (%2$s). Используйте ту же Wi-Fi, а не гостевую сеть.</string>
+    <string name="net_network_silent">PS5 (%1$s) не отвечает. Она включена, на главном экране и в этой Wi-Fi?</string>
+    <string name="net_ports_ok">Порты 1004–1006 свободны: отправка работает без root.</string>
+    <string name="net_ports_root">Для отправки на этом телефоне нужен root (порты ниже 1024): нажмите «Выдать root» в разделе «Отправка». Загрузка работает и без него.</string>
+    <string name="net_ipv6_ok">Менять ничего не нужно.</string>
+    <string name="net_ipv6_off">«Предпочитать каналы IPv6» включено, но у этого телефона нет link-local IPv6. Отключите это в настройках.</string>
+    <string name="net_vpn_ok">VPN не активен.</string>
+    <string name="net_vpn_on">Активен VPN: он может скрыть PS5. Отключайте его во время передачи.</string>
+    <string name="net_vpn_settings">Открыть настройки VPN</string>
 </resources>

@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk ha rifiutato o non ha risposto. In Magisk → Superutente, attiva GarlicTransfer Enhanced se è nell’elenco. In Magisk → Impostazioni, l’accesso superutente deve consentire le app e la risposta automatica deve essere Chiedi. Poi tocca di nuovo Concedi root.</string>
     <string name="root_denied_manual">%1$s non mostra mai una finestra: apri %1$s → Superutente, attiva GarlicTransfer Enhanced, poi tocca di nuovo Concedi root.</string>
+    <string name="settings_pair_wait">L’abbinamento attende fino a</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">L’abbinamento attende la tua conferma sulla PS5 e le chiavi di GarlicSaves, che aspettano anch’esse in coda. Aumentalo quando la coda è lunga.</string>
+    <string name="net_title">La PS5 non si trova?</string>
+    <string name="net_intro">Controlla la rete di questo telefono in quattro passaggi. Scrivi l’IP della PS5 per controllarla anche.</string>
+    <string name="net_ps5_ip">Indirizzo IP della PS5 (facoltativo)</string>
+    <string name="net_check">Controlla la mia rete</string>
+    <string name="net_checking">Controllo…</string>
+    <string name="net_step_network">Stessa rete della PS5</string>
+    <string name="net_step_ports">Porte</string>
+    <string name="net_step_ipv6">IPv6 link-local</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Da verificare</string>
+    <string name="net_state_problem">Problema</string>
+    <string name="net_network_ok">Questo telefono (%1$s) è sulla stessa rete della PS5.</string>
+    <string name="net_network_unknown">Questo telefono è su una rete (%1$s). Scrivi l’IP della PS5 per confrontare.</string>
+    <string name="net_network_none">Questo telefono non è su nessuna rete. Collegalo al Wi-Fi della PS5.</string>
+    <string name="net_network_nat">Questo dispositivo è una macchina virtuale dietro NAT (%1$s): la PS5 non può raggiungerlo, quindi l’invio qui non funziona. Il download sì.</string>
+    <string name="net_network_other">Questo telefono (%1$s) è su un’altra rete rispetto alla PS5 (%2$s). Usa lo stesso Wi-Fi, non una rete ospiti.</string>
+    <string name="net_network_silent">La PS5 (%1$s) non risponde. È accesa, sulla schermata iniziale e su questo Wi-Fi?</string>
+    <string name="net_ports_ok">Le porte da 1004 a 1006 sono libere: l’invio funziona senza root.</string>
+    <string name="net_ports_root">L’invio richiede il root su questo telefono (porte sotto 1024): tocca Concedi root in Invio. Il download funziona senza.</string>
+    <string name="net_ipv6_ok">Niente da cambiare.</string>
+    <string name="net_ipv6_off">«Preferisci canali IPv6» è attivo, ma questo telefono non ha IPv6 link-local. Disattivalo nelle Impostazioni.</string>
+    <string name="net_vpn_ok">Nessuna VPN attiva.</string>
+    <string name="net_vpn_on">È attiva una VPN: può nascondere la PS5. Spegnila durante i trasferimenti.</string>
+    <string name="net_vpn_settings">Apri impostazioni VPN</string>
 </resources>

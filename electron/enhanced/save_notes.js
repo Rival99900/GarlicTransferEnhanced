@@ -60,5 +60,19 @@
     });
   }
 
-  return { saveKey, get, set, filter, NOTE_LIMIT };
+  // Function = Notes For Titles
+  // 0.5.5 (A8): the notes of the saves of these games (PPSA/CUSA IDs), for
+  // History. Each note once, in the order they were written.
+  function forTitles(titles, storage) {
+    const wanted = new Set([...(titles || [])].map(title => String(title).toUpperCase()));
+    const notes = [];
+    for (const [key, item] of Object.entries(readAll(storage))) {
+      const title = key.split('|')[0].toUpperCase();
+      const note = typeof item?.note === 'string' ? item.note.trim() : '';
+      if (wanted.has(title) && note && !notes.some(other => other.title === title && other.note === note)) notes.push({ title, note });
+    }
+    return notes;
+  }
+
+  return { saveKey, get, set, filter, forTitles, NOTE_LIMIT };
 });

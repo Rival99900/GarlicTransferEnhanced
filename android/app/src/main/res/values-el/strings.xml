@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Το Magisk αρνήθηκε ή δεν απάντησε. Στο Magisk → Υπερχρήστης, ενεργοποιήστε το GarlicTransfer Enhanced αν υπάρχει στη λίστα. Στο Magisk → Ρυθμίσεις, η πρόσβαση υπερχρήστη πρέπει να επιτρέπει εφαρμογές και η αυτόματη απάντηση να είναι Ερώτηση. Μετά πατήστε ξανά Παραχώρηση root.</string>
     <string name="root_denied_manual">Το %1$s δεν εμφανίζει ποτέ παράθυρο: ανοίξτε %1$s → Υπερχρήστης, ενεργοποιήστε το GarlicTransfer Enhanced και πατήστε ξανά Παραχώρηση root.</string>
+    <string name="settings_pair_wait">Η σύζευξη περιμένει έως</string>
+    <string name="settings_pair_wait_minutes">%1$d λεπ.</string>
+    <string name="settings_pair_wait_hint">Η σύζευξη περιμένει την έγκρισή σας στο PS5 και τα κλειδιά του GarlicSaves, που επίσης περιμένουν στην ουρά. Αυξήστε το όταν η ουρά είναι μεγάλη.</string>
+    <string name="net_title">Δεν βρίσκεται το PS5;</string>
+    <string name="net_intro">Ελέγχει το δίκτυο αυτού του τηλεφώνου σε τέσσερα βήματα. Πληκτρολογήστε την IP του PS5 για να ελεγχθεί κι αυτό.</string>
+    <string name="net_ps5_ip">Διεύθυνση IP του PS5 (προαιρετικά)</string>
+    <string name="net_check">Έλεγχος δικτύου</string>
+    <string name="net_checking">Έλεγχος…</string>
+    <string name="net_step_network">Ίδιο δίκτυο με το PS5</string>
+    <string name="net_step_ports">Θύρες</string>
+    <string name="net_step_ipv6">IPv6 link-local</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Για έλεγχο</string>
+    <string name="net_state_problem">Πρόβλημα</string>
+    <string name="net_network_ok">Αυτό το τηλέφωνο (%1$s) είναι στο ίδιο δίκτυο με το PS5.</string>
+    <string name="net_network_unknown">Αυτό το τηλέφωνο είναι σε δίκτυο (%1$s). Πληκτρολογήστε την IP του PS5 για σύγκριση.</string>
+    <string name="net_network_none">Αυτό το τηλέφωνο δεν είναι σε δίκτυο. Συνδέστε το στο Wi-Fi του PS5.</string>
+    <string name="net_network_nat">Αυτή η συσκευή είναι εικονική μηχανή πίσω από NAT (%1$s): το PS5 δεν μπορεί να τη φτάσει, οπότε η αποστολή δεν λειτουργεί εδώ. Η λήψη λειτουργεί.</string>
+    <string name="net_network_other">Αυτό το τηλέφωνο (%1$s) είναι σε άλλο δίκτυο από το PS5 (%2$s). Χρησιμοποιήστε το ίδιο Wi-Fi, όχι δίκτυο επισκεπτών.</string>
+    <string name="net_network_silent">Το PS5 (%1$s) δεν απαντά. Είναι ανοιχτό, στην αρχική οθόνη και σε αυτό το Wi-Fi;</string>
+    <string name="net_ports_ok">Οι θύρες 1004 έως 1006 είναι ελεύθερες: η αποστολή λειτουργεί χωρίς root.</string>
+    <string name="net_ports_root">Η αποστολή χρειάζεται root σε αυτό το τηλέφωνο (θύρες κάτω από 1024): πατήστε Παραχώρηση root στην Αποστολή. Η λήψη λειτουργεί χωρίς.</string>
+    <string name="net_ipv6_ok">Τίποτα για αλλαγή.</string>
+    <string name="net_ipv6_off">Το «Προτίμηση καναλιών IPv6» είναι ενεργό, αλλά το τηλέφωνο δεν έχει IPv6 link-local. Απενεργοποιήστε το στις Ρυθμίσεις.</string>
+    <string name="net_vpn_ok">Κανένα ενεργό VPN.</string>
+    <string name="net_vpn_on">Υπάρχει ενεργό VPN: μπορεί να κρύψει το PS5. Απενεργοποιήστε το στις μεταφορές.</string>
+    <string name="net_vpn_settings">Άνοιγμα ρυθμίσεων VPN</string>
 </resources>

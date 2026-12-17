@@ -89,17 +89,27 @@ function createTransferWatch({ history, window = () => null, notify = () => {}, 
     setProgress(-1);
   }
 
+  // Function = Clean Queue
+  function cleanQueue(queue) {
+    if (!queue || typeof queue !== 'object' || !/^[a-z0-9]{1,24}$/i.test(String(queue.id || ''))) return null;
+    const index = Number(queue.index), size = Number(queue.size);
+    if (!Number.isSafeInteger(index) || !Number.isSafeInteger(size) || index < 1 || size < index || size > 500) return null;
+    return { id: String(queue.id), index, size };
+  }
+
   // Function = Begin
   // kind: 'download' | 'upload'. names: save names already known (upload).
   // consoleName / userName: the names shown in the app (no address or ID).
   // entryIds: Library entries sent by an upload, so History can redo it.
-  function begin(kind, { names: saveNames = [], count = 0, consoleName = '', userName = '', entryIds = [], storage = false } = {}) {
+  // queue (0.5.5, A4): { id, index, size } when the upload is part of a queue.
+  function begin(kind, { names: saveNames = [], count = 0, consoleName = '', userName = '', entryIds = [], storage = false, queue = null } = {}) {
     clearProgress();
     const redoIds = Array.isArray(entryIds)
       ? entryIds.map(Number).filter(id => Number.isSafeInteger(id) && id >= 0).slice(0, NAME_LIMIT) : [];
     current = { kind, started: now(), count: Math.max(0, Number(count) || 0), bytes: 0,
       names: saveNames.map(name => cleanText(name, 120)).filter(Boolean).slice(0, NAME_LIMIT), fileBytes: new Map(),
-      consoleName: cleanText(consoleName, 80), userName: cleanText(userName, 80), entryIds: redoIds, storage: storage === true };
+      consoleName: cleanText(consoleName, 80), userName: cleanText(userName, 80), entryIds: redoIds, storage: storage === true,
+      queue: cleanQueue(queue) };
     if (kind === 'upload') setProgress(2, { mode: 'indeterminate' });
   }
 
@@ -121,6 +131,7 @@ function createTransferWatch({ history, window = () => null, notify = () => {}, 
     if (session.consoleName) entry.consoleName = session.consoleName;
     if (session.userName) entry.userName = session.userName;
     if (session.entryIds.length) entry.redo = { entryIds: session.entryIds, storage: session.storage };
+    if (session.queue) entry.queue = session.queue;
     try {
       history?.add(entry);
     } catch (error) {

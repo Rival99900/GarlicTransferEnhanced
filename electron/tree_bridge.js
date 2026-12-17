@@ -161,6 +161,11 @@
           const save = savesByFile.get(fileKey(entry, file)); if (save && !isBusy()) return openSave(save);
         },
         fileActions,
+        // GarlicTransfer Enhanced 0.5.5 (A8): the star and note of each save.
+        fileNote: (entry, file) => {
+          const save = savesByFile.get(fileKey(entry, file));
+          return save && globalThis.GarlicSaveNotes ? globalThis.GarlicSaveNotes.get(save) : null;
+        },
         ...(getGameActions ? { gameActions } : {}),
       });
     }

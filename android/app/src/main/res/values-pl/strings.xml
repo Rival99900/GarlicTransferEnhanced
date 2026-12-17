@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk odmówił lub nie odpowiedział. W Magisk → Superużytkownik włącz GarlicTransfer Enhanced, jeśli jest na liście. W Magisk → Ustawienia dostęp superużytkownika musi zezwalać aplikacjom, a automatyczna odpowiedź musi być ustawiona na Pytaj. Potem ponownie stuknij Przyznaj roota.</string>
     <string name="root_denied_manual">%1$s nigdy nie pokazuje okienka: otwórz %1$s → Superużytkownik, włącz GarlicTransfer Enhanced i ponownie stuknij Przyznaj roota.</string>
+    <string name="settings_pair_wait">Parowanie czeka do</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">Parowanie czeka na twoją zgodę na PS5 i na klucze GarlicSaves, które też czekają w kolejce. Zwiększ, gdy kolejka jest długa.</string>
+    <string name="net_title">Nie można znaleźć PS5?</string>
+    <string name="net_intro">Sprawdza sieć tego telefonu w czterech krokach. Wpisz IP konsoli PS5, aby sprawdzić także ją.</string>
+    <string name="net_ps5_ip">Adres IP PS5 (opcjonalnie)</string>
+    <string name="net_check">Sprawdź moją sieć</string>
+    <string name="net_checking">Sprawdzanie…</string>
+    <string name="net_step_network">Ta sama sieć co PS5</string>
+    <string name="net_step_ports">Porty</string>
+    <string name="net_step_ipv6">IPv6 link-local</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Do sprawdzenia</string>
+    <string name="net_state_problem">Problem</string>
+    <string name="net_network_ok">Ten telefon (%1$s) jest w tej samej sieci co PS5.</string>
+    <string name="net_network_unknown">Ten telefon jest w sieci (%1$s). Wpisz IP konsoli PS5, aby porównać.</string>
+    <string name="net_network_none">Ten telefon nie jest w żadnej sieci. Połącz go z Wi-Fi konsoli PS5.</string>
+    <string name="net_network_nat">To urządzenie to maszyna wirtualna za NAT (%1$s): PS5 nie może do niego dotrzeć, więc wysyłanie tu nie działa. Pobieranie działa.</string>
+    <string name="net_network_other">Ten telefon (%1$s) jest w innej sieci niż PS5 (%2$s). Użyj tego samego Wi-Fi, nie sieci dla gości.</string>
+    <string name="net_network_silent">PS5 (%1$s) nie odpowiada. Czy jest włączona, na ekranie głównym i w tym Wi-Fi?</string>
+    <string name="net_ports_ok">Porty od 1004 do 1006 są wolne: wysyłanie działa bez roota.</string>
+    <string name="net_ports_root">Wysyłanie wymaga roota na tym telefonie (porty poniżej 1024): dotknij Przyznaj root w Wysyłaniu. Pobieranie działa bez niego.</string>
+    <string name="net_ipv6_ok">Nic do zmiany.</string>
+    <string name="net_ipv6_off">„Preferuj kanały IPv6” jest włączone, ale ten telefon nie ma IPv6 link-local. Wyłącz to w Ustawieniach.</string>
+    <string name="net_vpn_ok">Brak aktywnego VPN.</string>
+    <string name="net_vpn_on">Aktywny jest VPN: może ukryć PS5. Wyłącz go podczas transferów.</string>
+    <string name="net_vpn_settings">Otwórz ustawienia VPN</string>
 </resources>

@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk 拒絕了或沒有響應。請在 Magisk → 超級使用者中打開 GarlicTransfer Enhanced（如果在列表裡）。在 Magisk → 設定中，超級使用者存取必須允許應用，自動響應必須為「詢問」。然後再次點按「授予 root」。</string>
     <string name="root_denied_manual">%1$s 從不彈出確認視窗：打開 %1$s → 超級使用者，打開 GarlicTransfer Enhanced，然後再次點按「授予 root」。</string>
+    <string name="settings_pair_wait">配對最多等待</string>
+    <string name="settings_pair_wait_minutes">%1$d 分鐘</string>
+    <string name="settings_pair_wait_hint">配對會等待你在 PS5 上的確認，以及同樣在佇列中等待的 GarlicSaves 金鑰。佇列很長時請调高。</string>
+    <string name="net_title">找不到 PS5？</string>
+    <string name="net_intro">分四步檢查這部手機的網路。輸入 PS5 的 IP 位址也會一起檢查。</string>
+    <string name="net_ps5_ip">PS5 的 IP 位址(可選)</string>
+    <string name="net_check">檢查我的網路</string>
+    <string name="net_checking">正在檢查…</string>
+    <string name="net_step_network">與 PS5 同一網路</string>
+    <string name="net_step_ports">端口</string>
+    <string name="net_step_ipv6">連結本機 IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">正常</string>
+    <string name="net_state_check">需檢查</string>
+    <string name="net_state_problem">有問題</string>
+    <string name="net_network_ok">這部手機(%1$s)與 PS5 在同一網路。</string>
+    <string name="net_network_unknown">這部手機在網路(%1$s)中。輸入 PS5 的 IP 位址進行比较。</string>
+    <string name="net_network_none">這部手機未連接網路。請連接到 PS5 的 Wi-Fi。</string>
+    <string name="net_network_nat">此設備是 NAT 後面的虚擬機(%1$s)：PS5 無法連接到它，因此這裡無法上傳。下載仍可用。</string>
+    <string name="net_network_other">這部手機(%1$s)與 PS5(%2$s)不在同一網路。請使用同一個 Wi-Fi，不要用訪客網路。</string>
+    <string name="net_network_silent">PS5(%1$s)沒有響應。它是否已開機、在主畫面並連着這個 Wi-Fi？</string>
+    <string name="net_ports_ok">端口 1004 到 1006 空閒：無需 root 即可上傳。</string>
+    <string name="net_ports_root">這部手機上傳需要 root(低於 1024 的端口)：請在「上傳」中點按「授予 root」。下載不需要。</string>
+    <string name="net_ipv6_ok">無需更改。</string>
+    <string name="net_ipv6_off">已開啟「優先使用 IPv6 通道」，但這部手機沒有連結本機 IPv6。請在設定中關閉。</string>
+    <string name="net_vpn_ok">沒有啟用的 VPN。</string>
+    <string name="net_vpn_on">VPN 已啟用：可能會讓 PS5 不可見。傳輸時請關閉。</string>
+    <string name="net_vpn_settings">打開 VPN 設定</string>
 </resources>

@@ -111,6 +111,8 @@ function cleanProblem(problem = {}) {
     errors,
     includeLog: value.includeLog !== false,
     includeHistory: value.includeHistory !== false,
+    // 0.5.5 (A9): Help → Tester mode adds the platform lines to the summary.
+    tester: value.tester === true,
   };
 }
 
@@ -143,6 +145,7 @@ function reportText({ app = {}, versions = process.versions, settings = {}, hist
     `Version: ${app.version || 'unknown'}`,
     `Packaged: ${app.packaged ? 'yes' : 'no'}`,
     `Portable: ${app.portable ? 'yes' : 'no'}`,
+    ...(asked.tester ? [`Tester mode: on (${testerInstall(app)})`] : []),
     `Interface language: ${app.language || 'unknown'}`,
     `Electron: ${versions.electron || '-'}, Chrome: ${versions.chrome || '-'}, Node: ${versions.node || '-'}`,
     `Python: ${python || 'not checked'}`,
@@ -204,6 +207,15 @@ function buildBugReport({ app, settings, history = [], log = '', previousLog = '
   return zip(files, now);
 }
 
+// Function = Tester Install
+// How this copy was installed, for testers' reports (0.5.5, A9).
+function testerInstall(app = {}) {
+  if (app.chromeos) return 'Linux on ChromeOS';
+  if (app.portable) return 'portable';
+  if (app.installKind) return String(app.installKind).replace(/[^a-z0-9 -]/gi, '').slice(0, 20);
+  return app.packaged ? 'installed' : 'from source';
+}
+
 // Function = Summary
 // A few lines to paste in a GitHub issue, without personal details.
 function summaryText({ app = {}, osModule = os, problem = {} } = {}) {
@@ -212,6 +224,7 @@ function summaryText({ app = {}, osModule = os, problem = {} } = {}) {
     `GarlicTransfer Enhanced ${app.version || 'unknown'}${app.portable ? ' (portable)' : ''}`,
     `System: ${osModule.type()} ${osModule.release()} (${osModule.arch()})`,
     `While: ${AREAS[asked.area]}`,
+    ...(asked.tester ? [`Tester mode: ${osModule.platform()} ${osModule.arch()}, ${testerInstall(app)}`] : []),
     '',
     asked.text || '(Describe what happened here.)',
   ];

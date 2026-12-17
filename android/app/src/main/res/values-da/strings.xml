@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk afviste eller svarede ikke. Slå GarlicTransfer Enhanced til i Magisk → Superbruger, hvis den står på listen. I Magisk → Indstillinger skal superbrugeradgang tillade apps, og automatisk svar skal være Spørg. Tryk derefter på Giv root igen.</string>
     <string name="root_denied_manual">%1$s viser aldrig et vindue: åbn %1$s → Superbruger, slå GarlicTransfer Enhanced til, og tryk på Giv root igen.</string>
+    <string name="settings_pair_wait">Parringen venter op til</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">Parringen venter på din godkendelse på PS5\'en og på GarlicSaves-nøglerne, som også venter i køen. Sæt den op, når køen er lang.</string>
+    <string name="net_title">Kan PS5\'en ikke findes?</string>
+    <string name="net_intro">Tjekker telefonens netværk i fire trin. Skriv PS5\'ens IP-adresse for også at tjekke den.</string>
+    <string name="net_ps5_ip">PS5\'ens IP-adresse (valgfri)</string>
+    <string name="net_check">Tjek mit netværk</string>
+    <string name="net_checking">Tjekker…</string>
+    <string name="net_step_network">Samme netværk som PS5\'en</string>
+    <string name="net_step_ports">Porte</string>
+    <string name="net_step_ipv6">Link-local IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Tjek</string>
+    <string name="net_state_problem">Problem</string>
+    <string name="net_network_ok">Denne telefon (%1$s) er på samme netværk som PS5\'en.</string>
+    <string name="net_network_unknown">Denne telefon er på et netværk (%1$s). Skriv PS5\'ens IP-adresse for at sammenligne.</string>
+    <string name="net_network_none">Denne telefon er ikke på noget netværk. Forbind den til PS5\'ens wi-fi.</string>
+    <string name="net_network_nat">Denne enhed er en virtuel maskine bag NAT (%1$s): PS5\'en kan ikke nå den, så upload virker ikke her. Download virker.</string>
+    <string name="net_network_other">Denne telefon (%1$s) er på et andet netværk end PS5\'en (%2$s). Brug samme wi-fi, ikke et gæstenetværk.</string>
+    <string name="net_network_silent">PS5\'en (%1$s) svarer ikke. Er den tændt, på startskærmen og på dette wi-fi?</string>
+    <string name="net_ports_ok">Port 1004 til 1006 er ledige: upload virker uden root.</string>
+    <string name="net_ports_root">Upload kræver root på denne telefon (porte under 1024): tryk på Giv root under Upload. Download virker uden.</string>
+    <string name="net_ipv6_ok">Intet at ændre.</string>
+    <string name="net_ipv6_off">»Foretræk IPv6-kanaler« er slået til, men telefonen har ingen link-local IPv6. Slå det fra i Indstillinger.</string>
+    <string name="net_vpn_ok">Ingen VPN er aktiv.</string>
+    <string name="net_vpn_on">En VPN er aktiv: den kan skjule PS5\'en. Slå den fra under overførsler.</string>
+    <string name="net_vpn_settings">Åbn VPN-indstillinger</string>
 </resources>

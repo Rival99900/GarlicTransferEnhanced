@@ -349,6 +349,15 @@
       list.textContent = names.length > 5 ? uiText`${shown} and ${names.length - 5} more` : shown;
       item.append(list);
     }
+    // 0.5.5 (A8): the Library notes of these games, kept on this PC only.
+    const titles = names.map(name => String(name).match(/\b(?:PPSA|CUSA)\d{5}\b/i)?.[0]).filter(Boolean);
+    const notes = root.GarlicSaveNotes?.forTitles?.(titles) || [];
+    if (notes.length) {
+      const line = document.createElement('p');
+      line.className = 'history-notes';
+      line.textContent = notes.slice(0, 3).map(item => `${item.title}: ${item.note}`).join(' · ');
+      item.append(line);
+    }
     if (item.dataset.outcome !== 'done' && entry.message) {
       const reason = document.createElement('p');
       reason.className = 'history-reason';
@@ -373,7 +382,33 @@
       redo.addEventListener('click', () => { void root.redoTransfer(entry); });
       item.append(redo);
     }
-    item.dataset.search = [...names, entry.consoleName, entry.userName].filter(Boolean).join(' ').toLowerCase();
+    item.dataset.search = [...names, ...notes.map(note => note.note), entry.consoleName, entry.userName].filter(Boolean).join(' ').toLowerCase();
+    return item;
+  }
+
+  // Function = History Queue
+  // 0.5.5 (A4): "Upload queue · 3 saves: 2 sent, 1 failed", then its transfers.
+  function historyQueueItem(group) {
+    const item = document.createElement('li');
+    item.className = 'history-item history-queue';
+    item.dataset.kind = 'upload';
+    const sent = group.entries.filter(entry => entry.outcome === 'done').length;
+    item.dataset.outcome = sent === group.entries.length ? 'done' : 'error';
+    const head = document.createElement('div');
+    head.className = 'history-head';
+    const title = document.createElement('strong');
+    const size = Math.max(group.queue.size, group.entries.length);
+    title.textContent = uiText`Upload queue · ${size} saves`;
+    const facts = document.createElement('span');
+    facts.className = 'history-queue-facts';
+    facts.textContent = uiText`${sent} sent, ${group.entries.length - sent} failed`;
+    head.append(title, facts);
+    const inner = document.createElement('ol');
+    inner.className = 'history-queue-list';
+    const children = group.entries.map(entry => historyItem(entry));
+    inner.append(...children);
+    item.append(head, inner);
+    item.dataset.search = children.map(child => child.dataset.search || '').join(' ');
     return item;
   }
 
@@ -457,7 +492,9 @@
     search?.addEventListener('input', applyFilter);
     kind?.addEventListener('change', applyFilter);
     const render = entries => {
-      list.replaceChildren(...entries.map(entry => historyItem(entry)));
+      // 0.5.5 (A4): the transfers of an upload queue under one item.
+      const grouped = root.GarlicUploadQueue ? root.GarlicUploadQueue.groupHistory(entries) : entries;
+      list.replaceChildren(...grouped.map(item => (item.queue ? historyQueueItem(item) : historyItem(item))));
       empty.hidden = entries.length > 0;
       clear.disabled = entries.length === 0;
       const saves = entries.filter(entry => entry.outcome === 'done').reduce((sum, entry) => sum + (Number(entry.count) || 0), 0);
@@ -506,7 +543,67 @@
       includeLog: value('reportIncludeLog') ? value('reportIncludeLog').checked : true,
       includeHistory: value('reportIncludeHistory') ? value('reportIncludeHistory').checked : true,
       errors,
+      tester: testerMode(),
     };
+  }
+
+  // localStorage throws in a page without an origin (tests): no storage then.
+  function safeStorage() {
+    try { return root.localStorage; } catch { return null; }
+  }
+
+  // Function = Tester Mode
+  // 0.5.5 (A9): Help → Tester mode turns on the technical details of the
+  // log, adds the platform and the kind of install to the bug report and
+  // shows the tester sheet. Kept on this PC (gte.testerMode).
+  const TESTER_SHEET = 'https://github.com/Rival99900/GarlicTransferEnhanced/blob/main/docs/TESTING-COMMUNITY.md';
+  function testerMode(storage) {
+    try { return (storage || root.localStorage)?.getItem('gte.testerMode') === '1'; } catch { return false; }
+  }
+  function wireTesterMode(api = root.garlicEnhanced, storage = safeStorage()) {
+    const toggle = document.getElementById('testerMode');
+    const sheet = document.getElementById('testerSheetBtn');
+    if (!toggle || toggle.dataset.wired) return false;
+    toggle.dataset.wired = '1';
+    const apply = on => {
+      document.body.dataset.tester = on ? 'on' : '';
+      if (sheet) sheet.hidden = !on;
+      const details = document.getElementById('logDetails');
+      if (on && details && !details.checked) {
+        details.checked = true;
+        details.dispatchEvent(new Event('change'));
+      }
+    };
+    toggle.checked = testerMode(storage);
+    apply(toggle.checked);
+    toggle.addEventListener('change', () => {
+      try { storage?.setItem('gte.testerMode', toggle.checked ? '1' : '0'); } catch { /* private window: not kept */ }
+      apply(toggle.checked);
+    });
+    sheet?.addEventListener('click', () => { void api?.openLink?.(TESTER_SHEET); });
+    return true;
+  }
+
+  // Function = ChromeOS Notice
+  // 0.5.5 (A10): Linux on a Chromebook runs behind ChromeOS's own network
+  // (100.115.92.x), so the PS5 cannot reach the app. Said at once on the
+  // Console page, with the Android app as the way out.
+  const ANDROID_RELEASES = 'https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest';
+  async function wireChromeOsNotice(api = root.garlicEnhanced, storage = safeStorage()) {
+    const card = document.getElementById('chromeOsNotice');
+    if (!card || card.dataset.wired || !api?.platformInfo) return false;
+    card.dataset.wired = '1';
+    let info = null;
+    try { info = await api.platformInfo(); } catch { info = null; }
+    let hidden = false;
+    try { hidden = storage?.getItem('gte.chromeOsNoticeHidden') === '1'; } catch { hidden = false; }
+    card.hidden = !info?.chromeos || hidden;
+    document.getElementById('chromeOsAndroidBtn')?.addEventListener('click', () => { void api.openLink?.(ANDROID_RELEASES); });
+    document.getElementById('chromeOsHideBtn')?.addEventListener('click', () => {
+      card.hidden = true;
+      try { storage?.setItem('gte.chromeOsNoticeHidden', '1'); } catch { /* private window */ }
+    });
+    return Boolean(info?.chromeos);
   }
   function wireBugReport(api = root.garlicEnhanced) {
     const button = document.getElementById('bugReportBtn');
@@ -1014,6 +1111,26 @@
     return true;
   }
 
+  // GarlicTransfer Enhanced 0.5.5: how long pairing waits (the PS5 approval and
+  // the GarlicSaves keys, which wait in the queue too), 5 to 30 minutes.
+  const PAIR_WAIT_CHOICES = [5, 10, 15, 20, 25, 30];
+  function pairWaitMinutes(storage = safeStorage()) {
+    let stored = null;
+    try { stored = storage?.getItem('gte.pairWaitMinutes'); } catch { stored = null; }
+    const minutes = Number(stored);
+    return PAIR_WAIT_CHOICES.includes(minutes) ? minutes : 5;
+  }
+  function wirePairWait(storage = safeStorage()) {
+    const select = document.getElementById('pairWaitMinutes');
+    if (!select || select.dataset.wired) return false;
+    select.dataset.wired = '1';
+    select.value = String(pairWaitMinutes(storage));
+    select.addEventListener('change', () => {
+      try { storage?.setItem('gte.pairWaitMinutes', select.value); } catch { /* private window: keep the default */ }
+    });
+    return true;
+  }
+
   // Interface size (90 to 125 %), applied at once by the main process and kept
   // with the window size (enhanced/window_state.cjs).
   async function wireZoom(api = root.garlicEnhanced) {
@@ -1092,8 +1209,67 @@
         lines.push(`[${item.state}] ${item.title}${item.detail ? ` — ${item.detail}` : ''}`);
       }
       lastText = lines.join('\n');
+      renderSteps(report);
       if (repair) repair.hidden = !(report.platform === 'win32' && (report.results || []).some(item => item.fix === 'repair'));
       if (copy) copy.hidden = !lines.length;
+    };
+    // 0.5.5 (A3): the five steps, green / orange / red, each with its action.
+    const stepList = document.getElementById('networkCheckSteps');
+    const details = document.getElementById('networkCheckDetails');
+    const STEP_TITLES = {
+      network: () => uiText('Same network as the PS5'), firewall: () => uiText('Firewall'), ports: () => uiText('Ports free'),
+      ipv6: () => uiText('IPv6 link-local'), vpn: () => uiText('VPN and virtual cards'),
+    };
+    const STATE_TEXT = { ok: () => uiText('OK'), warn: () => uiText('To check'), fail: () => uiText('Problem'), skip: () => uiText('Not checked') };
+    const ACTIONS = {
+      repair: () => uiText('Open the firewall for the app'),
+      'vpn-settings': () => uiText('Turn off the VPN for this network'),
+      'firewall-settings': () => uiText('Open the firewall settings'),
+    };
+    const renderSteps = report => {
+      if (!stepList) return;
+      const steps = Array.isArray(report.steps) ? report.steps : [];
+      stepList.replaceChildren();
+      stepList.hidden = !steps.length;
+      if (details) details.hidden = !(report.results || []).length;
+      steps.forEach((step, index) => {
+        const row = document.createElement('li');
+        row.className = `network-step is-${step.state}`;
+        const number = document.createElement('span');
+        number.className = 'network-step-number';
+        number.textContent = String(index + 1);
+        const body = document.createElement('div');
+        body.className = 'network-step-body';
+        const head = document.createElement('div');
+        head.className = 'network-step-head';
+        const title = document.createElement('strong');
+        title.textContent = STEP_TITLES[step.id]?.() || step.title;
+        const badge = document.createElement('span');
+        badge.className = 'network-step-state';
+        badge.textContent = (STATE_TEXT[step.state] || STATE_TEXT.skip)();
+        head.append(title, badge);
+        body.append(head);
+        const worst = (step.items || []).find(item => item.state === step.state) || (step.items || [])[0];
+        if (worst) {
+          const text = document.createElement('p');
+          const shown = (value, raw) => (raw?.parts ? uiText(raw.parts, ...raw.values) : uiText(value));
+          text.textContent = shown(worst.title, worst.titleText);
+          body.append(text);
+        }
+        if (step.action && ACTIONS[step.action] && !(step.action === 'repair' && report.platform !== 'win32')) {
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.className = 'network-step-action';
+          action.textContent = ACTIONS[step.action]();
+          action.addEventListener('click', () => {
+            if (step.action === 'repair') repair?.click();
+            else void api.openNetworkSettings?.(step.action);
+          });
+          body.append(action);
+        }
+        row.append(number, body);
+        stepList.append(row);
+      });
     };
     const run = async () => {
       fillAddress();
@@ -1184,6 +1360,9 @@
     wireTempFiles();
     wireUploadStop();
     wireOracleWait();
+    wirePairWait();
+    wireTesterMode();
+    void wireChromeOsNotice();
     root.GarlicGlobalSearch?.wire();
     root.GarlicAutoBackup?.wire();
     wireZoom().catch(() => {});
@@ -1198,7 +1377,7 @@
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { wirePageLinks, wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, filterHistory, historyStats, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize, uploadStopMinutes, wireUploadStop, oracleWaitMinutes, wireOracleWait, wireZoom, wireSessionLogs, wireNetworkCheck, wirePs5Code };
+  root.GarlicEnhancedUi = { wirePageLinks, wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, historyQueueItem, filterHistory, historyStats, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize, uploadStopMinutes, wireUploadStop, oracleWaitMinutes, wireOracleWait, pairWaitMinutes, wirePairWait, testerMode, wireTesterMode, wireChromeOsNotice, wireZoom, wireSessionLogs, wireNetworkCheck, wirePs5Code };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

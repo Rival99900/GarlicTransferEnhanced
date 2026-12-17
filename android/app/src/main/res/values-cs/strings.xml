@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk odmítl nebo neodpověděl. V Magisk → Superuživatel zapněte GarlicTransfer Enhanced, pokud je v seznamu. V Magisk → Nastavení musí přístup superuživatele povolovat aplikace a automatická odpověď musí být Zeptat se. Pak znovu klepněte na Udělit root.</string>
     <string name="root_denied_manual">%1$s nikdy nezobrazí okno: otevřete %1$s → Superuživatel, zapněte GarlicTransfer Enhanced a znovu klepněte na Udělit root.</string>
+    <string name="settings_pair_wait">Párování čeká až</string>
+    <string name="settings_pair_wait_minutes">%1$d min</string>
+    <string name="settings_pair_wait_hint">Párování čeká na vaše potvrzení na PS5 a na klíče GarlicSaves, které také čekají ve frontě. Zvyšte to, když je fronta dlouhá.</string>
+    <string name="net_title">PS5 nelze najít?</string>
+    <string name="net_intro">Zkontroluje síť tohoto telefonu ve čtyřech krocích. Zadejte IP adresu PS5 a zkontroluje se i ona.</string>
+    <string name="net_ps5_ip">IP adresa PS5 (volitelné)</string>
+    <string name="net_check">Zkontrolovat síť</string>
+    <string name="net_checking">Kontrola…</string>
+    <string name="net_step_network">Stejná síť jako PS5</string>
+    <string name="net_step_ports">Porty</string>
+    <string name="net_step_ipv6">Link-local IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Zkontrolovat</string>
+    <string name="net_state_problem">Problém</string>
+    <string name="net_network_ok">Tento telefon (%1$s) je ve stejné síti jako PS5.</string>
+    <string name="net_network_unknown">Tento telefon je v síti (%1$s). Zadejte IP adresu PS5 pro porovnání.</string>
+    <string name="net_network_none">Tento telefon není v žádné síti. Připojte ho k Wi-Fi konzole PS5.</string>
+    <string name="net_network_nat">Toto zařízení je virtuální stroj za NAT (%1$s): PS5 se k němu nedostane, takže odesílání zde nefunguje. Stahování funguje.</string>
+    <string name="net_network_other">Tento telefon (%1$s) je v jiné síti než PS5 (%2$s). Použijte stejnou Wi-Fi, ne síť pro hosty.</string>
+    <string name="net_network_silent">PS5 (%1$s) neodpovídá. Je zapnutá, na domovské obrazovce a v této Wi-Fi?</string>
+    <string name="net_ports_ok">Porty 1004 až 1006 jsou volné: odesílání funguje bez rootu.</string>
+    <string name="net_ports_root">Odesílání na tomto telefonu potřebuje root (porty pod 1024): klepněte na Udělit root v Odesílání. Stahování funguje i bez něj.</string>
+    <string name="net_ipv6_ok">Není co měnit.</string>
+    <string name="net_ipv6_off">„Upřednostnit kanály IPv6“ je zapnuté, ale tento telefon nemá link-local IPv6. Vypněte to v Nastavení.</string>
+    <string name="net_vpn_ok">Žádná VPN není aktivní.</string>
+    <string name="net_vpn_on">Je aktivní VPN: může skrýt PS5. Během přenosů ji vypněte.</string>
+    <string name="net_vpn_settings">Otevřít nastavení VPN</string>
 </resources>

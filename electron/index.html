@@ -95,6 +95,15 @@
           <p class="page-desc">Find PlayStations and choose your JB helper and source or receiving PS5.</p>
         </div>
 
+        <section id="chromeOsNotice" class="card chromeos-notice" role="note" hidden>
+          <h3>Linux on a Chromebook</h3>
+          <p>ChromeOS runs Linux apps behind its own network, so the PS5 cannot reach this app: the search finds nothing and transfers cannot start. Use the Android app on this Chromebook, or this app on a Windows PC, a Mac or a Linux PC.</p>
+          <div class="settings-actions">
+            <button id="chromeOsAndroidBtn" class="btn-primary" type="button">Get the Android app</button>
+            <button id="chromeOsHideBtn" type="button">Hide</button>
+          </div>
+        </section>
+
         <section id="startGuide" class="card guide-card start-guide" aria-labelledby="startGuideHeading">
           <div class="guide-head">
             <h3 id="startGuideHeading">Getting started</h3>
@@ -265,6 +274,7 @@
             <label class="checkbox"><input id="selectAllEntries" type="checkbox" disabled> Select all</label>
             <span id="entryCount">No items selected</span>
             <button id="downloadSelectedBtn" type="button" disabled>Download selected</button>
+            <button id="compareLibraryBtn" type="button" class="btn-secondary" disabled title="Saves only on the PS5, only on this PC, or on both">Compare with Library</button>
           </div>
           <div id="cmpRemoteTree" class="cmp-only"></div>
           <div class="table-wrap classic-remote-table">
@@ -365,7 +375,7 @@
           </label>
           <div id="externalUploadControls" class="upload-external" hidden>
             <div class="upload-external-btns">
-              <button id="addExternalSaveBtn" type="button">Add external save…</button>
+              <button id="addExternalSaveBtn" type="button" title="Choose the save file, or the save and its .bin key together. The .bin next to a save is added by itself.">Add external save…</button>
               <button id="addExternalFolderBtn" type="button">Add save folder…</button>
               <button id="addExternalZipBtn" type="button">Add save ZIP…</button>
               <button id="exportZipBtn" type="button">Export selected as ZIP…</button>
@@ -375,8 +385,10 @@
             </label>
             <p id="externalTitleHint" class="card-hint external-title-hint" role="status" aria-live="polite"></p>
             <p class="card-hint external-resign-hint">The save must be resigned for the destination user's Account ID (Library → Resign). Otherwise the PS5 keeps it but the game does not show it, and the next uploads of it are skipped.</p>
+            <p class="card-hint external-bin-hint">A PS4 save (CUSA) is two files: the save and its .bin key. Choose either one: the other one in the same folder is added with it.</p>
             <p class="upload-drop-note">You can also drop a save file, save folder or save ZIP on this page.</p>
           </div>
+          <label id="uploadQueueLabel" class="checkbox upload-queue-toggle" hidden><input id="uploadOneByOne" type="checkbox"> Send one by one: each save is its own transfer, and one that fails does not stop the next ones</label>
           <button id="confirmUploadBtn" class="btn-primary upload-confirm" hidden type="button">Upload</button>
         </section>
       </section>
@@ -452,9 +464,29 @@
               <p id="saveStoragePath" class="hint"></p>
               <label class="save-search"><span>Search saves</span>
                 <span id="mySavesSearchCount" class="hint" aria-live="polite" hidden></span>
-                <input id="mySavesSearch" type="search" placeholder="Title, title ID, filename, user, or entry ID" spellcheck="false">
+                <input id="mySavesSearch" type="search" placeholder="Game, PPSA/CUSA ID, Account ID, file, user or note" spellcheck="false">
               </label>
-              <label class="checkbox save-favourites-only"><input id="mySavesFavouritesOnly" type="checkbox"> Favourites only</label>
+              <div class="library-filters">
+                <label class="checkbox save-favourites-only"><input id="mySavesFavouritesOnly" type="checkbox"> Favourites only</label>
+                <label>Platform<select id="libraryPlatformFilter">
+                  <option value="all">All</option>
+                  <option value="ps5">PS5</option>
+                  <option value="ps4">PS4</option>
+                </select></label>
+                <label>Size<select id="librarySizeFilter">
+                  <option value="all">Any size</option>
+                  <option value="small">Under 1 MB</option>
+                  <option value="medium">1 to 100 MB</option>
+                  <option value="large">Over 100 MB</option>
+                </select></label>
+                <label>Sort<select id="librarySort">
+                  <option value="default">By user and game</option>
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="name">Game name</option>
+                  <option value="largest">Largest first</option>
+                </select></label>
+              </div>
               <div id="cmpLibraryTree" class="cmp-only"></div>
               <div id="classicLibraryTree" class="cmp-tree classic-library-tree"></div>
             </section>
@@ -639,8 +671,17 @@
               <option value="30" selected>30 minutes</option>
               <option value="60">60 minutes</option>
             </select></label>
+            <label>Pairing waits up to<select id="pairWaitMinutes">
+              <option value="5" selected>5 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="20">20 minutes</option>
+              <option value="25">25 minutes</option>
+              <option value="30">30 minutes</option>
+            </select></label>
           </div>
           <p class="card-hint">When the GarlicSaves free queue is long or closed, the app keeps your place and tries again until this time is up. Keep the PS5 on the Data Transfer screen meanwhile.</p>
+          <p class="card-hint">Pairing waits for your approval on the PS5 and for the GarlicSaves keys, which also wait in the queue. Raise it when the queue is long.</p>
           <div class="settings-actions">
             <button id="localOracleSetupBtn" type="button">Set up a jailbroken PS5…</button>
             <span class="card-hint">Makes the transfer keys without GarlicSaves.</span>
@@ -791,6 +832,13 @@
           <p class="card-hint help-everywhere">Looking for a save, a PS5 or a setting? <button id="globalSearchBtn" class="link-button" type="button">Search everywhere</button> (Ctrl+K, ⌘K on a Mac).</p>
         </div>
 
+        <div id="testerCard" class="card tester-card">
+          <h3>Tester mode</h3>
+          <label class="checkbox"><input id="testerMode" type="checkbox"> Turn on tester mode</label>
+          <p class="card-hint">For people who test new versions: the log shows its technical details, and the bug report says which system and which kind of install (setup, portable, AppImage…) you use.</p>
+          <button id="testerSheetBtn" type="button" hidden>Open the tester sheet</button>
+        </div>
+
         <div id="networkCheckCard" class="card network-check">
           <h3>The PS5 is not found?</h3>
           <p class="card-hint">This checks the network of this PC and, if you give its address, the PS5. Nothing is changed until you click Repair.</p>
@@ -798,7 +846,10 @@
             <label>PS5 IP address (optional)<input id="networkCheckPs5" inputmode="decimal" placeholder="192.168.1.20" spellcheck="false" autocomplete="off"></label>
             <button id="networkCheckBtn" class="btn-primary" type="button">Check my network</button>
           </div>
+          <ol id="networkCheckSteps" class="network-check-steps" aria-label="Network check in five steps" hidden></ol>
+          <details id="networkCheckDetails" class="network-check-details" hidden><summary>Details of each check</summary>
           <ul id="networkCheckResults" class="network-check-results" aria-live="polite"></ul>
+          </details>
           <div class="settings-actions">
             <button id="networkRepairBtn" type="button" hidden>Repair the network (administrator)</button>
             <button id="networkCopyBtn" type="button" hidden>Copy the result</button>
@@ -1317,6 +1368,19 @@
     <p>The modal will close automatically when the PS5 is paired.</p>
     <button id="pairingCancelBtn" type="button">Cancel pairing</button>
   </dialog>
+  <dialog id="compareModal" class="modal compare-modal" aria-labelledby="compareTitle">
+    <h2 id="compareTitle">PS5 and Library</h2>
+    <p id="compareSummary" class="card-hint"></p>
+    <div class="compare-columns">
+      <section class="compare-column" data-column="ps5"><h3>Only on the PS5 <span class="compare-count" id="compareCountPs5"></span></h3><ul id="compareListPs5"></ul></section>
+      <section class="compare-column" data-column="both"><h3>On both <span class="compare-count" id="compareCountBoth"></span></h3><ul id="compareListBoth"></ul></section>
+      <section class="compare-column" data-column="pc"><h3>Only on this PC <span class="compare-count" id="compareCountPc"></span></h3><ul id="compareListPc"></ul></section>
+    </div>
+    <div class="modal-actions">
+      <button id="compareDownloadBtn" class="btn-primary" type="button">Download what is missing</button>
+      <button id="compareCloseBtn" type="button">Close</button>
+    </div>
+  </dialog>
   <dialog id="uploadModal" class="modal">
     <h2>Upload save</h2>
     <ol>
@@ -1424,6 +1488,8 @@
   <script src="console_locator.js"></script>
   <script src="enhanced/release_notes.js"></script>
   <script src="update_prompt.js"></script>
+  <script src="enhanced/upload_queue.js"></script>
+  <script src="enhanced/save_compare.js"></script>
   <script src="renderer.js"></script>
   <script src="accounts_ui.js"></script>
   <script src="archive_name.cjs"></script>
@@ -1435,6 +1501,7 @@
   <script src="editor_scroll.js"></script>
   <script src="save_inspector.js"></script>
   <script src="enhanced/save_notes.js"></script>
+  <script src="enhanced/library_filters.js"></script>
   <script src="my_saves.js"></script>
   <script src="enhanced/garlic_stats_view.js"></script>
   <script src="enhanced/priority_queue_view.js"></script>

@@ -153,4 +153,32 @@
     </plurals>
     <string name="root_denied_magisk">Magisk hat abgelehnt oder nicht geantwortet. Schalten Sie in Magisk → Superuser GarlicTransfer Enhanced ein, falls es aufgeführt ist. In Magisk → Einstellungen muss der Superuser-Zugriff Apps erlauben und die automatische Antwort auf Nachfragen stehen. Tippen Sie dann erneut auf Root erlauben.</string>
     <string name="root_denied_manual">%1$s zeigt nie ein Fenster: Öffnen Sie %1$s → Superuser, schalten Sie GarlicTransfer Enhanced ein und tippen Sie erneut auf Root erlauben.</string>
+    <string name="settings_pair_wait">Kopplung wartet bis zu</string>
+    <string name="settings_pair_wait_minutes">%1$d Min.</string>
+    <string name="settings_pair_wait_hint">Die Kopplung wartet auf Ihre Bestätigung auf der PS5 und auf die GarlicSaves-Schlüssel, die ebenfalls in der Warteschlange warten. Erhöhen Sie den Wert, wenn die Warteschlange lang ist.</string>
+    <string name="net_title">Die PS5 wird nicht gefunden?</string>
+    <string name="net_intro">Prüft das Netzwerk dieses Telefons in vier Schritten. Geben Sie die IP-Adresse der PS5 ein, um sie mitzuprüfen.</string>
+    <string name="net_ps5_ip">IP-Adresse der PS5 (optional)</string>
+    <string name="net_check">Mein Netzwerk prüfen</string>
+    <string name="net_checking">Wird geprüft…</string>
+    <string name="net_step_network">Gleiches Netzwerk wie die PS5</string>
+    <string name="net_step_ports">Ports</string>
+    <string name="net_step_ipv6">Link-local-IPv6</string>
+    <string name="net_step_vpn">VPN</string>
+    <string name="net_state_ok">OK</string>
+    <string name="net_state_check">Zu prüfen</string>
+    <string name="net_state_problem">Problem</string>
+    <string name="net_network_ok">Dieses Telefon (%1$s) ist im gleichen Netzwerk wie die PS5.</string>
+    <string name="net_network_unknown">Dieses Telefon ist in einem Netzwerk (%1$s). Geben Sie die IP-Adresse der PS5 zum Vergleich ein.</string>
+    <string name="net_network_none">Dieses Telefon ist in keinem Netzwerk. Verbinden Sie es mit dem WLAN der PS5.</string>
+    <string name="net_network_nat">Dieses Gerät ist eine virtuelle Maschine hinter NAT (%1$s): Die PS5 erreicht es nicht, Uploads funktionieren hier also nicht. Downloads funktionieren.</string>
+    <string name="net_network_other">Dieses Telefon (%1$s) ist in einem anderen Netzwerk als die PS5 (%2$s). Nutzen Sie dasselbe WLAN, kein Gastnetz.</string>
+    <string name="net_network_silent">Die PS5 (%1$s) antwortet nicht. Ist sie an, auf dem Startbildschirm und in diesem WLAN?</string>
+    <string name="net_ports_ok">Die Ports 1004 bis 1006 sind frei: Uploads funktionieren ohne Root.</string>
+    <string name="net_ports_root">Uploads brauchen auf diesem Telefon Root (Ports unter 1024): Tippen Sie unter Upload auf Root erlauben. Downloads funktionieren ohne.</string>
+    <string name="net_ipv6_ok">Nichts zu ändern.</string>
+    <string name="net_ipv6_off">„IPv6-Kanäle bevorzugen“ ist an, aber dieses Telefon hat kein Link-local-IPv6. Schalten Sie es in den Einstellungen aus.</string>
+    <string name="net_vpn_ok">Kein VPN aktiv.</string>
+    <string name="net_vpn_on">Ein VPN ist aktiv: Es kann die PS5 verbergen. Schalten Sie es während Übertragungen aus.</string>
+    <string name="net_vpn_settings">VPN-Einstellungen öffnen</string>
 </resources>
