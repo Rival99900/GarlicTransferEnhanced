@@ -17,7 +17,8 @@ electron/            Desktop app: main process (.cjs), renderer (.js), index.htm
 poc/                 Python backend (Data Transfer protocol, library, editor)
   local_worker/      Native PPR worker for a jailbroken PS5 (C, vendored)
 save-editors/        Save Editor page: one Python editor per game, run by
-                     run.py (see its README; based on alfizari's editors)
+                     run.py (see its README; based on alfizari's editors,
+                     Lies of P is ours)
 data/                PS4/PS5 title names (andshrew/PlayStation-Titles)
 android/, ios/       Mobile ports
 build/               Packaging: icons, Linux scripts, macOS signing and Python,

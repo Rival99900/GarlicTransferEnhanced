@@ -49,6 +49,10 @@ test('backend texts are translated, with their values, and IPC wrappers are remo
     'Appairage prêt. Sur la PS5, choisissez GarlicTransfer Pairing.');
   assert.equal(backend.text('Downloading entry 12 (2/5).'), i18n.t('Downloading entry {0} ({1}/{2}).').replace('{0}', '12').replace('{1}', '2').replace('{2}', '5'));
   assert.match(backend.text('Metadata ready in /tmp/x; found 3 previously downloaded saves. Console is rebooting.'), /\(3 déjà dans la bibliothèque\)/);
+  assert.equal(backend.text('The key oracle sent no keys (EOFError: 0/40 bytes); asking again in 10 s.'),
+    'L’oracle de clés n’a envoyé aucune clé ; nouvelle demande dans 10 s.');
+  assert.match(backend.text('The PS5 stopped waiting, which is normal after a minute: its request is saved. Waiting for the pairing keys, up to 10 min.'), /jusqu’à 10 min\.$/);
+  assert.match(backend.text('The PS5 disconnected too early (the PS5 left). Still listening: select GarlicTransfer Pairing on the PS5 again.'), /^La PS5 s’est déconnectée trop tôt\./);
   const wrapped = "Impossible de lancer l’envoi : Error invoking remote method 'transfer:upload': Error: another transfer is already running";
   assert.equal(backend.clean(wrapped), 'Impossible de lancer l’envoi : Un autre transfert est encore en cours. Attendez qu’il se termine ou cliquez sur Annuler.');
   assert.equal(backend.clean('Nothing to change.'), 'Nothing to change.');

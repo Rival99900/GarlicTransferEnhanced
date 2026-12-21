@@ -29,6 +29,7 @@ def module(editor_id):
         for editor in group["editors"]:
             if editor["id"] == editor_id and editor.get("folder"):
                 folder = ROOT / editor["folder"]
+                sys.path.insert(0, str(folder))  # its own helpers (params.py...)
                 spec = importlib.util.spec_from_file_location(f"save_editor_{editor_id.replace('-', '_')}", folder / "core.py")
                 loaded = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(loaded)

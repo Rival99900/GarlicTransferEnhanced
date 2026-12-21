@@ -1006,5 +1006,15 @@
     "The save was not decrypted. See the Library for details.": "存档未解密。详情请查看库。",
     "The decrypted save has no file this editor can read.": "已解密的存档中没有此编辑器能读取的文件。",
     "Opening the save…": "正在打开存档…",
+    "Edit the saves of Dark Souls, Elden Ring and Lies of P: attributes, items, bonfires, bosses. Pick a game; a save of the Library is decrypted for you.": "编辑 Dark Souls、Elden Ring 和 Lies of P 的存档：属性、物品、篝火、Boss。选择游戏后，库中的存档会自动为你解密。",
+    "Our own editor": "我们自己的编辑器",
+    "Open a decrypted file…": "打开已解密的文件…",
+    "Open a decrypted folder…": "打开已解密的文件夹…",
+    "Open the decrypted save folder of the game, or one of its userdata files.": "打开游戏已解密的存档文件夹，或其中一个 userdata 文件。",
+    "Open the decrypted {0} file of the game, or the folder that holds it.": "打开游戏已解密的 {0} 文件，或包含它的文件夹。",
+    "GarlicTransfer Enhanced's own editor ({0}).": "GarlicTransfer Enhanced 自己的编辑器（{0}）。",
+    "The key oracle sent no keys; asking again in {0} s.": "密钥预言机没有发送密钥；{0} 秒后再次请求。",
+    "The PS5 stopped waiting, which is normal after a minute: its request is saved. Waiting for the pairing keys, up to {0} min.": "PS5 停止了等待，一分钟后这是正常的：它的请求已保存。正在等待配对密钥，最多 {0} 分钟。",
+    "The PS5 disconnected too early. Still listening: select GarlicTransfer Pairing on the PS5 again.": "PS5 断开得太早。仍在监听：请在 PS5 上再次选择 GarlicTransfer Pairing。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

@@ -55,9 +55,8 @@
           "name": "Elden Ring",
           "short": "Elden Ring",
           "folder": "elden-ring/elden-ring",
-          "platforms": ["PS4", "PS5 (PS4 game)"],
-          "titleIds": ["CUSA18723", "CUSA28863", "CUSA28527", "CUSA18581", "CUSA18613", "CUSA18746", "CUSA18781", "CUSA18865", "CUSA18871", "CUSA28493"],
-          "unsupportedTitleIds": ["PPSA04608", "PPSA04609", "PPSA04610", "PPSA03169"],
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA18723", "CUSA28863", "CUSA28527", "CUSA18581", "CUSA18613", "CUSA18746", "CUSA18781", "CUSA18865", "CUSA18871", "CUSA28493", "PPSA04608", "PPSA04609", "PPSA04610", "PPSA03169"],
           "files": "memory.dat",
           "upstream": "https://github.com/alfizari/Elden-Ring-Save-Editor",
           "author": "alfizari",
@@ -69,9 +68,8 @@
           "name": "Elden Ring Nightreign",
           "short": "Nightreign",
           "folder": "elden-ring/nightreign",
-          "platforms": ["PS4", "PS5 (PS4 game)"],
-          "titleIds": ["CUSA50617", "CUSA50615", "CUSA50614", "CUSA48853", "CUSA50683", "CUSA50765", "CUSA51183", "CUSA51184", "CUSA51185"],
-          "unsupportedTitleIds": ["PPSA25381", "PPSA25380", "PPSA25379", "PPSA23083"],
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA50617", "CUSA50615", "CUSA50614", "CUSA48853", "CUSA50683", "CUSA50765", "CUSA51183", "CUSA51184", "CUSA51185", "PPSA25381", "PPSA25380", "PPSA25379", "PPSA23083"],
           "files": "memory.dat",
           "upstream": "https://github.com/alfizari/Elden-Ring-Nightreign-Save-Editor",
           "author": "alfizari",
@@ -79,13 +77,26 @@
           "status": "ready"
         }
       ]
-    }
-  ],
-  "setAside": [
+    },
     {
+      "id": "lies-of-p",
       "name": "Lies of P",
-      "upstream": "https://github.com/xcier/Lies-of-P-Save-Editor",
-      "reason": "No license: its code cannot be reused."
+      "editors": [
+        {
+          "id": "lies-of-p",
+          "name": "Lies of P",
+          "short": "Lies of P",
+          "folder": "lies-of-p",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA36848", "PPSA10621"],
+          "titleName": "Lies of P",
+          "files": "ue4savegame.ps4.sav or ue4savegame.dpx.sav (the character save)",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
     }
   ]
 }

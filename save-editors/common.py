@@ -6,6 +6,20 @@ Every editor module (save-editors/<game>/<editor>/core.py) exposes:
     apply(path, changes)  dict: what was written
     catalog()             dict: category -> list of {"name", "id"} to add
 
+`changes` (all optional but "character"):
+    fields      {key: value}
+    quantities  {ref: number}          levels, infusions  {ref: number}
+    remove      [ref]                  items taken out of the inventory
+    add         [{id, category, quantity, copies, level, infusion}]
+    panels      {panel: {key: value}}  see panel()
+    effects     {ref: {key: effect}}   relics of Nightreign
+
+A character of `inspect` gives the page what it needs: `fields`, `inventory`
+({ref, id, name, category, quantity, max, editable, removable} and, when they
+apply, level, levelMax, infusion, where, note, effects), `canAdd` (categories),
+`separateCopies` (categories added as copies, the others by quantity),
+`infusions` (names), `panels` and `warnings`.
+
 The editors read decrypted PS4/PS5 saves only (the files GarlicSaves or a
 local worker writes in a decrypted workspace). They never touch the network.
 """
@@ -91,11 +105,48 @@ def clamp(value, minimum, maximum, name):
     return number
 
 
+def decimal(value, minimum, maximum, name):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise SaveError(f"{name} must be a number.") from None
+    if not minimum <= number <= maximum:
+        raise SaveError(f"{name} must be between {minimum} and {maximum} (got {value}).")
+    return number
+
+
+def more(held, added, maximum):
+    """Quantity of a stack after adding to it (never less than what it holds)."""
+    return max(held, min(held + added, maximum))
+
+
+def panel(key, title, entries, note=None):
+    """A group of extra values (bonfires, rings, bosses...) shown under the inventory."""
+    out = {"id": key, "title": title, "entries": entries}
+    if note:
+        out["note"] = note
+    return out
+
+
+def panel_entry(key, label, value, *, group=None, minimum=0, maximum=1, step=1, toggle=False, note=None):
+    entry = {"key": str(key), "label": label, "value": value, "min": minimum, "max": maximum, "step": step}
+    if toggle:
+        entry["toggle"] = True
+    if group:
+        entry["group"] = group
+    if note:
+        entry["note"] = note
+    return entry
+
+
 def userdata_files(path):
     """The userdataNNNN files of a decrypted PS4 save folder (or the file itself)."""
     path = Path(path)
     if path.is_file():
-        return [path]
+        # Any file of the save opens the whole folder; a renamed file opens alone.
+        if not (path.name.lower().startswith("userdata") and path.name[8:].isdigit()):
+            return [path]
+        path = path.parent
     if not path.is_dir():
         raise SaveError(f"{path} does not exist.")
     found = sorted(item for item in path.iterdir()

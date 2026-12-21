@@ -6,6 +6,7 @@ GarlicTransfer Enhanced is a fork of [GarlicTransfer](https://github.com/earthon
 - @SkillerCMP (Skiller): skins, CMP layout, save editor and much more upstream.
 - jxz4y: started the iOS app, its app icons and updater. Their account and the GarlicTransfer-iOS repository are gone; the iOS app is now maintained in GarlicTransfer Enhanced by @Rival99900, from the iOS code of GarlicTransfer.
 - @alfizari: the Dark Souls I, II, III, Elden Ring and Nightreign save editors (Apache-2.0 and MIT) behind the Save Editor page.
+- @Nordgaren and @pseudostripy: [DS2S-META](https://github.com/pseudostripy/DS2S-META) (MIT), Dark Souls II game tables. @JKAnderson: [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) (GPL-3.0), Dark Souls: Remastered items.
 - @m2k7m: [ReRegion](https://github.com/m2k7m/re-region-web), used by the iOS app.
 - **Upstream contributors**: @XingChenwa, @tangestani, @YonghaoZhao722, @alfizari, @ggrande, @aaronepinto, BawsDeep, @CarlosMouraJR, @Kimi-Arthur, @owendswang, @meek72911 and everyone who reported issues.
 - **Pull requests merged in Enhanced**: @ggrande ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), @aaronepinto ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)), @meek72911 ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), @XingChenwa ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70), iOS port), @SkillerCMP ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)).

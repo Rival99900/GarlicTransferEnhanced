@@ -10,15 +10,31 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
 ### Additions
 - Save Editor page (sidebar, Alt+8): edit the saves of Dark Souls:
-  Remastered, Dark Souls II, Dark Souls III, Elden Ring and Elden Ring
-  Nightreign (PS4 versions, CUSA, also played on PS5). Attributes, level,
-  HP, souls or runes, New Game+, item quantities and new goods. Built on the
-  open-source editors of alfizari (Apache-2.0 and MIT), rewritten without
-  their window in save-editors/, one folder per game.
+  Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden Ring
+  Nightreign and Lies of P, PS4 and PS5. Built on the open-source editors of
+  alfizari (Apache-2.0 and MIT), rewritten without their window in
+  save-editors/, one folder per game.
+- In every editor: attributes (the level follows), souls, runes or Ergo, New
+  Game+; add any item of the game, one by one, every item found or a whole
+  category, with the quantity, copies, upgrade and infusion of your choice;
+  change or remove what the inventory holds, one by one or all at once.
+  Quantities go up to 9999.
+- Dark Souls II: intensity of each bonfire (Bonfire Ascetic), maximum HP,
+  stamina and equip load, numbers behind the ring effects (HP, attack,
+  defense, magic defense...), spell uses given back by a bonfire, carry limit.
+  These last four are kept in the game data of the save, for every character:
+  play offline with them.
+- Dark Souls III: bonfires by area, bosses, storage box. Dark Souls:
+  Remastered: warp between bonfires. Elden Ring: Sites of Grace, map
+  fragments, whetblades, cookbooks, bosses, affinities, ashes of war, storage
+  box. Nightreign: add or remove relics and choose their effects among the
+  ones the game allows.
+- Lies of P: our own editor, written from the saves (Unreal Engine 4 GVAS):
+  attributes, Ergo, weapons, blades and handles, parts, amulets, consumables,
+  costumes, Stargazers, bosses to fight again.
 - A save of the game in the Library is decrypted for the editor with a
   loading state, then encrypted again from the Library. A save already
-  decrypted can be opened directly. PS5 versions (PPSA) are named and not
-  opened.
+  decrypted is opened by its file or by its folder.
 - Every edit first copies the save files to a backup folder, and the Save
   Editor keeps its own log, added to the bug report with the activity log.
 - The iOS app is built here, from the ios/ folder of GarlicTransfer: the
@@ -28,14 +44,20 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - GarlicSaves free queue: 500 waiting jobs (was 200), or the size GarlicSaves
   sends in its statistics when it does.
 - README: header with total and latest downloads, icon and platforms.
-- 23 texts in 24 languages.
+- The sidebar has the same scrollbar as the pages.
+- 31 texts in 24 languages.
 
 ### Fixes
+- Pairing really waits the minutes set in Settings (Pairing waits up to). The
+  PS5 hangs up about a minute after it asks, which ended the pairing whatever
+  the setting; its request is now kept, the keys are waited for the whole
+  time, and the key oracle is asked again when it closes without keys. Same
+  on Android and iOS.
 - Dark Souls II edits that "did not apply in game": attributes are kept
   between 1 and 99, the level follows the attributes, and the change is also
   written to backupNNNN and to the copy of the attributes in the world file.
 - Dark Souls: Remastered saves with a 0x10 slot header, Elden Ring PS4 saves
-  (item list at 0x10) and newer Nightreign saves now open.
+  (item list at 0x10), PS5 saves (0x20) and newer Nightreign saves now open.
 - Upstream #108: on a Windows with a Chinese (GBK) code page, a path with
   Chinese characters broke the backend (UTF-8 everywhere now).
 - Upstream #112: a full or cooling-down free queue says so, with what

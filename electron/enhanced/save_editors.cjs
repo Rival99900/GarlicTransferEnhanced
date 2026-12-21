@@ -17,6 +17,14 @@ const { spawn } = require('node:child_process');
 const LOG_LIMIT = 512 * 1024;
 const RUN_TIMEOUT_MS = 120000;
 const FIND_DEPTH = 4;
+// The files the editors read: Dark Souls (userdata), Elden Ring and
+// Nightreign (memory.dat), Lies of P (ue4savegame.ps4.sav, .dpx.sav).
+const SAVE_FILE = /^(?:userdata\d+|memory\.dat|ue4savegame\..+\.sav)$/i;
+const BACKUP_FILE = /^backup\d+$/i;
+const FILTERS = {
+  'memory.dat': { name: 'memory.dat', extensions: ['dat'] },
+  ue4savegame: { name: 'ue4savegame', extensions: ['sav'] },
+};
 
 // Function = Save Editor Service
 function createSaveEditors({ python, resourceRoot, userData, env = () => process.env, spawnImpl = spawn, now = () => new Date() }) {
@@ -84,13 +92,14 @@ function createSaveEditors({ python, resourceRoot, userData, env = () => process
   }
 
   // Function = Files Of
-  // The files an edit may write: memory.dat, or the userdata and backup files.
+  // The files an edit may write. A userdata file opens its whole folder, so
+  // the files around it count too; a renamed file is alone.
   async function filesOf(target) {
     const stat = await fsPromises.stat(target);
-    if (stat.isFile()) return [target];
-    const names = await fsPromises.readdir(target);
-    return names.filter(name => /^(?:userdata|backup)\d+$/i.test(name) || name.toLowerCase() === 'memory.dat')
-      .map(name => path.join(target, name));
+    if (stat.isFile() && !/^userdata\d+$/i.test(path.basename(target))) return [target];
+    const folder = stat.isFile() ? path.dirname(target) : target;
+    const names = await fsPromises.readdir(folder);
+    return names.filter(name => SAVE_FILE.test(name) || BACKUP_FILE.test(name)).map(name => path.join(folder, name));
   }
 
   // Function = Back Up
@@ -130,15 +139,14 @@ function createSaveEditors({ python, resourceRoot, userData, env = () => process
   }
 
   // Function = Find Save Folder
-  // In a decrypted workspace, the folder that holds the game's userdata files
-  // or memory.dat (the workspace itself, or a folder a few levels down).
+  // In a decrypted workspace, the folder that holds the game's save files (the workspace itself, or a folder a few levels down).
   async function findSaveFolder(root) {
     const queue = [{ folder: String(root), depth: 0 }];
     while (queue.length) {
       const { folder, depth } = queue.shift();
       let entries;
       try { entries = await fsPromises.readdir(folder, { withFileTypes: true }); } catch { continue; }
-      if (entries.some(entry => entry.isFile() && (/^userdata\d+$/i.test(entry.name) || entry.name.toLowerCase() === 'memory.dat'))) return folder;
+      if (entries.some(entry => entry.isFile() && SAVE_FILE.test(entry.name))) return folder;
       if (depth < FIND_DEPTH) {
         for (const entry of entries) if (entry.isDirectory() && !entry.isSymbolicLink()) queue.push({ folder: path.join(folder, entry.name), depth: depth + 1 });
       }
@@ -160,12 +168,13 @@ function registerSaveEditors({ ipcMain, dialog, shell, BrowserWindow, service })
   ipcMain.handle('save-editors:log', () => service.readLog());
   ipcMain.handle('save-editors:note', (_event, line) => { service.log(String(line || '').slice(0, 500)); });
   ipcMain.handle('save-editors:show-backups', () => shell.openPath(service.backupRoot));
-  ipcMain.handle('save-editors:choose', async (event, { file = false } = {}) => {
+  ipcMain.handle('save-editors:choose', async (event, { file = false, kind = '' } = {}) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     const result = await dialog.showOpenDialog(window, {
-      title: file ? 'Choose memory.dat' : 'Choose the decrypted save folder',
+      title: file ? `Choose the decrypted ${kind || 'save'} file` : 'Choose the decrypted save folder',
       properties: file ? ['openFile'] : ['openDirectory'],
-      ...(file ? { filters: [{ name: 'memory.dat', extensions: ['dat'] }, { name: 'All files', extensions: ['*'] }] } : {}),
+      // userdata files have no extension: every file is shown for them.
+      ...(file ? { filters: [...(FILTERS[kind] ? [FILTERS[kind]] : []), { name: 'All files', extensions: ['*'] }] } : {}),
     });
     return result.canceled ? null : result.filePaths[0];
   });

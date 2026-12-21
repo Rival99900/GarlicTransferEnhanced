@@ -283,25 +283,34 @@ records an edited GTA VI story slot sent back to the console, and the save layou
 
 ## Save Editor
 
-The **Save Editor** page (Alt+8) edits the saves of Dark Souls: Remastered,
-Dark Souls II, Dark Souls III, Elden Ring and Elden Ring Nightreign: the PS4
-versions (CUSA), also when they are played on a PS5. The editors are based on
-the open-source ones of alfizari, see [save-editors](../save-editors/README.md).
+The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Dark Souls:
+Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden Ring Nightreign
+and Lies of P. The editors are based on the open-source ones of alfizari,
+except Lies of P, which is ours: see [save-editors](../save-editors/README.md).
 
-1. Pick a game (Dark Souls or Elden Ring), then an editor.
+1. Pick a game, then an editor.
 2. **From your Library** lists the saves of that game. **Decrypt and edit**
    decrypts one, as the Decrypt button of the Library does, and opens it.
-   **Already decrypted** opens a decrypted save folder (Dark Souls) or
-   `memory.dat` (Elden Ring) instead.
-3. Change attributes, souls or runes, HP, New Game+, item quantities, or add
-   goods, then **Save changes**. Values outside the game's range are refused.
+   **Already decrypted** opens a decrypted file (`userdata0001`, `memory.dat`,
+   `ue4savegame.ps4.sav`) or the folder that holds it.
+3. Change what you want, then **Save changes**:
+   - the fields at the top: attributes, souls or runes, New Game+;
+   - **Add items**: pick a category, search, set the quantity (or the number
+     of copies, the upgrade, the infusion), then **Add to the list**. **Add
+     the whole category** takes every item of the list with the same values;
+   - **Inventory**: quantity, upgrade and infusion of each item, **Remove**,
+     and one value for every item the filter shows;
+   - the folded lists: bonfires, Sites of Grace, bosses, ring effects...
 4. **Encrypt it in the Library** takes you back to the Library to encrypt the
    save and send it to the PS5.
 
+Dark Souls II only: max HP, stamina, equip load, ring effects, spell uses
+after a rest and the carry limit are kept in the game data of the save
+(`userdata0021`), for every character. Play offline with them.
+
 Before each change, the save files are copied to
 `<app data>/save-editor/backups/`. The Save Editor keeps its own log, which
-**Help → Report a problem** adds with the activity log. The PS5 versions of
-Elden Ring and Nightreign (PPSA) are not supported yet.
+**Help → Report a problem** adds with the activity log.
 
 ## Android port
 

@@ -2061,7 +2061,6 @@ a:focus-visible,
    small scrolling menu, and gets tighter so every page stays visible. */
 .sidebar {
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .sidebar > .nav {
   flex: 1 0 auto;
@@ -2681,6 +2680,11 @@ table td,
   gap: 12px;
 }
 
+.se-editor > .card,
+.se-body > .card {
+  margin-bottom: 0;
+}
+
 .se-editor-head {
   display: flex;
   align-items: center;
@@ -2738,7 +2742,31 @@ table td,
   margin-bottom: 8px;
 }
 
-.se-inventory {
+.se-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.se-tools .se-filter {
+  flex: 1 1 200px;
+  width: auto;
+  margin-bottom: 0;
+}
+
+.se-tools select {
+  width: auto;
+  min-width: 160px;
+}
+
+.se-bulk:empty {
+  display: none;
+}
+
+/* A list scrolls in its own frame, the page stays short. */
+.se-scroll {
   max-height: 420px;
   overflow: auto;
 }
@@ -2764,20 +2792,125 @@ table td,
   border-bottom: 1px solid var(--border);
 }
 
-.se-table td:last-child,
-.se-table th:last-child {
-  width: 110px;
+.se-table th {
+  z-index: 1;
+}
+
+.se-table select {
+  width: auto;
+  min-width: 110px;
+}
+
+.se-table .se-qty {
+  width: 80px;
+}
+
+.se-item-name {
+  display: block;
+}
+
+.se-item-note {
+  display: block;
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.se-removed .se-item-name {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.se-small {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.se-effects {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.se-effect {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  max-width: 520px;
 }
 
 .se-qty {
   width: 90px;
 }
 
+/* Item picker: a search field and its own list, scrollable, in the colors of
+   the app. */
+.se-picker {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.se-picker-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.se-picker-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-focus);
+  border-radius: 8px;
+  background: var(--bg-card);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.se-effect .se-picker-list {
+  position: static;
+  margin-top: 4px;
+  max-height: 200px;
+}
+
+.se-picker-item {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.se-picker-item:hover,
+.se-picker-item.active {
+  background: var(--bg-status);
+}
+
+.se-picker-item[aria-selected="true"] {
+  color: var(--primary-hover);
+  font-weight: 600;
+}
+
+.se-picker-note {
+  padding: 6px 10px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
 .se-add-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  align-items: center;
+  align-items: flex-end;
+}
+
+.se-add-row + .se-add-row {
+  margin-top: 10px;
 }
 
 .se-add-row select {
@@ -2785,19 +2918,136 @@ table td,
   min-width: 180px;
 }
 
-.se-add-row input[type="search"] {
-  flex: 1 1 220px;
-  width: auto;
+.se-inline {
+  display: grid;
+  gap: 4px;
 }
 
-.se-add-row .se-qty {
-  width: 90px;
+.se-inline select {
+  min-width: 130px;
 }
 
-.se-pending {
-  margin: 8px 0 0;
-  padding-left: 18px;
+.se-pending:not(:empty) {
+  margin-top: 12px;
+}
+
+.se-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.se-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-input);
+  font-size: 12px;
+}
+
+.se-chip-remove {
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   color: var(--text-2);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.se-chip-remove:hover {
+  background: var(--bg-status);
+  color: var(--text);
+}
+
+/* Bonfires, ring effects, bosses... folded until they are needed. */
+.se-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.se-panel-title h4 {
+  margin: 0;
+}
+
+.se-panel-title::before {
+  content: "›";
+  color: var(--text-3);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+
+.se-panel-title::-webkit-details-marker {
+  display: none;
+}
+
+.se-panel[open] .se-panel-title {
+  margin-bottom: 8px;
+}
+
+.se-panel[open] .se-panel-title::before {
+  transform: rotate(90deg);
+}
+
+.se-panel-group {
+  margin: 12px 0 6px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.se-panel-body .se-field-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+.se-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 14px;
+}
+
+.se-panel-body .se-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0;
+  text-align: left;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.se-panel-body .se-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+/* Always in reach, whatever the length of the lists. */
+.se-save-bar {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  padding: 10px 0;
+  background: var(--bg-main);
+  /* covers the bottom margin of the page, where the lists would show through */
+  box-shadow: 0 40px 0 var(--bg-main);
 }
 
 .se-actions {
