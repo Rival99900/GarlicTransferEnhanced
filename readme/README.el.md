@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **Κατεβάστε τα αποθηκευμένα παιχνίδια του PS5 στον υπολογιστή και ανεβάστε τα ξανά, χωρίς jailbreak.**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -56,7 +62,7 @@
 
 ## Τι προσθέτει το Enhanced
 
-Σε σύγκριση με το GarlicTransfer 0.4.30. Οι εκδόσεις του Enhanced ακολουθούν την
+Σε σύγκριση με το GarlicTransfer 0.4.28. Οι εκδόσεις του Enhanced ακολουθούν την
 αρίθμηση του GarlicTransfer και μένουν πάνω από την τελευταία του έκδοση, γι' αυτό
 η πρώτη είναι η **0.4.30**.
 
@@ -153,7 +159,7 @@
   **κατάσταση του GarlicSaves** (εργασίες σε αναμονή στην ουρά σας, workers σε
   σύνδεση) στην πλαϊνή στήλη, με πλήρες πάνελ στατιστικών ένα κλικ μακριά, που
   ανανεώνεται κάθε 5 δευτερόλεπτα: η δωρεάν ουρά (εργασίες σε αναμονή απέναντι στο
-  όριο των 200, με κόκκινο όταν είναι γεμάτη ή κλειστή) ή, με το Priority Queue, οι
+  όριο των 500, με κόκκινο όταν είναι γεμάτη ή κλειστή) ή, με το Priority Queue, οι
   εργασίες προτεραιότητάς σας, συν όλα τα νούμερα του GarlicSaves. Η πλαϊνή στήλη
   και το πάνελ δείχνουν την ίδια ουρά.
 - **Εξηγημένα σφάλματα PS5**: όταν το PS5 τερματίζει μια μεταφορά με σφάλμα, το
@@ -259,12 +265,7 @@
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (το ανέβασμα χρειάζεται root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, υπογραφή ad hoc: εγκαταστήστε το με SideStore, AltStore, Sideloadly ή iloader) |
 
-Η έκδοση για iOS δημιουργείται από το [`ios/`](../ios/README.md), συγχρονισμένο με το
-[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) του [@jxz4y](https://github.com/jxz4y)
-(έκδοση 0.4.27· το commit βρίσκεται στο [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)).
-Το προεπιλεγμένο εικονίδιο, Angel Garlic, είναι το εικονίδιο Enhanced από το
-`build/ios-overrides/`· τα Classic και Enhanced παραμένουν διαθέσιμα ως εναλλακτικά
-εικονίδια στις ρυθμίσεις της εφαρμογής.
+Η εφαρμογή iOS δημιουργείται από το [`ios/`](../ios/README.md). Ο δημιουργός της, jxz4y, αποκλείστηκε από το GitHub και το αποθετήριο GarlicTransfer-iOS χάθηκε μαζί με τον λογαριασμό, οπότε το GarlicTransfer Enhanced συντηρεί πλέον μόνο του την εφαρμογή iOS: το `ios/` ακολουθεί τον κώδικα iOS του [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (έκδοση 0.4.30· το commit βρίσκεται στο [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) με τις δικές μας αλλαγές. Το προεπιλεγμένο εικονίδιο είναι το εικονίδιο Enhanced από το `build/ios-overrides/` (στη θέση του εποχικού εικονιδίου του GarlicTransfer)· τα Angel Garlic και Enhanced Garlic παραμένουν διαθέσιμα ως εναλλακτικά εικονίδια στις ρυθμίσεις της εφαρμογής.
 
 Για να λαμβάνετε τις ενημερώσεις στο iPhone, ανοίξτε στο iPhone ένα από αυτά τα
 κουμπιά για να προσθέσετε την πηγή στην εφαρμογή υπογραφής σας:
@@ -283,9 +284,7 @@
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- Αν η πηγή του [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) είναι ήδη προστεθειμένη, αφαιρέστε την πρώτα:
-  και οι δύο περιέχουν την ίδια εφαρμογή, και μια εφαρμογή υπογραφής μπορεί να
-  αρνηθεί δεύτερη πηγή για αυτήν.
+- Αν η παλιά πηγή του jxz4y υπάρχει ακόμη στην εφαρμογή υπογραφής σας, αφαιρέστε την: δεν απαντά πια, και μια εφαρμογή υπογραφής μπορεί να αρνηθεί δεύτερη πηγή για την ίδια εφαρμογή.
 - Το AltStore PAL δεν υποστηρίζεται· χρησιμοποιήστε AltStore Classic ή SideStore.
 - Τα Sideloadly και iloader εγκαθιστούν αντί γι' αυτό το IPA από την έκδοση (χωρίς
   πηγή).
@@ -453,10 +452,7 @@ npm start
   πολλά ακόμη στο upstream, καθώς και το
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) στο Enhanced
   (Σύζευξη / Νέα σύζευξη / Διαγραφή, αρχεία του επεξεργαστή εκτός AppData).
-- [@jxz4y](https://github.com/jxz4y): η εφαρμογή iOS [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), αντιγραμμένη στο
-  `ios/` μαζί με τον τοπικό JB worker, το πρόγραμμα ενημέρωσης, τα εργαλεία
-  αποθηκεύσεων και τα εικονίδια (Angel Garlic, Classic και Enhanced).
+- **jxz4y**: ξεκίνησε την εφαρμογή iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), που αντιγράφηκε στο `ios/` μαζί με τον τοπικό JB worker, το πρόγραμμα ενημέρωσης, τα εργαλεία αποθηκεύσεων και τα εικονίδια (Angel Garlic, Classic και Enhanced). Ο λογαριασμός και το αποθετήριο χάθηκαν· την εφαρμογή iOS τη συντηρεί πλέον εδώ ο [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): το [ReRegion](https://github.com/m2k7m/re-region-web), που χρησιμοποιεί η εφαρμογή iOS.
 - **nobunaga_ita** (Discord): δοκιμάζει τον τοπικό worker σε PS5 με jailbreak.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -464,7 +460,7 @@ npm start
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) και όλοι όσοι ανέφεραν προβλήματα ή έστειλαν αρχεία καταγραφής στο Discord.
 - Pull requests που συγχωνεύτηκαν στο Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), ο αναγνώστης αποθέματος του Wilds από το
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Ονόματα αντικειμένων του Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) του [@kvasszn](https://github.com/kvasszn).

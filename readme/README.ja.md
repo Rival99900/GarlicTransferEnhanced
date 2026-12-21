@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **脱獄なしで、PS5 のセーブデータを PC にダウンロードし、また PS5 に戻せます。**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -55,7 +61,7 @@ GarlicTransfer Enhanced は、earthonion による [GarlicTransfer](https://gith
 
 ## Enhanced で追加されたもの
 
-GarlicTransfer 0.4.30 との比較です。Enhanced のバージョンは GarlicTransfer の番号に
+GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは GarlicTransfer の番号に
 合わせ、その最新版より上になるようにしているため、最初のバージョンは
 **0.4.30** です。
 
@@ -141,7 +147,7 @@ GarlicTransfer 0.4.30 との比較です。Enhanced のバージョンは Garlic
 - **あなたの PS5 に、あなたの名前を**：PS5 ごとに名前と色を設定でき、サイドバーに
   **GarlicSaves の状態**（あなたのキューで待機中のジョブ、オンラインのワーカー）
   を表示。クリックひとつで 5 秒ごとに更新される統計パネルを開けます：無料キュー
-  （待機中のジョブと上限 200 件の比較、満杯または閉鎖中は赤）、または
+  （待機中のジョブと上限 500 件の比較、満杯または閉鎖中は赤）、または
   Priority Queue 利用時はあなたの優先ジョブ、さらに GarlicSaves のすべての数値。
   サイドバーとパネルは同じキューを表示します。
 - **PS5 のエラーを解説**：PS5 がエラーで転送を終えると、ログとウィンドウに
@@ -236,11 +242,7 @@ GarlicTransfer 0.4.30 との比較です。Enhanced のバージョンは Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk`（アップロードには root が必要） |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（アルファ、ad-hoc 署名：SideStore、AltStore、Sideloadly、iloader でインストール） |
 
-iOS 版は [`ios/`](../ios/README.md) からビルドされ、[@jxz4y](https://github.com/jxz4y) による
-[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) と同期しています
-（リリース 0.4.27。コミットは [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) に記載）。
-既定のアイコン Angel Garlic は `build/ios-overrides/` の Enhanced アイコンで、
-Classic と Enhanced もアプリの設定で代替アイコンとして選べます。
+iOS アプリは [`ios/`](../ios/README.md) からビルドされます。作者の jxz4y は GitHub から BAN され、GarlicTransfer-iOS リポジトリもアカウントとともに消えたため、iOS アプリは GarlicTransfer Enhanced 自身が保守しています。`ios/` は [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) の iOS コード（リリース 0.4.30、コミットは [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) に記録）に私たちの変更を加えたものです。既定のアイコンは `build/ios-overrides/` の Enhanced アイコンです（GarlicTransfer の季節アイコンの代わり）。Angel Garlic と Enhanced Garlic もアプリの設定で別アイコンとして選べます。
 
 iPhone でアップデートを受け取るには、iPhone で次のいずれかのボタンを開き、
 署名アプリにソースを追加してください：
@@ -259,9 +261,7 @@ iPhone でアップデートを受け取るには、iPhone で次のいずれか
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) のソースを既に追加している場合は、先に削除してください。
-  どちらも同じアプリを載せているため、署名アプリが 2 つ目のソースを拒否する
-  ことがあります。
+- 署名アプリに jxz4y の古いソースが残っている場合は削除してください。もう応答せず、同じアプリの 2 つ目のソースを署名アプリが拒否することがあります。
 - AltStore PAL には対応していません。AltStore Classic か SideStore を使って
   ください。
 - Sideloadly と iloader は、ソースを使わずリリースの IPA を直接インストールします。
@@ -423,10 +423,7 @@ GarlicTransfer Enhanced は GarlicTransfer と以下の方々のおかげで存�
 - [@SkillerCMP](https://github.com/SkillerCMP)（Skiller）：上流のスキン、CMP レイアウト、セーブエディターなど多数、
   さらに Enhanced の [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   （ペアリング / 再ペアリング / 削除、エディターのファイルを AppData の外へ）。
-- [@jxz4y](https://github.com/jxz4y)：iOS アプリ [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  （[#70](https://github.com/earthonion/GarlicTransfer/pull/70)）。ローカル JB
-  ワーカー、アップデーター、セーブツール、アプリアイコン（Angel Garlic、Classic、
-  Enhanced）とともに `ios/` にコピーしています。
+- **jxz4y**：iOS アプリを始めた人です（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)）。ローカル JB ワーカー、アップデーター、セーブ用ツール、アプリアイコン（Angel Garlic、Classic、Enhanced）とともに `ios/` に取り込みました。アカウントとリポジトリは消え、現在は [@Rival99900](https://github.com/Rival99900) がここで iOS アプリを保守しています。
 - [@m2k7m](https://github.com/m2k7m)：iOS アプリで使われている [ReRegion](https://github.com/m2k7m/re-region-web)。
 - **nobunaga_ita**（Discord）：脱獄済み PS5 でローカルワーカーをテスト。
 - [@Rival99900](https://github.com/Rival99900)：GarlicTransfer Enhanced（[Ko-fi](https://ko-fi.com/rival960)）。
@@ -434,7 +431,7 @@ GarlicTransfer Enhanced は GarlicTransfer と以下の方々のおかげで存�
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911)、そして Discord で問題を報告したりログを送ったりしてくれたすべての方。
 - Enhanced に取り込んだプルリクエスト：[@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))、
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) のワイルズのインベントリ読み取り。
 - モンスターハンターワイルズのアイテム名：[@kvasszn](https://github.com/kvasszn) の [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。

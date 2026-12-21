@@ -304,7 +304,7 @@ it cannot be reached, the message says so.
 ## iOS port (alpha)
 
 
-A proposed native SwiftUI client for iPhone and iPad is available in [ios/](../ios/README.md). Each GarlicTransfer Enhanced release includes it as an unsigned IPA (`GarlicTransferEnhanced-<version>-ios-unsigned.ipa`): sign and install it with your own tool, such as AltStore or Sideloadly. Its author also publishes unsigned builds at [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS/releases).
+A proposed native SwiftUI client for iPhone and iPad is available in [ios/](../ios/README.md). Each GarlicTransfer Enhanced release includes it as an unsigned IPA (`GarlicTransferEnhanced-<version>-ios-unsigned.ipa`): sign and install it with your own tool, such as AltStore or Sideloadly. Its first author, jxz4y, is gone from GitHub with the GarlicTransfer-iOS repository: GarlicTransfer Enhanced now maintains the iOS app.
 
 ## Title data
 

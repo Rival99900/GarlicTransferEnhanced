@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **Töltse le a PS5 mentéseit a számítógépre, és töltse vissza őket, jailbreak nélkül.**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -56,7 +62,7 @@ GarlicSaves önkéntes workereitől vagy a saját jailbreakelt PS5-jéről érke
 
 ## Amit az Enhanced hozzáad
 
-A GarlicTransfer 0.4.30-hoz képest. Az Enhanced verziói a GarlicTransfer
+A GarlicTransfer 0.4.28-hoz képest. Az Enhanced verziói a GarlicTransfer
 számozását követik, és mindig a legújabb verziója fölött maradnak, ezért az első a
 **0.4.30**.
 
@@ -146,7 +152,7 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
 - **Az Ön PS5-je, az Ön nevei**: név és szín minden PS5-höz, valamint a
   **GarlicSaves állapota** (váró feladatok az Ön sorában, online workerek) az
   oldalsávon, egy kattintásra egy teljes, 5 másodpercenként frissülő
-  statisztikapanellel: az ingyenes sor (váró feladatok a 200-as korláthoz képest,
+  statisztikapanellel: az ingyenes sor (váró feladatok a 500-as korláthoz képest,
   pirosan, ha tele van vagy zárva) vagy a Priority Queue-val az Ön elsőbbségi
   feladatai, plusz a GarlicSaves összes adata. Az oldalsáv és a panel ugyanazt a
   sort mutatja.
@@ -249,12 +255,7 @@ A legújabb verziót a [kiadások oldalán](https://github.com/Rival99900/Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (a feltöltéshez root kell) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc aláírással: telepítse SideStore, AltStore, Sideloadly vagy iloader segítségével) |
 
-Az iOS-változat az [`ios/`](../ios/README.md) mappából készül, amely szinkronban van
-[@jxz4y](https://github.com/jxz4y) [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) projektjével
-(0.4.27-es kiadás; a commit az [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) fájlban van).
-Az alapértelmezett ikonja, az Angel Garlic, a `build/ios-overrides/` mappa Enhanced
-ikonja; a Classic és az Enhanced alternatív ikonként továbbra is elérhető az
-alkalmazás beállításaiban.
+Az iOS-alkalmazás a(z) [`ios/`](../ios/README.md) mappából készül. Szerzőjét, jxz4y-t kitiltották a GitHubról, és a GarlicTransfer-iOS tárhely a fiókkal együtt eltűnt, így az iOS-alkalmazást most a GarlicTransfer Enhanced tartja karban: az `ios/` a(z) [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS-kódját követi (0.4.30-as kiadás; a commit a(z) [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) fájlban van) a mi módosításainkkal. Az alapértelmezett ikon az Enhanced ikon a(z) `build/ios-overrides/` mappából (a GarlicTransfer szezonális ikonja helyett); az Angel Garlic és az Enhanced Garlic alternatív ikonként továbbra is elérhető az alkalmazás beállításaiban.
 
 A frissítések iPhone-on való megkapásához nyissa meg az iPhone-on az alábbi gombok
 egyikét, és adja hozzá a forrást az aláíró alkalmazásához:
@@ -273,9 +274,7 @@ egyikét, és adja hozzá a forrást az aláíró alkalmazásához:
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- Ha [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) forrása már hozzá van adva, előbb távolítsa el: mindkettő
-  ugyanazt az alkalmazást listázza, és az aláíró alkalmazás elutasíthat hozzá egy
-  második forrást.
+- Ha jxz4y régi forrása még szerepel az aláíró alkalmazásban, távolítsa el: már nem válaszol, és az aláíró alkalmazás elutasíthat egy második forrást ugyanahhoz az alkalmazáshoz.
 - Az AltStore PAL nem támogatott; használja az AltStore Classicot vagy a
   SideStore-t.
 - A Sideloadly és az iloader ehelyett a kiadás IPA-fájlját telepíti (forrás
@@ -442,10 +441,7 @@ létezik. Minden kiadás is felsorolja őket.
   más az upstreamben, valamint a
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) az Enhancedben
   (Párosítás / Újrapárosítás / Elfelejtés, a szerkesztő fájljai az AppDatán kívül).
-- [@jxz4y](https://github.com/jxz4y): az iOS-alkalmazás, a [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), amelyet a helyi
-  JB-workerrel, a frissítővel, a mentéseszközökkel és az ikonokkal (Angel Garlic,
-  Classic és Enhanced) együtt másoltunk az `ios/` mappába.
+- **jxz4y**: elindította az iOS-alkalmazást ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), amely a helyi JB workerrel, a frissítővel, a mentéskezelő eszközökkel és az ikonokkal (Angel Garlic, Classic és Enhanced) együtt került az `ios/` mappába. A fiók és a tárhely eltűnt; az iOS-alkalmazást most itt [@Rival99900](https://github.com/Rival99900) tartja karban.
 - [@m2k7m](https://github.com/m2k7m): a [ReRegion](https://github.com/m2k7m/re-region-web), amelyet az iOS-alkalmazás használ.
 - **nobunaga_ita** (Discord): a helyi workert teszteli egy jailbreakelt PS5-ön.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -453,7 +449,7 @@ létezik. Minden kiadás is felsorolja őket.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911), valamint mindenki, aki a Discordon hibát jelentett vagy naplót küldött.
 - Az Enhancedbe beolvasztott pull requestek: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), a Wilds-leltárolvasó a
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73)-ból.
 - A Monster Hunter Wilds tárgynevei: [@kvasszn](https://github.com/kvasszn) [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) projektje.

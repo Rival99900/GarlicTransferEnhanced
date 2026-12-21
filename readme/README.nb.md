@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **Last ned PS5-lagringer til PC-en og send dem tilbake, uten jailbreak.**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -55,7 +61,7 @@ workers eller fra din egen jailbreakede PS5.
 
 ## Dette legger Enhanced til
 
-Sammenlignet med GarlicTransfer 0.4.30. Enhanced-versjoner følger GarlicTransfers
+Sammenlignet med GarlicTransfer 0.4.28. Enhanced-versjoner følger GarlicTransfers
 nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 
 - **Laget for nybegynnere**
@@ -141,7 +147,7 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 - **Din PS5, dine navn**: et navn og en farge for hver PS5, og
   **GarlicSaves-status** (ventende jobber i køen din, workers på nett) i
   sidepanelet, med et fullstendig statistikkpanel ett klikk unna, oppdatert hvert
-  5. sekund: gratiskøen (ventende jobber mot grensen på 200, rød når den er full
+  5. sekund: gratiskøen (ventende jobber mot grensen på 500, rød når den er full
   eller stengt) eller, med Priority Queue, dine prioriterte jobber, pluss alle
   tallene fra GarlicSaves. Sidepanelet og statistikkpanelet viser samme kø.
 - **PS5-feil forklart**: når PS5-en avslutter en overføring med en feil, viser
@@ -240,12 +246,7 @@ Hent den nyeste versjonen på [utgivelsessiden](https://github.com/Rival99900/Ga
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (opplasting krever root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc-signert: installer med SideStore, AltStore, Sideloadly eller iloader) |
 
-iOS-porten bygges fra [`ios/`](../ios/README.md), synkronisert med
-[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) av [@jxz4y](https://github.com/jxz4y)
-(versjon 0.4.27; commiten står i [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)).
-Standardikonet, Angel Garlic, er Enhanced-ikonet fra `build/ios-overrides/`;
-Classic og Enhanced er fortsatt tilgjengelige som alternative ikoner i appens
-innstillinger.
+iOS-appen bygges fra [`ios/`](../ios/README.md). Opphavspersonen jxz4y ble utestengt fra GitHub, og repositoriet GarlicTransfer-iOS forsvant med kontoen, så GarlicTransfer Enhanced vedlikeholder nå iOS-appen selv: `ios/` følger iOS-koden til [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versjon 0.4.30; commiten står i [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) med våre endringer. Standardikonet er Enhanced-ikonet fra `build/ios-overrides/` (i stedet for sesongikonet til GarlicTransfer); Angel Garlic og Enhanced Garlic er fortsatt tilgjengelige som alternative ikoner i appinnstillingene.
 
 For å få oppdateringene på iPhonen åpner du en av disse knappene på iPhonen for å
 legge til kilden i signeringsappen din:
@@ -264,8 +265,7 @@ legge til kilden i signeringsappen din:
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- Hvis kilden fra [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) allerede er lagt til, fjern den først: begge
-  viser samme app, og en signeringsapp kan avvise en ekstra kilde for den.
+- Hvis den gamle kilden til jxz4y fortsatt ligger i signeringsappen din, fjern den: den svarer ikke lenger, og en signeringsapp kan avvise en ny kilde for den samme appen.
 - AltStore PAL støttes ikke; bruk AltStore Classic eller SideStore.
 - Sideloadly og iloader installerer i stedet IPA-en fra utgivelsen (uten kilde).
 
@@ -426,10 +426,7 @@ Hver utgivelse nevner dem også.
   upstream, pluss [#71](https://github.com/earthonion/GarlicTransfer/pull/71) i
   Enhanced (Koble sammen / Koble sammen på nytt / Glem, redigeringsfiler utenfor
   AppData).
-- [@jxz4y](https://github.com/jxz4y): iOS-appen [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), kopiert til
-  `ios/` med sin lokale JB-worker, oppdatering, lagringsverktøy og appikoner
-  (Angel Garlic, Classic og Enhanced).
+- **jxz4y**: startet iOS-appen ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), kopiert inn i `ios/` med lokal JB-worker, oppdaterer, lagringsverktøy og appikoner (Angel Garlic, Classic og Enhanced). Kontoen og repositoriet er borte; iOS-appen vedlikeholdes nå her av [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), som iOS-appen bruker.
 - **nobunaga_ita** (Discord): tester den lokale workeren på en jailbreaket PS5.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -437,7 +434,7 @@ Hver utgivelse nevner dem også.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) og alle som har rapportert problemer eller sendt logger på Discord.
 - Pull requests flettet inn i Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), Wilds-inventarleseren fra
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Gjenstandsnavn i Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) av [@kvasszn](https://github.com/kvasszn).

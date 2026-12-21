@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **Скачивайте сохранения PS5 на компьютер и загружайте их обратно, без джейлбрейка.**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -55,7 +61,7 @@ GarlicTransfer Enhanced — форк [GarlicTransfer](https://github.com/earthon
 
 ## Что добавляет Enhanced
 
-По сравнению с GarlicTransfer 0.4.30. Версии Enhanced следуют нумерации
+По сравнению с GarlicTransfer 0.4.28. Версии Enhanced следуют нумерации
 GarlicTransfer и всегда выше его последней версии, поэтому первая — **0.4.30**.
 
 - **Для новичков**
@@ -145,7 +151,7 @@ GarlicTransfer и всегда выше его последней версии, 
 - **Ваша PS5, ваши имена**: имя и цвет для каждой PS5 и **статус GarlicSaves**
   (задачи в вашей очереди, воркеры онлайн) на боковой панели, а в один клик —
   полная панель статистики, обновляемая каждые 5 секунд: бесплатная очередь
-  (ожидающие задачи против лимита в 200, красным, когда очередь заполнена или
+  (ожидающие задачи против лимита в 500, красным, когда очередь заполнена или
   закрыта) или, с Priority Queue, ваши приоритетные задачи, плюс все показатели
   GarlicSaves. Боковая панель и панель статистики показывают одну и ту же
   очередь.
@@ -249,12 +255,7 @@ GarlicTransfer и всегда выше его последней версии, 
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (для загрузки нужен root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (альфа, ad-hoc подпись: устанавливайте через SideStore, AltStore, Sideloadly или iloader) |
 
-Версия для iOS собирается из [`ios/`](../ios/README.md), синхронизированной с
-[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) от [@jxz4y](https://github.com/jxz4y)
-(версия 0.4.27; коммит указан в [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)). Её
-значок по умолчанию, Angel Garlic, — значок Enhanced из `build/ios-overrides/`;
-Classic и Enhanced остаются доступны как альтернативные значки в настройках
-приложения.
+Приложение iOS собирается из [`ios/`](../ios/README.md). Его автор, jxz4y, был заблокирован на GitHub, и репозиторий GarlicTransfer-iOS исчез вместе с аккаунтом, поэтому теперь GarlicTransfer Enhanced сам поддерживает приложение iOS: `ios/` следует коду iOS из [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (версия 0.4.30; коммит указан в [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) с нашими изменениями. Значок по умолчанию — значок Enhanced из `build/ios-overrides/` (вместо сезонного значка GarlicTransfer); Angel Garlic и Enhanced Garlic остаются доступны как альтернативные значки в настройках приложения.
 
 Чтобы получать обновления на iPhone, откройте на нём одну из этих кнопок и
 добавьте источник в своё приложение для подписи:
@@ -273,9 +274,7 @@ Classic и Enhanced остаются доступны как альтернат�
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- Если источник [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) уже добавлен, сначала удалите его: оба
-  содержат одно и то же приложение, и приложение для подписи может отказаться
-  добавлять для него второй источник.
+- Если старый источник jxz4y всё ещё есть в вашем приложении для подписи, удалите его: он больше не отвечает, а приложение для подписи может отказаться от второго источника для того же приложения.
 - AltStore PAL не поддерживается; используйте AltStore Classic или SideStore.
 - Sideloadly и iloader вместо этого устанавливают IPA из релиза (без источника).
 
@@ -436,10 +435,7 @@ GarlicTransfer Enhanced существует благодаря GarlicTransfer �
   другое в upstream, а также
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) в Enhanced
   (Сопряжение / Повторное сопряжение / Забыть, файлы редактора вне AppData).
-- [@jxz4y](https://github.com/jxz4y): приложение для iOS [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), скопированное в
-  `ios/` вместе с локальным воркером JB, обновлятором, инструментами сохранений
-  и значками (Angel Garlic, Classic и Enhanced).
+- **jxz4y**: начал приложение iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), перенесённое в `ios/` вместе с локальным JB-воркером, обновлением, инструментами для сохранений и значками (Angel Garlic, Classic и Enhanced). Аккаунт и репозиторий исчезли; теперь приложение iOS поддерживает здесь [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), который использует приложение для iOS.
 - **nobunaga_ita** (Discord): тестирует локальный воркер на PS5 с джейлбрейком.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -447,7 +443,7 @@ GarlicTransfer Enhanced существует благодаря GarlicTransfer �
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) и все, кто сообщал о проблемах или присылал журналы в Discord.
 - Pull request'ы, слитые в Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), чтение инвентаря Wilds из
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Названия предметов Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) от [@kvasszn](https://github.com/kvasszn).

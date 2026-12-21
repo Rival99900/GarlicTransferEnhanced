@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **탈옥 없이 PS5 세이브를 PC로 내려받고 다시 PS5로 올리세요.**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -52,7 +58,7 @@ PPR 키는 GarlicSaves 자원봉사 워커나 직접 가진 탈옥 PS5에서 받
 
 ## Enhanced가 더한 것
 
-GarlicTransfer 0.4.30과 비교한 내용입니다. Enhanced 버전은 GarlicTransfer의 번호를
+GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTransfer의 번호를
 따르면서 그 최신 버전보다 높게 유지되므로, 첫 버전은 **0.4.30**입니다.
 
 - **초보자를 위한 설계**
@@ -130,7 +136,7 @@ GarlicTransfer 0.4.30과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - **내 PS5, 내 이름으로**: PS5마다 이름과 색을 정하고, 사이드바에
   **GarlicSaves 상태**(내 대기열의 대기 작업, 온라인 워커)를 표시합니다. 클릭
   한 번이면 5초마다 새로 고쳐지는 전체 통계 패널이 열립니다. 무료 대기열(대기
-  작업과 200개 한도 비교, 가득 차거나 닫히면 빨간색) 또는 Priority Queue를 쓰면
+  작업과 500개 한도 비교, 가득 차거나 닫히면 빨간색) 또는 Priority Queue를 쓰면
   내 우선 작업, 그리고 GarlicSaves의 모든 수치를 보여 줍니다. 사이드바와 패널은
   같은 대기열을 보여 줍니다.
 - **PS5 오류 설명**: PS5가 오류로 전송을 끝내면 로그와 창에 코드(예:
@@ -219,11 +225,7 @@ GarlicTransfer 0.4.30과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 | Android | `GarlicTransferEnhanced-<version>-android.apk`(업로드에는 root 필요) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`(알파, ad-hoc 서명: SideStore, AltStore, Sideloadly, iloader로 설치) |
 
-iOS 버전은 [`ios/`](../ios/README.md)에서 빌드하며, [@jxz4y](https://github.com/jxz4y)의
-[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)와 동기화되어 있습니다
-(릴리스 0.4.27, 커밋은 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)에 있음). 기본
-아이콘 Angel Garlic은 `build/ios-overrides/`의 Enhanced 아이콘이며, Classic과
-Enhanced도 앱 설정에서 대체 아이콘으로 고를 수 있습니다.
+iOS 앱은 [`ios/`](../ios/README.md)에서 빌드됩니다. 원작자 jxz4y가 GitHub에서 차단되어 GarlicTransfer-iOS 저장소도 계정과 함께 사라졌기 때문에, 이제 GarlicTransfer Enhanced가 iOS 앱을 직접 관리합니다. `ios/`는 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)의 iOS 코드(릴리스 0.4.30, 커밋은 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)에 기록)에 저희 변경 사항을 더한 것입니다. 기본 아이콘은 `build/ios-overrides/`의 Enhanced 아이콘입니다(GarlicTransfer의 시즌 아이콘 대신). Angel Garlic과 Enhanced Garlic은 앱 설정에서 대체 아이콘으로 계속 선택할 수 있습니다.
 
 iPhone에서 업데이트를 받으려면 iPhone에서 아래 버튼 중 하나를 열어 서명 앱에
 소스를 추가하세요:
@@ -242,8 +244,7 @@ iPhone에서 업데이트를 받으려면 iPhone에서 아래 버튼 중 하나�
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS)의 소스를 이미 추가했다면 먼저 지우세요. 둘 다 같은 앱을
-  보여 주기 때문에 서명 앱이 두 번째 소스를 거부할 수 있습니다.
+- 서명 앱에 jxz4y의 예전 소스가 아직 있다면 삭제하세요. 더 이상 응답하지 않으며, 서명 앱이 같은 앱의 두 번째 소스를 거부할 수 있습니다.
 - AltStore PAL은 지원하지 않습니다. AltStore Classic이나 SideStore를 쓰세요.
 - Sideloadly와 iloader는 소스 없이 릴리스의 IPA를 바로 설치합니다.
 
@@ -401,10 +402,7 @@ GarlicTransfer Enhanced는 GarlicTransfer와 아래 분들 덕분에 존재합�
 - [@SkillerCMP](https://github.com/SkillerCMP)(Skiller): 업스트림의 스킨, CMP 레이아웃, 세이브 편집기 등 많은 것,
   그리고 Enhanced의 [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   (페어링 / 다시 페어링 / 삭제, 편집기 파일을 AppData 밖으로).
-- [@jxz4y](https://github.com/jxz4y): iOS 앱 [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)). 로컬 JB 워커,
-  업데이터, 세이브 도구, 앱 아이콘(Angel Garlic, Classic, Enhanced)과 함께
-  `ios/`에 복사했습니다.
+- **jxz4y**: iOS 앱을 시작했습니다([#70](https://github.com/earthonion/GarlicTransfer/pull/70)). 로컬 JB 워커, 업데이터, 세이브 도구, 앱 아이콘(Angel Garlic, Classic, Enhanced)과 함께 `ios/`에 들어왔습니다. 계정과 저장소는 사라졌고, 이제 [@Rival99900](https://github.com/Rival99900)가 여기서 iOS 앱을 관리합니다.
 - [@m2k7m](https://github.com/m2k7m): iOS 앱이 사용하는 [ReRegion](https://github.com/m2k7m/re-region-web).
 - **nobunaga_ita**(Discord): 탈옥 PS5에서 로컬 워커를 테스트합니다.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced([Ko-fi](https://ko-fi.com/rival960)).
@@ -412,7 +410,7 @@ GarlicTransfer Enhanced는 GarlicTransfer와 아래 분들 덕분에 존재합�
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911), 그리고 Discord에서 문제를 알려 주거나 로그를 보내 준 모든 분.
 - Enhanced에 병합한 풀 리퀘스트: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)),
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73)의 와일즈 인벤토리 읽기.
 - 몬스터 헌터 와일즈 아이템 이름: [@kvasszn](https://github.com/kvasszn)의 [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).

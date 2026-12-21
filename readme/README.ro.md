@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **Descărcați salvările de pe PS5 pe PC și trimiteți-le înapoi, fără jailbreak.**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -54,7 +60,7 @@ GarlicSaves sau de la propria dumneavoastră PS5 cu jailbreak.
 
 ## Ce adaugă Enhanced
 
-Comparativ cu GarlicTransfer 0.4.30. Versiunile Enhanced urmează numerotarea
+Comparativ cu GarlicTransfer 0.4.28. Versiunile Enhanced urmează numerotarea
 GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima este
 **0.4.30**.
 
@@ -145,7 +151,7 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
   fiecare PS5 și **starea GarlicSaves** (joburi în așteptare în coada
   dumneavoastră, workeri online) în bara laterală, cu un panou complet de
   statistici la un clic distanță, reîmprospătat la fiecare 5 secunde: coada
-  gratuită (joburi în așteptare față de limita de 200, în roșu când e plină sau
+  gratuită (joburi în așteptare față de limita de 500, în roșu când e plină sau
   închisă) sau, cu Priority Queue, joburile dumneavoastră prioritare, plus toate
   cifrele GarlicSaves. Bara laterală și panoul arată aceeași coadă.
 - **Erori PS5 explicate**: când PS5 încheie un transfer cu o eroare, jurnalul și o
@@ -246,12 +252,7 @@ Luați cea mai nouă versiune de pe [pagina de versiuni](https://github.com/Riva
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (încărcarea necesită root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, semnat ad hoc: instalați-l cu SideStore, AltStore, Sideloadly sau iloader) |
 
-Versiunea pentru iOS este construită din [`ios/`](../ios/README.md), sincronizat cu
-[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) de [@jxz4y](https://github.com/jxz4y)
-(versiunea 0.4.27; commitul este în [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)).
-Pictograma implicită, Angel Garlic, este pictograma Enhanced din
-`build/ios-overrides/`; Classic și Enhanced rămân disponibile ca pictograme
-alternative în setările aplicației.
+Aplicația iOS este construită din [`ios/`](../ios/README.md). Autorul ei, jxz4y, a fost interzis pe GitHub, iar depozitul GarlicTransfer-iOS a dispărut odată cu contul, așa că acum GarlicTransfer Enhanced întreține singur aplicația iOS: `ios/` urmează codul iOS din [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versiunea 0.4.30; commitul este în [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) cu modificările noastre. Pictograma implicită este pictograma Enhanced din `build/ios-overrides/` (în locul pictogramei sezoniere a GarlicTransfer); Angel Garlic și Enhanced Garlic rămân disponibile ca pictograme alternative în setările aplicației.
 
 Pentru a primi actualizările pe iPhone, deschideți pe iPhone unul dintre aceste
 butoane ca să adăugați sursa în aplicația de semnare:
@@ -270,9 +271,7 @@ butoane ca să adăugați sursa în aplicația de semnare:
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- Dacă sursa lui [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) este deja adăugată, eliminați-o mai întâi:
-  ambele listează aceeași aplicație, iar o aplicație de semnare poate refuza o a
-  doua sursă pentru ea.
+- Dacă vechea sursă a lui jxz4y este încă în aplicația de semnare, eliminați-o: nu mai răspunde, iar o aplicație de semnare poate refuza o a doua sursă pentru aceeași aplicație.
 - AltStore PAL nu este acceptat; folosiți AltStore Classic sau SideStore.
 - Sideloadly și iloader instalează în schimb IPA-ul din versiune (fără sursă).
 
@@ -434,10 +433,7 @@ Fiecare versiune îi menționează și ea.
 - [@SkillerCMP](https://github.com/SkillerCMP) (Skiller): teme, aspectul CMP, editorul de salvări și multe altele
   în upstream, plus [#71](https://github.com/earthonion/GarlicTransfer/pull/71) în
   Enhanced (Asociere / Reasociere / Uitare, fișierele editorului în afara AppData).
-- [@jxz4y](https://github.com/jxz4y): aplicația iOS [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copiată în
-  `ios/` cu workerul JB local, actualizatorul, uneltele de salvări și pictogramele
-  (Angel Garlic, Classic și Enhanced).
+- **jxz4y**: a început aplicația iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copiată în `ios/` cu worker-ul JB local, actualizatorul, uneltele pentru salvări și pictogramele (Angel Garlic, Classic și Enhanced). Contul și depozitul nu mai există; aplicația iOS este acum întreținută aici de [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), folosit de aplicația iOS.
 - **nobunaga_ita** (Discord): testează workerul local pe un PS5 cu jailbreak.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -445,7 +441,7 @@ Fiecare versiune îi menționează și ea.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) și toți cei care au raportat probleme sau au trimis jurnale pe Discord.
 - Pull requesturi îmbinate în Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), cititorul de inventar Wilds din
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Numele obiectelor din Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) de [@kvasszn](https://github.com/kvasszn).

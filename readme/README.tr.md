@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **PS5 kayıtlarınızı jailbreak olmadan bilgisayarınıza indirin ve geri yükleyin.**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -55,7 +61,7 @@ worker'larından ya da kendi jailbreak'li PS5'inizden gelir.
 
 ## Enhanced'in ekledikleri
 
-GarlicTransfer 0.4.30 ile karşılaştırıldığında. Enhanced sürümleri GarlicTransfer'in
+GarlicTransfer 0.4.28 ile karşılaştırıldığında. Enhanced sürümleri GarlicTransfer'in
 numaralandırmasını izler ve onun en son sürümünün üzerinde kalır; bu yüzden ilk
 sürüm **0.4.30**'dur.
 
@@ -144,7 +150,7 @@ sürüm **0.4.30**'dur.
 - **Sizin PS5'iniz, sizin adlarınız**: her PS5 için bir ad ve renk, kenar
   çubuğunda **GarlicSaves durumu** (kuyruğunuzda bekleyen işler, çevrimiçi
   worker'lar) ve bir tık uzaklıkta, 5 saniyede bir yenilenen tam bir istatistik
-  paneli: ücretsiz kuyruk (200 iş sınırına karşı bekleyen işler, dolu veya kapalı
+  paneli: ücretsiz kuyruk (500 iş sınırına karşı bekleyen işler, dolu veya kapalı
   olduğunda kırmızı) ya da Priority Queue ile öncelikli işleriniz, artı tüm
   GarlicSaves rakamları. Kenar çubuğu ve panel aynı kuyruğu gösterir.
 - **Açıklanan PS5 hataları**: PS5 bir aktarımı hatayla bitirdiğinde günlük ve bir
@@ -243,11 +249,7 @@ En son sürümü [sürümler sayfasından](https://github.com/Rival99900/GarlicT
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (yükleme root gerektirir) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc imzalı: SideStore, AltStore, Sideloadly veya iloader ile kurun) |
 
-iOS sürümü [`ios/`](../ios/README.md) klasöründen derlenir ve [@jxz4y](https://github.com/jxz4y)'ın
-[jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS) projesiyle eşitlenir
-(sürüm 0.4.27; commit [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) içindedir). Varsayılan
-simgesi Angel Garlic, `build/ios-overrides/` içindeki Enhanced simgesidir; Classic
-ve Enhanced, uygulamanın ayarlarında alternatif simge olarak kullanılabilir.
+iOS uygulaması [`ios/`](../ios/README.md) klasöründen derlenir. Yazarı jxz4y GitHub'dan yasaklandı ve GarlicTransfer-iOS deposu hesapla birlikte kayboldu; bu yüzden iOS uygulamasının bakımını artık GarlicTransfer Enhanced üstleniyor: `ios/`, [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS kodunu (sürüm 0.4.30; commit [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) içinde) bizim değişikliklerimizle izler. Varsayılan simge, `build/ios-overrides/` içindeki Enhanced simgesidir (GarlicTransfer'ın mevsimlik simgesi yerine); Angel Garlic ve Enhanced Garlic, uygulama ayarlarında alternatif simgeler olarak kalır.
 
 Güncellemeleri iPhone'da almak için iPhone'da bu düğmelerden birini açın ve
 kaynağı imzalama uygulamanıza ekleyin:
@@ -266,9 +268,7 @@ kaynağı imzalama uygulamanıza ekleyin:
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS) kaynağı zaten ekliyse önce onu kaldırın: ikisi de aynı
-  uygulamayı listeler ve bir imzalama uygulaması onun için ikinci bir kaynağı
-  reddedebilir.
+- jxz4y'nin eski kaynağı imzalama uygulamanızda hâlâ duruyorsa kaldırın: artık yanıt vermiyor ve bir imzalama uygulaması aynı uygulama için ikinci bir kaynağı reddedebilir.
 - AltStore PAL desteklenmez; AltStore Classic veya SideStore kullanın.
 - Sideloadly ve iloader bunun yerine IPA'yı sürümden doğrudan kurar (kaynaksız).
 
@@ -430,10 +430,7 @@ sürüm de onları listeler.
   çok daha fazlası, ayrıca Enhanced'de
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) (Eşleştir / Yeniden
   eşleştir / Unut, düzenleyici dosyaları AppData dışında).
-- [@jxz4y](https://github.com/jxz4y): iOS uygulaması [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)); yerel JB worker'ı,
-  güncelleyicisi, kayıt araçları ve uygulama simgeleriyle (Angel Garlic, Classic ve
-  Enhanced) `ios/` içine kopyalandı.
+- **jxz4y**: iOS uygulamasını başlattı ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)); yerel JB worker'ı, güncelleyicisi, kayıt araçları ve simgeleriyle (Angel Garlic, Classic ve Enhanced) `ios/` içine kopyalandı. Hesabı ve deposu artık yok; iOS uygulamasının bakımını artık burada [@Rival99900](https://github.com/Rival99900) yapıyor.
 - [@m2k7m](https://github.com/m2k7m): iOS uygulamasının kullandığı [ReRegion](https://github.com/m2k7m/re-region-web).
 - **nobunaga_ita** (Discord): yerel worker'ı jailbreak'li bir PS5'te test ediyor.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -441,7 +438,7 @@ sürüm de onları listeler.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) ve Discord'da sorun bildiren veya günlük gönderen herkes.
 - Enhanced'e birleştirilen pull request'ler: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)),
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) üzerinden Wilds envanter okuyucusu.
 - Monster Hunter Wilds eşya adları: [@kvasszn](https://github.com/kvasszn) tarafından [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).

@@ -172,13 +172,16 @@ order in `index.html` matters. `npm run lint` checks them together.
 
 - `android/`: Kotlin port. `:core` is a pure-Kotlin protocol library tested
   on the JVM against an emulated console; `:app` is the Jetpack Compose app.
-- `ios/`: Swift/SwiftUI port by jxz4y (upstream pull request #70). It is a
-  copy of [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS):
-  `node scripts/sync-ios.cjs <checkout>` refreshes it, applies
-  `build/ios-overrides/` (the Enhanced icon as `Branding/AngelGarlic.webp`, the
-  port's default icon) and writes the commit, the `project.yml` version and the
-  latest release tag in `ios/UPSTREAM.json`. `ios.yml` builds with that release
-  version (`MARKETING_VERSION`) and runs the port's `VerifyAppIcons.py`. It cannot be built or tested on Linux; see `ios/README.md`.
+- `ios/`: Swift/SwiftUI app started by jxz4y (upstream pull request #70).
+  jxz4y's account and the standalone GarlicTransfer-iOS repository are gone
+  (December 2026), so GarlicTransfer Enhanced maintains the iOS app: `ios/` is
+  a copy of the `ios/` folder of earthonion/GarlicTransfer.
+  `node scripts/sync-ios.cjs <GarlicTransfer checkout>` refreshes it, applies
+  `build/ios-overrides/` (the Enhanced icon as `Branding/ChristmasGarlic.png`, the
+  app's default icon) and our patches (`build/ios-patches/`), and writes the
+  commit, the `project.yml` version and the GarlicTransfer release in
+  `ios/UPSTREAM.json`. `ios.yml` builds with that release version
+  (`MARKETING_VERSION`) and runs the app's `VerifyAppIcons.py`. It cannot be built or tested on Linux; see `ios/README.md`.
 
 ## Tests and checks
 
@@ -233,7 +236,7 @@ changes merge cleanly:
 | `electron/enhanced/saves_folder.cjs` | Before an upload reads the PS5 user list again, checks the saves folder and finds the one that knows the PS5. |
 | `electron/enhanced/bug_report.cjs` | Help → Export a bug report: redacted ZIP (report, activity log, history). |
 | `build/windows/portable.nsi`, `scripts/portable-template.cjs` | Portable exe launcher that unpacks once per build and closes without an installer window. |
-| `scripts/sync-ios.cjs`, `scripts/altstore-source.cjs` | Copy of the jxz4y iOS app into `ios/`; AltStore/SideStore source for the release IPA. |
+| `scripts/sync-ios.cjs`, `scripts/altstore-source.cjs` | Copy of GarlicTransfer's iOS app into `ios/`; AltStore/SideStore source for the release IPA. |
 | `electron/locales/*.js`, `locales/all.cjs`, `locales/source.json` | The 25 languages; see [the locale README](../electron/locales/README.md). |
 | `scripts/` | Syntax check, renderer globals check, Python test runner, `i18n-keys.cjs` and `i18n-build.cjs`. |
 | `eslint.config.mjs` | Lint rules (style rules off to keep upstream diffs small). |

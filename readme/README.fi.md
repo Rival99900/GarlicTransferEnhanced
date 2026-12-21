@@ -1,16 +1,22 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128">
+<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
 **Lataa PS5:n tallennukset tietokoneelle ja lähetä ne takaisin, ilman jailbreakia.**
 
-[![Downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?label=downloads)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
-[![Downloads of the latest release](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?label=downloads%40latest)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?label=release)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6)](https://github.com/earthonion/GarlicTransfer)
+[![Total downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/total?style=for-the-badge&label=downloads&logo=github&color=2ea44f)](https://github.com/Rival99900/GarlicTransferEnhanced/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/Rival99900/GarlicTransferEnhanced/latest/total?style=for-the-badge&label=latest%20release&logo=github&color=0a84ff)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Rival99900/GarlicTransferEnhanced?style=for-the-badge&label=version&color=8a5cf6)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -56,7 +62,7 @@ vapaaehtoisilta workereilta tai omalta jailbreakatulta PS5:ltäsi.
 
 ## Mitä Enhanced lisää
 
-Verrattuna GarlicTransfer 0.4.30:aan. Enhancedin versiot noudattavat
+Verrattuna GarlicTransfer 0.4.28:aan. Enhancedin versiot noudattavat
 GarlicTransferin numerointia ja pysyvät sen uusimman version yläpuolella, joten
 ensimmäinen on **0.4.30**.
 
@@ -148,7 +154,7 @@ ensimmäinen on **0.4.30**.
 - **Sinun PS5:si, sinun nimesi**: nimi ja väri jokaiselle PS5:lle sekä
   **GarlicSavesin tila** (odottavat työt jonossasi, verkossa olevat workerit)
   sivupalkissa, ja täysi tilastopaneeli yhden napsautuksen päässä, päivittyen 5
-  sekunnin välein: ilmainen jono (odottavat työt suhteessa 200 työn rajaan,
+  sekunnin välein: ilmainen jono (odottavat työt suhteessa 500 työn rajaan,
   punaisena kun jono on täynnä tai suljettu) tai Priority Queuen kanssa omat
   priorisoidut työsi sekä kaikki GarlicSavesin luvut. Sivupalkki ja paneeli
   näyttävät saman jonon.
@@ -249,12 +255,7 @@ Hae uusin versio [julkaisusivulta](https://github.com/Rival99900/GarlicTransferE
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (lähetys vaatii rootin) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc -allekirjoitettu: asenna SideStorella, AltStorella, Sideloadlyllä tai iloaderilla) |
 
-iOS-versio käännetään kansiosta [`ios/`](../ios/README.md), joka on synkronoitu
-[@jxz4y](https://github.com/jxz4y):n [jxz4y/GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)-projektin
-kanssa (versio 0.4.27; commit on tiedostossa [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)).
-Sen oletuskuvake Angel Garlic on Enhanced-kuvake kansiosta `build/ios-overrides/`;
-Classic ja Enhanced ovat yhä valittavissa vaihtoehtoisina kuvakkeina sovelluksen
-asetuksissa.
+iOS-sovellus käännetään kansiosta [`ios/`](../ios/README.md). Sen tekijä jxz4y sai porttikiellon GitHubiin, ja GarlicTransfer-iOS-tietovarasto katosi tilin mukana, joten GarlicTransfer Enhanced ylläpitää nyt iOS-sovellusta itse: `ios/` seuraa [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)-projektin iOS-koodia (versio 0.4.30; commit on tiedostossa [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) meidän muutoksillamme. Oletuskuvake on Enhanced-kuvake kansiosta `build/ios-overrides/` (GarlicTransferin kausikuvakkeen sijaan); Angel Garlic ja Enhanced Garlic ovat yhä valittavissa vaihtoehtoisina kuvakkeina sovelluksen asetuksissa.
 
 Saadaksesi päivitykset iPhoneen avaa iPhonella jokin näistä painikkeista ja lisää
 lähde allekirjoitussovellukseesi:
@@ -273,9 +274,7 @@ lähde allekirjoitussovellukseesi:
 https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/altstore-source.json
 ```
 
-- Jos [jxz4y](https://github.com/jxz4y/GarlicTransfer-iOS):n lähde on jo lisätty, poista se ensin: molemmat
-  listaavat saman sovelluksen, ja allekirjoitussovellus voi hylätä sille toisen
-  lähteen.
+- Jos jxz4y:n vanha lähde on yhä allekirjoitussovelluksessasi, poista se: se ei enää vastaa, ja allekirjoitussovellus voi hylätä toisen lähteen samalle sovellukselle.
 - AltStore PAL ei ole tuettu; käytä AltStore Classicia tai SideStorea.
 - Sideloadly ja iloader asentavat sen sijaan julkaisun IPA-tiedoston (ilman
   lähdettä).
@@ -439,10 +438,7 @@ ihmisten ansiosta. Jokainen julkaisu mainitsee heidät myös.
   upstreamissa sekä [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   Enhancedissa (Pariuta / Pariuta uudelleen / Unohda, editorin tiedostot pois
   AppDatasta).
-- [@jxz4y](https://github.com/jxz4y): iOS-sovellus [GarlicTransfer-iOS](https://github.com/jxz4y/GarlicTransfer-iOS)
-  ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), kopioitu
-  kansioon `ios/` paikallisen JB-workerin, päivittäjän, tallennustyökalujen ja
-  sovelluskuvakkeiden (Angel Garlic, Classic ja Enhanced) kanssa.
+- **jxz4y**: aloitti iOS-sovelluksen ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), joka kopioitiin kansioon `ios/` paikallisen JB-workerin, päivittäjän, tallennustyökalujen ja kuvakkeiden (Angel Garlic, Classic ja Enhanced) kanssa. Tili ja tietovarasto ovat poissa; iOS-sovellusta ylläpitää nyt täällä [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), jota iOS-sovellus käyttää.
 - **nobunaga_ita** (Discord): testaa paikallista workeria jailbreakatulla PS5:llä.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -450,7 +446,7 @@ ihmisten ansiosta. Jokainen julkaisu mainitsee heidät myös.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) sekä kaikki, jotka ilmoittivat ongelmista tai lähettivät lokeja Discordissa.
 - Enhancediin yhdistetyt pull requestit: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxz4y](https://github.com/jxz4y) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), Wildsin inventaarion lukija pull requestista
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Monster Hunter Wildsin esineiden nimet: [@kvasszn](https://github.com/kvasszn):n [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).
