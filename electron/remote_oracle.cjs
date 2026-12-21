@@ -213,7 +213,7 @@ async function derivationResult(serverUrl, workerKey, jobId, jobToken, onLog, pr
   ]);
 }
 
-async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry = {}, waitMs = JOB_DEADLINE_MS }) {
+async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, onFailure = () => {}, retry = {}, waitMs = JOB_DEADLINE_MS }) {
   const sockets = new Set();
   const relay = { lastError: '' };
   const server = net.createServer({ allowHalfOpen: true }, (socket) => {
@@ -245,6 +245,7 @@ async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry 
           onLog(`[oracle] ${error.message}`);
           // GarlicSaves' own words, so a wrong reading of them shows in the log (#112).
           if (error.detail && error.detail !== error.message) onLog(`[oracle] GarlicSaves said: ${String(error.detail).slice(0, 300)}`);
+          onFailure(error);
         }
         socket.destroy();
       });

@@ -255,6 +255,8 @@ function stopOracle() {
   oracleRelay = null;
 }
 
+const FINAL_ORACLE_CODES = new Set(['FREE_QUEUE_SUSPENDED', 'FREE_DAILY_LIMIT']);
+
 async function ensureOracle(options, session) {
   process.env.GTE_ORACLE_WAIT_SECONDS = String(oracleWaitSeconds(options));
   if (options.useRemoteOracle) {
@@ -275,6 +277,11 @@ async function ensureOracle(options, session) {
       waitMs: oracleWaitSeconds(options) * 1000,
       retry: { freeQueueSuspended: async () => (await freeQueueGate.check()).suspended },
       onLog: (message) => { if (!session || active === session) send('log', { message }); },
+      // GarlicTransfer Enhanced 0.6.0: pairing asks the oracle again after a
+      // passing error; a refusal that will not change today ends it at once.
+      onFailure: (error) => {
+        if (session?.kind === 'pair' && active === session && FINAL_ORACLE_CODES.has(error.code)) finish(error, session);
+      },
     });
     if (session && active !== session) { stopRemoteOracle(relay); return; }
     oracleRelay = relay;
