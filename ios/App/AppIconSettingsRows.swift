@@ -28,9 +28,8 @@ struct AppIconSettingsView: View {
         List {
             Section {
                 iconRow("Christmas Garlic", preview: "ChristmasIconPreview", name: nil, isDefault: true)
-                iconRow("Angel Garlic", preview: "AngelIconPreview", name: "AngelIcon")
+                iconRow("Garlic", preview: "AngelIconPreview", name: "AngelIcon")
                 iconRow("Enhanced Garlic", preview: "EnhancedIconPreview", name: "EnhancedIcon")
-                iconRow("Classic Garlic", preview: "ClassicIconPreview", name: "ClassicIcon")
                 if changing {
                     HStack {
                         ProgressView()
@@ -111,7 +110,6 @@ struct AppIconSettingsView: View {
         case "ChristmasIconPreview": prefix = "GarlicChristmas"
         case "AngelIconPreview": prefix = "GarlicAngel"
         case "EnhancedIconPreview": prefix = "GarlicEnhanced"
-        case "ClassicIconPreview": prefix = "GarlicClassic"
         default: return Image(systemName: "app")
         }
         if let url = Bundle.main.url(forResource: prefix + "60@3x", withExtension: "png"),
@@ -125,6 +123,7 @@ struct AppIconSettingsView: View {
         let app = UIApplication.shared
         installedName = app.alternateIconName
         supported = app.supportsAlternateIcons
+        if acceptedRequest == "ClassicIcon" {acceptedRequest="";pendingCheck=nil}
         if !acceptedRequest.isEmpty,
            installedName == (acceptedRequest=="default" ? nil : acceptedRequest) {
             pendingCheck=nil

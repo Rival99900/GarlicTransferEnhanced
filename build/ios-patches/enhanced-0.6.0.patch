@@ -1,0 +1,121 @@
+diff --git a/ios/README.md b/ios/README.md
+index c6eabfb..b461592 100644
+--- a/ios/README.md
++++ b/ios/README.md
+@@ -1,11 +1,11 @@
+ # GarlicTransfer for iOS
+ 
+-GarlicTransfer for iPhone and iPad is a native SwiftUI client for PS5 Data Transfer and authorized GarlicSaves processing. This source snapshot follows [the initial upstream iOS contribution](https://github.com/earthonion/GarlicTransfer/pull/70) and is synchronized with [standalone v0.4.24 build 529](https://github.com/jxz4y/GarlicTransfer-iOS/releases/tag/v0.4.24), source [`d973873`](https://github.com/jxz4y/GarlicTransfer-iOS/commit/d9738731c1f228e86c7d63261a9b7993b25defca).
++GarlicTransfer for iPhone and iPad is a native SwiftUI client for PS5 Data Transfer and authorized GarlicSaves processing. This source snapshot follows [the initial upstream iOS contribution](https://github.com/earthonion/GarlicTransfer/pull/70) and was synchronized with the standalone port (v0.4.24 build 529, source `d973873`). The standalone repository and its releases are no longer available (December 2026): this folder is now the only source of the iOS app.
+ 
+ - **Requirements.** iOS or iPadOS 17 or later, Local Network access, and a compatible PS5 on the same network. Hosted processing or key derivation requires an authorized GarlicSaves installation.
+ - **Save workflows.** Pair and download original saves, use eligible hosted batches for decrypt, encrypt and resign, and review title and account before restoring. Keep independent backups and verify results in the game. Upload can overwrite console data.
+-- **Experiments.** The personal local helper, local Oracle, Volunteer Worker and ReRegion have separate requirements. A successful build does not establish support for a console firmware, game or signer. Use the standalone documentation for the applicable experimental limits.
+-- **Distribution.** [Standalone releases](https://github.com/jxz4y/GarlicTransfer-iOS/releases) remain the public iOS distribution and signed update channel. The [upstream iOS workflow](../.github/workflows/ios.yml) builds an unsigned development IPA for validation. It has no publishing job. The iOS project retains the existing `dev.garlictransfer.ios` bundle identifier. An independently distributed fork should choose its own identity and update trust configuration.
++- **Experiments.** The personal local helper, local Oracle, Volunteer Worker and ReRegion have separate requirements. A successful build does not establish support for a console firmware, game or signer. See the [developer guide](DEVELOPER_GUIDE.md) for the applicable experimental limits.
++- **Distribution.** The [release workflow](../.github/workflows/build.yml) attaches the unsigned IPA built by the [iOS workflow](../.github/workflows/ios.yml) to every [GarlicTransfer release](https://github.com/earthonion/GarlicTransfer/releases); the standalone releases and their signed update channel are gone. The iOS project retains the existing `dev.garlictransfer.ios` bundle identifier. An independently distributed fork should choose its own identity and update trust configuration.
+ 
+ For source layout, build instructions, safety invariants and test coverage, see the [developer guide](DEVELOPER_GUIDE.md). For data handling and security reporting, see [privacy](PRIVACY.md), [terms](TERMS.md) and [security](SECURITY.md).
+ 
+diff --git a/ios/Sources/GarlicCore/GarlicStatsSnapshot.swift b/ios/Sources/GarlicCore/GarlicStatsSnapshot.swift
+index 450407d..988eebd 100644
+--- a/ios/Sources/GarlicCore/GarlicStatsSnapshot.swift
++++ b/ios/Sources/GarlicCore/GarlicStatsSnapshot.swift
+@@ -25,8 +25,16 @@ private enum StatsWire {
+     static func queue(_ data:Data)throws->[String:Any] {
+         var row=try object(data)
+         normalize(&row,integers:["queued","free_queued","workers_online","priority_queued","free_running","priority_running"],numbers:["timestamp"])
++        FreeQueuePolicy.serverLimit=freeQueueLimit(row)
+         return row
+     }
++    /// The free queue size, when GarlicSaves sends it with its statistics.
++    static func freeQueueLimit(_ row:[String:Any])->Int? {
++        for key in ["free_queue_limit","free_queue_max","free_queue_capacity","free_queue_size"] {
++            if let n=integer(row[key]),n>0,n<=100_000 {return n}
++        }
++        return nil
++    }
+ }
+ 
+ /// Public aggregate response from GET /api/v1/stats (no authentication).
+@@ -120,17 +128,30 @@ public struct GarlicStatsSnapshot:Codable,Sendable {
+     }
+ }
+ 
++private final class FreeQueueLimitBox:@unchecked Sendable {
++    let lock=NSLock()
++    var value:Int?
++}
++private let freeQueueLimitBox=FreeQueueLimitBox()
++
+ /// The hosted free queue has a shared limit, not a per-user save limit.
++/// GarlicSaves takes 500 waiting jobs (200 from 16/12 to 21/12/2026); when its
++/// statistics carry the size of the queue, that one wins.
+ public enum FreeQueuePolicy {
+-    public static let limit=200
+-    public static let highTrafficThreshold=limit * 4 / 5
++    public static let defaultLimit=500
++    public static var serverLimit:Int? {
++        get {freeQueueLimitBox.lock.lock(); defer{freeQueueLimitBox.lock.unlock()}; return freeQueueLimitBox.value}
++        set {freeQueueLimitBox.lock.lock(); freeQueueLimitBox.value=newValue; freeQueueLimitBox.lock.unlock()}
++    }
++    public static var limit:Int {serverLimit ?? defaultLimit}
++    public static var highTrafficThreshold:Int {limit * 4 / 5}
+     /// Poll faster near capacity, but back off when the service fails.
+     public static func refreshInterval(count:Int?,failed:Bool)->TimeInterval {
+         if failed {return 20}
+         if let count,count>=highTrafficThreshold {return 10}
+         return 15
+     }
+-    public static let fullMessage="Free queue is full (200 jobs). Wait until the queue drops below 200 or use Priority. Your saves are kept."
++    public static var fullMessage:String {"Free queue is full (\(limit) jobs). Wait until the queue drops below \(limit) or use Priority. Your saves are kept."}
+     public static func freshCount(_ freeQueued:Int?,timestamp:Date,now:Date)->Int? {
+         let age=now.timeIntervalSince(timestamp)
+         guard age.isFinite,age>=(-5),age<=60,let freeQueued,freeQueued>=0 else{return nil}
+diff --git a/ios/Tests/GarlicCoreTests/ServerLoadPolicyTests.swift b/ios/Tests/GarlicCoreTests/ServerLoadPolicyTests.swift
+index cc19ae8..3cc4e2f 100644
+--- a/ios/Tests/GarlicCoreTests/ServerLoadPolicyTests.swift
++++ b/ios/Tests/GarlicCoreTests/ServerLoadPolicyTests.swift
+@@ -28,19 +28,33 @@ final class ServerLoadPolicyTests:XCTestCase {
+         XCTAssertEqual(TransferOraclePreflight.decision(queued:1000,workers:5,timestamp:now,now:now),.deferTransfer)
+     }
+     func testFreeQueueMonitorCadence() {
+-        XCTAssertEqual(FreeQueuePolicy.limit,200)
+-        XCTAssertEqual(FreeQueuePolicy.highTrafficThreshold,160)
++        FreeQueuePolicy.serverLimit=nil
++        XCTAssertEqual(FreeQueuePolicy.limit,500)
++        XCTAssertEqual(FreeQueuePolicy.highTrafficThreshold,400)
+         XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:100,failed:false),15)
+         XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:nil,failed:false),15)
+-        XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:159,failed:false),15)
+-        XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:160,failed:false),10)
+-        XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:200,failed:false),10)
+-        XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:200,failed:true),20)
++        XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:399,failed:false),15)
++        XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:400,failed:false),10)
++        XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:500,failed:false),10)
++        XCTAssertEqual(FreeQueuePolicy.refreshInterval(count:500,failed:true),20)
+     }
+-    func testFreeQueueTransferAdmission() {
+-        XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:199,priority:false))
++    func testFreeQueueLimitFollowsTheStatistics() throws {
++        defer {FreeQueuePolicy.serverLimit=nil}
++        let sent=#"{"queued":3,"free_queued":3,"workers_online":4,"timestamp":10000,"free_queue_limit":200}"#
++        _=try TransferOracleQueueSnapshot.parse(Data(sent.utf8))
++        XCTAssertEqual(FreeQueuePolicy.limit,200)
+         XCTAssertTrue(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:200,priority:false))
+-        XCTAssertTrue(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:201,priority:false))
++        XCTAssertEqual(FreeQueuePolicy.fullMessage,"Free queue is full (200 jobs). Wait until the queue drops below 200 or use Priority. Your saves are kept.")
++        let none=#"{"queued":3,"free_queued":3,"workers_online":4,"timestamp":10000,"free_queue_limit":"many"}"#
++        _=try TransferOracleQueueSnapshot.parse(Data(none.utf8))
++        XCTAssertEqual(FreeQueuePolicy.limit,500)
++        XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:200,priority:false))
++    }
++    func testFreeQueueTransferAdmission() {
++        FreeQueuePolicy.serverLimit=nil
++        XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:499,priority:false))
++        XCTAssertTrue(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:500,priority:false))
++        XCTAssertTrue(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:501,priority:false))
+         XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:nil,priority:false))
+         XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:false,freeCount:200,priority:true))
+         XCTAssertFalse(FreeQueuePolicy.blocksNewTransfer(official:true,local:true,freeCount:200,priority:false))

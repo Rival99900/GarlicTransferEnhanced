@@ -170,6 +170,48 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertFalse(try parse([release("Stable",false,4),release("Beta",true,5)]).isPrerelease)
     }
 
+    func testDistributionIdentityAndLegacySourceNotice() {
+        let revision=String(repeating:"a",count:40)
+        XCTAssertEqual(AppDistribution.resolve(repository:"jxz4y/GarlicTransfer-iOS"),.standalone)
+        XCTAssertEqual(AppDistribution.resolve(repository:"earthonion/GarlicTransfer"),.upstream)
+        XCTAssertEqual(AppDistribution.resolve(repository:nil,sourceNotice:"Corresponding source: https://github.com/jxz4y/GarlicTransfer-iOS/tree/\(revision)\n"),.standalone)
+        XCTAssertEqual(AppDistribution.resolve(repository:"unknown",sourceNotice:"Corresponding source: https://github.com/earthonion/GarlicTransfer/tree/\(revision)/ios\n"),.upstream)
+        XCTAssertEqual(AppDistribution.resolve(repository:"other/fork",sourceNotice:"Corresponding source: https://github.com/jxz4y/GarlicTransfer-iOS/tree/\(revision)"),.unknown)
+        XCTAssertEqual(AppDistribution.resolve(repository:nil,sourceNotice:"Corresponding source: https://github.com/earthonion/GarlicTransfer/tree/main/ios"),.unknown)
+        XCTAssertEqual(AppDistribution.resolve(repository:nil),.unknown)
+    }
+
+    func testRepositoryAwarePublicUpdateAndNotice()throws {
+        let latest=try XCTUnwrap(AppBuildVersion(version:"0.4.27",build:656))
+        let release=AvailableAppBuild(version:latest,runID:1,artifactID:2,digest:nil,size:1,assetName:latest.ipaFilename,tag:"v0.4.27")
+        for number in [1,621,656,9000] {
+            let installed=try XCTUnwrap(AppBuildVersion(version:"0.4.27",build:number))
+            XCTAssertEqual(InstalledReleaseStatus.resolve(installed:installed,latest:release,distribution:.upstream),.standaloneAvailable)
+            let notice=try XCTUnwrap(PublicUpdateNotice.make(installed:installed,latest:release,lastShown:"",distribution:.upstream))
+            XCTAssertTrue(notice.switchesDistribution)
+            XCTAssertEqual(notice.id,"standalone:0.4.27:656")
+            XCTAssertNil(PublicUpdateNotice.make(installed:installed,latest:release,lastShown:notice.id,distribution:.upstream))
+            XCTAssertEqual(InstalledReleaseStatus.resolve(installed:installed,latest:release,distribution:.unknown),.standaloneAlternative)
+            XCTAssertNil(PublicUpdateNotice.make(installed:installed,latest:release,lastShown:"",distribution:.unknown))
+        }
+        let earlier=try XCTUnwrap(AppBuildVersion(version:"0.4.26",build:9000))
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:earlier,latest:release,distribution:.upstream),.standaloneAvailable)
+        let newer=try XCTUnwrap(AppBuildVersion(version:"0.4.28",build:1))
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:newer,latest:release,distribution:.upstream),.standaloneAlternative)
+        XCTAssertNil(PublicUpdateNotice.make(installed:newer,latest:release,lastShown:"",distribution:.upstream))
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:latest,latest:release,distribution:.standalone),.current)
+        let oldBuild=try XCTUnwrap(AppBuildVersion(version:"0.4.27",build:621))
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:oldBuild,latest:release,distribution:.standalone),.outdated)
+        var actions=release
+        actions.isActionsArtifact=true
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:latest,latest:actions,distribution:.upstream),.unknown)
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:latest,latest:actions,distribution:.standalone),.devBuild)
+        var beta=release
+        beta.isPrerelease=true
+        XCTAssertEqual(InstalledReleaseStatus.resolve(installed:latest,latest:beta,distribution:.upstream),.standaloneAlternative)
+        XCTAssertNil(PublicUpdateNotice.make(installed:latest,latest:beta,lastShown:"",distribution:.upstream))
+    }
+
     func testCleanVersionTagsAndLegacyCompatibility()throws {
         let digest="sha256:"+String(repeating:"a",count:64)
         func release(_ tag:String,_ version:String,_ build:Int,_ run:Int,_ pre:Bool=false,_ draft:Bool=false,_ label:String?=nil)->[String:Any] {

@@ -145,10 +145,10 @@ public enum GarlicSavesAuthorizationState: Equatable {
         hasCredentials && !rejected
     }
 
-    /// A revoked custom key must be replaceable without switching origins.
-    /// Keep the official authorization flow and all bound-work guards intact.
+    /// A manually entered replacement must be verified before it is saved.
+    /// Revocation alone does not prevent recovery, but bound work always does.
     public static func allowsManualKeyEdit(idle:Bool,hasBlockingWork:Bool,revocationPending:Bool,isCustomServer:Bool)->Bool {
-        idle && !hasBlockingWork && (!revocationPending || isCustomServer)
+        idle && !hasBlockingWork
     }
 
     public static let reauthorizeMessage="GarlicSaves authorization is no longer valid. Reauthorize in Settings. Existing saves and accepted jobs are kept."

@@ -6,6 +6,32 @@ import FoundationNetworking
 import CryptoKit
 #endif
 
+/// Identifies the build's distribution, not the repository serving updates.
+public enum AppDistribution:Equatable,Sendable {
+    case standalone, upstream, unknown
+
+    public static func resolve(repository:String?,sourceNotice:String?=nil)->Self {
+        func identify(_ repository:String)->Self {
+            switch repository.lowercased() {
+            case "jxz4y/garlictransfer-ios":return .standalone
+            case "earthonion/garlictransfer":return .upstream
+            default:return .unknown
+            }
+        }
+        if let repository,!repository.isEmpty,repository != "unknown" {return identify(repository)}
+        // Older CI builds include a corresponding-source notice. Only accept
+        // the exact generated format, never a URL from a downloaded release.
+        guard let sourceNotice,sourceNotice.utf8.count<=1024 else{return .unknown}
+        let prefix="Corresponding source: https://github.com/"
+        let line=sourceNotice.trimmingCharacters(in:.newlines)
+        guard line.hasPrefix(prefix) else{return .unknown}
+        let fields=line.dropFirst(prefix.count).split(separator:"/",omittingEmptySubsequences:false)
+        guard fields.count==4 || (fields.count==5 && fields[4]=="ios"),
+              fields[2]=="tree",fields[3].range(of:"^[0-9a-f]{40}$",options:.regularExpression) != nil else{return .unknown}
+        return identify(String(fields[0])+"/"+String(fields[1]))
+    }
+}
+
 public struct AppBuildVersion:Comparable,Sendable {
     public let version:String
     public let build:Int
@@ -31,6 +57,9 @@ public struct AppBuildVersion:Comparable,Sendable {
         let version=String(ipaFilename.dropFirst(prefix.count).dropLast(4))
         self.init(version:version,build:build)
         guard self.ipaFilename==ipaFilename else{return nil}
+    }
+    public func hasOlderMarketingVersion(than other:Self)->Bool {
+        components.lexicographicallyPrecedes(other.components)
     }
     public static func <(lhs:Self,rhs:Self)->Bool {
         if lhs.components != rhs.components {return lhs.components.lexicographicallyPrecedes(rhs.components)}
@@ -73,18 +102,31 @@ public struct AvailableAppBuild:Sendable {
 public struct PublicUpdateNotice:Identifiable,Sendable {
     public let installed:AppBuildVersion
     public let latest:AppBuildVersion
-    public var id:String {"\(latest.version):\(latest.build)"}
-    public static func make(installed:AppBuildVersion?,latest:AvailableAppBuild?,lastShown:String)->Self? {
+    public let switchesDistribution:Bool
+    public var id:String {(switchesDistribution ? "standalone:" : "")+"\(latest.version):\(latest.build)"}
+    public static func make(installed:AppBuildVersion?,latest:AvailableAppBuild?,lastShown:String,distribution:AppDistribution = .standalone)->Self? {
         guard let installed,let latest,!latest.isActionsArtifact,!latest.isPrerelease,
-              !latest.tag.hasPrefix("ios-build-"),latest.isNewer(than:installed) else{return nil}
-        let notice=Self(installed:installed,latest:latest.version)
+              !latest.tag.hasPrefix("ios-build-") else{return nil}
+        let status=InstalledReleaseStatus.resolve(installed:installed,latest:latest,distribution:distribution)
+        guard status == .outdated || status == .standaloneAvailable else{return nil}
+        let notice=Self(installed:installed,latest:latest.version,switchesDistribution:status == .standaloneAvailable)
         return notice.id == lastShown ? nil : notice
     }
 }
 public enum InstalledReleaseStatus:Equatable,Sendable {
-    case unknown, newerUnpublished, outdated, prerelease, devBuild, current
-    public static func resolve(installed:AppBuildVersion?,latest:AvailableAppBuild?)->Self {
+    case unknown, newerUnpublished, outdated, prerelease, devBuild, current, standaloneAvailable, standaloneAlternative
+    public static func resolve(installed:AppBuildVersion?,latest:AvailableAppBuild?,distribution:AppDistribution = .standalone)->Self {
         guard let installed,let latest else{return .unknown}
+        if distribution != .standalone {
+            // CI numbers from another repository are not comparable to ours.
+            guard !latest.isActionsArtifact else{return .unknown}
+            if distribution == .upstream && !latest.isPrerelease && !latest.version.hasOlderMarketingVersion(than:installed) {
+                return .standaloneAvailable
+            }
+            // Unknown provenance or a lower marketing version: offer the
+            // standalone release without claiming an upgrade or prompting.
+            return .standaloneAlternative
+        }
         if latest.isNewer(than:installed) {return .outdated}
         if latest.isActionsArtifact {
             if latest.version.build < installed.build {return .newerUnpublished}

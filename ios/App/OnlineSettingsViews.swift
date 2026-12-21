@@ -13,6 +13,7 @@ import GarlicCore
     @State private var keyDraft=""
     @State private var editingKey=false
     @State private var showingKey=false
+    @State private var verifyingKey=false
     var body:some View {
         Picker("Pairing waits up to",selection:$pairWaitMinutes) {
             ForEach(PairingWindow.choices,id:\.self) { minutes in Text("\(minutes) min").tag(minutes) }
@@ -41,14 +42,22 @@ import GarlicCore
                     else {SecureField("Server key",text:$keyDraft)}
                 }.textInputAutocapitalization(.never).autocorrectionDisabled()
                 if !privacyMode {Button {showingKey.toggle()} label:{Image(systemName:showingKey ? "eye.slash" : "eye")}.buttonStyle(.borderless).accessibilityLabel(Text(model.localized(showingKey ? "Hide server key" : "Show server key")))}
-            }.disabled(!model.canEditManualWorkerKey)
+            }.disabled(verifyingKey)
             Button("Save server key"){
-                do {try model.setManualWorkerKey(keyDraft);keyDraft="";editingKey=false;showingKey=false;message="Manual server key saved. Not yet verified by the server."}
-                catch {message=error.localizedDescription}
-            }.disabled(!model.canEditManualWorkerKey || (try? OnlineNetworkSettings.origin(server)) != model.workerOrigin || keyDraft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
-            Button("Cancel editing",role:.cancel){keyDraft="";editingKey=false;showingKey=false}
+                verifyingKey=true;showingKey=false;message=""
+                Task {
+                    defer{verifyingKey=false}
+                    do {try await model.setManualWorkerKey(keyDraft);keyDraft="";editingKey=false;message="Server key configured"}
+                    catch {message=error.localizedDescription}
+                }
+            }.disabled(verifyingKey || !model.canEditManualWorkerKey || (try? OnlineNetworkSettings.origin(server)) != model.workerOrigin || keyDraft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+            if verifyingKey {ProgressView("Checking account…")}
+            if !model.canEditManualWorkerKey {
+                Text("Finish or resolve queued jobs before changing the server key.").garlicFont(.caption).foregroundStyle(.secondary)
+            }
+            Button("Cancel editing",role:.cancel){keyDraft="";editingKey=false;showingKey=false}.disabled(verifyingKey)
         } else {
-            Button("Edit server key"){keyDraft=model.credentials?.worker_key ?? "";editingKey=true;showingKey=false}.disabled(!model.canEditManualWorkerKey || (try? OnlineNetworkSettings.origin(server)) != model.workerOrigin)
+            Button("Edit server key"){keyDraft="";editingKey=true;showingKey=false}.disabled(verifyingKey || (try? OnlineNetworkSettings.origin(server)) != model.workerOrigin)
         }
         if !message.isEmpty {Text(model.localized(privacyMode ? "Hidden in Privacy mode" : message)).garlicFont(.caption).foregroundStyle(.secondary)}
         if let reason=model.hostedServerChangeBlockReason {

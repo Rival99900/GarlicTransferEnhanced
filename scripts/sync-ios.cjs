@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Brings ios/ up to date with jxz4y/GarlicTransfer-iOS, the standalone iOS
-// port. Usage:
-//   git clone https://github.com/jxz4y/GarlicTransfer-iOS /tmp/garlic-ios
-//   node scripts/sync-ios.cjs /tmp/garlic-ios
-// Every file of the checkout except .git and .github replaces ios/ (files
+// Brings ios/ up to date with the iOS port. Since 21/12/2026 the standalone
+// repository of jxz4y (jxz4y/GarlicTransfer-iOS) is gone with its owner's
+// account, so the source is the ios/ folder of earthonion/GarlicTransfer and
+// GarlicTransfer Enhanced maintains its own iOS app. Usage:
+//   git clone https://github.com/earthonion/GarlicTransfer /tmp/garlic
+//   node scripts/sync-ios.cjs /tmp/garlic
+// (a checkout of the old standalone port still works: its root is the port).
+// Every file of the port except .git and .github replaces ios/ (files
 // that are gone upstream are removed), and ios/UPSTREAM.json records the
 // commit, version and latest release tag. Files in build/ios-overrides/ then replace their
 // counterpart (the Enhanced app icon, for example) and are listed in
@@ -16,12 +19,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const source = path.resolve(process.argv[2] || '');
+const checkout = path.resolve(process.argv[2] || '');
+// A GarlicTransfer checkout carries the port in ios/.
+const embedded = fs.existsSync(path.join(checkout, 'ios', 'project.yml'));
+const source = embedded ? path.join(checkout, 'ios') : checkout;
 const target = path.resolve(__dirname, '../ios');
 const overrides = path.resolve(__dirname, '../build/ios-overrides');
 const SKIP = new Set(['.git', '.github', 'UPSTREAM.json']);
 if (!process.argv[2] || !fs.existsSync(path.join(source, 'project.yml'))) {
-  console.error('Usage: node scripts/sync-ios.cjs <GarlicTransfer-iOS checkout>');
+  console.error('Usage: node scripts/sync-ios.cjs <GarlicTransfer checkout>');
   process.exit(2);
 }
 
@@ -74,16 +80,21 @@ for (const name of fs.existsSync(patchFolder) ? fs.readdirSync(patchFolder).filt
   }
 }
 
-const git = args => execFileSync('git', ['-C', source, ...args], { encoding: 'utf8' }).trim();
+const git = args => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8' }).trim();
 const project = fs.readFileSync(path.join(source, 'project.yml'), 'utf8');
 const record = {
-  repository: 'https://github.com/jxz4y/GarlicTransfer-iOS',
+  repository: embedded ? 'https://github.com/earthonion/GarlicTransfer' : 'https://github.com/jxz4y/GarlicTransfer-iOS',
+  ...(embedded ? { folder: 'ios' } : {}),
   commit: git(['rev-parse', 'HEAD']),
   date: git(['log', '-1', '--format=%cI']),
   version: (project.match(/MARKETING_VERSION:\s*([\d.]+)/) || [])[1] || '',
   // The port publishes its releases under a tag (v0.4.24) while project.yml
   // can still name the previous version; ios.yml builds with the release's.
   release: (() => {
+    // GarlicTransfer: the release is the desktop app's version.
+    if (embedded) {
+      try { return JSON.parse(fs.readFileSync(path.join(checkout, 'package.json'), 'utf8')).version || ''; } catch { return ''; }
+    }
     try { return git(['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*']).replace(/^v/, ''); } catch { return ''; }
   })(),
   build: (project.match(/CURRENT_PROJECT_VERSION:\s*(\d+)/) || [])[1] || '',

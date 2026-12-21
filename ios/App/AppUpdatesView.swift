@@ -6,6 +6,19 @@ import UniformTypeIdentifiers
 import GarlicCore
 
 enum AppBuild {
+    static let distribution:AppDistribution = {
+        let repository=Bundle.main.object(forInfoDictionaryKey:"GarlicBuildRepository") as? String
+        let source=Bundle.main.url(forResource:"GarlicTransfer-source",withExtension:"txt")
+            .flatMap{try? String(contentsOf:$0,encoding:.utf8)}
+        return AppDistribution.resolve(repository:repository,sourceNotice:source)
+    }()
+    static var distributionLabel:String {
+        switch distribution {
+        case .standalone:return "jxz4y repository"
+        case .upstream:return "earthonion repository"
+        case .unknown:return "Unknown distribution"
+        }
+    }
     static var installed:AppBuildVersion? {
         let info=Bundle.main.infoDictionary ?? [:]
         let version=(info["GarlicBuildVersion"] as? String) ?? (info["CFBundleShortVersionString"] as? String) ?? ""
@@ -114,13 +127,28 @@ private enum PublicPromotionJournal {
     }
     @Published var supporterPreviewPlan:SupporterPreviewPlan = .monthly
     @Published var supporterPreviewDays=18
+    @Published var supporterPreviewJobsRemaining=3
     func setSupporterPreview(_ enabled:Bool) {
         supporterPreviewEnabled=developerAccessGranted && enabled
         if supporterPreviewEnabled {nonPriorityPreviewEnabled=false}
     }
+    // All preview switches share a single selected plan. No real account state changes.
+    func setSupporterPreviewPlan(_ plan:SupporterPreviewPlan,enabled:Bool) {
+        guard developerAccessGranted else{return}
+        if enabled {
+            supporterPreviewPlan=plan
+            setSupporterPreview(true)
+        } else if supporterPreviewPlan == plan {
+            setSupporterPreview(false)
+        }
+    }
     var supporterPreviewMembership:SupporterMembership? {
         guard developerAccessGranted,supporterPreviewEnabled else{return nil}
-        return .preview(plan:supporterPreviewPlan,days:supporterPreviewDays)
+        return .preview(plan:supporterPreviewPlan,days:supporterPreviewDays,jobsRemaining:supporterPreviewJobsRemaining)
+    }
+    var singleUsePreviewMembership:SupporterMembership? {
+        guard let membership=supporterPreviewMembership,membership.plan == .singleUse else{return nil}
+        return membership
     }
     func unlockDeveloperUpdates() {
         developerUpdatesEnabled=true
@@ -160,6 +188,7 @@ private enum PublicPromotionJournal {
         nonPriorityPreviewEnabled=false
         supporterPreviewPlan = .monthly
         supporterPreviewDays=18
+        supporterPreviewJobsRemaining=3
         resetPublishingAccess()
         if cachedLatest?.isActionsArtifact==true {cachedLatest=nil}
     }
@@ -262,6 +291,9 @@ private enum PublicPromotionJournal {
         }
     }
     func refreshPublishingAccess(force:Bool=false) {
+        #if GARLIC_UPSTREAM_BUILD
+        resetPublishingAccess()
+        #else
         guard !publishing else{return}
         guard developerAccessGranted,let token=UpdateTokenStore.load(),!token.isEmpty else{resetPublishingAccess();return}
         let fingerprint=Data(SHA256.hash(data:Data(token.utf8)))
@@ -284,6 +316,7 @@ private enum PublicPromotionJournal {
             self.checkingPublishingAccess=false
             self.permissionTask=nil
         }
+        #endif
     }
     func generateChangelog(version:String,type:PublicReleaseType,onReady:@escaping @MainActor (String)->Void) {
         guard !busy,developerAccessGranted,canPublish,let token=UpdateTokenStore.load(),!token.isEmpty else{return}
@@ -654,8 +687,8 @@ private enum PublicPromotionJournal {
         "\(build.version):\(build.build)"
     }
     var installedReleaseStatus:InstalledReleaseStatus {
-        let status=InstalledReleaseStatus.resolve(installed:AppBuild.installed,latest:latest)
-        if status == .unknown,let installed=AppBuild.installed,
+        let status=InstalledReleaseStatus.resolve(installed:AppBuild.installed,latest:latest,distribution:AppBuild.distribution)
+        if status == .unknown,AppBuild.distribution == .standalone,let installed=AppBuild.installed,
            confirmedDevBuildKey == installedBuildKey(installed) {
             return .devBuild
         }
@@ -664,14 +697,14 @@ private enum PublicPromotionJournal {
     var installedVersionColor:Color {
         switch installedReleaseStatus {
         case .outdated:return .red
+        case .standaloneAvailable:return .blue
         case .current:return .green
-        case .prerelease,.devBuild,.newerUnpublished:return .yellow
+        case .prerelease,.devBuild,.newerUnpublished,.standaloneAlternative:return .yellow
         case .unknown:return .secondary
         }
     }
     var updateAvailable:Bool {
-        guard let latest,let installed=AppBuild.installed else{return false}
-        return latest.isNewer(than:installed)
+        installedReleaseStatus == .outdated
     }
     func checkOnStartup() {
         if !startupAttempted {
@@ -822,7 +855,7 @@ private enum PublicPromotionJournal {
                 guard !actions || (self.developerAccessGranted && self.readGeneration==generation) else{
                     throw WorkerError.invalid("An authorized GitHub token is required to unlock developer tools.")
                 }
-                if let result,let installed=AppBuild.installed,result.version==installed {
+                if AppBuild.distribution == .standalone,let result,let installed=AppBuild.installed,result.version==installed {
                     if result.isActionsArtifact {
                         UserDefaults.standard.set(self.installedBuildKey(installed),forKey:"confirmedInstalledDevBuild")
                     } else {
@@ -867,6 +900,7 @@ private enum PublicPromotionJournal {
     private var publishingDraft:PublicPublishingDraft? {
         PublicPublishingDraft(version:publishVersion,build:publishBuild,notes:releaseNotes,updateREADME:updateREADME,previewMultipleBuilds:previewMultipleBuilds && releaseType == .stable)
     }
+    @State private var confirmDistributionSwitch=false
     @State private var useLiveContainer=false
     @State private var handoffFile:URL?
     @State private var handoffRequest=0
@@ -953,20 +987,104 @@ private enum PublicPromotionJournal {
     private var statusLabel:String {
         switch installedStatus {
         case .outdated:return "Update available"
+        case .standaloneAvailable:return "Standalone version available"
+        case .standaloneAlternative:return "Standalone iOS release available"
         case .prerelease:return "Up to date · Prerelease"
-        case .devBuild:return "Up to date · Dev Build"
+        case .devBuild:return "Development build"
         case .current:return "You're up to date"
-        case .newerUnpublished:return "Installed build is newer than the published release"
-        case .unknown:return "Version status unavailable"
+        case .newerUnpublished:return "Running a newer version"
+        case .unknown:return "Update status unavailable"
         }
     }
     private var statusIcon:String {
         switch installedStatus {
         case .outdated:return "arrow.down.circle"
+        case .standaloneAvailable:return "arrow.left.arrow.right.circle"
+        case .standaloneAlternative:return "info.circle"
         case .prerelease:return "exclamationmark.circle"
         case .devBuild:return "hammer.circle"
         case .current:return "checkmark.circle"
         case .unknown,.newerUnpublished:return "info.circle"
+        }
+    }
+    private var showsStandaloneOffer:Bool {
+        installedStatus == .standaloneAvailable || installedStatus == .standaloneAlternative
+    }
+    // Actions channels have independent build numbers. Keep those visible even
+    // when the authorized user has collapsed the developer controls.
+    private var showsInlineBuilds:Bool {
+        monitor.developerUpdatesEnabled || monitor.selectedSource != .publicReleases || monitor.latest?.isActionsArtifact == true
+    }
+    private func versionRow(_ label:LocalizedStringKey,version:AppBuildVersion?,distribution:LocalizedStringKey?=nil)->some View {
+        ViewThatFits(in:.horizontal) {
+            HStack(alignment:.center,spacing:16) {
+                VStack(alignment:.leading,spacing:5) {
+                    Text(label).garlicFont(.subheadline).foregroundStyle(.secondary)
+                    if let distribution {Text(distribution).garlicFont(.caption).foregroundStyle(.secondary)}
+                }
+                Spacer(minLength:8)
+                versionNumber(version,alignment:.trailing)
+            }
+            VStack(alignment:.leading,spacing:6) {
+                Text(label).garlicFont(.subheadline).foregroundStyle(.secondary)
+                versionNumber(version,alignment:.leading)
+                if let distribution {Text(distribution).garlicFont(.caption).foregroundStyle(.secondary)}
+            }.frame(maxWidth:.infinity,alignment:.leading)
+        }
+        .padding(.vertical,5)
+        .accessibilityElement(children:.combine)
+    }
+    private func versionNumber(_ version:AppBuildVersion?,alignment:HorizontalAlignment)->some View {
+        VStack(alignment:alignment,spacing:3) {
+            Text(version?.version ?? localized("Unknown version"))
+                .garlicFont(.title2,weight:.semibold).monospacedDigit()
+            if showsInlineBuilds,let version {
+                Text("Build \(version.build)").garlicFont(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }.fixedSize(horizontal:true,vertical:false)
+    }
+    private var versionSummary:some View {
+        VStack(alignment:.leading,spacing:12) {
+            versionRow("Installed version",version:AppBuild.installed,distribution:LocalizedStringKey(AppBuild.distributionLabel))
+                .contentShape(Rectangle())
+                .onTapGesture(count:7) {monitor.unlockDeveloperUpdates()}
+            if let latest=monitor.latest {
+                Divider()
+                versionRow(LocalizedStringKey(showsStandaloneOffer ? "Available standalone version" : "Latest version"),version:latest.version,distribution:LocalizedStringKey(AppBuild.distribution == .upstream && installedStatus == .standaloneAvailable ? "jxz4y repository (Recommended)" : "jxz4y repository"))
+            }
+            Divider()
+            if monitor.checking {
+                HStack(spacing:8) {
+                    ProgressView().controlSize(.small)
+                    Text("Check for Updates").garlicFont(.subheadline)
+                }.foregroundStyle(.secondary)
+            } else {
+                Label(LocalizedStringKey(statusLabel),systemImage:statusIcon)
+                    .garlicFont(.subheadline,weight:.medium).foregroundStyle(installedColor)
+                    .fixedSize(horizontal:false,vertical:true)
+            }
+            if installedStatus == .standaloneAvailable {
+                Text("Switch to the standalone iOS release to receive future updates directly.")
+                    .garlicFont(.caption).foregroundStyle(.secondary)
+            } else if installedStatus == .standaloneAlternative {
+                Text("This is a separate distribution, not a confirmed upgrade.")
+                    .garlicFont(.caption).foregroundStyle(.secondary)
+            }
+        }.padding(.vertical,4)
+            .frame(maxWidth:.infinity,alignment:.leading)
+    }
+    private func buildDetails(_ latest:AvailableAppBuild?)->some View {
+        VStack(alignment:.leading,spacing:8) {
+            if let installed=AppBuild.installed {
+                LabeledContent("Installed build",value:String(installed.build))
+            }
+            if let latest {
+                LabeledContent("Available build",value:String(latest.version.build))
+            }
+            if showsStandaloneOffer {
+                Text("Build numbers are independent between distributions.")
+                    .garlicFont(.caption).foregroundStyle(.secondary)
+            }
         }
     }
     private var updateSourcePicker:some View {
@@ -1089,15 +1207,8 @@ private enum PublicPromotionJournal {
             }
             }
             Section("Version") {
-                LabeledContent("Installed") {
-                    Text(AppBuild.display).foregroundStyle(installedColor)
-                }
-                .frame(maxWidth:.infinity,alignment:.leading)
-                .contentShape(Rectangle())
-                .onTapGesture(count:7) {monitor.unlockDeveloperUpdates()}
-                // When the developer menu is hidden, authorized users can
-                // still select an update source here. The open developer
-                // menu already contains this picker; do not duplicate it.
+                versionSummary
+                // Authorized users can choose a channel with the developer menu hidden.
                 if !monitor.developerUpdatesEnabled && monitor.developerAccessGranted {
                     updateSourcePicker
                 } else if !monitor.developerUpdatesEnabled && monitor.hasLegacyToken {
@@ -1105,15 +1216,36 @@ private enum PublicPromotionJournal {
                         Text(LocalizedStringKey(monitor.selectedSource.label))
                     }
                 }
-                if let latest=monitor.latest {
-                    LabeledContent("Latest available",value:"\(latest.version.version) (\(latest.version.build))")
-                    if AppBuild.installed != nil {
-                        Label(LocalizedStringKey(statusLabel),systemImage:statusIcon)
-                            .foregroundStyle(installedColor)
-                    }
-                    Button {monitor.download(latest)} label:{
-                        Label("Download IPA",systemImage:"arrow.down.to.line")
+                Button {
+                    monitor.check(forceVerification:true)
+                } label:{
+                    Label("Check for Updates",systemImage:"arrow.triangle.2.circlepath")
+                }.disabled(monitor.busy)
+                if let date=monitor.lastChecked {
+                    VStack(alignment:.leading,spacing:4) {
+                        Text("Last checked").garlicFont(.caption).foregroundStyle(.secondary)
+                        Text(date.formatted(date:.abbreviated,time:.shortened)).garlicFont(.subheadline).foregroundStyle(.primary)
+                    }.padding(.vertical,2)
+                }
+                if !monitor.message.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.message)).garlicFont(.caption).foregroundStyle(.secondary)}
+            }
+            if let latest=monitor.latest {
+                Section("Installation") {
+                    Button {
+                        if installedStatus == .standaloneAvailable {confirmDistributionSwitch=true}
+                        else {monitor.download(latest)}
+                    } label:{
+                        Label(LocalizedStringKey(installedStatus == .standaloneAvailable ? "Switch to Standalone" : installedStatus == .outdated ? "Download Update" : "Download IPA"),systemImage:installedStatus == .standaloneAvailable ? "arrow.left.arrow.right.circle" : "arrow.down.to.line")
+                            .foregroundStyle(installedStatus == .standaloneAvailable ? Color.blue : Color.accentColor)
                     }.disabled(monitor.busy)
+                    .confirmationDialog("Switch to Standalone?",isPresented:$confirmDistributionSwitch,titleVisibility:.visible) {
+                        Button("Download IPA") {
+                            if installedStatus == .standaloneAvailable {monitor.download(latest)}
+                        }
+                        Button("Cancel",role:.cancel){}
+                    } message:{
+                        Text("Switching distributions is optional. Back up your saves and install over the existing app using a compatible signing identity.")
+                    }
                     if monitor.downloading {
                         if let progress=monitor.downloadProgress {ProgressView(value:progress).accessibilityLabel("Downloading IPA…")}
                         else {ProgressView("Downloading IPA…")}
@@ -1158,20 +1290,24 @@ private enum PublicPromotionJournal {
                         Button {openNativeSigner(latest)} label:{Label("Share IPA",systemImage:"square.and.arrow.up")}
                             .disabled(monitor.busy)
                     }
-                    Link(destination:latest.page){Label(LocalizedStringKey(latest.isActionsArtifact ? "View build on GitHub" : "View release on GitHub"),systemImage:"safari")}
                 }
-                Button {
-                    monitor.check(forceVerification:true)
-                } label:{
-                    HStack {
-                        Label("Check for Updates",systemImage:"arrow.triangle.2.circlepath")
-                        if monitor.checking {Spacer();ProgressView()}
+            }
+            if AppBuild.installed != nil || monitor.latest != nil {
+                Section {
+                    if monitor.developerUpdatesEnabled {
+                        buildDetails(monitor.latest)
+                        if let latest=monitor.latest {
+                            Link(destination:latest.page){Label(LocalizedStringKey(latest.isActionsArtifact ? "View build on GitHub" : "View release on GitHub"),systemImage:"safari")}
+                        }
+                    } else {
+                        DisclosureGroup("Build details") {
+                            if !showsInlineBuilds || showsStandaloneOffer {buildDetails(monitor.latest)}
+                            if let latest=monitor.latest {
+                                Link(destination:latest.page){Label(LocalizedStringKey(latest.isActionsArtifact ? "View build on GitHub" : "View release on GitHub"),systemImage:"safari")}
+                            }
+                        }
                     }
-                }.disabled(monitor.busy)
-                if let date=monitor.lastChecked {
-                    Text(localized("Last checked: ")+date.formatted(date:.abbreviated,time:.shortened)).garlicFont(.caption).foregroundStyle(.secondary)
                 }
-                if !monitor.message.isEmpty {Text(localized(privacyMode ? "Hidden in Privacy mode" : monitor.message)).garlicFont(.caption).foregroundStyle(.secondary)}
             }
             }.listRowBackground(palette.card)
         }.garlicListBackground(palette.background).navigationTitle("Updates")
@@ -1350,24 +1486,32 @@ private struct UpdateSigningDocument:FileDocument {
     var body:some View {
         ScrollView {
             VStack(spacing:18) {
-                Image(systemName:"arrow.down.circle.fill")
-                    .font(.system(size:46)).foregroundStyle(accent).accessibilityHidden(true)
-                Text("Update available").garlicFont(.title2,weight:.bold)
+                Image(systemName:notice.switchesDistribution ? "arrow.left.arrow.right.circle.fill" : "arrow.down.circle.fill")
+                    .font(.system(size:46)).foregroundStyle(notice.switchesDistribution ? Color.blue : accent).accessibilityHidden(true)
+                Text(LocalizedStringKey(notice.switchesDistribution ? "Standalone version available" : "Update available")).garlicFont(.title2,weight:.bold)
                     .accessibilityAddTraits(.isHeader)
-                Text("A new version of GarlicTransfer is available.")
+                Text(LocalizedStringKey(notice.switchesDistribution ? "Switch to the standalone iOS release to receive future updates directly." : "A new version of GarlicTransfer is available."))
                     .garlicFont(.subheadline).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 VStack(spacing:12) {
-                    LabeledContent("Installed",value:notice.installed.version+" ("+String(notice.installed.build)+")")
+                    LabeledContent("Installed version",value:notice.installed.version)
                     Divider()
-                    LabeledContent("Latest available",value:notice.latest.version+" ("+String(notice.latest.build)+")")
+                    LabeledContent(LocalizedStringKey(notice.switchesDistribution ? "Available standalone version" : "Latest version"),value:notice.latest.version)
+                    DisclosureGroup("Build details") {
+                        LabeledContent("Installed build",value:String(notice.installed.build))
+                        LabeledContent("Available build",value:String(notice.latest.build))
+                        if notice.switchesDistribution {
+                            Text("Build numbers are independent between distributions.")
+                                .garlicFont(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                 }.garlicFont(.subheadline).padding(16)
                     .background(surface,in:RoundedRectangle(cornerRadius:14))
                 Button(action:onViewUpdate){
-                    Text("View Update").garlicFont(.headline)
+                    Text(LocalizedStringKey(notice.switchesDistribution ? "View standalone version" : "View Update")).garlicFont(.headline)
                         .frame(maxWidth:.infinity,minHeight:44)
-                        .foregroundStyle(buttonLabelColor)
-                        .background(buttonColor,in:RoundedRectangle(cornerRadius:12))
+                        .foregroundStyle(notice.switchesDistribution ? Color.white : buttonLabelColor)
+                        .background(notice.switchesDistribution ? Color.blue : buttonColor,in:RoundedRectangle(cornerRadius:12))
                 }.buttonStyle(.plain)
                 Button("Later",action:onLater)
                     .garlicFont(.body).frame(minHeight:44).tint(accent)

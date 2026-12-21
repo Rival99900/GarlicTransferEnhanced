@@ -407,37 +407,102 @@ struct ReportLogView:View {
         var id: String { rawValue }
     }
     @State private var cacheAction:CacheAction?
+    private var previewAuthorized:Bool {updates.developerAccessGranted}
+    private var monthlyPreviewActive:Bool {
+        previewAuthorized && updates.supporterPreviewEnabled && updates.supporterPreviewPlan != .oneTime && updates.supporterPreviewPlan != .singleUse
+    }
+    private func previewLabel(_ title:LocalizedStringKey,detail:LocalizedStringKey)->some View {
+        VStack(alignment:.leading,spacing:4) {
+            Text(title).garlicFont(.body)
+            Text(detail).garlicFont(.caption).foregroundStyle(.secondary)
+        }.padding(.vertical,4)
+    }
+    private var daysPreview:some View {
+        Stepper(value:$updates.supporterPreviewDays,in:0...30) {
+            LabeledContent("Days remaining",value:String(updates.supporterPreviewDays))
+        }
+    }
+    private var jobsPreview:some View {
+        VStack(alignment:.leading,spacing:10) {
+            LabeledContent("API jobs remaining",value:"\(updates.supporterPreviewJobsRemaining)/20")
+            Slider(value:Binding(get:{Double(updates.supporterPreviewJobsRemaining)},set:{updates.supporterPreviewJobsRemaining=Int($0)}),in:0...20,step:1)
+                .accessibilityLabel("API jobs remaining")
+            HStack {
+                Text(verbatim:"0")
+                Spacer()
+                Text(verbatim:"20")
+            }.garlicFont(.caption).foregroundStyle(.secondary)
+        }.padding(.vertical,4)
+    }
+    private var accountPreviewSection:some View {
+        Section {
+            Toggle(isOn:Binding(get:{updates.previewsNonPriority},set:{updates.setNonPriorityPreview($0)})) {
+                previewLabel("Preview non-priority user",detail:"Free queue")
+            }
+            Toggle(isOn:Binding(get:{monthlyPreviewActive},set:{enabled in
+                if enabled {updates.setSupporterPreviewPlan(.monthly,enabled:true)}
+                else {updates.setSupporterPreview(false)}
+            })) {
+                previewLabel("Monthly Priority",detail:"Monthly: $5 per month")
+            }
+            if monthlyPreviewActive {
+                Picker("Preview plan",selection:$updates.supporterPreviewPlan) {
+                    ForEach([SupporterPreviewPlan.monthly,.canceled,.unknown],id:\.self){plan in
+                        Text(LocalizedStringKey(plan.rawValue)).tag(plan)
+                    }
+                }
+                daysPreview
+            }
+            Toggle(isOn:Binding(get:{
+                previewAuthorized && updates.supporterPreviewEnabled && updates.supporterPreviewPlan == .oneTime
+            },set:{updates.setSupporterPreviewPlan(.oneTime,enabled:$0)})) {
+                previewLabel("One-time Priority",detail:"One-time: $5 for 30 days")
+            }
+            if previewAuthorized && updates.supporterPreviewEnabled && updates.supporterPreviewPlan == .oneTime {daysPreview}
+            Toggle(isOn:Binding(get:{
+                previewAuthorized && updates.supporterPreviewEnabled && updates.supporterPreviewPlan == .singleUse
+            },set:{updates.setSupporterPreviewPlan(.singleUse,enabled:$0)})) {
+                previewLabel("Single-use priority",detail:"$1 · 20 API jobs")
+            }
+            if previewAuthorized && updates.supporterPreviewEnabled && updates.supporterPreviewPlan == .singleUse {jobsPreview}
+        } header:{
+            Text("Account previews")
+        } footer:{
+            Text("Choose one preview, then return to Settings. Sample data only.")
+        }.disabled(!previewAuthorized)
+    }
     var body:some View {
         List {
             Group {
-            if updates.developerAccessGranted {
+            if updates.developerAccessGranted || updates.hasLegacyToken || updates.developerUpdatesEnabled {
                 Section {
                     HStack(spacing:8) {
                         Text("Developer mode")
                         Spacer(minLength:8)
                         HStack(spacing:5) {
-                            Image(systemName:"lock.open.fill")
-                            Text("Open")
-                        }.foregroundStyle(.green).fixedSize(horizontal:true,vertical:true)
+                            Image(systemName:updates.developerAccessGranted ? "lock.open.fill" : "lock.fill")
+                            Text(LocalizedStringKey(updates.developerAccessGranted ? "Open" : "Locked"))
+                        }.foregroundStyle(updates.developerAccessGranted ? Color.green : Color.secondary).fixedSize(horizontal:true,vertical:true)
                     }.frame(minHeight:24).accessibilityElement(children:.combine)
+                    if !updates.developerAccessGranted {
+                        if updates.checkingReadAccess {
+                            ProgressView("Verifying GitHub read access…").garlicFont(.subheadline)
+                        } else {
+                            Text("An authorized GitHub token is required to unlock developer tools.").garlicFont(.subheadline).foregroundStyle(.secondary)
+                        }
+                        if updates.hasLegacyToken {
+                            Button {Task{await updates.refreshReadAccess(force:true)}} label:{
+                                Label("Recheck GitHub access",systemImage:"arrow.clockwise")
+                            }.disabled(updates.checkingReadAccess)
+                        }
+                        Text("Manage your GitHub token in Settings → Updates.").garlicFont(.footnote).foregroundStyle(.secondary)
+                    }
                     Toggle("Folder import (Experimental)",isOn:Binding(get:{model.experimentalFolderImport},set:{model.setExperimentalFolderImport($0)}))
-                        .disabled(model.busy || model.useLocalWorker || model.workerOrigin != OnlineNetworkSettings.defaultOrigin)
-                    Toggle("Preview non-priority user",isOn:Binding(get:{updates.previewsNonPriority},set:{updates.setNonPriorityPreview($0)}))
-                    if updates.previewsNonPriority {
-                        Text("Visual preview only.").garlicFont(.caption).foregroundStyle(.secondary)
-                    }
-                    Toggle("Preview supporter menu",isOn:Binding(get:{updates.supporterPreviewEnabled},set:{updates.setSupporterPreview($0)}))
-                    if updates.supporterPreviewEnabled {
-                        Picker("Preview plan",selection:$updates.supporterPreviewPlan) {
-                            ForEach(SupporterPreviewPlan.allCases,id:\.self){plan in
-                                Text(LocalizedStringKey(plan.rawValue)).tag(plan)
-                            }
-                        }
-                        Stepper(value:$updates.supporterPreviewDays,in:0...30) {
-                            LabeledContent("Days remaining",value:String(updates.supporterPreviewDays))
-                        }
-                        Text("Return to Settings to see the supporter preview. Sample data only, no actual priority access or billing changes.").garlicFont(.caption).foregroundStyle(.secondary)
-                    }
+                        .disabled(!updates.developerAccessGranted || model.busy || model.useLocalWorker || model.workerOrigin != OnlineNetworkSettings.defaultOrigin)
+                } header:{Text("Developer tools")}
+                accountPreviewSection
+                if updates.developerAccessGranted {
+                    Section {
                     Button {
                         Task {guard updates.developerAccessGranted else{return};await model.refreshAccountStatus(force:true)}
                     } label:{
@@ -463,8 +528,9 @@ struct ReportLogView:View {
                     if let date=model.supporterAPICheckedAt {
                         LabeledContent("Last checked") {Text(date,style:.relative)}.garlicFont(.caption).foregroundStyle(.secondary)
                     }
-                } header:{Text("Developer tools")} footer:{
-                    Text("The live API test reads the authorized account only. The preview does not change your real account or queue speed.")
+                    } header:{Text("Live account API")} footer:{
+                        Text("The live API test reads the authorized account only.")
+                    }
                 }
             }
             Section("Processing speed") {
@@ -472,7 +538,7 @@ struct ReportLogView:View {
                     ForEach(QueueProcessingMode.allCases,id:\.self){mode in Text(LocalizedStringKey(mode.rawValue)).tag(mode)}
                 }.pickerStyle(.segmented).disabled(model.busy || model.fastProcessingLocked || updates.previewsNonPriority)
                 if !model.useLocalWorker && (model.fastProcessingLocked || updates.previewsNonPriority) {
-                    Label("Fast requires priority",systemImage:"lock.fill")
+                    Label(LocalizedStringKey(model.hasVerifiedPriority && model.garlicSavesAccount?.isSingleUse == true && !updates.previewsNonPriority ? "Single-use priority processes one job at a time." : "Fast requires priority"),systemImage:"lock.fill")
                         .garlicFont(.caption).foregroundStyle(.secondary)
                 }
                 if !model.useLocalWorker && updates.developerAccessGranted && !updates.previewsNonPriority {
@@ -527,6 +593,7 @@ struct ReportLogView:View {
         }.garlicListBackground(palette.background).navigationTitle("Experimental")
         .task(id:scenePhase) {
             guard scenePhase == .active else{return}
+            if updates.hasLegacyToken {await updates.refreshReadAccess()}
             while !Task.isCancelled {
                 await model.refreshAccountStatus()
                 await model.refreshProcessingLoad()

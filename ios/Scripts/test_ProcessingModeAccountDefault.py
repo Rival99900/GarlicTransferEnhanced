@@ -20,13 +20,13 @@ class ProcessingModeAccountDefaultTests(unittest.TestCase):
         self.assertIn("manualProcessingMode=nil", body)
         self.assertIn('UserDefaults.standard.removeObject(forKey:"queueProcessingMode")', body)
         self.assertIn('@Published private(set) var manualProcessingMode=QueueProcessingMode(rawValue:UserDefaults.standard.string(forKey:"queueProcessingMode") ?? "")', MODEL)
-        self.assertIn("var accountDefaultProcessingMode:QueueProcessingMode { .accountDefault(priority:hasVerifiedPriority) }", MODEL)
+        self.assertIn("var accountDefaultProcessingMode:QueueProcessingMode { .accountDefault(priority:hasVerifiedParallelPriority) }", MODEL)
 
     def test_existing_permissions_and_local_mode_are_preserved(self):
         body = MODEL.split("    func setProcessingMode(", 1)[1].split("    func resetProcessingMode()", 1)[0]
         self.assertLess(body.index("guard !busy,!useLocalWorker,mode == .standard || !fastProcessingLocked"), body.index("if mode == accountDefaultProcessingMode"))
         self.assertIn("if useLocalWorker {return .standard}", MODEL)
-        self.assertIn("QueueProcessingMode.allowsFast(priority:hasVerifiedPriority,developerOverride:UpdateMonitor.shared.canOverrideFast)", MODEL)
+        self.assertIn("QueueProcessingMode.allowsFast(priority:hasVerifiedParallelPriority,developerOverride:UpdateMonitor.shared.canOverrideFast)", MODEL)
 
     def test_picker_and_green_indicator_follow_published_override(self):
         body = VIEW.split('Section("Processing speed")', 1)[1].split('Section("Cache")', 1)[0]

@@ -8,7 +8,7 @@ import zipfile
 
 SIZES = {"60@2x": 120, "60@3x": 180, "76@2x~ipad": 152, "83_5@2x~ipad": 167}
 PRIMARY = "GarlicChristmas"
-ALTERNATES = {"AngelIcon": "GarlicAngel", "ClassicIcon": "GarlicClassic", "EnhancedIcon": "GarlicEnhanced"}
+ALTERNATES = {"AngelIcon": "GarlicAngel", "EnhancedIcon": "GarlicEnhanced"}
 PREFIXES = (PRIMARY, *ALTERNATES.values())
 PNG = b"\x89PNG\r\n\x1a\n"
 
@@ -35,8 +35,7 @@ def prepare(info):
         primary.update(entry(PRIMARY, ipad))
         primary["CFBundleIconName"] = "AppIcon"
         icons["CFBundlePrimaryIcon"] = primary
-        for name, prefix in ALTERNATES.items():
-            icons.setdefault("CFBundleAlternateIcons", {})[name] = entry(prefix, ipad)
+        icons["CFBundleAlternateIcons"] = {name: entry(prefix, ipad) for name, prefix in ALTERNATES.items()}
     return info
 
 
@@ -50,6 +49,7 @@ def verify(info, read):
         for name, prefix in ALTERNATES.items():
             alternate = icons["CFBundleAlternateIcons"][name]
             require(alternate == entry(prefix, ipad), "Invalid alternate icon entry for " + key + ": " + name)
+        require(set(icons["CFBundleAlternateIcons"]) == set(ALTERNATES), "Unexpected alternate icons for " + key)
     for prefix in PREFIXES:
         for suffix, size in SIZES.items():
             name = prefix + suffix + ".png"

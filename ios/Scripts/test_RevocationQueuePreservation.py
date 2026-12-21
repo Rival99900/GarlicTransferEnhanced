@@ -28,6 +28,8 @@ class RevocationQueuePreservationTests(unittest.TestCase):
 
         replacement = SOURCE.split("    func setManualWorkerKey(", 1)[1].split("    func setOnlineProxy(", 1)[0]
         self.assertIn("guard canEditManualWorkerKey", replacement)
+        self.assertLess(replacement.index("client.hostedAccountStatus(key:key)"), replacement.index("try Keychain.save(value,origin:workerOrigin)"))
+        self.assertIn("credentials?.installation_id==previous?.installation_id", replacement)
         self.assertLess(replacement.index("try flushAcceptedJobCheckpoint()"), replacement.index("try Keychain.save(value,origin:workerOrigin)"))
         self.assertIn("invalidateAccountStatus(preserveRejection:revocationCleanupPending)", replacement)
         self.assertNotIn("revocationCleanupPending=false", replacement)

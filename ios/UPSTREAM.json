@@ -1,14 +1,15 @@
 {
-  "repository": "https://github.com/jxz4y/GarlicTransfer-iOS",
-  "commit": "17415d9337468552121d093db9e2f3bea1d9f6c3",
-  "date": "2026-12-13T10:02:05+00:00",
-  "version": "0.4.26",
-  "release": "0.4.27",
-  "build": "112",
+  "repository": "https://github.com/earthonion/GarlicTransfer",
+  "folder": "ios",
+  "commit": "ab556fbe055e9b1534b08b475fdc4279939406bd",
+  "date": "2026-12-17T16:28:21-05:00",
+  "version": "0.4.30",
+  "release": "0.4.30",
+  "build": "531",
   "overrides": [
-    "Branding/AngelGarlic.webp"
+    "Branding/ChristmasGarlic.png"
   ],
   "patches": [
-    "enhanced-0.5.5.patch"
+    "enhanced-0.6.0.patch"
   ]
 }

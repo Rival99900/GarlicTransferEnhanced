@@ -85,7 +85,12 @@ enum UploadLibrary {
             guard sqlite3_step(stmt)==SQLITE_DONE else{throw WorkerError.invalid("Ambiguous original console catalogue row")}
             return values
         }
-        let uid=String(numeric),t=sqlQuote(title)
+        // The catalogue may store a signed 32-bit local user ID. Resolve
+        // its actual row and preserve the stored value for all SQL operations.
+        let signed=Int32(bitPattern:numeric)
+        let stored=try row("SELECT user_id FROM user_info_tbl WHERE user_id IN ("+String(numeric)+","+String(signed)+")")
+        guard stored.count==1,ConsoleAccountIdentity.localUserID(stored[0])==user else{throw WorkerError.invalid("Ambiguous or invalid target PS5 user.")}
+        let uid=sqlQuote(stored[0]),t=sqlQuote(title)
         let path="/user/home/\(user)/savedata_prospero/\(title)"
         let dest=sqlQuote(path+"/"),alt=sqlQuote(path)
         try exec("PRAGMA trusted_schema=OFF;")
@@ -222,6 +227,13 @@ enum UploadLibrary {
     }
     /// Resolve the worker's little-endian PSN account bytes to a real user
     /// row from the paired console. Never fabricate a user or account.
+    static func destinationUser(_ account:String,context:ConsoleUploadContext.Context,root:URL)throws->(id:String,name:String) {
+        let stage=root.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        let fm=FileManager.default
+        try fm.createDirectory(at:stage,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.completeUntilFirstUserAuthentication])
+        defer{try? fm.removeItem(at:stage)}
+        return try externalUser(account,context:context,stage:stage)
+    }
     private static func externalUser(_ account:String,context:ConsoleUploadContext.Context,stage:URL)throws->(id:String,name:String) {
         guard AccountID.valid(account),account != "0000000000000000" else{throw WorkerError.invalid("Invalid target account.")}
         let catalogue=stage.appendingPathComponent("account-check.db")

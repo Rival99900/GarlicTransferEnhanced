@@ -400,12 +400,12 @@ final class WorkerAPIContractTests:XCTestCase {
         XCTAssertEqual(calls.value,1)
     }
 
-    func testManualCustomKeyRecoveryDoesNotBypassBoundWorkOrOfficialAuthorization() {
+    func testManualKeyRecoveryNeverBypassesBoundWork() {
         for idle in [false,true] {
             for bound in [false,true] {
                 for revoked in [false,true] {
                     for custom in [false,true] {
-                        let expected=idle && !bound && (custom || !revoked)
+                        let expected=idle && !bound
                         XCTAssertEqual(GarlicSavesAuthorizationState.allowsManualKeyEdit(idle:idle,hasBlockingWork:bound,revocationPending:revoked,isCustomServer:custom),expected)
                     }
                 }
