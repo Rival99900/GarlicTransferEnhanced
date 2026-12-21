@@ -235,6 +235,10 @@
   ZIP.
 - Επεξεργαστής αποθηκεύσεων: αποκρυπτογράφηση, επεξεργασία αρχείων, κρυπτογράφηση,
   επανυπογραφή για άλλον λογαριασμό, ReRegion.
+- Σελίδα **Save Editor**: Dark Souls I, II και III, Elden Ring και Nightreign
+  (εκδόσεις PS4, που παίζονται και σε PS5): χαρακτηριστικά, επίπεδο, HP, ψυχές
+  ή ρούνοι, αντικείμενα. Μια αποθήκευση της Βιβλιοθήκης αποκρυπτογραφείται
+  για εσάς. Βασίζεται στους επεξεργαστές του [@alfizari](https://github.com/alfizari), δείτε [save-editors](../save-editors/README.md).
 - Θέματα (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) και
   πρόσθετα της κοινότητας, δείτε το [SKINS.md](../docs/SKINS.md).
 - Διεπαφή σε 25 γλώσσες: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -464,6 +468,7 @@ npm start
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), ο αναγνώστης αποθέματος του Wilds από το
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Ονόματα αντικειμένων του Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) του [@kvasszn](https://github.com/kvasszn).
+- Επεξεργαστές αποθηκεύσεων: Dark Souls I, II και III, Elden Ring και Nightreign από τον [@alfizari](https://github.com/alfizari) (Apache-2.0 και MIT), ξαναγραμμένοι στο `save-editors/`.
 - Δεδομένα τίτλων PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) του [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Άδεια

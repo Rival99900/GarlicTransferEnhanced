@@ -523,12 +523,44 @@
     return true;
   }
 
+  // Function = Save Editor
+  // GarlicTransfer Enhanced 0.6.0: the Save Editor page (save_editor_page.js),
+  // loaded the first time it is opened.
+  function wireSaveEditor(api = root.saveEditors, document = root.document) {
+    const body = document?.getElementById('saveEditorBody');
+    const factory = root.GarlicSaveEditorPage;
+    if (!body || !api || !factory) return null;
+    const busy = document.getElementById('saveEditorBusy');
+    const busyText = document.getElementById('saveEditorBusyText');
+    const page = factory.createPage({
+      document,
+      container: body,
+      api: { ...api, openLink: url => root.garlicEnhanced?.openLink?.(url) },
+      actions: root.GarlicUiActions,
+      onBusy(on, text = '') {
+        if (on) busyText.textContent = text;
+        else if (text) busyText.textContent = text;
+        busy.hidden = !on && !text;
+        busy.classList.toggle('se-busy-error', !on && Boolean(text));
+        body.toggleAttribute('inert', on);
+      },
+    });
+    let loaded = false;
+    document.querySelector('[data-page="saveEditor"]')?.addEventListener('click', () => {
+      if (!busy.classList.contains('se-busy-error')) busy.hidden = true;
+      if (loaded) return;
+      loaded = true;
+      void page.load();
+    });
+    return page;
+  }
+
   // Function = Bug Report
   // Help → Report a problem: what the player was doing and what happened, the
   // activity log and the last transfers (each can be left out). Names the
   // interface knows are hidden here; the main process hides paths, addresses
   // and IDs again.
-  const REPORT_AREAS = new Set(['download', 'upload', 'pairing', 'library', 'garlicsaves', 'other']);
+  const REPORT_AREAS = new Set(['download', 'upload', 'pairing', 'library', 'saveEditor', 'garlicsaves', 'other']);
   function reportDetails() {
     const value = id => document.getElementById(id);
     const area = value('reportArea')?.value;
@@ -770,10 +802,11 @@
         logSearch()?.focus();
         return;
       }
-      // GarlicTransfer Enhanced 0.5.0: Alt+1 to Alt+7 open the sidebar pages.
-      const PAGE_KEYS = ['console', 'download', 'upload', 'library', 'history', 'settings', 'help'];
+      // GarlicTransfer Enhanced 0.5.0: Alt+1 to Alt+7 open the sidebar pages
+      // (0.6.0: Alt+8 the Save Editor, so the other numbers stay the same).
+      const PAGE_KEYS = ['console', 'download', 'upload', 'library', 'history', 'settings', 'help', 'saveEditor'];
       // The physical key, so AZERTY and other layouts work the same.
-      const digit = /^Digit([1-7])$/.exec(event.code || '')?.[1] || (/^[1-7]$/.test(key) ? key : '');
+      const digit = /^Digit([1-8])$/.exec(event.code || '')?.[1] || (/^[1-8]$/.test(key) ? key : '');
       if (event.altKey && !command && !event.shiftKey && digit) {
         const button = document.querySelector(`.nav-item[data-page="${PAGE_KEYS[Number(digit) - 1]}"]`);
         if (visible(button)) {
@@ -1367,6 +1400,7 @@
     root.GarlicAutoBackup?.wire();
     wireZoom().catch(() => {});
     wireHistory();
+    wireSaveEditor();
     wireBugReport();
     wireSessionLogs().catch(() => {});
     wireNetworkCheck();
@@ -1377,7 +1411,7 @@
     wireLegacyLibrary().catch(() => {});
   }
 
-  root.GarlicEnhancedUi = { wirePageLinks, wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireBugReport, wireHelpSearch, reportDetails, historyItem, historyQueueItem, filterHistory, historyStats, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize, uploadStopMinutes, wireUploadStop, oracleWaitMinutes, wireOracleWait, pairWaitMinutes, wirePairWait, testerMode, wireTesterMode, wireChromeOsNotice, wireZoom, wireSessionLogs, wireNetworkCheck, wirePs5Code };
+  root.GarlicEnhancedUi = { wirePageLinks, wireShortcuts, wireSettingsBackup, wireGarlicStatus, garlicStatusText, renderSupport, wireForgetPairings, wirePriority, wireTempFiles, wireHistory, wireSaveEditor, wireBugReport, wireHelpSearch, reportDetails, historyItem, historyQueueItem, filterHistory, historyStats, wireAutoDiscover, wireWhatsNew, wireLegacyLibrary, wireActivityLog, wireMenuPlacement, placeMenu, readableSize, uploadStopMinutes, wireUploadStop, oracleWaitMinutes, wireOracleWait, pairWaitMinutes, wirePairWait, testerMode, wireTesterMode, wireChromeOsNotice, wireZoom, wireSessionLogs, wireNetworkCheck, wirePs5Code };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GarlicEnhancedUi;
   if (document?.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

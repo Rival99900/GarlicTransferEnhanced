@@ -16,6 +16,8 @@ electron/            Desktop app: main process (.cjs), renderer (.js), index.htm
   skins/             Bundled skins (skin.json + WebP mascot)
 poc/                 Python backend (Data Transfer protocol, library, editor)
   local_worker/      Native PPR worker for a jailbroken PS5 (C, vendored)
+save-editors/        Save Editor page: one Python editor per game, run by
+                     run.py (see its README; based on alfizari's editors)
 data/                PS4/PS5 title names (andshrew/PlayStation-Titles)
 android/, ios/       Mobile ports
 build/               Packaging: icons, Linux scripts, macOS signing and Python,
@@ -99,6 +101,8 @@ Data Transfer needs a key derivation that only a PS5 can do. Two choices:
 | Refused pairings | `<userData>/pairings/…/pairing-prefix.refused-<time>.bin` (`electron/enhanced/pairing_recovery.cjs`) |
 | Transfer history | `<userData>/transfer-history.json`, 200 entries at most (`electron/enhanced/transfer_watch.cjs`) |
 | Temporary files | `<temp>/GarlicTransferEnhanced/session-<pid>-<start>/` (`uploads/`, `downloads/`, `pairing/`, `save-editor/`), removed at close (`electron/enhanced/temp_session.cjs`) |
+| Save Editor log | `<userData>/logs/save-editor.log`, 512 KB then rotated (`electron/enhanced/save_editors.cjs`) |
+| Save Editor backups | `<userData>/save-editor/backups/<editor>/<time>/`, the save files before each edit |
 | Downloaded updates | `<temp>/GarlicTransferEnhanced/update/`, removed after three days |
 | Portable exe files | `%LOCALAPPDATA%\GarlicTransferEnhanced\portable\<build id>\` (`build/windows/portable.nsi`) |
 

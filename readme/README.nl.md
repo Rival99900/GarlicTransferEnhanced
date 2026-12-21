@@ -226,6 +226,10 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   ZIP-export.
 - Save-editor: ontsleutelen, bestanden bewerken, versleutelen, opnieuw
   ondertekenen voor een ander account, ReRegion.
+- Pagina **Save Editor**: Dark Souls I, II en III, Elden Ring en Nightreign
+  (PS4-versies, ook gespeeld op PS5): attributen, level, HP, souls of runes,
+  voorwerpen. Een save uit de Bibliotheek wordt voor je ontsleuteld.
+  Gebaseerd op de editors van [@alfizari](https://github.com/alfizari), zie [save-editors](../save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) en
   community-add-ins, zie [SKINS.md](../docs/SKINS.md).
 - Interface in 25 talen: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -449,6 +453,7 @@ Elke release noemt ze ook.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), de Wilds-inventarislezer uit
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Voorwerpnamen van Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) van [@kvasszn](https://github.com/kvasszn).
+- Save-editors: Dark Souls I, II en III, Elden Ring en Nightreign van [@alfizari](https://github.com/alfizari) (Apache-2.0 en MIT), herschreven in `save-editors/`.
 - PS4/PS5-titelgegevens: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) van [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Licentie

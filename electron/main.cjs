@@ -53,6 +53,7 @@ const { createTempSession } = require('./enhanced/temp_session.cjs');
 const { setTemporaryRoot, childEnv } = require('./enhanced/child_env.cjs');
 const { createHistoryStore, createTransferWatch } = require('./enhanced/transfer_watch.cjs');
 const { buildBugReport, summaryText } = require('./enhanced/bug_report.cjs');
+const { createSaveEditors, registerSaveEditors } = require('./enhanced/save_editors.cjs');
 const { checkSavesFolder } = require('./enhanced/saves_folder.cjs');
 const { classifyDroppedItem } = require('./enhanced/dropped_item.cjs');
 const { buildBackup, readBackup } = require('./enhanced/settings_backup.cjs');
@@ -1753,6 +1754,10 @@ function bugReportApp() {
 }
 // 0.5.5 (A10): Linux on a Chromebook, told on the Console page.
 ipcMain.handle('enhanced:platform-info', () => ({ platform: process.platform, arch: process.arch, chromeos: chromeOs.isChromeOs() }));
+// GarlicTransfer Enhanced 0.6.0: the Save Editor page (save-editors/).
+const saveEditors = createSaveEditors({ python: pythonBin(), resourceRoot, userData: app.getPath('userData'), env: () => childEnv() });
+registerSaveEditors({ ipcMain, dialog, shell, BrowserWindow, service: saveEditors });
+
 ipcMain.handle('enhanced:bug-summary', (_event, problem) => summaryText({ app: bugReportApp(), problem }));
 ipcMain.handle('enhanced:bug-report', async (event, log, problem) => {
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
@@ -1768,6 +1773,7 @@ ipcMain.handle('enhanced:bug-report', async (event, log, problem) => {
     history: transferHistory.list(),
     log: typeof log === 'string' ? log.slice(-2_000_000) : '',
     previousLog: sessionLog?.previous ? readTail(sessionLog.previous.file) : '',
+    saveEditorLog: saveEditors.readLog(),
     problem,
     garlic: settings.useRemoteOracle === false ? null : await bugReportGarlic(),
     python: await bugReportPython(),

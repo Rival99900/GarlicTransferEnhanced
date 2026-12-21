@@ -197,6 +197,10 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - 고른 사용자에게 여러 세이브를 한꺼번에 업로드.
 - 검색, 가져오기, 내보내기, 복호화된 ZIP 내보내기가 되는 로컬 라이브러리.
 - 세이브 편집기: 복호화, 파일 편집, 암호화, 다른 계정용 재서명, ReRegion.
+- **Save Editor** 페이지: Dark Souls I, II, III, Elden Ring, Nightreign
+  (PS4 버전, PS5에서 플레이한 것 포함)의 능력치, 레벨, HP, 소울 또는 룬, 아이템.
+  라이브러리의 세이브는 자동으로 복호화됩니다. [@alfizari](https://github.com/alfizari)의 편집기를 바탕으로
+  합니다. [save-editors](../save-editors/README.md) 참고.
 - 스킨(Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)과
   커뮤니티 애드인, [SKINS.md](../docs/SKINS.md) 참고.
 - 25개 언어 인터페이스: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -414,6 +418,7 @@ GarlicTransfer Enhanced는 GarlicTransfer와 아래 분들 덕분에 존재합�
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)),
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73)의 와일즈 인벤토리 읽기.
 - 몬스터 헌터 와일즈 아이템 이름: [@kvasszn](https://github.com/kvasszn)의 [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).
+- 세이브 편집기: [@alfizari](https://github.com/alfizari)의 Dark Souls I, II, III, Elden Ring, Nightreign 편집기 (Apache-2.0, MIT), `save-editors/`에 새로 작성.
 - PS4/PS5 타이틀 데이터: [@andshrew](https://github.com/andshrew)의 [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)(MIT).
 
 ## 라이선스

@@ -220,6 +220,10 @@ sürüm **0.4.30**'dur.
   yerel kitaplık.
 - Kayıt düzenleyici: şifre çözme, dosyaları düzenleme, şifreleme, başka bir hesap
   için yeniden imzalama, ReRegion.
+- **Save Editor** sayfası: Dark Souls I, II ve III, Elden Ring ve Nightreign
+  (PS4 sürümleri, PS5'te oynananlar da): nitelikler, seviye, HP, ruhlar veya
+  rünler, eşyalar. Kitaplık'taki kayıt sizin için çözülür. [@alfizari](https://github.com/alfizari)
+  düzenleyicilerine dayanır, bkz. [save-editors](../save-editors/README.md).
 - Temalar (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) ve
   topluluk eklentileri, bkz. [SKINS.md](../docs/SKINS.md).
 - 25 dilde arayüz: English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi,
@@ -442,6 +446,7 @@ sürüm de onları listeler.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)),
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) üzerinden Wilds envanter okuyucusu.
 - Monster Hunter Wilds eşya adları: [@kvasszn](https://github.com/kvasszn) tarafından [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).
+- Kayıt düzenleyicileri: [@alfizari](https://github.com/alfizari) tarafından Dark Souls I, II ve III, Elden Ring ve Nightreign (Apache-2.0 ve MIT), `save-editors/` içinde yeniden yazıldı.
 - PS4/PS5 oyun verileri: [@andshrew](https://github.com/andshrew) tarafından [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) (MIT).
 
 ## Lisans

@@ -218,6 +218,10 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   ZIPu.
 - Editor uložených her: dešifrování, úprava souborů, šifrování, nové podepsání
   pro jiný účet, ReRegion.
+- Stránka **Save Editor**: Dark Souls I, II a III, Elden Ring a Nightreign
+  (verze pro PS4, hrané i na PS5): atributy, úroveň, životy, duše nebo runy,
+  předměty. Pozice z Knihovny se dešifruje za vás. Založeno na editorech
+  [@alfizari](https://github.com/alfizari), viz [save-editors](../save-editors/README.md).
 - Vzhledy (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) a
   doplňky komunity, viz [SKINS.md](../docs/SKINS.md).
 - Rozhraní ve 25 jazycích: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -439,6 +443,7 @@ je také uvádí.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), čtečka inventáře Wilds z
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Názvy předmětů Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) od [@kvasszn](https://github.com/kvasszn).
+- Editory pozic: Dark Souls I, II a III, Elden Ring a Nightreign od [@alfizari](https://github.com/alfizari) (Apache-2.0 a MIT), přepsané v `save-editors/`.
 - Data titulů PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) od [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Licence

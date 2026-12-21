@@ -281,6 +281,28 @@ A [macOS / PS5 14.22 field report](reports/macos-ps5-14.22-report.md) records a 
 backend workflow and its validation limits. A [macOS / PS5 14.23 GTA VI report](reports/macos-ps5-14.23-gta6-report.md)
 records an edited GTA VI story slot sent back to the console, and the save layout behind it.
 
+## Save Editor
+
+The **Save Editor** page (Alt+8) edits the saves of Dark Souls: Remastered,
+Dark Souls II, Dark Souls III, Elden Ring and Elden Ring Nightreign: the PS4
+versions (CUSA), also when they are played on a PS5. The editors are based on
+the open-source ones of alfizari, see [save-editors](../save-editors/README.md).
+
+1. Pick a game (Dark Souls or Elden Ring), then an editor.
+2. **From your Library** lists the saves of that game. **Decrypt and edit**
+   decrypts one, as the Decrypt button of the Library does, and opens it.
+   **Already decrypted** opens a decrypted save folder (Dark Souls) or
+   `memory.dat` (Elden Ring) instead.
+3. Change attributes, souls or runes, HP, New Game+, item quantities, or add
+   goods, then **Save changes**. Values outside the game's range are refused.
+4. **Encrypt it in the Library** takes you back to the Library to encrypt the
+   save and send it to the PS5.
+
+Before each change, the save files are copied to
+`<app data>/save-editor/backups/`. The Save Editor keeps its own log, which
+**Help → Report a problem** adds with the activity log. The PS5 versions of
+Elden Ring and Nightreign (PPSA) are not supported yet.
+
 ## Android port
 
 

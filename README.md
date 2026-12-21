@@ -206,6 +206,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - Local library with search, import, export and decrypted ZIP export.
 - Save editor: decrypt, edit files, encrypt, resign for another account,
   ReRegion.
+- **Save Editor** page: Dark Souls I, II and III, Elden Ring and Nightreign
+  (PS4 versions, also played on PS5): attributes, level, HP, souls or runes,
+  items. A save of the Library is decrypted for you. Based on the editors of
+  [@alfizari](https://github.com/alfizari), see [save-editors](save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](docs/SKINS.md).
 - Interface in 25 languages: English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -437,6 +441,7 @@ Every release lists them too.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), the Wilds inventory reader from
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Monster Hunter Wilds item names: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) by [@kvasszn](https://github.com/kvasszn).
+- Save editors: Dark Souls I, II and III, Elden Ring and Nightreign by [@alfizari](https://github.com/alfizari) (Apache-2.0 and MIT), rewritten in `save-editors/`.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

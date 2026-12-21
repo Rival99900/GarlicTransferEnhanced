@@ -213,6 +213,7 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
   ローカルライブラリ。
 - セーブエディター：復号、ファイル編集、暗号化、別アカウント用の再署名、
   ReRegion。
+- **Save Editor** ページ：Dark Souls I・II・III、Elden Ring、Nightreign（PS4 版、PS5 でのプレイも含む）の能力値、レベル、HP、ソウルまたはルーン、アイテムを編集。ライブラリーのセーブデータは自動で復号されます。[@alfizari](https://github.com/alfizari) のエディターがベースです（[save-editors](../save-editors/README.md)）。
 - スキン（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）と
   コミュニティのアドイン。[SKINS.md](../docs/SKINS.md) を参照。
 - 25 言語のインターフェース：English、Čeština、Dansk、Deutsch、Ελληνικά、
@@ -435,6 +436,7 @@ GarlicTransfer Enhanced は GarlicTransfer と以下の方々のおかげで存�
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))、
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) のワイルズのインベントリ読み取り。
 - モンスターハンターワイルズのアイテム名：[@kvasszn](https://github.com/kvasszn) の [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。
+- セーブエディター：[@alfizari](https://github.com/alfizari) の Dark Souls I・II・III、Elden Ring、Nightreign 用エディター（Apache-2.0 と MIT）。`save-editors/` に書き直しています。
 - PS4/PS5 のタイトルデータ：[@andshrew](https://github.com/andshrew) の [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)（MIT）。
 
 ## ライセンス

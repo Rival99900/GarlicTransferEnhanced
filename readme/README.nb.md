@@ -217,6 +217,10 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 - Lokalt bibliotek med søk, import, eksport og dekryptert ZIP-eksport.
 - Lagringsredigering: dekrypter, rediger filer, krypter, signer på nytt for en
   annen konto, ReRegion.
+- Siden **Save Editor**: Dark Souls I, II og III, Elden Ring og Nightreign
+  (PS4-versjoner, også spilt på PS5): attributter, nivå, HP, souls eller runer,
+  gjenstander. En lagring fra Biblioteket dekrypteres for deg. Bygger på
+  redigeringsverktøyene til [@alfizari](https://github.com/alfizari), se [save-editors](../save-editors/README.md).
 - Skall (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) og
   tillegg fra fellesskapet, se [SKINS.md](../docs/SKINS.md).
 - Grensesnitt på 25 språk: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -438,6 +442,7 @@ Hver utgivelse nevner dem også.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), Wilds-inventarleseren fra
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Gjenstandsnavn i Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) av [@kvasszn](https://github.com/kvasszn).
+- Redigeringsverktøy for lagringer: Dark Souls I, II og III, Elden Ring og Nightreign av [@alfizari](https://github.com/alfizari) (Apache-2.0 og MIT), skrevet om i `save-editors/`.
 - Titteldata for PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) av [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Lisens

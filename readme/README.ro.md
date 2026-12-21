@@ -223,6 +223,10 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
 - Bibliotecă locală cu căutare, import, export și export ZIP decriptat.
 - Editor de salvări: decriptare, editarea fișierelor, criptare, resemnare pentru
   alt cont, ReRegion.
+- Pagina **Save Editor**: Dark Souls I, II și III, Elden Ring și Nightreign
+  (versiuni PS4, jucate și pe PS5): atribute, nivel, HP, suflete sau rune,
+  obiecte. O salvare din Bibliotecă este decriptată pentru tine. Bazat pe
+  editoarele lui [@alfizari](https://github.com/alfizari), vezi [save-editors](../save-editors/README.md).
 - Teme (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) și
   suplimente ale comunității, vedeți [SKINS.md](../docs/SKINS.md).
 - Interfață în 25 de limbi: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -445,6 +449,7 @@ Fiecare versiune îi menționează și ea.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), cititorul de inventar Wilds din
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Numele obiectelor din Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) de [@kvasszn](https://github.com/kvasszn).
+- Editoare de salvări: Dark Souls I, II și III, Elden Ring și Nightreign de [@alfizari](https://github.com/alfizari) (Apache-2.0 și MIT), rescrise în `save-editors/`.
 - Datele titlurilor PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) de [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Licență

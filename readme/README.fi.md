@@ -225,6 +225,10 @@ ensimmäinen on **0.4.30**.
   purettuna ZIP-vientinä.
 - Tallennuseditori: pura salaus, muokkaa tiedostoja, salaa, allekirjoita
   uudelleen toiselle tilille, ReRegion.
+- **Save Editor** -sivu: Dark Souls I, II ja III, Elden Ring ja Nightreign
+  (PS4-versiot, myös PS5:llä pelattuina): ominaisuudet, taso, HP, sielut tai
+  riimut, esineet. Kirjaston tallennus puretaan puolestasi. Pohjautuu
+  tekijän [@alfizari](https://github.com/alfizari) editoreihin, katso [save-editors](../save-editors/README.md).
 - Teemat (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) ja
   yhteisön lisäosat, katso [SKINS.md](../docs/SKINS.md).
 - Käyttöliittymä 25 kielellä: English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -450,6 +454,7 @@ ihmisten ansiosta. Jokainen julkaisu mainitsee heidät myös.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), Wildsin inventaarion lukija pull requestista
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Monster Hunter Wildsin esineiden nimet: [@kvasszn](https://github.com/kvasszn):n [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).
+- Tallennuseditorit: Dark Souls I, II ja III, Elden Ring ja Nightreign, tekijä [@alfizari](https://github.com/alfizari) (Apache-2.0 ja MIT), kirjoitettu uudelleen kansioon `save-editors/`.
 - PS4/PS5-nimiketiedot: [@andshrew](https://github.com/andshrew):n [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) (MIT).
 
 ## Lisenssi

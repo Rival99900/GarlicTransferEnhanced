@@ -226,6 +226,10 @@ GarlicTransfer и всегда выше его последней версии, 
   расшифрованного ZIP.
 - Редактор сохранений: расшифровка, правка файлов, шифрование, переподписание
   для другого аккаунта, ReRegion.
+- Страница **Save Editor**: Dark Souls I, II и III, Elden Ring и Nightreign
+  (версии для PS4, в том числе на PS5): характеристики, уровень, HP, души или
+  руны, предметы. Сохранение из Библиотеки расшифровывается само. Основано на
+  редакторах [@alfizari](https://github.com/alfizari), см. [save-editors](../save-editors/README.md).
 - Оформления (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)
   и дополнения сообщества, см. [SKINS.md](../docs/SKINS.md).
 - Интерфейс на 25 языках: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -447,6 +451,7 @@ GarlicTransfer Enhanced существует благодаря GarlicTransfer �
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), чтение инвентаря Wilds из
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Названия предметов Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) от [@kvasszn](https://github.com/kvasszn).
+- Редакторы сохранений: Dark Souls I, II и III, Elden Ring и Nightreign от [@alfizari](https://github.com/alfizari) (Apache-2.0 и MIT), переписаны в `save-editors/`.
 - Данные об играх PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) от [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Лицензия

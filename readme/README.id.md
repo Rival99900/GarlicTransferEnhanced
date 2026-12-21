@@ -225,6 +225,10 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   didekripsi.
 - Editor save: dekripsi, edit file, enkripsi, tanda tangan ulang untuk akun lain,
   ReRegion.
+- Halaman **Save Editor**: Dark Souls I, II dan III, Elden Ring dan Nightreign
+  (versi PS4, juga dimainkan di PS5): atribut, level, HP, souls atau rune,
+  item. Save dari Pustaka didekripsi untukmu. Berdasarkan editor buatan
+  [@alfizari](https://github.com/alfizari), lihat [save-editors](../save-editors/README.md).
 - Skin (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) dan
   add-in komunitas, lihat [SKINS.md](../docs/SKINS.md).
 - Antarmuka dalam 25 bahasa: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -445,6 +449,7 @@ Setiap rilis juga mencantumkan mereka.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), pembaca inventaris Wilds dari
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Nama barang Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) karya [@kvasszn](https://github.com/kvasszn).
+- Editor save: Dark Souls I, II dan III, Elden Ring dan Nightreign buatan [@alfizari](https://github.com/alfizari) (Apache-2.0 dan MIT), ditulis ulang di `save-editors/`.
 - Data judul PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) karya [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Lisensi

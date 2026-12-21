@@ -178,6 +178,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - 一次把多個存檔上傳給你選擇的使用者。
 - 本地存檔庫，支援搜尋、匯入、匯出和解密後的 ZIP 匯出。
 - 存檔編輯器：解密、編輯檔案、加密、為其他帳號重新簽名、ReRegion。
+- **Save Editor** 頁面：Dark Souls I、II、III，Elden Ring 和 Nightreign（PS4 版，也包括在 PS5 上遊玩）的屬性、等級、HP、魂或盧恩、物品。庫中的存檔會自動為你解密。基於 [@alfizari](https://github.com/alfizari) 的編輯器，見 [save-editors](../save-editors/README.md)。
 - 皮膚（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）
   和社群外掛，見 [SKINS.md](../docs/SKINS.md)。
 - 介面支援 25 種語言：English、Čeština、Dansk、Deutsch、Ελληνικά、Español、
@@ -388,6 +389,7 @@ GarlicTransfer Enhanced 的存在離不開 GarlicTransfer 和以下各位。每�
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))，以及來自
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) 的 Wilds 物品讀取功能。
 - Monster Hunter Wilds 物品名稱：[@kvasszn](https://github.com/kvasszn) 的 [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。
+- 存檔編輯器：[@alfizari](https://github.com/alfizari) 的 Dark Souls I、II、III，Elden Ring 和 Nightreign 編輯器（Apache-2.0 和 MIT），在 `save-editors/` 中重寫。
 - PS4/PS5 遊戲資料：[@andshrew](https://github.com/andshrew) 的 [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)（MIT）。
 
 ## 許可證

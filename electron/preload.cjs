@@ -151,6 +151,20 @@ contextBridge.exposeInMainWorld('saveEditor', {
   },
 });
 
+// Function Save Editors
+// GarlicTransfer Enhanced 0.6.0: the Save Editor page (save-editors/).
+contextBridge.exposeInMainWorld('saveEditors', {
+  list: () => ipcRenderer.invoke('save-editors:list'),
+  inspect: options => ipcRenderer.invoke('save-editors:inspect', options),
+  apply: options => ipcRenderer.invoke('save-editors:apply', options),
+  catalog: options => ipcRenderer.invoke('save-editors:catalog', options),
+  find: root => ipcRenderer.invoke('save-editors:find', root),
+  choose: options => ipcRenderer.invoke('save-editors:choose', options),
+  log: () => ipcRenderer.invoke('save-editors:log'),
+  note: line => ipcRenderer.invoke('save-editors:note', line),
+  showBackups: () => ipcRenderer.invoke('save-editors:show-backups'),
+});
+
 // Function Enhanced Bridge
 // Additions of GarlicTransfer Enhanced. Links are opened by id only.
 contextBridge.exposeInMainWorld('garlicEnhanced', {

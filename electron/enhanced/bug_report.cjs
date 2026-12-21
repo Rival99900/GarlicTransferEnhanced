@@ -94,7 +94,7 @@ function zip(files, now = new Date()) {
 // What the player was doing (Help → Report a problem).
 const AREAS = Object.freeze({
   download: 'Download', upload: 'Upload', pairing: 'Finding or pairing the PS5',
-  library: 'Library: decrypt, encrypt, resign', garlicsaves: 'GarlicSaves', other: 'Something else',
+  library: 'Library: decrypt, encrypt, resign', saveEditor: 'Save Editor', garlicsaves: 'GarlicSaves', other: 'Something else',
 });
 
 // Function = Problem
@@ -194,7 +194,7 @@ function networkLines(osModule) {
 // Function = Build Bug Report
 // Returns the ZIP as a Buffer.
 // The activity log and the transfer history can be left out (Help page).
-function buildBugReport({ app, settings, history = [], log = '', previousLog = '', versions, osModule, now = new Date(), problem = {}, garlic = null,
+function buildBugReport({ app, settings, history = [], log = '', previousLog = '', saveEditorLog = '', versions, osModule, now = new Date(), problem = {}, garlic = null,
   python = '', networkCheck = null } = {}) {
   const asked = cleanProblem(problem);
   const cleanHistory = history.map(entry => ({ ...entry, message: redact(entry.message || '') }));
@@ -203,6 +203,8 @@ function buildBugReport({ app, settings, history = [], log = '', previousLog = '
   // The log file of the launch before this one (after a crash, the only
   // place its last lines are), masked the same way.
   if (asked.includeLog && previousLog) files.push({ name: 'previous-session.log', data: `${redact(previousLog).trimEnd()}\n` });
+  // 0.6.0: the Save Editor keeps its own log, apart from transfers.
+  if (asked.includeLog && saveEditorLog) files.push({ name: 'save-editor.log', data: `${redact(saveEditorLog).trimEnd()}\n` });
   if (asked.includeHistory) files.push({ name: 'transfer-history.json', data: `${JSON.stringify(cleanHistory, null, 2)}\n` });
   return zip(files, now);
 }

@@ -22,6 +22,7 @@
       <button class="nav-item" data-page="upload" type="button">Upload</button>
       <button class="nav-item" data-page="library" type="button">Library</button>
       <button class="nav-item" data-page="history" type="button">History</button>
+      <button class="nav-item" data-page="saveEditor" type="button">Save Editor</button>
       <button id="themeCryptoNav" class="nav-item" data-page="crypto" data-layout-theme-only type="button" hidden>Encrypt / Decrypt</button>
       <button id="cmpCryptoNav" class="cmp-nav-btn cmp-only" type="button">Encrypt / Decrypt</button>
       <div class="nav-divider"></div>
@@ -819,6 +820,16 @@
         </div>
       </section>
 
+      <!-- ═══ Save Editor (GarlicTransfer Enhanced 0.6.0) ═══ -->
+      <section id="saveEditorPage" class="page" hidden>
+        <div class="page-header">
+          <h2>Save Editor</h2>
+          <p class="page-desc">Edit the saves of Dark Souls and Elden Ring: attributes, souls or runes, items. Pick a game; a save of the Library is decrypted for you.</p>
+        </div>
+        <p id="saveEditorBusy" class="se-busy" role="status" aria-live="polite" hidden><span class="se-spinner" aria-hidden="true"></span><span id="saveEditorBusyText"></span></p>
+        <div id="saveEditorBody" class="se-body"></div>
+      </section>
+
       <!-- ═══ Help (GarlicTransfer Enhanced) ═══ -->
       <section id="helpPage" class="page help-page" hidden>
         <div class="page-header">
@@ -1069,8 +1080,8 @@
             <dd>Search the page you are on: the save list, the Library or the History. Elsewhere, it opens the activity log search.</dd>
             <dt>Ctrl+K (⌘K on a Mac)</dt>
             <dd>Search everywhere: saves in the Library, PS5, history, settings and help.</dd>
-            <dt>Alt+1 to Alt+7</dt>
-            <dd>Open the pages of the sidebar in order: Console, Download, Upload, Library, History, Settings, Help.</dd>
+            <dt>Alt+1 to Alt+8</dt>
+            <dd>Open the pages of the sidebar: Console, Download, Upload, Library, History, Settings, Help, then Save Editor.</dd>
             <dt>F5</dt>
             <dd>Refresh the page you are on: find PlayStations again, reload the Library or the History. It never starts a transfer.</dd>
             <dt>Esc</dt>
@@ -1088,6 +1099,7 @@
                 <option value="upload">Upload</option>
                 <option value="pairing">Finding or pairing the PS5</option>
                 <option value="library">Library: decrypt, encrypt, resign</option>
+                <option value="saveEditor">Save Editor</option>
                 <option value="garlicsaves">GarlicSaves</option>
                 <option value="other" selected>Something else</option>
               </select>
@@ -1097,7 +1109,7 @@
             </label>
           </div>
           <p id="crashNotice" class="report-crash" role="status" hidden>The app did not close normally last time. Its log is added to the report.</p>
-          <label class="checkbox"><input id="reportIncludeLog" type="checkbox" checked> Include the activity log</label>
+          <label class="checkbox"><input id="reportIncludeLog" type="checkbox" checked> Include the activity log and the Save Editor log</label>
           <label class="checkbox"><input id="reportIncludeHistory" type="checkbox" checked> Include the last transfers</label>
           <div class="settings-actions">
             <button id="bugReportBtn" class="btn-primary" type="button">Export a bug report</button>
@@ -1490,6 +1502,7 @@
   <script src="update_prompt.js"></script>
   <script src="enhanced/upload_queue.js"></script>
   <script src="enhanced/save_compare.js"></script>
+  <script src="enhanced/save_editor_page.js"></script>
   <script src="renderer.js"></script>
   <script src="accounts_ui.js"></script>
   <script src="archive_name.cjs"></script>

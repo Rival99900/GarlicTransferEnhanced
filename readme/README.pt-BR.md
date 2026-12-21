@@ -223,6 +223,10 @@ primeira é a **0.4.30**.
   descriptografada.
 - Editor de saves: descriptografar, editar arquivos, criptografar, reassinar
   para outra conta, ReRegion.
+- Página **Save Editor**: Dark Souls I, II e III, Elden Ring e Nightreign
+  (versões de PS4, também jogadas no PS5): atributos, nível, PV, almas ou runas,
+  itens. Um save da Biblioteca é descriptografado para você. Baseado nos
+  editores de [@alfizari](https://github.com/alfizari), veja [save-editors](../save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) e
   complementos da comunidade, veja [SKINS.md](../docs/SKINS.md).
 - Interface em 25 idiomas: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -445,6 +449,7 @@ Cada release também as cita.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), o leitor de inventário do Wilds de
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Nomes de itens de Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) de [@kvasszn](https://github.com/kvasszn).
+- Editores de saves: Dark Souls I, II e III, Elden Ring e Nightreign de [@alfizari](https://github.com/alfizari) (Apache-2.0 e MIT), reescritos em `save-editors/`.
 - Dados de títulos de PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) de [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Licença

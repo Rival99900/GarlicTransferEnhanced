@@ -225,6 +225,10 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   exportálásával.
 - Mentésszerkesztő: visszafejtés, fájlok szerkesztése, titkosítás, újraaláírás
   másik fiókhoz, ReRegion.
+- **Save Editor** oldal: Dark Souls I, II és III, Elden Ring és Nightreign
+  (PS4-verziók, PS5-ön is játszva): tulajdonságok, szint, HP, lelkek vagy
+  rúnák, tárgyak. A Könyvtár mentését visszafejtjük helyetted. [@alfizari](https://github.com/alfizari)
+  szerkesztőin alapul, lásd: [save-editors](../save-editors/README.md).
 - Témák (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) és a
   közösség bővítményei, lásd: [SKINS.md](../docs/SKINS.md).
 - Felület 25 nyelven: English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi,
@@ -453,6 +457,7 @@ létezik. Minden kiadás is felsorolja őket.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), a Wilds-leltárolvasó a
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73)-ból.
 - A Monster Hunter Wilds tárgynevei: [@kvasszn](https://github.com/kvasszn) [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) projektje.
+- Mentésszerkesztők: Dark Souls I, II és III, Elden Ring és Nightreign, készítette [@alfizari](https://github.com/alfizari) (Apache-2.0 és MIT), újraírva a `save-editors/` mappában.
 - PS4/PS5 címadatok: [@andshrew](https://github.com/andshrew) [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) projektje (MIT).
 
 ## Licenc

@@ -1709,6 +1709,30 @@ window.GarlicUiActions.register('decrypt-save', ({ path } = {}) => themeSaveActi
 window.GarlicUiActions.register('encrypt-save', ({ path } = {}) => themeSaveAction(() => openExternalEncrypt(path)));
 window.GarlicUiActions.register('encrypt-current-save', () => themeSaveAction(() => runMyOperation(encryptWorkspace)));
 
+// GarlicTransfer Enhanced 0.6.0: the Save Editor page decrypts a Library save
+// here (same flow and options as the Decrypt button), edits the decrypted files
+// with its own editors, then sends the user back here to encrypt them.
+window.GarlicUiActions.register('save-editor-library', async () => {
+  if (!loadedLocalPath) await refreshLibraryPage();
+  return mySaves.map(save => ({ key: localSaveKey(save), entryId: save.entry.id, file: save.file.file,
+    titleId: save.entry.titleId || save.entry.title || '', title: save.entry.name || save.entry.gameName || '', owner: save.entry.owner || '',
+    platform: savePlatform(save.entry) || '' }));
+});
+window.GarlicUiActions.register('save-editor-decrypt', ({ key } = {}) => runMyOperation(async () => {
+  const save = mySaves.find(item => localSaveKey(item) === key);
+  if (!save) throw new Error(uiText('This save is no longer in the Library.'));
+  applyMySaveSelection(save);
+  if (!await decryptInputs(window.saveEditor.localFile(localSaveOptions(save)))) return null;
+  return decryptedWorkspace;
+}));
+window.GarlicUiActions.register('save-editor-workspace', () => decryptedWorkspace);
+window.GarlicUiActions.register('save-editor-modified', () => {
+  if (!decryptedWorkspace) return false;
+  workspaceModified = true;
+  renderWorkspace();
+  return true;
+});
+
 
 // Function = Save Drop Targets
 {
