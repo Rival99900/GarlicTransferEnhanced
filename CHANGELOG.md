@@ -6,6 +6,43 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.6.0 (based on GarlicTransfer 0.4.30)
+
+### Additions
+- Save Editor page (sidebar, Alt+8): edit the saves of Dark Souls:
+  Remastered, Dark Souls II, Dark Souls III, Elden Ring and Elden Ring
+  Nightreign (PS4 versions, CUSA, also played on PS5). Attributes, level,
+  HP, souls or runes, New Game+, item quantities and new goods. Built on the
+  open-source editors of alfizari (Apache-2.0 and MIT), rewritten without
+  their window in save-editors/, one folder per game.
+- A save of the game in the Library is decrypted for the editor with a
+  loading state, then encrypted again from the Library. A save already
+  decrypted can be opened directly. PS5 versions (PPSA) are named and not
+  opened.
+- Every edit first copies the save files to a backup folder, and the Save
+  Editor keeps its own log, added to the bug report with the activity log.
+- The iOS app is built here, from the ios/ folder of GarlicTransfer: the
+  former GarlicTransfer iOS repository is gone. Default icon: Enhanced.
+
+### Modifications
+- GarlicSaves free queue: 500 waiting jobs (was 200), or the size GarlicSaves
+  sends in its statistics when it does.
+- README: header with total and latest downloads, icon and platforms.
+- 23 texts in 24 languages.
+
+### Fixes
+- Dark Souls II edits that "did not apply in game": attributes are kept
+  between 1 and 99, the level follows the attributes, and the change is also
+  written to backupNNNN and to the copy of the attributes in the world file.
+- Dark Souls: Remastered saves with a 0x10 slot header, Elden Ring PS4 saves
+  (item list at 0x10) and newer Nightreign saves now open.
+- Upstream #108: on a Windows with a Chinese (GBK) code page, a path with
+  Chinese characters broke the backend (UTF-8 everywhere now).
+- Upstream #112: a full or cooling-down free queue says so, with what
+  GarlicSaves answered, instead of a generic error.
+- Upstream #109: a save whose files no longer fit in its PS5 save image is
+  refused before the upload, with both sizes.
+
 ## 0.5.6 (based on GarlicTransfer 0.4.30)
 
 ### Additions
