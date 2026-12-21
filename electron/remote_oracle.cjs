@@ -140,7 +140,7 @@ async function submitWhenOpen(serverUrl, workerKey, clientValue, serverValue, pr
       // GarlicTransfer Enhanced 0.5.1: a suspended free queue does not open
       // again in a few minutes; stop at once instead of asking every 30 s.
       if (suspendedMessage(error.message) || (retry.freeQueueSuspended && await retry.freeQueueSuspended())) {
-        throw Object.assign(new Error(SUSPENDED), { code: 'FREE_QUEUE_SUSPENDED' });
+        throw Object.assign(new Error(SUSPENDED), { code: 'FREE_QUEUE_SUSPENDED', detail: error.message });
       }
       const pause = error.retryAfter ? Math.min(Math.max(error.retryAfter * 1000, 5000), 120000) : pauseMs;
       if (left <= pause) {
@@ -241,7 +241,11 @@ async function startRemoteOracle({ serverUrl, workerKey, proxyUrl, onLog, retry 
         if (!closed) socket.end(result);
       })().catch((error) => {
         relay.lastError = error.message;
-        if (!closed) onLog(`[oracle] ${error.message}`);
+        if (!closed) {
+          onLog(`[oracle] ${error.message}`);
+          // GarlicSaves' own words, so a wrong reading of them shows in the log (#112).
+          if (error.detail && error.detail !== error.message) onLog(`[oracle] GarlicSaves said: ${String(error.detail).slice(0, 300)}`);
+        }
         socket.destroy();
       });
     });

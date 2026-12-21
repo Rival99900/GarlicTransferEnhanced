@@ -13,7 +13,9 @@ function setTemporaryRoot(folder) {
 function childEnv(extra = {}) {
   const folder = typeof temporaryRoot === 'function' ? temporaryRoot() : temporaryRoot;
   const temp = folder ? { TMP: folder, TEMP: folder, TMPDIR: folder } : {};
-  return { ...process.env, ...temp, ...extra };
+  // GarlicTransfer Enhanced 0.6.0: Python in UTF-8 mode, whatever the Windows
+  // code page (a Chinese GBK code page broke the JSON options, #108).
+  return { ...process.env, PYTHONUTF8: '1', ...temp, ...extra };
 }
 
 module.exports = { setTemporaryRoot, childEnv };

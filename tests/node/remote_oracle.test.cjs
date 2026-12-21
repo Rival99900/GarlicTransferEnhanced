@@ -312,6 +312,24 @@ test('remote oracle stops when the statistics show a suspended queue, and waits 
   assert.equal(asked, 1);
 });
 
+test('a full queue in its cooldown that says "priority only" is waited for, not read as closed (#112)', async t => {
+  const message = 'The free queue is full. Priority members only until it reopens in 6 minutes.';
+  const { relay, requests, logs } = await scriptedOracle(t, (request, count) => (count <= 2 ? [429, { error: message }]
+    : request.method === 'POST' ? [200, { job_id: 'job', job_token: 'token' }]
+      : request.url.endsWith('/result') ? [200, RESULT] : [200, { status: 'done' }]),
+  { ...FAST, pauseMs: 5 });
+  assert.equal((await derive(relay.port)).length, 40, logs.join('\n'));
+  assert.ok(requests.filter(line => line.startsWith('POST')).length >= 2);
+  assert.ok(!logs.some(line => /until further notice/.test(line)), logs.join('\n'));
+});
+
+test('a stop on a closed free queue keeps GarlicSaves\' own words in the log', async t => {
+  const { relay, logs } = await scriptedOracle(t, () => [429, { error: 'Free queue suspended for maintenance.' }],
+    { ...FAST, pauseMs: 60000, deadlineMs: 600000 });
+  await derive(relay.port);
+  assert.ok(logs.some(line => line === '[oracle] GarlicSaves said: Free queue suspended for maintenance.'), logs.join('\n'));
+});
+
 // 15/12/2026: the free queue is back with 50 jobs a day per user; past it, no waiting.
 test('remote oracle stops at once when the free jobs of the day are used', async t => {
   const { relay, requests, logs } = await scriptedOracle(t, () => [429, { error: 'Daily limit reached: 50 jobs per day.' }],

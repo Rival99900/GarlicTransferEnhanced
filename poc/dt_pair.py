@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from poc.dt_ppr_client import read_oracle_keys
+from poc.dt_stdio import utf8_stdio
 from poc.dt_psk_client import recv_exact, recv_record
 
 
@@ -259,6 +260,7 @@ def pair(options, discovery_port=1006, command_port=1004, bind_ip=None):
 def main():
     if len(sys.argv) != 2 or sys.argv[1] != "-":
         raise SystemExit("usage: python -m poc.dt_pair - (JSON options on standard input)")
+    utf8_stdio()
     try:
         pair(json.loads(sys.stdin.readline()))
     except (EOFError, KeyError, OSError, TimeoutError, TypeError, ValueError) as exc:
