@@ -29,7 +29,6 @@
     "category": "Utility",
     "shortDescription": "PS5 save download and upload",
     "longDescription": "GarlicTransfer Enhanced: guided PS5 save download, edit and upload (fork of earthonion/GarlicTransfer).",
-    "licenseFile": "../LICENSE",
     "icon": [
       "../build/icons/32x32.png",
       "../build/icons/128x128.png",
