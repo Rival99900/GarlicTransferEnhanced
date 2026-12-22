@@ -290,7 +290,7 @@ impl Slot {
         fields.push(level(body.u32(place(LEVEL))?, 713, LEVEL_BASE));
         fields.push(field("Runes", body.u32(place(RUNES))?, "Character", 0, 999_999_999));
         for (key, distance) in GAUGES {
-            fields.push(noted(field(key, body.u32(place(distance))?, "Character", 0, 1_000_000_000), "The game can compute it again from the attributes."));
+            fields.push(noted(field(key, body.u32(place(distance))?, "Character", 0, 1_000_000_000), COMPUTED));
         }
         if let Some(at) = self.round() {
             fields.push(labeled(field("NG+", body.byte(at)?, "Character", 0, 7), "New Game+"));

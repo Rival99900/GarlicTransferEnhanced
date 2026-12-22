@@ -164,8 +164,9 @@ fn show(file: &str, data: &[u8]) -> Result<Option<Value>> {
         fields.push(field(key, data.u16(fixed - at)?, "Attributes", 1, 99));
     }
     fields.push(level(data.u16(fixed - LEVEL)?, 802, LEVEL_BASE));
-    for (key, at) in [("Souls", SOULS)].into_iter().chain(GAUGES) {
-        fields.push(field(key, data.u32(fixed - at)?, "Character", 0, 999_999_999));
+    fields.push(field("Souls", data.u32(fixed - SOULS)?, "Character", 0, 999_999_999));
+    for (key, at) in GAUGES {
+        fields.push(noted(field(key, data.u32(fixed - at)?, "Character", 0, 999_999_999), COMPUTED));
     }
     fields.push(labeled(field("NG+", data.u16(layout.ng)?, "Character", 0, 7), "New Game+"));
     let mut inventory = Vec::new();

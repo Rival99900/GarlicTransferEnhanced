@@ -5,7 +5,7 @@ The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decr
 | Game | Module | Based on | License | Platforms |
 | --- | --- | --- | --- | --- |
 | Dark Souls: Remastered | `ds1.rs` | [alfizari/Dark-Souls-Remastered-Save-Editor](https://github.com/alfizari/Dark-Souls-Remastered-Save-Editor) (9cacabc) | Apache-2.0 | PS4, PS5 (PS4 game) |
-| Dark Souls II: Scholar of the First Sin | `ds2.rs`, `game_data.rs` | [alfizari/Dark-Souls-2-Save-Editor-PS4-PC](https://github.com/alfizari/Dark-Souls-2-Save-Editor-PS4-PC) (4a80490) | MIT | PS4, PS5 (PS4 game) |
+| Dark Souls II: Scholar of the First Sin | `ds2.rs` | [alfizari/Dark-Souls-2-Save-Editor-PS4-PC](https://github.com/alfizari/Dark-Souls-2-Save-Editor-PS4-PC) (4a80490) | MIT | PS4, PS5 (PS4 game) |
 | Dark Souls III | `ds3.rs` | [alfizari/Dark-Souls-3-Save-Editor-PS4-PC](https://github.com/alfizari/Dark-Souls-3-Save-Editor-PS4-PC) (d818207) | MIT | PS4, PS5 (PS4 game) |
 | Elden Ring | `er.rs` | [alfizari/Elden-Ring-Save-Editor](https://github.com/alfizari/Elden-Ring-Save-Editor) (bbb03b8) | MIT | PS4, PS5 |
 | Elden Ring Nightreign | `nr.rs` | [alfizari/Elden-Ring-Nightreign-Save-Editor](https://github.com/alfizari/Elden-Ring-Nightreign-Save-Editor) (0d2ad14) | MIT | PS4, PS5 |
@@ -13,7 +13,7 @@ The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decr
 
 Each folder here keeps the license of its editor (`LICENSE`), and the top of its module says what changed. The item names come from the same editors, with these additions:
 
-- Dark Souls II: item, bonfire and table layouts of [DS2S-META](https://github.com/pseudostripy/DS2S-META) by Nordgaren and pseudostripy (MIT, `LICENSE-DS2S-META`);
+- Dark Souls II: items and bonfires of [DS2S-META](https://github.com/pseudostripy/DS2S-META) by Nordgaren and pseudostripy (MIT, `LICENSE-DS2S-META`);
 - Dark Souls: Remastered: items and upgrade types of [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by JKAnderson (GPL-3.0).
 
 **Lies of P** was written from the saves themselves (`gvas.rs` reads any Unreal Engine 4 save with tagged properties). No code or data of [the other editor](https://github.com/xcier/Lies-of-P-Save-Editor) was used, since it has no license. The game only stores code names; `items.json` lists the ones found in real saves, so an item nobody met yet is missing.
@@ -24,11 +24,13 @@ The PS4 and PS5 versions of Elden Ring use the same `memory.dat`; only the start
 
 ## Files that go together
 
-Only Dark Souls II writes several files: the character (`userdata0001`), its world with the bonfires (`userdata0011`) and the game data with the ring effects and the maximum HP (`userdata0021`). They have to go back to the console together, so the page lists them after each change. It also warns when the character and its world were not saved in the same area: one of them comes from another export, the bonfires shown are old, and putting that file back would undo progress.
+Only Dark Souls II writes several files: the character (`userdata0001`) and its world with the bonfires (`userdata0011`). They have to go back to the console together, so the page lists them after each change. It also warns when the character and its world were not saved in the same area: one of them comes from another export, the bonfires shown are old, and putting that file back would undo progress.
 
-## What the game data of a save allows
+## What a save cannot change
 
-Dark Souls II keeps a copy of its game tables in the save (`userdata0021`: zlib, not encrypted). `game_data.rs` edits the HP, stamina, equip load, physical defense and poise of each attribute level, the spell uses, the ring effects and the carry limit there. The archive says its version (`02000200`), the same as the game's own copy, and the editor writes `02000300`: the console should then prefer the tables of the save to its own. That still has to be confirmed on a console. They apply to every character of the save, and only offline makes sense. Dark Souls III, Elden Ring and Nightreign encrypt theirs: not edited.
+Dark Souls II keeps a copy of its game tables in the save (`userdata0021`: a zlib stream with a BND4 archive, not encrypted, no checksum). They hold the HP, stamina, equip load and defenses of each attribute level, the uses of the spells, the ring effects and the carry limit. The game does not use that copy: with changed tables, their version left at `02000200` or raised to `02000300`, the character came back from the console with its usual 2505 HP and the usual spell uses after a rest. So the editor leaves the file alone.
+
+Dark Souls III, Elden Ring and Nightreign encrypt theirs: not edited. In every game, HP, FP and stamina follow the attributes and can be computed again.
 
 ## What was fixed against the original editors
 

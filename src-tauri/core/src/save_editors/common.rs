@@ -110,29 +110,12 @@ pub fn clamp_or(value: &Value, standard: i64, lowest: i64, highest: i64, name: &
     if value.is_null() { clamp(&standard.into(), lowest, highest, name) } else { clamp(value, lowest, highest, name) }
 }
 
-pub fn decimal(value: &Value, lowest: f64, highest: f64, name: &str) -> Result<f64> {
-    let number = value.number();
-    if number.is_nan() || value.string().trim().is_empty() {
-        bail!("{name} must be a number.");
-    }
-    if !(lowest..=highest).contains(&number) {
-        bail!("{name} must be between {lowest} and {highest} (got {}).", value.string());
-    }
-    Ok(number)
-}
-
 pub fn on(value: &Value) -> bool {
     whole(value).is_some_and(|value| value != 0)
 }
 
 pub fn yes(on: bool) -> &'static str {
     if on { "yes" } else { "no" }
-}
-
-/// "65535 (the most this save can hold)" when less than what was typed was kept.
-pub fn held(kept: impl std::fmt::Display, typed: impl std::fmt::Display) -> String {
-    let (kept, typed) = (kept.to_string(), typed.to_string());
-    if kept == typed { kept } else { format!("{kept} (the most this save can hold)") }
 }
 
 /// The number of an item, sent by the interface.
@@ -203,6 +186,9 @@ pub fn labeled(field: Value, label: &str) -> Value {
 pub fn noted(entry: Value, note: &str) -> Value {
     crate::js::merge(&entry, json!({ "note": note }))
 }
+
+/// For a number the game works out by itself (HP, stamina...).
+pub const COMPUTED: &str = "The game can compute it again from the attributes.";
 
 /// The level is shown but follows the attributes.
 pub fn level(value: impl Into<Value>, highest: i64, base: i64) -> Value {

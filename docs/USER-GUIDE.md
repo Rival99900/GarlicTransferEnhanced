@@ -301,13 +301,15 @@ except Lies of P, which is ours: see [save-editors](../src-tauri/core/data/save-
      the whole category** takes every item of the list with the same values;
    - **Inventory**: quantity, upgrade and infusion of each item, **Remove**,
      and one value for every item the filter shows;
-   - the folded lists: bonfires, Sites of Grace, bosses, ring effects...
+   - the folded lists: bonfires, Sites of Grace, bosses...
 4. **Encrypt it in the Library** takes you back to the Library to encrypt the
    save and send it to the PS5.
 
-Dark Souls II only: max HP, stamina, equip load, ring effects, spell uses
-after a rest and the carry limit are kept in the game data of the save
-(`userdata0021`), for every character. Play offline with them.
+The games work out some numbers from the attributes, so HP, FP and stamina can
+go back after a load. Dark Souls II does it for the max HP, stamina, equip
+load, defenses, the uses of a spell after a rest and what the rings do: no save
+can change those. To cast a spell more often there, add several copies of it
+and attune them; a larger number of uses lasts until the next bonfire.
 
 Before each change, the save files are copied to
 `<app data>/save-editor/backups/`. The Save Editor keeps its own log, which

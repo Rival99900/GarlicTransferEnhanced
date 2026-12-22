@@ -217,8 +217,8 @@ impl Character {
             level(self.before(LEVEL)?, 713, LEVEL_BASE),
             field("Humanity", self.before(HUMANITY)?, "Character", 0, MOST),
             field("Souls", self.before(SOULS)?, "Character", 0, 999_999_999),
-            noted(field("HP", self.before(HP - 4)?, "Character", 1, 999_999_999), "Maximum HP."),
-            noted(field("Stamina", self.before(STAMINA - 4)?, "Character", 1, 999_999_999), "Maximum stamina."),
+            noted(field("HP", self.before(HP - 4)?, "Character", 1, 999_999_999), &format!("Maximum HP. {COMPUTED}")),
+            noted(field("Stamina", self.before(STAMINA - 4)?, "Character", 1, 999_999_999), &format!("Maximum stamina. {COMPUTED}")),
             labeled(field("NG+", self.data.byte(self.marker + NG)?, "Character", 0, 7), "New Game+"),
         ]);
         let inventory = self.inventory().unwrap_or_else(|error| {

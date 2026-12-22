@@ -1,6 +1,6 @@
 // GarlicTransfer Enhanced 0.6.0: the parts of the Save Editor page that list
 // things: the item picker, the inventory, "Add items" and the extra panels
-// (bonfires, ring effects, bosses...).
+// (bonfires, graces, bosses...).
 //
 // Every part changes the `form` it is given and nothing else; the page turns
 // the form into changes (save_editor_page.js, collectChanges).
@@ -30,13 +30,13 @@
   }
 
   // Function = Number Input
-  function numberInput(document, { value, min = 0, max, step = 1, label = '' }) {
+  function numberInput(document, { value, min = 0, max, label = '' }) {
     // 999999999 needs more room than 99.
     const input = el(document, 'input', max > 9999 ? 'se-qty se-wide' : 'se-qty');
     input.type = 'number';
     input.min = String(min);
     if (max !== undefined) input.max = String(max);
-    input.step = String(step);
+    input.step = '1';
     input.value = String(value);
     if (label) input.setAttribute('aria-label', label);
     return input;
@@ -466,7 +466,7 @@
 
   // Function = Panel
   // One group of extra values: ticks (bosses, graces) or numbers (bonfire
-  // intensity, ring effects). Its content is made when it is opened.
+  // intensity). Its content is made when it is opened.
   function panelView(document, { panel, form, view }) {
     const values = form.panels[panel.id] ||= {};
     const box = el(document, 'details', 'card se-panel');
@@ -496,7 +496,7 @@
         return label;
       }
       const label = el(document, 'label', 'se-field');
-      const input = numberInput(document, { value: current(entry), min: entry.min, max: entry.max, step: entry.step });
+      const input = numberInput(document, { value: current(entry), min: entry.min, max: entry.max });
       input.name = entry.key;
       input.addEventListener('input', () => { values[entry.key] = input.value; });
       label.append(el(document, 'span', 'se-field-label', entry.label), input);
@@ -537,7 +537,7 @@
         tools.append(button(document, 'Tick all listed', () => set(1), 'se-small'), button(document, 'Untick all listed', () => set(0), 'se-small'));
       } else if (!toggles && panel.entries.length > 1) {
         const first = panel.entries[0];
-        const value = numberInput(document, { value: first.value, min: first.min, max: first.max, step: first.step, label: `Value for every listed line of ${panel.title}` });
+        const value = numberInput(document, { value: first.value, min: first.min, max: first.max, label: `Value for every listed line of ${panel.title}` });
         tools.append(value, button(document, 'Set all listed', () => set(value.value), 'se-small'));
       }
       fill();

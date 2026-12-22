@@ -3015,7 +3015,7 @@ table td,
   color: var(--text);
 }
 
-/* Bonfires, ring effects, bosses... folded until they are needed. */
+/* Bonfires, graces, bosses... folded until they are needed. */
 .se-panel-title {
   display: flex;
   align-items: center;
@@ -3103,4 +3103,13 @@ table td,
   margin: 0 0 8px;
   font-size: 13px;
   padding-left: 18px;
+}
+
+/* The smallest window, or a zoom of 125 %: the JB and OFW columns stay in view. */
+@media (max-width: 1130px) {
+  .console-locator-table table { min-width: 0; }
+  .console-locator-table th, .console-locator-table td { padding-left: 7px; padding-right: 7px; }
+  .console-locator-table th { white-space: normal; }
+  .console-locator-table th:nth-last-child(-n+2), .console-locator-table td:nth-last-child(-n+2) { width: 46px; }
+  .console-locator-name { white-space: normal; }
 }

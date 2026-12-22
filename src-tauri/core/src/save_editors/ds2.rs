@@ -2,12 +2,11 @@
 //!
 //! Character offsets from alfizari's Dark Souls 2 Save Editor
 //! (https://github.com/alfizari/Dark-Souls-2-Save-Editor-PS4-PC, MIT),
-//! rewritten. Item names, bonfires and the layout of the game tables from the
-//! DS2S-META project (MIT, Nordgaren and pseudostripy).
+//! rewritten. Item names and bonfires from the DS2S-META project (MIT, Nordgaren and pseudostripy).
 //!
 //! A decrypted PS4 save holds userdata0001 to userdata0010 (one character
 //! each, with its inventory), userdata0011 to userdata0020 (the world of the
-//! same character), userdata0021 (the game data, see game_data.rs) and a
+//! same character), userdata0021 (a copy of the game's own tables) and a
 //! backupNNNN copy of some of them. An edit can write several of these files:
 //! they only work together, so the interface names every file to put back, and
 //! warns when the character and its world come from two different exports.
@@ -15,12 +14,13 @@
 //!   - The attributes: every value stays in the game's range (a 20000 is
 //!     refused by the game), the level follows them, and the copies in the
 //!     world file and in backupNNNN change too.
-//!   - The maximum HP is not in the character: the game computes it from the
-//!     attributes with a table of its game data, so it is changed there.
+//!   - The maximum HP, stamina, equip load and defenses, the uses of a spell
+//!     after a rest and what the rings do are not in the character: the game
+//!     computes them with its own tables. The copy in userdata0021 does not
+//!     count: changed there, even with a newer version, nothing moves in game.
 //!   - Bonfires: the world file keeps the sorted bonfire IDs, then one byte
 //!     for each: 0 (never lit) or 2 x intensity - 1.
 use super::common::*;
-use super::game_data::{Form, GameData, Stats};
 use crate::error::{Error, Result};
 use crate::js::Js;
 use crate::{bail, files};
@@ -30,7 +30,6 @@ use std::sync::OnceLock;
 
 const NAME: usize = 960;
 const SOULS: usize = 60;
-const HP: usize = 72;
 const NG: usize = 1028;
 const LEVEL: usize = 0x38;
 /// The nine attributes, as the game stores them from here, two bytes each.
@@ -47,9 +46,6 @@ const STACKABLE: [&str; 6] = ["Goods", "Arrows and bolts", "Spells", "Upgrade ma
 const INFUSIONS: [&str; 10] = ["None", "Fire", "Magic", "Lightning", "Dark", "Poison", "Bleed", "Raw", "Enchanted", "Mundane"];
 const RING_DURABILITY: f32 = 120.0;
 
-const GAME_DATA: &str = "userdata0021";
-const OFFLINE: &str = "ept in the game data of the save, for every character. A change raises their version, so that the console should prefer them to its own. Play offline with it: other players do not have it.";
-const GAME_FIELDS: [(&str, &str); 5] = [("MaxHP", "Max HP"), ("MaxStamina", "Max stamina"), ("EquipLoad", "Equip load"), ("Defense", "Physical defense"), ("Poise", "Poise")];
 const BONFIRE_IDS: [u16; 4] = [2650, 4650, 10655, 10660];
 const BONFIRES: usize = 256; // IDs of two bytes, then the levels
 const BONFIRE_MAX: i64 = 99;
@@ -86,10 +82,6 @@ fn durability(id: u32) -> f32 {
 fn slot_files(path: &Path) -> Result<Vec<PathBuf>> {
     let slot = |file: &PathBuf| userdata_number(&files::name_of(file)).is_some_and(|number| (1..=10).contains(&number));
     Ok(userdata_files(path)?.into_iter().filter(|file| slot(file) && files::stat(file).is_some_and(|stat| stat.len() == SLOT_SIZE)).collect())
-}
-
-fn game_data(file: &Path) -> Option<GameData> {
-    files::read(file.with_file_name(GAME_DATA)).and_then(GameData::new).ok()
 }
 
 fn world_file(file: &Path) -> PathBuf {
@@ -157,45 +149,13 @@ fn kept_in(mut panel: Value, file: &str) -> Value {
     panel
 }
 
-fn game_panels(game: &GameData) -> Result<Vec<Value>> {
-    let label = |entry: &Value, key: &str| entry[key].string();
-    let mut spells: Vec<Value> = game.spell_uses()?.into_iter().filter_map(|(id, uses)| Some(entry(id, &items().get(&id)?.name, uses, 1, MOST))).collect();
-    spells.sort_by_key(|entry| label(entry, "label"));
-    let mut rings = Vec::new();
-    for effect in game.ring_effects()? {
-        let ring = items().get(&effect.ring).map_or_else(|| format!("Ring {}", effect.ring), |ring| ring.name.clone());
-        let ratio = effect.form == Form::Ratio;
-        let mut entry = entry(&effect.key, &effect.label, crate::js::num(game.effect(&effect)?.min(MOST as f64)), 0, MOST);
-        if ratio {
-            entry["step"] = 0.01.into();
-        }
-        rings.push(grouped(entry, &ring));
-    }
-    rings.sort_by_key(|entry| label(entry, "group"));
-    Ok([
-        panel("spellUses", "Spell uses after a rest", spells, &format!("What a bonfire gives back, whatever the Attunement. K{OFFLINE}")),
-        panel("rings", "Ring effects", rings, &format!("(x) multiplies, (+) adds: Max HP 1.05 is +5%, 2 doubles it. Where lower is better, 0 cancels the loss and 99 makes it 99 times worse. K{OFFLINE}")),
-        panel("limits", "Carry limit", vec![entry("held", "Most of one item a character can carry", game.carry_limit()?, 99, QUANTITY_MAX)],
-            &format!("The game brings larger quantities back to this number. K{OFFLINE}")),
-    ].into_iter().map(|panel| kept_in(panel, GAME_DATA)).collect())
-}
-
 // ---- A character ----
 
 fn read_stats(data: &[u8]) -> Result<Vec<u16>> {
     (0..STAT_NAMES.len()).map(|index| data.u16(STATS + index * 2)).collect()
 }
 
-fn game_stats(stats: &[u16]) -> Stats {
-    Stats { vigor: stats[0], endurance: stats[1], vitality: stats[2], others: stats[1..].to_vec() }
-}
-
-/// 999999999 is kept as 1000000000 in four bytes.
-fn shown(value: f64) -> i64 {
-    (value.round_ties_even() as i64).min(MOST)
-}
-
-fn show(file: &Path, data: &[u8], game: Option<&GameData>) -> Result<Option<Value>> {
+fn show(file: &Path, data: &[u8]) -> Result<Option<Value>> {
     let name = name_at(data, NAME)?;
     if name.is_empty() || !printable(&name) {
         return Ok(None);
@@ -204,10 +164,9 @@ fn show(file: &Path, data: &[u8], game: Option<&GameData>) -> Result<Option<Valu
     let mut fields = vec![field("Name", name.clone(), "Character", 1, 16), field("Souls", data.u32(SOULS)?, "Character", 0, 999_999_999),
         labeled(field("NG+", data.u16(NG)?, "Character", 0, 8), "New Game+")];
     fields.extend(STAT_NAMES.iter().zip(&stats).map(|(key, value)| field(key, *value, "Attributes", 1, 99)));
-    fields.push(level(data.u32(LEVEL)?, 838, LEVEL_BASE));
+    fields.push(noted(level(data.u32(LEVEL)?, 838, LEVEL_BASE), "Follows the attributes (sum - 53). The game computes the maximum HP, stamina, equip load and defenses from them too: a save cannot change those."));
     let mut warnings = Vec::new();
-    let in_range = stats.iter().all(|value| (1..=99).contains(value));
-    if !in_range {
+    if !stats.iter().all(|value| (1..=99).contains(value)) {
         warnings.push("Some attributes are above 99: the game does not accept them, so it keeps its own copy. Set them between 1 and 99.".to_string());
     }
     let mut panels = Vec::new();
@@ -216,20 +175,6 @@ fn show(file: &Path, data: &[u8], game: Option<&GameData>) -> Result<Option<Valu
         if let Some(bonfires) = Bonfires::find(&world) {
             panels.push(bonfires.panel(&world, &files::name_of(&world_file))?);
         }
-    }
-    if let Some(game) = game {
-        if in_range {
-            let stats = game_stats(&stats);
-            fields.extend([
-                noted(labeled(field("MaxHP", game.max_hp(&stats)?, "Game data", 1, MOST), "Max HP"), "The save holds 65535 at most."),
-                noted(labeled(field("MaxStamina", shown(game.stamina(&stats)?), "Game data", 1, MOST), "Max stamina"), "The save holds 6553 at most."),
-                labeled(field("EquipLoad", shown(game.equip_load(&stats)?), "Game data", 1, MOST), "Equip load"),
-                noted(labeled(field("Defense", shown(game.defense(&stats)?), "Game data", 1, MOST), "Physical defense"), "Strike, slash and thrust, without the armor."),
-                noted(field("Poise", shown(game.poise(&stats)?), "Game data", 1, MOST), "Without the armor."),
-            ]);
-            warnings.push(format!("Game data, spell uses and ring effects: k{OFFLINE}"));
-        }
-        panels.extend(game_panels(game)?);
     }
     let mut inventory = Vec::new();
     for at in [INVENTORY, KEYS].into_iter().flat_map(|(start, end)| (start..end).step_by(16)) {
@@ -260,7 +205,7 @@ fn show(file: &Path, data: &[u8], game: Option<&GameData>) -> Result<Option<Valu
 pub fn inspect(path: &Path) -> Result {
     let mut characters = Vec::new();
     for file in slot_files(path)? {
-        characters.extend(show(&file, &files::read(&file)?, game_data(&file).as_ref())?);
+        characters.extend(show(&file, &files::read(&file)?)?);
     }
     if characters.is_empty() {
         bail!("No Dark Souls II character found: choose the decrypted save folder (userdata files).");
@@ -378,42 +323,6 @@ fn change_bonfires(file: &Path, panels: &Value, done: &mut Vec<String>) -> Resul
     Ok((original, world))
 }
 
-fn change_game_data(game: &mut GameData, stats: &Stats, changes: &Value, done: &mut Vec<String>) -> Result<()> {
-    let (fields, panels) = (changes.key("fields"), changes.key("panels"));
-    for (key, label) in GAME_FIELDS {
-        let Some(value) = fields.get(key) else { continue };
-        let value = clamp(value, 1, MOST, label)?;
-        let kept = match key {
-            "MaxHP" => game.set_max_hp(stats, value).and_then(|()| game.max_hp(stats))?,
-            "MaxStamina" => game.set_stamina(stats, value).and_then(|()| game.stamina(stats))? as i64,
-            "EquipLoad" => game.set_equip_load(stats, value).map(|()| value)?,
-            "Defense" => game.set_defense(stats, value).map(|()| value)?,
-            _ => game.set_poise(stats, value).map(|()| value)?,
-        };
-        done.push(format!("{label} = {}", held(kept, value)));
-    }
-    for (key, uses) in each(panels, "spellUses") {
-        let (spell, uses) = (id(&key.into())?, clamp(uses, 1, MOST, "Spell uses")?);
-        game.set_spell_uses(spell.into(), uses)?;
-        done.push(format!("{}: {} uses after a rest", items().get(&spell).map_or(key, |spell| &spell.name), held(uses.min(0xFFFF), uses)));
-    }
-    let effects = if touches(panels, &["rings"]) { game.ring_effects()? } else { Vec::new() };
-    for (key, value) in each(panels, "rings") {
-        let Some(effect) = effects.iter().find(|effect| effect.key == key) else { bail!("Unknown ring effect {key}.") };
-        let name = items().get(&effect.ring).map_or_else(|| format!("Ring {}", effect.ring), |ring| ring.name.clone());
-        let number = if effect.form == Form::Ratio { decimal(value, 0.0, MOST as f64, &name)? } else { clamp(value, 0, MOST, &name)? as f64 };
-        game.set_effect(effect, number)?;
-        let kept = if effect.form == Form::Short { number.min(32767.0) } else { number };
-        done.push(format!("{name}: {} {}", effect.label, held(kept, number)));
-    }
-    if let Some(value) = panels.key("limits").get("held") {
-        let limit = clamp(value, 99, QUANTITY_MAX, "Carry limit")?;
-        game.set_carry_limit(limit)?;
-        done.push(format!("Carry limit = {}", held(game.carry_limit()?, limit)));
-    }
-    Ok(())
-}
-
 pub fn apply(path: &Path, changes: &Value) -> Result {
     let file = character_file(slot_files(path)?, changes)?;
     let original = files::read(&file)?;
@@ -461,25 +370,11 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
     change_items(&mut data, changes, &mut done)?;
 
     // Everything is checked before the first file is written.
-    let mut packed = None;
-    if GAME_FIELDS.iter().any(|(key, _)| changes.key("fields").get(key).is_some()) || touches(panels, &["spellUses", "rings", "limits"]) {
-        let Some(mut game) = game_data(&file) else { bail!("This save has no game data (userdata0021): max HP, spell uses and rings cannot be changed.") };
-        let stats = game_stats(&stats);
-        change_game_data(&mut game, &stats, changes, &mut done)?;
-        data.put32(HP, game.max_hp(&stats)?)?;
-        if game.changed {
-            packed = Some(game.pack()?);
-        }
-    }
     let world = if touches(panels, &["bonfires"]) { Some(change_bonfires(&file, panels, &mut done)?) } else { None };
     if let Some((original, world)) = world {
         write_with_twin(&world_file(&file), &original, &world, &mut written)?;
     }
     write_with_twin(&file, &original, &data, &mut written)?;
-    if let Some(packed) = packed {
-        write(&file.with_file_name(GAME_DATA), &packed)?;
-        written.push(GAME_DATA.into());
-    }
     // The attribute copies in the world file of this character (userdata00NN+10).
     // A world from another export stays as it is: it must not go back.
     let stats_changed = stats_changed && other_export(&original, &file).is_none();
