@@ -13,7 +13,7 @@ test('global search finds settings, help, history and PS5 entries', () => {
   global.window = dom.window;
   global.document = dom.window.document;
   global.Event = dom.window.Event;
-  const search = require('../../electron/enhanced/global_search.js');
+  const search = require('../../dist/ui/enhanced/global_search.js');
   const labels = query => search.search(query, dom.window.document).map(result => `${result.group}: ${result.label}`);
   assert.deepEqual(labels(''), []);
   assert.deepEqual(labels('garlicsaves wait'), ['Library: Search the Library for “garlicsaves wait”', 'Settings: Wait for GarlicSaves up to']);

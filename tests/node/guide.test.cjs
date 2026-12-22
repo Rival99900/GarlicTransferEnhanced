@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
-const html = fs.readFileSync(path.join(__dirname, '../../electron/index.html'), 'utf8');
-const script = fs.readFileSync(path.join(__dirname, '../../electron/enhanced/guide.js'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../../dist/ui/index.html'), 'utf8');
+const script = fs.readFileSync(path.join(__dirname, '../../dist/ui/enhanced/guide.js'), 'utf8');
 
 async function page() {
   // Only the markup: the guide must work on the static page.

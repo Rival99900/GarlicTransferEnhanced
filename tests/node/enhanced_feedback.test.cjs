@@ -1,25 +1,18 @@
 // GarlicTransfer Enhanced: translated backend texts, in-app dialogs, transfer
-// steps in the activity log, hidden emulated consoles, menu placement and
-// in-place updates.
+// steps in the activity log, hidden emulated consoles and menu placement.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { JSDOM, ResourceLoader } = require('jsdom');
+const { JSDOM } = require('jsdom');
 
 const root = path.join(__dirname, '../..');
-const i18n = require('../../electron/i18n.js');
-require('../../electron/locales/all.cjs');
-const backend = require('../../electron/enhanced/backend_text.js');
-const log = require('../../electron/enhanced/activity_log.js');
-const consoleInfo = require('../../electron/console_info.js');
-const autoUpdate = require('../../electron/enhanced/auto_update.cjs');
-const { checkForUpdates } = require('../../electron/updates.cjs');
-const source = new Set(require('../../electron/locales/source.json'));
-
-const REPO = 'https://github.com/Rival99900/GarlicTransferEnhanced';
+const i18n = require('../../dist/ui/i18n.js');
+require('../../scripts/locales.cjs');
+const backend = require('../../dist/ui/enhanced/backend_text.js');
+const log = require('../../dist/ui/enhanced/activity_log.js');
+const consoleInfo = require('../../dist/ui/console_info.js');
+const source = new Set(require('../../src/locales/source.json'));
 
 function withLanguage(t, language) {
   globalThis.GarlicI18n = i18n;
@@ -37,9 +30,9 @@ test('every fixed backend status line reaches the catalog', () => {
     const text = fs.readFileSync(path.join(root, 'poc', file), 'utf8');
     for (const match of text.matchAll(/emit\("(?:status|ready|done)"[^)]*?message="([^"{]+)"/g)) messages.push(match[1]);
   }
-  const main = fs.readFileSync(path.join(root, 'electron/main.cjs'), 'utf8');
-  for (const match of main.matchAll(/send\('(?:status|done|ready)', \{[^}]*?message: '([^']+)'/g)) messages.push(match[1]);
-  assert.ok(messages.length > 10);
+  const transfer = fs.readFileSync(path.join(root, 'src-tauri/core/src/transfer.rs'), 'utf8');
+  for (const match of transfer.matchAll(/(?:\.status\(|"message": )"([^"{]+)"/g)) messages.push(match[1]);
+  assert.ok(messages.length > 8);
   for (const message of messages) assert.ok(source.has(message), message);
 });
 
@@ -59,14 +52,15 @@ test('backend texts are translated, with their values, and IPC wrappers are remo
 });
 
 test('the in-app dialog answers like the native one and opens one at a time', async () => {
-  const dom = new JSDOM('<!doctype html><body></body>', { resources: new ResourceLoader({ userAgent: 'Mozilla/5.0 Electron/28.3.3' }) });
+  const dom = new JSDOM('<!doctype html><body></body>');
   const { window } = dom;
+  window.garlicApp = true;
   window.HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
   window.HTMLDialogElement.prototype.close = function close() { this.open = false; this.dispatchEvent(new window.Event('close')); };
-  delete require.cache[require.resolve('../../electron/enhanced/app_dialog.js')];
+  delete require.cache[require.resolve('../../dist/ui/enhanced/app_dialog.js')];
   const previous = globalThis.window;
   globalThis.window = window;
-  const dialogs = require('../../electron/enhanced/app_dialog.js');
+  const dialogs = require('../../dist/ui/enhanced/app_dialog.js');
   globalThis.window = previous;
   assert.equal(dialogs.supported(window.document), true);
   assert.equal(dialogs.supported(new JSDOM('').window.document), false, 'jsdom tests keep the native confirmation');
@@ -138,8 +132,8 @@ test('a menu that would leave the window opens toward the left', () => {
   menu.getBoundingClientRect = () => (menu.classList.contains('align-end') ? { ...rects.menu, left: 1000, right: 1190 } : rects.menu);
   globalThis.window = window;
   globalThis.document = document;
-  delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
-  const ui = require('../../electron/enhanced/ui.js');
+  delete require.cache[require.resolve('../../dist/ui/enhanced/ui.js')];
+  const ui = require('../../dist/ui/enhanced/ui.js');
   delete globalThis.window;
   delete globalThis.document;
   menu.hidden = false;
@@ -147,118 +141,4 @@ test('a menu that would leave the window opens toward the left', () => {
   assert.equal(menu.classList.contains('align-end'), true);
   assert.equal(menu.classList.contains('open-up'), false);
   dom.window.close();
-});
-
-// Update fixtures ------------------------------------------------------------
-
-function sha256(buffer) { return crypto.createHash('sha256').update(buffer).digest('hex'); }
-function body(buffer) {
-  let sent = false;
-  return { getReader: () => ({ read: async () => (sent ? { done: true } : (sent = true, { done: false, value: new Uint8Array(buffer) })) }) };
-}
-function update(name, extra = {}) {
-  return {
-    updateAvailable: true, downloadMatched: true, latestVersion: '0.4.31', assetName: name,
-    downloadUrl: `${REPO}/releases/download/v0.4.31/${name}`, assetDigest: '', checksumUrl: '', ...extra,
-  };
-}
-
-test('each copy knows how it can update itself', () => {
-  assert.equal(autoUpdate.installKind({ platform: 'win32', env: {} }), 'installer');
-  assert.equal(autoUpdate.installKind({ platform: 'win32', env: { PORTABLE_EXECUTABLE_FILE: 'C:\\Apps\\GT.exe' } }), 'portable');
-  assert.equal(autoUpdate.installKind({ platform: 'linux', env: { APPIMAGE: '/home/a/GT.AppImage' } }), 'appimage');
-  assert.equal(autoUpdate.installKind({ platform: 'linux', env: {} }), 'manual', '.deb opens the release page');
-  assert.equal(autoUpdate.installKind({ platform: 'darwin', env: {} }), 'manual');
-  assert.equal(autoUpdate.installKind({ platform: 'win32', env: {}, packaged: false }), 'manual');
-  assert.equal(autoUpdate.assetKind('GarlicTransferEnhanced-0.4.31-win-x64.exe'), 'installer');
-  assert.equal(autoUpdate.assetKind('GarlicTransferEnhanced-0.4.31-win-x64-portable.exe'), 'portable');
-  assert.equal(autoUpdate.assetKind('GarlicTransferEnhanced-0.4.31-linux-x86_64.AppImage'), 'appimage');
-  const digest = `sha256:${'a'.repeat(64)}`;
-  assert.equal(autoUpdate.canInstall(update('GarlicTransferEnhanced-0.4.31-win-x64.exe', { assetDigest: digest }), 'installer'), true);
-  assert.equal(autoUpdate.canInstall(update('GarlicTransferEnhanced-0.4.31-win-x64.exe', { assetDigest: digest }), 'portable'), false);
-  assert.equal(autoUpdate.canInstall(update('GarlicTransferEnhanced-0.4.31-win-x64.exe'), 'installer'), false, 'no checksum, no install');
-  assert.equal(autoUpdate.canInstall(update('GarlicTransferEnhanced-0.4.31-win-x64.exe', {
-    assetDigest: digest, downloadUrl: 'https://example.com/GarlicTransferEnhanced-0.4.31-win-x64.exe' }), 'installer'), false);
-});
-
-test('update checks report the GitHub checksum and the latest.yml of the platform', async () => {
-  const name = 'GarlicTransferEnhanced-0.4.31-win-x64.exe';
-  const result = await checkForUpdates('0.4.30', { platform: 'win32', arch: 'x64', fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({
-    tag_name: 'v0.4.31', html_url: `${REPO}/releases/tag/v0.4.31`, draft: false, prerelease: false,
-    assets: [
-      { name, size: 90000000, digest: `sha256:${'B'.repeat(64)}`, browser_download_url: `${REPO}/releases/download/v0.4.31/${name}` },
-      { name: 'latest.yml', browser_download_url: `${REPO}/releases/download/v0.4.31/latest.yml` },
-    ] }) }) });
-  assert.equal(result.assetName, name);
-  assert.equal(result.assetSize, 90000000);
-  assert.equal(result.assetDigest, `sha256:${'b'.repeat(64)}`);
-  assert.equal(result.checksumUrl, `${REPO}/releases/download/v0.4.31/latest.yml`);
-});
-
-test('an update is saved only when its checksum matches', async t => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'gte-update-'));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const name = 'GarlicTransferEnhanced-0.4.31-win-x64.exe';
-  const content = Buffer.from('new setup');
-  const fetchImpl = async () => ({ ok: true, status: 200, headers: { get: () => String(content.length) }, body: body(content) });
-  const progress = [];
-  const file = await autoUpdate.downloadUpdate(update(name, { assetDigest: `sha256:${sha256(content)}` }),
-    { fetchImpl, directory, onProgress: value => progress.push(value) });
-  assert.equal(fs.readFileSync(file, 'utf8'), 'new setup');
-  assert.deepEqual(progress.at(-1), { received: content.length, total: content.length });
-  await assert.rejects(autoUpdate.downloadUpdate(update(name, { assetDigest: `sha256:${'0'.repeat(64)}` }), { fetchImpl, directory }),
-    /damaged/);
-  assert.equal(fs.existsSync(`${path.join(directory, name)}.partial`), false);
-});
-
-test('latest.yml gives the SHA-512 when GitHub has no digest', async t => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'gte-update-'));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const name = 'GarlicTransferEnhanced-0.4.31-linux-x86_64.AppImage';
-  const content = Buffer.from('appimage');
-  const sha512 = crypto.createHash('sha512').update(content).digest('base64');
-  const yaml = `version: 0.4.31\nfiles:\n  - url: ${name}\n    sha512: ${sha512}\n    size: 8\npath: ${name}\nsha512: ${sha512}\n`;
-  assert.equal(autoUpdate.checksumFromYaml(yaml, name), `sha512:${sha512}`);
-  assert.equal(autoUpdate.checksumFromYaml(yaml, 'other.AppImage'), '');
-  const checksumUrl = `${REPO}/releases/download/v0.4.31/latest-linux.yml`;
-  const fetchImpl = async url => (url === checksumUrl
-    ? { ok: true, status: 200, text: async () => yaml }
-    : { ok: true, status: 200, headers: { get: () => null }, body: body(content) });
-  const file = await autoUpdate.downloadUpdate(update(name, { checksumUrl }), { fetchImpl, directory });
-  assert.equal(fs.readFileSync(file, 'utf8'), 'appimage');
-});
-
-test('installing starts the right updater and replaces portable copies after the app closes', t => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'gte-install-'));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const calls = [];
-  const spawnImpl = (command, args, options) => { calls.push({ command, args, options }); return { unref() {} }; };
-  const setup = path.join(directory, 'GarlicTransferEnhanced-0.4.31-win-x64.exe');
-  fs.writeFileSync(setup, 'setup');
-  autoUpdate.installUpdate(setup, 'installer', { spawnImpl });
-  assert.deepEqual(calls[0].args, ['/S', '--updated', '--force-run']);
-  assert.equal(calls[0].options.detached, true);
-
-  const portable = path.join(directory, 'GarlicTransferEnhanced-0.4.31-win-x64-portable.exe');
-  fs.writeFileSync(portable, 'portable');
-  autoUpdate.installUpdate(portable, 'portable', { spawnImpl, env: { PORTABLE_EXECUTABLE_FILE: 'C:\\Games\\GarlicTransferEnhanced.exe' } });
-  assert.equal(calls[1].command, 'cmd.exe');
-  const script = fs.readFileSync(calls[1].args.at(-1), 'utf8');
-  assert.match(script, /set "DST=C:\\Games\\GarlicTransferEnhanced\.exe"/);
-  assert.match(script, /copy \/Y "%SRC%" "%DST%"/);
-  assert.match(script, /start "" "%DST%"/);
-  assert.throws(() => autoUpdate.portableScript(portable, 'C:\\100%\\GT.exe'), /cannot be updated automatically/);
-
-  const appImage = path.join(directory, 'GarlicTransferEnhanced.AppImage');
-  fs.writeFileSync(appImage, 'old');
-  const downloaded = path.join(directory, 'new.AppImage');
-  fs.writeFileSync(downloaded, 'new');
-  autoUpdate.installUpdate(downloaded, 'appimage', { spawnImpl, env: { APPIMAGE: appImage } });
-  assert.equal(fs.readFileSync(appImage, 'utf8'), 'new');
-  // Windows has no execute bits; the AppImage only runs on Linux anyway.
-  if (process.platform !== 'win32') assert.equal(fs.statSync(appImage).mode & 0o111, 0o111);
-  assert.equal(calls[2].command, '/bin/sh');
-  assert.equal(calls[2].args.at(-1), appImage);
-  fs.writeFileSync(downloaded, 'new');
-  assert.throws(() => autoUpdate.installUpdate(downloaded, 'manual', { spawnImpl }), /cannot install updates by itself/);
 });

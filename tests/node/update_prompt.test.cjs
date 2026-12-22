@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 const { cachedResources } = require('./support/cached_resources.cjs');
-const { create } = require('../../electron/update_prompt.js');
+const { create } = require('../../dist/ui/update_prompt.js');
 
 const result = {
   currentVersion: '0.4.15', latestVersion: '0.4.16', updateAvailable: true,
@@ -307,12 +307,12 @@ async function app(t, checkForUpdates) {
   const root = path.resolve(__dirname, '../..'), errors = [], downloads = [];
   const console = new VirtualConsole();
   console.on('jsdomError', error => errors.push(error.message));
-  const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole: console,
+  const dom = new JSDOM(fs.readFileSync(path.join(root, 'dist/ui/index.html'), 'utf8'), {
+    url: `file://${path.join(root, 'dist/ui/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole: console,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
-      const { loadSkins, getSkinMascot } = require('../../electron/skins.cjs');
-      const bundled = path.join(root, 'electron/skins');
+      const { loadSkins, getSkinMascot } = require('./support/skins.cjs');
+      const bundled = path.join(root, 'skins');
       window.saveTransfer.getSkins = async () => loadSkins(bundled, '/missing');
       window.saveTransfer.getSkinMascot = async id => getSkinMascot(bundled, '/missing', id);
       window.saveTransfer.checkForUpdates = checkForUpdates;
@@ -422,7 +422,7 @@ test('a superseded startup reply cannot interrupt pending or completed manual ch
 
 test('the prompt shows the size of the download when it is known (0.5.1)', t => {
   const f = fixture(t);
-  f.dom.window.GarlicSize = require('../../electron/enhanced/size_text.js');
+  f.dom.window.GarlicSize = require('../../dist/ui/enhanced/size_text.js');
   f.api.offer({ ...result, systemLabel: 'Windows x64', assetName: 'GarlicTransferEnhanced-0.5.1-win-x64.exe', downloadMatched: true, assetSize: 118 * 1024 * 1024 });
   assert.match(f.document.getElementById('updateRequiredPackage').textContent, /win-x64\.exe \(118[.,]0 MB\)$/);
 });

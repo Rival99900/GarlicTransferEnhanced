@@ -20,207 +20,31 @@
     }
   ],
   "homepage": "https://github.com/Rival99900/GarlicTransferEnhanced",
-  "main": "electron/main.cjs",
   "scripts": {
-    "start": "electron .",
-    "check": "node scripts/check-syntax.cjs",
-    "lint": "eslint . && node scripts/check-renderer-globals.cjs",
-    "test": "npm run test:node && npm run test:powershell && npm run test:python && npm run test:worker",
-    "test:node": "node scripts/test-node.cjs",
+    "start": "npm run build:ui -- --dev && npm run build:resources && tauri dev",
+    "build:ui": "node scripts/build-ui.mjs",
+    "build:resources": "node scripts/build-resources.mjs",
+    "types": "tsc --noEmit",
+    "lint": "eslint . && npm run types && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings",
+    "test": "npm run test:rust && npm run test:node && npm run test:powershell && npm run test:python && npm run test:worker",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --workspace",
+    "test:node": "npm run build:ui -- --dev && node scripts/test-node.cjs",
     "test:powershell": "node scripts/test-powershell.cjs",
     "test:python": "node scripts/test-python.cjs",
     "test:worker": "node scripts/test-python.cjs --worker",
-    "verify": "npm run check && npm run lint && npm test",
-    "dist": "electron-builder",
-    "dist:win": "node scripts/portable-template.cjs && electron-builder --win",
-    "dist:mac": "electron-builder --mac --config build/electron-builder.macos.cjs",
-    "dist:linux": "electron-builder --linux",
-    "test:changed": "node scripts/test-node.cjs --changed",
-    "preview": "node scripts/preview.cjs"
+    "verify": "npm run lint && npm test",
+    "dist": "tauri build",
+    "preview": "npm run build:ui -- --dev && node scripts/preview.cjs"
   },
   "devDependencies": {
-    "electron": "45.7.0",
-    "electron-builder": "26.18.1",
+    "@tauri-apps/cli": "^2.13.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "globals": "^15.15.0",
-    "jsdom": "^24.1.3"
+    "jsdom": "^24.1.3",
+    "typescript": "^7.1.2"
   },
-  "build": {
-    "appId": "com.rival960.garlictransferenhanced",
-    "productName": "GarlicTransferEnhanced",
-    "afterPack": "build/after_pack.cjs",
-    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
-    "files": [
-      "electron/**/*"
-    ],
-    "extraResources": [
-      {
-        "from": "poc",
-        "to": "poc",
-        "filter": [
-          "dt_*.py",
-          "templates/single-save.db",
-          "local_worker/garlic-local-worker.elf",
-          "local_worker/BUILD-METADATA.json",
-          "local_worker/LICENSE",
-          "local_worker/UPSTREAM.md",
-          "local_worker/README.md"
-        ]
-      },
-      {
-        "from": "save-editors",
-        "to": "save-editors",
-        "filter": [
-          "**/*.py",
-          "**/*.json",
-          "**/LICENSE",
-          "**/*.md",
-          "!**/__pycache__/**"
-        ]
-      },
-      {
-        "from": "data",
-        "to": "data",
-        "filter": [
-          "**/*",
-          "!*.tsv"
-        ]
-      },
-      {
-        "from": "requirements.txt",
-        "to": "requirements.txt"
-      },
-      {
-        "from": "build/windows-python",
-        "to": "python",
-        "filter": [
-          "**/*"
-        ]
-      },
-      {
-        "from": "build/linux",
-        "to": "build/linux",
-        "filter": [
-          "*.policy"
-        ]
-      },
-      {
-        "from": ".github/release-notes",
-        "to": "release-notes",
-        "filter": [
-          "v*.md"
-        ]
-      }
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "extraFiles": [
-        {
-          "from": "build/windows/Garlic-Firewall-Helper.bat",
-          "to": "Garlic-Firewall-Helper.bat"
-        }
-      ],
-      "icon": "electron/icon.png"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "installerSidebar": null
-    },
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "universal"
-          ]
-        }
-      ],
-      "category": "public.app-category.utilities",
-      "icon": "build/icons",
-      "sign": "./build/mac-sign.cjs"
-    },
-    "linux": {
-      "target": [
-        {
-          "target": "deb",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "AppImage",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "category": "Utility",
-      "icon": "build/icons",
-      "desktop": {
-        "entry": {
-          "Name": "GarlicTransfer Enhanced",
-          "Comment": "PS5 save download and upload tool (GarlicTransfer fork)",
-          "Terminal": "false"
-        }
-      }
-    },
-    "deb": {
-      "depends": [
-        "python3 (>= 3.10)",
-        "python3-cryptography",
-        "python3-psutil",
-        "polkitd | policykit-1"
-      ],
-      "afterInstall": "build/linux/postinst.sh",
-      "afterRemove": "build/linux/postrm.sh"
-    },
-    "portable": {
-      "artifactName": "${productName}-${version}-win-${arch}-portable.${ext}",
-      "splashImage": "build/windows/portable-splash.bmp"
-    },
-    "electronLanguages": [
-      "en-US",
-      "en-GB",
-      "cs",
-      "da",
-      "de",
-      "el",
-      "es",
-      "es-419",
-      "fi",
-      "fr",
-      "hu",
-      "id",
-      "it",
-      "ja",
-      "ko",
-      "nb",
-      "nl",
-      "pl",
-      "pt-BR",
-      "pt-PT",
-      "ro",
-      "ru",
-      "sv",
-      "tr",
-      "uk",
-      "zh-CN",
-      "zh-TW"
-    ],
-    "compression": "maximum"
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
   }
 }

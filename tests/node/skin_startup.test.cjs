@@ -15,8 +15,8 @@ async function fixture(t, overrides = {}, setupWindow = () => {}) {
   }
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error.message));
-  const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: new Resources(), virtualConsole,
+  const dom = new JSDOM(fs.readFileSync(path.join(root, 'dist/ui/index.html'), 'utf8'), {
+    url: `file://${path.join(root, 'dist/ui/index.html')}`, runScripts: 'dangerously', resources: new Resources(), virtualConsole,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
       const bridge = window.saveTransfer;
@@ -72,7 +72,7 @@ test('a saved MOD waits for its stylesheet before startup readiness', async t =>
   const f = await fixture(t, {
     getSettings: async () => ({ uiLayout: 'ext-test', output: '/profiles', assets: '/profiles' }),
     getSkins: async () => ({ skins: [{ id: 'ext-test', name: 'Test MOD', version: 2, mode: 'dark', colors: {}, baseLayout: 'classic' }], warnings: [] }),
-    getSkinTheme: async () => ({ stylesheet: 'garlic-skin://ext-test/theme.css', baseLayout: 'classic', warnings: [] }),
+    getSkinTheme: async () => ({ stylesheet: 'garlic-skin://localhost/ext-test/theme.css', baseLayout: 'classic', warnings: [] }),
   });
   await until(() => f.document.getElementById('skinThemeStylesheet'));
   await tick();

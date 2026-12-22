@@ -1,49 +1,22 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const { PROJECT, SUPPORT_LINKS, supportLink, aboutInfo, publicSupportLinks } = require('../../electron/enhanced/project.cjs');
-
-test('support links are a fixed list of https pages', () => {
-  assert.ok(SUPPORT_LINKS.length >= 3);
-  for (const link of SUPPORT_LINKS) {
-    assert.equal(new URL(link.url).protocol, 'https:', link.id);
-    assert.equal(supportLink(link.id), link);
-  }
-  assert.equal(supportLink('https://evil.example'), null);
-  assert.equal(supportLink('constructor'), null);
-  assert.ok(SUPPORT_LINKS.some(link => link.url === 'https://ko-fi.com/rival960'));
-  assert.ok(SUPPORT_LINKS.some(link => link.url === 'https://ko-fi.com/earthonion'));
-});
-
-test('the renderer never receives support URLs', () => {
-  for (const link of publicSupportLinks()) assert.deepEqual(Object.keys(link).sort(), ['detail', 'id', 'label']);
-});
-
-test('about information names the fork and its upstream base', () => {
-  assert.deepEqual(aboutInfo('0.1.0'), {
-    displayName: 'GarlicTransfer Enhanced',
-    version: '0.1.0',
-    upstreamRepository: 'earthonion/GarlicTransfer',
-    upstreamVersion: PROJECT.upstreamVersion,
-    updateRepository: 'Rival99900/GarlicTransferEnhanced',
-  });
-});
 
 test('settings support card renders buttons that open links by id', async () => {
   const dom = new JSDOM(`<div id="supportLinks"></div><p id="supportStatus"></p><p id="aboutLine"></p>`);
   const opened = [];
   const api = {
-    supportLinks: async () => publicSupportLinks(),
-    about: async () => aboutInfo('0.1.0'),
+    supportLinks: async () => [{ id: 'rival960', label: 'Rival960 on Ko-fi', detail: 'GarlicTransfer Enhanced' }, { id: 'earthonion', label: 'earthonion on Ko-fi', detail: 'GarlicTransfer and GarlicSaves hosting' }, { id: 'repository', label: 'Source code and releases', detail: 'Rival99900/GarlicTransferEnhanced' }],
+    about: async () => ({ displayName: 'GarlicTransfer Enhanced', version: '0.1.0', upstreamRepository: 'earthonion/GarlicTransfer', upstreamVersion: '0.4.30', updateRepository: 'Rival99900/GarlicTransferEnhanced' }),
     openSupport: async id => { opened.push(id); if (id === 'repository') throw new Error('blocked'); },
   };
   global.window = dom.window;
   try {
-    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
-    const ui = require('../../electron/enhanced/ui.js');
+    delete require.cache[require.resolve('../../dist/ui/enhanced/ui.js')];
+    const ui = require('../../dist/ui/enhanced/ui.js');
     assert.equal(await ui.renderSupport(api), true);
     const buttons = [...dom.window.document.querySelectorAll('.support-link')];
-    assert.equal(buttons.length, SUPPORT_LINKS.length);
+    assert.equal(buttons.length, 3);
     assert.match(dom.window.document.getElementById('aboutLine').textContent, /based on GarlicTransfer .* by earthonion/);
     buttons[0].click();
     buttons.at(-1).click();
@@ -53,11 +26,6 @@ test('settings support card renders buttons that open links by id', async () => 
   } finally {
     delete global.window;
   }
-});
-
-test('the default save library folder is named after the product', () => {
-  const source = require('node:fs').readFileSync(require.resolve('../../electron/paths.cjs'), 'utf8');
-  assert.match(source, new RegExp(`const LIBRARY_FOLDER = '${PROJECT.productName}';`));
 });
 
 test('the History page lists transfers, newest first, and can be cleared', async () => {
@@ -73,8 +41,8 @@ test('the History page lists transfers, newest first, and can be cleared', async
   const api = { history: async () => entries, clearHistory: async () => { entries = []; return entries; } };
   global.window = dom.window;
   try {
-    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
-    const ui = require('../../electron/enhanced/ui.js');
+    delete require.cache[require.resolve('../../dist/ui/enhanced/ui.js')];
+    const ui = require('../../dist/ui/enhanced/ui.js');
     let asked = '';
     assert.equal(ui.wireHistory(api, async message => { asked = message; return true; }), true);
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -105,11 +73,11 @@ test('Export a bug report sends the log with known names hidden', async () => {
     <div id="log">10:00 Paired with MyPS5Name at 192.168.1.20</div>`);
   const sent = [];
   global.window = dom.window;
-  dom.window.GarlicPrivateText = require('../../electron/enhanced/private_text.js');
+  dom.window.GarlicPrivateText = require('../../dist/ui/enhanced/private_text.js');
   dom.window.GarlicPrivateText.addNames(['MyPS5Name']);
   try {
-    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
-    const ui = require('../../electron/enhanced/ui.js');
+    delete require.cache[require.resolve('../../dist/ui/enhanced/ui.js')];
+    const ui = require('../../dist/ui/enhanced/ui.js');
     assert.equal(ui.wireBugReport({ bugReport: async log => { sent.push(log); return { name: 'report.zip', bytes: 2048 }; } }), true);
     dom.window.document.getElementById('bugReportBtn').click();
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -125,8 +93,8 @@ test('the app looks for PS5s at start, except the first time and when turned off
     { url: 'http://localhost/' });
   global.window = dom.window;
   try {
-    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
-    const ui = require('../../electron/enhanced/ui.js');
+    delete require.cache[require.resolve('../../dist/ui/enhanced/ui.js')];
+    const ui = require('../../dist/ui/enhanced/ui.js');
     let clicks = 0;
     dom.window.document.getElementById('discoverBtn').addEventListener('click', () => { clicks++; });
     const timers = [];
@@ -157,8 +125,8 @@ test('the Help search shows matching questions, hides empty groups and says when
     <details class="faq"><summary>Which user?</summary><p>Refresh users.</p></details></section>`);
   global.window = dom.window;
   try {
-    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
-    const ui = require('../../electron/enhanced/ui.js');
+    delete require.cache[require.resolve('../../dist/ui/enhanced/ui.js')];
+    const ui = require('../../dist/ui/enhanced/ui.js');
     const { document } = dom.window;
     assert.equal(ui.wireHelpSearch(), true);
     const input = document.getElementById('helpSearch');
@@ -184,13 +152,13 @@ test('Report a problem sends what happened and leaves out the log when asked', a
     <input id="reportIncludeHistory" type="checkbox" checked><button id="bugReportBtn"></button><button id="bugSummaryBtn"></button>
     <p id="bugReportStatus"></p><div id="log"><div data-level="error">Upload failed at 192.168.1.20</div></div>`);
   global.window = dom.window;
-  dom.window.GarlicPrivateText = require('../../electron/enhanced/private_text.js');
+  dom.window.GarlicPrivateText = require('../../dist/ui/enhanced/private_text.js');
   dom.window.GarlicPrivateText.addNames(['MyPS5Name']);
   const copied = [];
   Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async text => copied.push(text) } });
   try {
-    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
-    const ui = require('../../electron/enhanced/ui.js');
+    delete require.cache[require.resolve('../../dist/ui/enhanced/ui.js')];
+    const ui = require('../../dist/ui/enhanced/ui.js');
     const sent = [];
     ui.wireBugReport({ bugReport: async (log, details) => { sent.push([log, details]); return { name: 'r.zip', bytes: 10 }; },
       bugSummary: async details => `summary ${details.area}` });

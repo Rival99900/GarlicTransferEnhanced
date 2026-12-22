@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const log = require('../../electron/enhanced/activity_log.js');
+const log = require('../../dist/ui/enhanced/activity_log.js');
 
 test('common backend lines become plain sentences with a level', () => {
   const cases = [
@@ -96,7 +96,7 @@ test('blank backend lines add no empty row', () => {
 
 test('paths, addresses and IDs in a line go into their own private spans', () => {
   const dom = new JSDOM('<div id="log"></div>');
-  dom.window.GarlicPrivateText = require('../../electron/enhanced/private_text.js');
+  dom.window.GarlicPrivateText = require('../../dist/ui/enhanced/private_text.js');
   globalThis.GarlicPrivateText = dom.window.GarlicPrivateText;
   try {
     const container = dom.window.document.getElementById('log');

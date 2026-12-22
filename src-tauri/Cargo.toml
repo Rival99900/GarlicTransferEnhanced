@@ -1,0 +1,38 @@
+[package]
+name = "garlic-transfer-enhanced"
+version = "0.6.0"
+edition = "2021"
+license = "GPL-3.0"
+description = "GarlicTransfer Enhanced: the window around gte-core"
+default-run = "garlic-transfer-enhanced"
+
+[workspace]
+members = ["core"]
+
+[features]
+# One exe that carries its files (resources.zip) and unpacks them once.
+portable = ["dep:zip"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+gte-core = { path = "core" }
+rusty-leveldb = "3"
+serde_json = { version = "1", features = ["preserve_order"] }
+tauri = { version = "2", features = ["image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+url = "2"
+zip = { version = "2", default-features = false, features = ["deflate"], optional = true }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = "s"
+panic = "unwind"
+strip = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Globalization"] }

@@ -2,10 +2,10 @@
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const root = path.join(__dirname, '..', 'electron');
+const root = path.join(__dirname, '..', 'dist', 'ui');
 // GarlicTransfer Enhanced: mascots are WebP (PNG still accepted) and the
 // test fixtures live in tests/node.
-const mascotFile = id => ['webp', 'png'].map(ext => `skins/${id}/mascot.${ext}`).find(file => fs.existsSync(path.join(root, file)));
+const mascotFile = id => ['webp', 'png'].map(ext => `skins/${id}/mascot.${ext}`).find(file => fs.existsSync(path.join(root, '..', '..', file)));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const port = Number(process.argv[2] ?? 4173);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -84,7 +84,7 @@ const server = http.createServer((req, res) => {
     return res.end(renderPage());
   }
   // GarlicTransfer Enhanced: also the locales and images the page asks for
-  // later (enhanced locales, icon.png, WebP artwork), inside electron/ only.
+  // later (enhanced locales, icon.png, WebP artwork), inside dist/ui only.
   if (!assets.has(key) && /^\/[\w./-]+\.(?:js|css|png|webp|svg)$/.test(key) && !key.includes('..')) {
     const file = path.join(root, key);
     if (file.startsWith(root + path.sep) && fs.existsSync(file)) assets.set(key, file);

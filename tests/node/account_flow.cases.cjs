@@ -40,15 +40,15 @@ async function app(t, remote, selectedId = TARGET, useCurrent = false, storedSta
   };
   const state = storedState || { accounts: [{ id: TARGET, name: 'Target account' }, { id: OTHER, name: 'Other account' }], selectedId, displayMode: 'name', useCurrent };
   const calls = { jobs: [], encrypt: [], writes: [], select: [], display: [], add: [], rename: [], closeFlush: null, closeResume: null, chooseInput: 0, releases: [], outputs: [] };
-  const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(root, 'electron/index.html')}`,
+  const dom = new JSDOM(fs.readFileSync(path.join(root, 'dist/ui/index.html'), 'utf8'), {
+    url: `file://${path.join(root, 'dist/ui/index.html')}`,
     runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.TextEncoder = TextEncoder;
       window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
-      const loader = require('../../electron/skins.cjs');
-      const bundled = path.join(root, 'electron/skins');
+      const loader = require('./support/skins.cjs');
+      const bundled = path.join(root, 'skins');
       window.saveTransfer.getSkins = async () => loader.loadSkins(bundled, '/nonexistent');
       window.saveTransfer.getSkinMascot = async id => loader.getSkinMascot(bundled, '/nonexistent', id);
       window.saveTransfer.openSkinsFolder = async () => '/Skins';
@@ -1551,7 +1551,7 @@ function editorScrollFixture(f) {
 test('a 100 MiB game file scrolls, keeps edits, grows and saves from the editor', async t => {
   const f = await app(t, false);
   const { document, window, info } = f;
-  const { readWorkspacePage, writeWorkspacePages } = require('../../electron/save_editor.cjs');
+  const { readWorkspacePage, writeWorkspacePages } = require('./support/workspace_pages.cjs');
   const byId = id => document.getElementById(id);
   const lastPage = 100 * 1024 * 1024;
   const root = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'garlic-large-editor-'));

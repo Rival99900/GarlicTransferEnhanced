@@ -9,7 +9,7 @@ const { cachedResources } = require('./support/cached_resources.cjs');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 async function fixture(t) {
-  const html = path.join(__dirname, '../../electron/index.html');
+  const html = path.join(__dirname, '../../dist/ui/index.html');
   const url = pathToFileURL(html);
   url.searchParams.set('language', 'zh-CN');
   url.searchParams.set('page', 'settings');

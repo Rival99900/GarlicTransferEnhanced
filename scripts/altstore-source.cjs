@@ -40,7 +40,7 @@ function source({ release, appVersion, size, repository, ipa, privacy = {}, date
       developerName: 'Rival960 · earthonion',
       subtitle: 'Move PS5 saves over your local network',
       localizedDescription: 'Download and upload PS5 saves with Data Transfer, without a jailbreak. iOS app of GarlicTransfer (started by jxz4y), maintained and released with GarlicTransfer Enhanced.',
-      iconURL: `https://raw.githubusercontent.com/${repository}/main/electron/icon.png`,
+      iconURL: `https://raw.githubusercontent.com/${repository}/main/build/icon.png`,
       tintColor: '#7C5CFF',
       category: 'utilities',
       versions: [{

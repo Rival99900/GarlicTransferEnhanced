@@ -7,7 +7,7 @@
 // zh-TW is made from zh-CN when it is not given. Every placeholder ({0}, {1}…)
 // of the English text must be kept, and every locale must translate every
 // text of the file: nothing is written otherwise. zh-CN goes to
-// electron/locales/zh-CN.enhanced.js, the others through i18n-build.cjs --merge.
+// src/locales/zh-CN.enhanced.ts, the others through i18n-build.cjs --merge.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -15,7 +15,7 @@ const { execFileSync } = require('node:child_process');
 const toTraditional = require('./i18n-s2t.cjs');
 
 const root = path.resolve(__dirname, '..');
-const locales = path.join(root, 'electron', 'locales');
+const locales = path.join(root, 'src', 'locales');
 const CODES = ['cs', 'da', 'de', 'el', 'es', 'fi', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nb', 'nl', 'pl',
   'pt-BR', 'pt-PT', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh-CN', 'zh-TW'];
 
@@ -48,7 +48,7 @@ function merge(file) {
   try {
     for (const code of CODES) {
       if (code === 'zh-CN') {
-        const target = path.join(locales, 'zh-CN.enhanced.js');
+        const target = path.join(locales, 'zh-CN.enhanced.ts');
         const text = fs.readFileSync(target, 'utf8');
         const lines = Object.entries(byCode[code]).filter(([key]) => !text.includes(`${JSON.stringify(key)}:`))
           .map(([key, value]) => `    ${JSON.stringify(key)}: ${JSON.stringify(value)},\n`).join('');

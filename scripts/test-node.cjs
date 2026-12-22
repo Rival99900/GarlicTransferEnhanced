@@ -24,7 +24,7 @@ function allTestFiles() {
 
 // Function = Changed Test Files
 // A test runs when it is itself changed or names a changed source file
-// (its base name, for example "garlic_status" for electron/enhanced/garlic_status.cjs).
+// (its base name, for example "garlic_stats_view" for src/enhanced/garlic_stats_view.ts).
 function changedTestFiles() {
   const out = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' });
   const changed = out.split('\n').map(line => line.slice(3).trim()).filter(Boolean)

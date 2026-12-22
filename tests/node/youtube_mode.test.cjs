@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 const { cachedResources } = require('./support/cached_resources.cjs');
-const { create } = require('../../electron/youtube_mode.js');
+const { create } = require('../../dist/ui/youtube_mode.js');
 
 const root = path.resolve(__dirname, '../..');
 const pause = () => new Promise(resolve => setTimeout(resolve, 5));
@@ -14,7 +14,7 @@ async function fixture(t, { enabled = false, save = async value => value } = {})
   const dom = new JSDOM('<!doctype html><html><body><input id="youtubeMode" type="checkbox"><p id="youtubeModeStatus" role="status"></p><button id="privacyRetryBtn" hidden>Retry</button></body></html>', {
     url: `file:///demo/index.html?youtubeMode=${enabled ? 1 : 0}`,
   });
-  dom.window.GarlicPrivateText = require('../../electron/enhanced/private_text.js');
+  dom.window.GarlicPrivateText = require('../../dist/ui/enhanced/private_text.js');
   const privacy = create(dom.window.document, { bridge: { setYouTubeMode: save } });
   t.after(() => { privacy.destroy(); dom.window.close(); });
   await pause();
@@ -365,7 +365,7 @@ test('incremental progress and row updates do not rebuild the page or replace lo
 
 test('personal fields, dialogs and paths stay blurred across layout changes; the log stays readable', async t => {
   const f = await fixture(t, { enabled: true });
-  const style = f.document.createElement('style'); style.textContent = fs.readFileSync(path.join(root, 'electron/youtube_mode.css'), 'utf8');
+  const style = f.document.createElement('style'); style.textContent = fs.readFileSync(path.join(root, 'dist/ui/youtube_mode.css'), 'utf8');
   f.document.head.appendChild(style);
   f.document.body.insertAdjacentHTML('beforeend', `
     <input id="oracleHost" value="192.0.2.10"><input id="resignAccountId" value="0102030405060708">
@@ -403,7 +403,7 @@ test('personal fields, dialogs and paths stay blurred across layout changes; the
 
 test('absolute file paths stay private when filenames and relative editor paths are visible', async t => {
   const f = await fixture(t, { enabled: true });
-  const style = f.document.createElement('style'); style.textContent = fs.readFileSync(path.join(root, 'electron/youtube_mode.css'), 'utf8');
+  const style = f.document.createElement('style'); style.textContent = fs.readFileSync(path.join(root, 'dist/ui/youtube_mode.css'), 'utf8');
   f.document.head.appendChild(style);
   const heading = f.document.createElement('strong'); heading.id = 'editorFileName';
   heading.textContent = 'sdimg_SaveSlot/sce_sys/param.sfo'; f.document.body.appendChild(heading);
@@ -428,12 +428,12 @@ async function browser(t, fallback = false) {
   const copies = [], errors = [], virtualConsole = new VirtualConsole();
   let appearanceReady = false;
   virtualConsole.on('jsdomError', error => errors.push(error.message));
-  const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(root, 'electron/index.html')}?youtubeMode=1`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
+  const dom = new JSDOM(fs.readFileSync(path.join(root, 'dist/ui/index.html'), 'utf8'), {
+    url: `file://${path.join(root, 'dist/ui/index.html')}?youtubeMode=1`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.TextEncoder = TextEncoder; window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
-      const loader = require('../../electron/skins.cjs'), bundled = path.join(root, 'electron/skins');
+      const loader = require('./support/skins.cjs'), bundled = path.join(root, 'skins');
       window.saveTransfer.getSkins = async () => loader.loadSkins(bundled, '/nonexistent');
       window.saveTransfer.getSkinMascot = async id => loader.getSkinMascot(bundled, '/nonexistent', id);
       window.saveTransfer.checkForUpdates = async () => ({ updateAvailable: false });

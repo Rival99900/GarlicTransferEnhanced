@@ -1,15 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const vm = require('node:vm');
-const { createRequire } = require('node:module');
 const { pathToFileURL } = require('node:url');
 const { JSDOM, VirtualConsole } = require('jsdom');
 const { cachedResources } = require('./support/cached_resources.cjs');
-const i18n = require('../../electron/i18n.js');
-require('../../electron/locales/zh-CN.js');
+const i18n = require('../../dist/ui/i18n.js');
+require('../../dist/ui/locales/zh-CN.js');
 
 test('automatic language follows preferred system languages and defaults to English', () => {
   assert.equal(i18n.resolve('auto', ['zh-CN', 'en-US']), 'zh-CN');
@@ -34,7 +31,7 @@ test('translation preserves interpolation values and falls back per message', ()
 
 test('Chinese game right-click menu localizes dynamic actions and tooltips', () => {
   const dom = new JSDOM('<div id="tree"></div>', { url: 'https://garlic.test/' });
-  const { createTree } = require('../../electron/cmp_skin.js');
+  const { createTree } = require('../../dist/ui/cmp_skin.js');
   const tree = createTree(dom.window.document.getElementById('tree'));
   i18n.setLanguage('zh-CN');
   try {
@@ -68,33 +65,8 @@ test('Chinese game right-click menu localizes dynamic actions and tooltips', () 
   }
 });
 
-test('config.ini preserves valid selections and uses Automatic for missing or invalid values', t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'garlic-i18n-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const file = path.join(__dirname, '../../electron/config.cjs');
-  const requireConfig = createRequire(file);
-  const module = { exports: {} };
-  vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
-    module,
-    require(name) {
-      if (name === 'electron') return { app: { isPackaged: true, getPath: () => root } };
-      if (name === './paths.cjs') return { defaultDownloads: root };
-      return requireConfig(name);
-    },
-  });
-  const { loadSettings, saveSettings } = module.exports;
-  assert.equal(loadSettings().uiLanguage, 'auto');
-  for (const locale of ['zh-CN', 'en', 'auto']) {
-    saveSettings({ ...loadSettings(), uiLanguage: locale });
-    assert.equal(loadSettings().uiLanguage, locale);
-  }
-  saveSettings({ ...loadSettings(), uiLanguage: 'invalid\noutput=unexpected' });
-  assert.equal(loadSettings().uiLanguage, 'auto');
-  assert.equal(loadSettings().output, root);
-});
-
 test('Chinese renderer localizes settings, markup, and dynamic status and saves the selected preference', async t => {
-  const html = path.join(__dirname, '../../electron/index.html');
+  const html = path.join(__dirname, '../../dist/ui/index.html');
   const url = pathToFileURL(html);
   url.searchParams.set('language', 'zh-CN');
   url.searchParams.set('page', 'settings');
@@ -271,7 +243,7 @@ test('Chinese renderer localizes settings, markup, and dynamic status and saves 
 // GarlicTransfer Enhanced: a language registered with a function builds its
 // table on first use, and add-ons wait for it.
 test('lazy catalogs build their table on first use and keep add-ons', () => {
-  const i18n = require('../../electron/i18n.js');
+  const i18n = require('../../dist/ui/i18n.js');
   let built = 0;
   i18n.register('xx-lazy', 'Lazy', () => { built++; return { Hello: 'Salut' }; });
   i18n.extend('xx-lazy', { Bye: 'Ciao' });

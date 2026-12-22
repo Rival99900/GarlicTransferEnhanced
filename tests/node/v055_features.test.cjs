@@ -5,13 +5,10 @@
 // tester mode in the bug report (A9) and the notes in History (A8).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const filters = require('../../electron/enhanced/library_filters.js');
-const queue = require('../../electron/enhanced/upload_queue.js');
-const { compare } = require('../../electron/enhanced/save_compare.js');
-const network = require('../../electron/enhanced/network_check.cjs');
-const { isChromeOs } = require('../../electron/enhanced/chromeos.cjs');
-const { summaryText, reportText, cleanProblem } = require('../../electron/enhanced/bug_report.cjs');
-const notes = require('../../electron/enhanced/save_notes.js');
+const filters = require('../../dist/ui/enhanced/library_filters.js');
+const queue = require('../../dist/ui/enhanced/upload_queue.js');
+const { compare } = require('../../dist/ui/enhanced/save_compare.js');
+const notes = require('../../dist/ui/enhanced/save_notes.js');
 
 const MIB = 1024 * 1024;
 const save = (title, size, modifiedAt, name = title) => ({ entry: { title, name, files: [{ file: 'sdimg_x', size, modifiedAt }] }, file: { file: 'sdimg_x', size, modifiedAt } });
@@ -36,7 +33,7 @@ test('A7: the choices are kept, and the search finds an Account ID', () => {
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
   filters.save({ platform: 'ps4', size: 'small', sort: 'name' }, storage);
   assert.deepEqual(filters.read(storage), { platform: 'ps4', size: 'small', sort: 'name' });
-  const { matches } = require('../../electron/download_search.js');
+  const { matches } = require('../../dist/ui/download_search.js');
   assert.ok(matches({ title: 'PPSA01325', accountId: '0123456789abcdef', files: [] }, '89ABCDEF'));
 });
 
@@ -77,59 +74,6 @@ test('A5: only on the PS5, only on the PC, on both with the size compared', () =
   assert.deepEqual(result.ps5Only.map(entry => entry.id), [1]);
   assert.deepEqual(result.pcOnly.map(entry => entry.title), ['CUSA00004']);
   assert.deepEqual(result.both.map(pair => [pair.ps5.id, pair.sameSize]), [[2, true], [3, false]]);
-});
-
-test('A3: busy ports fail, ports needing rights are information, a running transfer skips them', () => {
-  const ports = state => [{ port: 1004, protocol: 'tcp', state }, { port: 1006, protocol: 'udp', state: 'free' }];
-  assert.equal(network.portChecks(ports('busy'))[0].state, 'fail');
-  assert.match(network.portChecks(ports('busy'))[0].title, /TCP 1004/);
-  assert.equal(network.portChecks(ports('denied'))[0].state, 'info');
-  assert.equal(network.portChecks(ports('free'))[0].state, 'ok');
-  assert.equal(network.portChecks(ports('busy'), { transferRunning: true })[0].state, 'info');
-});
-
-test('A3: a port another program holds is busy', async () => {
-  const net = require('node:net');
-  const server = net.createServer();
-  await new Promise(resolve => server.listen(0, '0.0.0.0', resolve));
-  try {
-    assert.equal(await network.portState(server.address().port, 'tcp'), 'busy');
-  } finally {
-    server.close();
-  }
-});
-
-test('A3: five steps, each with its worst state and its action', () => {
-  const results = [
-    ...network.cardChecks([{ name: 'Wi-Fi', address: '192.168.1.10', netmask: '255.255.255.0', family: 4, virtual: false },
-      { name: 'NordLynx', address: '10.5.0.2', netmask: '255.255.255.0', family: 4, virtual: true }], { ps5: '192.168.1.20' }),
-    { id: 'blocked', state: 'fail', title: 'Windows blocks the app', fix: 'repair' },
-    ...network.portChecks([{ port: 1004, protocol: 'tcp', state: 'free' }]),
-    ...network.ipv6Checks({ eth0: [{ family: 'IPv6', address: 'fe80::1', internal: false }] }),
-  ];
-  const steps = network.steps(results, { platform: 'win32' });
-  assert.deepEqual(steps.map(step => step.id), ['network', 'firewall', 'ports', 'ipv6', 'vpn']);
-  assert.deepEqual(steps.map(step => step.state), ['ok', 'fail', 'ok', 'ok', 'warn']);
-  assert.deepEqual(steps.map(step => step.action), ['', 'repair', '', '', 'vpn-settings']);
-  assert.equal(network.steps([], { platform: 'linux' })[1].state, 'skip');
-});
-
-test('A10: Linux on a Chromebook is told from its files or its 100.115.92.x address', () => {
-  const none = () => false;
-  const card = address => () => ({ eth0: [{ address, internal: false }] });
-  assert.equal(isChromeOs({ platform: 'linux', exists: file => file === '/dev/.cros_milestone', interfaces: card('192.168.1.2') }), true);
-  assert.equal(isChromeOs({ platform: 'linux', exists: none, interfaces: card('100.115.92.199'), hostname: () => 'x' }), true);
-  assert.equal(isChromeOs({ platform: 'linux', exists: none, interfaces: card('192.168.1.2'), hostname: () => 'ubuntu' }), false);
-  assert.equal(isChromeOs({ platform: 'win32', exists: () => true }), false);
-});
-
-test('A9: tester mode adds the system and the kind of install to the report', () => {
-  const osModule = { type: () => 'Linux', release: () => '6.6', platform: () => 'linux', arch: () => 'x64', totalmem: () => 8e9, cpus: () => [1, 2], networkInterfaces: () => ({}) };
-  assert.equal(cleanProblem({ tester: 'yes' }).tester, false);
-  const summary = summaryText({ app: { version: '0.5.3', installKind: 'appimage' }, osModule, problem: { tester: true } });
-  assert.match(summary, /Tester mode: linux x64, appimage/);
-  assert.doesNotMatch(summaryText({ app: { version: '0.5.3' }, osModule, problem: {} }), /Tester mode/);
-  assert.match(reportText({ app: { portable: true }, osModule, problem: { tester: true }, versions: {} }), /Tester mode: on \(portable\)/);
 });
 
 test('A8: History shows the notes of the games it moved', () => {

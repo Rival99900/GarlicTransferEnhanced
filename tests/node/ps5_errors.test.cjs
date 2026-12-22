@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const errors = require('../../electron/enhanced/ps5_errors.js');
+const errors = require('../../dist/ui/enhanced/ps5_errors.js');
 
 const UPLOAD_LOG = [
   '[cmd] request cmd=0x91 sub=1 version=0x140 size=88',

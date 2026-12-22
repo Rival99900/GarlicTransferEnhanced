@@ -5,8 +5,8 @@ const path = require('node:path');
 const { allKeys } = require('../../scripts/i18n-keys.cjs');
 
 const root = path.join(__dirname, '../..');
-const localesDir = path.join(root, 'electron', 'locales');
-const source = JSON.parse(fs.readFileSync(path.join(localesDir, 'source.json'), 'utf8'));
+const localesDir = path.join(root, 'dist', 'ui', 'locales');
+const source = JSON.parse(fs.readFileSync(path.join(root, 'src', 'locales', 'source.json'), 'utf8'));
 
 // Every language file on disk, without add-ons and helpers.
 const localeFiles = fs.readdirSync(localesDir)
@@ -58,21 +58,19 @@ for (const file of localeFiles) {
   });
 }
 
-test('the window and the main process load every language file', () => {
-  const html = fs.readFileSync(path.join(root, 'electron', 'index.html'), 'utf8');
-  const all = fs.readFileSync(path.join(localesDir, 'all.cjs'), 'utf8');
+test('the window loads every language file', () => {
+  const html = fs.readFileSync(path.join(root, 'dist', 'ui', 'index.html'), 'utf8');
   const addOns = fs.readdirSync(localesDir).filter(name => name.endsWith('.enhanced.js'));
   for (const file of [...localeFiles, ...addOns]) {
     assert.ok(html.includes(`<script src="locales/${file}"></script>`), `index.html does not load ${file}`);
-    assert.ok(all.includes(`require('./${file}');`), `all.cjs does not load ${file}`);
   }
   // A base catalog must be registered before its add-on extends it.
   assert.ok(html.indexOf('locales/zh-CN.js') < html.indexOf('locales/zh-CN.enhanced.js'));
 });
 
 test('system languages pick the closest interface language', () => {
-  const i18n = require('../../electron/i18n.js');
-  require('../../electron/locales/all.cjs');
+  const i18n = require('../../dist/ui/i18n.js');
+  require('../../scripts/locales.cjs');
   const cases = {
     'fr-CA': 'fr', 'de-AT': 'de', 'pt-BR': 'pt-BR', 'pt-PT': 'pt-PT', 'es-419': 'es',
     'zh-HK': 'zh-TW', 'zh-Hant-TW': 'zh-TW', 'zh-SG': 'zh-CN', no: 'nb', 'nn-NO': 'nb',

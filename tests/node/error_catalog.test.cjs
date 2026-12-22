@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { classify, line, RULES } = require('../../electron/enhanced/error_catalog.js');
+const { classify, line, RULES } = require('../../dist/ui/enhanced/error_catalog.js');
 
 const code = message => classify(message)?.code || null;
 
@@ -27,13 +27,13 @@ test('real backend and main messages get the right code', () => {
   assert.equal(code('HTTP 401 Missing X-Worker-Key header'), 'GTE-GS-02');
   assert.equal(code('No volunteer worker finished the derivation'), 'GTE-GS-03');
   // 0.5.1: the suspended free queue, also when it reaches Python as 0/40 bytes or comes back from a save job.
-  const { SUSPENDED } = require('../../electron/enhanced/free_queue.cjs');
+  const rust = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../src-tauri/core/src/garlic.rs'), 'utf8');
+  const [SUSPENDED, DAILY_LIMIT] = ['SUSPENDED', 'DAILY_LIMIT'].map(name => new RegExp(`${name}: &str = "((?:[^"\\\\]|\\\\[^])+)"`).exec(rust)[1].replace(/\\\n\s*/g, ''));
   assert.equal(code(SUSPENDED), 'GTE-GS-05');
   assert.equal(code(`GarlicSaves: ${SUSPENDED} (key oracle closed the connection without keys (0/40 bytes))`), 'GTE-GS-05');
   assert.equal(code('GarlicSaves returned HTTP 403: The free queue is suspended until further notice.'), 'GTE-GS-05');
   assert.equal(code('GarlicSaves: GarlicSaves did not take the job within 30 minutes (Free submissions are closed). Try again later'), 'GTE-GS-04');
   // 15/12/2026: the free queue is back, 50 jobs a day per user.
-  const { DAILY_LIMIT } = require('../../electron/enhanced/free_queue.cjs');
   assert.equal(code(DAILY_LIMIT), 'GTE-GS-06');
   assert.equal(code('GarlicSaves returned HTTP 429: Daily limit reached (50 jobs per day).'), 'GTE-GS-06');
   assert.equal(code("ModuleNotFoundError: No module named 'cryptography'"), 'GTE-APP-02');
@@ -49,7 +49,7 @@ test('codes are unique, every rule has a title and steps, and the texts are coll
     assert.match(rule.code, /^GTE-(NET|PS5|SAVE|LIB|GS|APP)-\d\d$/);
     assert.ok(rule.title && rule.steps.length, rule.code);
   }
-  const source = JSON.parse(fs.readFileSync(path.join(__dirname, '../../electron/locales/source.json'), 'utf8'));
+  const source = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/locales/source.json'), 'utf8'));
   const texts = new Set(Array.isArray(source) ? source : Object.keys(source));
   for (const rule of RULES) for (const text of [rule.title, ...rule.steps]) assert.ok(texts.has(text), `not in source.json: ${text}`);
 });
@@ -63,20 +63,20 @@ test('the log line is translated piece by piece', () => {
 });
 
 test('the renderer adds the line only when no PS5 code window explains the error', () => {
-  const renderer = fs.readFileSync(path.join(__dirname, '../../electron/renderer.js'), 'utf8');
+  const renderer = fs.readFileSync(path.join(__dirname, '../../dist/ui/renderer.js'), 'utf8');
   assert.match(renderer, /const known = ps5Error \? null : window\.GarlicErrorCatalog\?\.classify\(event\.message\);/);
 });
 
 test('Help explains a PS5 code typed by hand: NW-102264 in detail, any other in general', () => {
   const { JSDOM } = require('jsdom');
-  const html = fs.readFileSync(path.join(__dirname, '../../electron/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../../dist/ui/index.html'), 'utf8');
   const card = html.match(/<div id="ps5CodeCard"[\s\S]*?<\/div>\s*<p id="ps5CodeStatus"[^>]*><\/p>\s*<\/div>/)[0];
   const dom = new JSDOM(card);
   global.window = dom.window; global.document = dom.window.document;
   try {
-    delete require.cache[require.resolve('../../electron/enhanced/ui.js')];
-    const ui = require('../../electron/enhanced/ui.js');
-    const errors = require('../../electron/enhanced/ps5_errors.js');
+    delete require.cache[require.resolve('../../dist/ui/enhanced/ui.js')];
+    const ui = require('../../dist/ui/enhanced/ui.js');
+    const errors = require('../../dist/ui/enhanced/ps5_errors.js');
     const shown = [];
     assert.equal(ui.wirePs5Code({ ...errors, show: error => { shown.push(error.code); return Promise.resolve(true); } }), true);
     const input = dom.window.document.getElementById('ps5CodeInput');

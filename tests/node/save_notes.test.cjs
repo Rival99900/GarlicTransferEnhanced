@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const notes = require('../../electron/enhanced/save_notes.js');
+const notes = require('../../dist/ui/enhanced/save_notes.js');
 
 function memoryStorage() {
   const data = new Map();

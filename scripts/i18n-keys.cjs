@@ -2,7 +2,7 @@
 // Lists every English interface text that can be translated.
 //
 //   node scripts/i18n-keys.cjs            → prints the keys as JSON
-//   node scripts/i18n-keys.cjs --write    → updates electron/locales/source.json
+//   node scripts/i18n-keys.cjs --write    → updates src/locales/source.json
 //
 // Keys come from three places:
 // - the initial HTML (text and placeholder/title/aria-label/alt, the same
@@ -14,15 +14,16 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const espree = require('espree');
+const { transformSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
-const electron = path.join(root, 'electron');
+const page = path.join(root, 'src');
 const TRANSLATORS = new Set(['uiText', 't', 'translate']);
 
 // Function = HTML Keys
 function htmlKeys() {
-  const html = fs.readFileSync(path.join(electron, 'index.html'), 'utf8').replace(/<script[^>]*><\/script>/g, '');
+  const html = fs.readFileSync(path.join(page, 'index.html'), 'utf8').replace(/<script[^>]*><\/script>/g, '');
   const { document, NodeFilter } = new JSDOM(html).window;
   const keys = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -56,10 +57,11 @@ function templateKey(quasi) {
 
 // Function = Code Keys
 function codeKeys(file) {
-  const source = fs.readFileSync(file, 'utf8');
+  const text = fs.readFileSync(file, 'utf8');
+  const source = file.endsWith('.ts') ? transformSync(text, { loader: 'ts', target: 'es2022' }).code : text;
   let ast;
   try {
-    ast = espree.parse(source, { ecmaVersion: 2023, sourceType: file.endsWith('.mjs') ? 'module' : 'script' });
+    ast = espree.parse(source, { ecmaVersion: 2023, sourceType: 'module' });
   } catch {
     return [];
   }
@@ -84,22 +86,32 @@ function codeKeys(file) {
 function upstreamCatalogKeys() {
   const messages = {};
   const i18n = { register: (_locale, _name, catalog) => Object.assign(messages, catalog), extend: () => true };
-  new Function('module', 'require', 'globalThis', fs.readFileSync(path.join(electron, 'locales', 'zh-CN.js'), 'utf8'))(
+  new Function('module', 'require', 'globalThis', fs.readFileSync(path.join(page, 'locales', 'zh-CN.ts'), 'utf8'))(
     { exports: {} }, () => i18n, { GarlicI18n: i18n });
   return Object.keys(messages);
 }
 
 // Catalog texts that GarlicTransfer Enhanced replaced; they are no longer shown.
-// Support card labels live in project.cjs and reach uiText() through a variable.
-function supportKeys() {
-  const { SUPPORT_LINKS } = require(path.join(electron, 'enhanced', 'project.cjs'));
-  return SUPPORT_LINKS.flatMap(link => (link.id === 'repository' ? [link.label] : [link.label, link.detail]));
+// The texts of the backend itself: t("…") in the Rust sources, the labels of
+// the support card (core/src/project.rs), and every text already translated
+// (the results of the network check are sent to the page, translated there).
+function rustKeys(known, folder = path.join(root, 'src-tauri')) {
+  return fs.readdirSync(folder, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap(entry => {
+    const full = path.join(folder, entry.name);
+    if (entry.isDirectory()) return ['target', 'gen'].includes(entry.name) ? [] : rustKeys(known, full);
+    if (!entry.name.endsWith('.rs')) return [];
+    const literals = [...fs.readFileSync(full, 'utf8').matchAll(/(\bt\()?"((?:[^"\\]|\\[^])*)"/g)];
+    return literals.map(match => ({ called: Boolean(match[1]), text: match[2].replace(/\\\n\s*/g, '').replace(/\\(.)/g, '$1') }))
+      // format!("Ports free: {list}") is "Ports free: {0}" for the translations.
+      .map(({ called, text }) => { let index = 0; return { called, text: called ? text : text.replace(/\{\w*\}/g, () => `{${index++}}`) }; })
+      .filter(({ called, text }) => called || known.has(text)).map(({ text }) => text);
+  });
 }
 
 // Backend and main-process texts that reach uiText() through a variable
-// (electron/enhanced/backend_text.js).
+// (src/enhanced/backend_text.ts).
 function backendKeys() {
-  const backend = require(path.join(electron, 'enhanced', 'backend_text.js'));
+  const backend = require(path.join(root, 'dist', 'ui', 'enhanced', 'backend_text.js'));
   return [...backend.KEYS, ...backend.templates()];
 }
 
@@ -118,12 +130,13 @@ const REPLACED = new Set([
 function allKeys() {
   // The app's own scripts and the GarlicTransfer Enhanced additions.
   // Sorted: readdirSync order differs between file systems (NTFS, ext4, APFS).
-  const files = [electron, path.join(electron, 'enhanced')].flatMap(folder => fs.readdirSync(folder)
-    .filter(name => /\.(c?js)$/.test(name))
+  const files = [page, path.join(page, 'enhanced')].flatMap(folder => fs.readdirSync(folder)
+    .filter(name => name.endsWith('.ts') && !name.endsWith('.d.ts'))
     .sort()
     .map(name => path.join(folder, name)));
+  const known = new Set(JSON.parse(fs.readFileSync(path.join(page, 'locales', 'source.json'), 'utf8')));
   const catalog = upstreamCatalogKeys().filter(key => !REPLACED.has(key));
-  const keys = [...htmlKeys(), ...files.flatMap(codeKeys), ...catalog, ...supportKeys(), ...backendKeys()];
+  const keys = [...htmlKeys(), ...files.flatMap(codeKeys), ...catalog, ...rustKeys(known), ...backendKeys()];
   return [...new Set(keys.filter(key => /[A-Za-z]/.test(key)))];
 }
 
@@ -132,8 +145,8 @@ module.exports = { allKeys, htmlKeys, codeKeys };
 if (require.main === module) {
   const keys = allKeys();
   if (process.argv.includes('--write')) {
-    fs.writeFileSync(path.join(electron, 'locales', 'source.json'), `${JSON.stringify(keys, null, 1)}\n`);
-    console.log(`electron/locales/source.json: ${keys.length} texts`);
+    fs.writeFileSync(path.join(page, 'locales', 'source.json'), `${JSON.stringify(keys, null, 1)}\n`);
+    console.log(`src/locales/source.json: ${keys.length} texts`);
   } else {
     process.stdout.write(`${JSON.stringify(keys, null, 1)}\n`);
   }

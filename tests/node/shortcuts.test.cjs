@@ -19,7 +19,7 @@ test('shortcuts search, refresh and close the log on the page shown', async () =
   window.Element.prototype.getClientRects = function () { return this.closest('[hidden]') ? [] : [{}]; };
   global.window = window; global.document = window.document;
   try {
-    window.eval(fs.readFileSync(path.join(__dirname, '../../electron/enhanced/ui.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, '../../dist/ui/enhanced/ui.js'), 'utf8'));
     const press = (key, extra = {}) => {
       const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra });
       document.dispatchEvent(event);

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { pairingInfos, pairingPrefixPath } = require('../../electron/pairing_store.cjs');
+const { pairingInfos, pairingPrefixPath } = require('./support/pairing_store.cjs');
 const { JSDOM, VirtualConsole } = require('jsdom');
 const { cachedResources } = require('./support/cached_resources.cjs');
 
@@ -32,11 +32,11 @@ async function app(t, configure = () => {}) {
   let discovered = plain(consoles);
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error.message));
-  const dom = new JSDOM(fs.readFileSync(path.join(root, 'electron/index.html'), 'utf8'), {
-    url: `file://${path.join(root, 'electron/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
+  const dom = new JSDOM(fs.readFileSync(path.join(root, 'dist/ui/index.html'), 'utf8'), {
+    url: `file://${path.join(root, 'dist/ui/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
-      const skins = require('../../electron/skins.cjs'), bundled = path.join(root, 'electron/skins');
+      const skins = require('./support/skins.cjs'), bundled = path.join(root, 'skins');
       Object.assign(window.saveTransfer, {
         getSkins: async () => skins.loadSkins(bundled, '/nonexistent'),
         getSkinMascot: async id => skins.getSkinMascot(bundled, '/nonexistent', id),

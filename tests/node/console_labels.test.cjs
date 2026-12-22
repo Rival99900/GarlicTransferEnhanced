@@ -2,8 +2,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const labels = require('../../electron/enhanced/console_labels.js');
-const { create } = require('../../electron/console_locator.js');
+const labels = require('../../dist/ui/enhanced/console_labels.js');
+const { create } = require('../../dist/ui/console_locator.js');
 
 function memoryStorage() {
   const data = new Map();

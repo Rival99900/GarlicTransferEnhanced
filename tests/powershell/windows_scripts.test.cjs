@@ -20,14 +20,14 @@ const guid = '897a5788-8aad-46ca-871a-9023ac28dd62';
 test('PowerShell can parse the packaged firewall and network workers', () => {
   const check = '$errors = $null; [void][Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(), [ref]$null, [ref]$errors); if ($errors) { throw ($errors -join "\n") }';
   for (const name of ['windows_firewall.ps1', 'windows_network.ps1']) {
-    const source = fs.readFileSync(path.join(__dirname, '../../electron', name), 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '../../src-tauri/core/data', name), 'utf8');
     childProcess.execFileSync(executable, ['-NoProfile', '-NonInteractive', '-Command', check], { input: source });
   }
 });
 
 // Function PowerShell Fixture
 function powershell(t, action, options = '') {
-  const script = fs.readFileSync(path.join(__dirname, '../../electron/windows_network.ps1'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, '../../src-tauri/core/data/windows_network.ps1'), 'utf8');
   const mockNetwork = `
     function Find-NetRoute { [PSCustomObject]@{InterfaceIndex=12} }
     function Get-NetAdapter { [PSCustomObject]@{ifIndex=12;Name='Test';InterfaceGuid='${guid}'} }

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
-const notes = require('../../electron/enhanced/release_notes.js');
+const notes = require('../../dist/ui/enhanced/release_notes.js');
 
 const root = path.resolve(__dirname, '../..');
 const SAMPLE = `**GarlicTransfer Enhanced 0.4.40**, based on GarlicTransfer.

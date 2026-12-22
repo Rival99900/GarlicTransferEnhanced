@@ -1,4 +1,4 @@
-"""Save Editor (0.6.0): the editors in save-editors/, on synthetic saves only.
+"""Save Editor (0.6.0): the editors of src-tauri/core, on synthetic saves only.
 
 No real save is committed: the Dark Souls II save below is built from zeros
 with only the bytes the editor reads.
@@ -12,15 +12,14 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EDITORS = ROOT / "save-editors"
-sys.path.insert(0, str(EDITORS))
-
-import common  # noqa: E402  (save-editors/common.py)
+DATA = ROOT / "src-tauri" / "core" / "data" / "save-editors"
+# Built by `cargo test` (npm test runs it first).
+CLI = ROOT / "src-tauri" / "target" / "debug" / ("gte-cli.exe" if sys.platform == "win32" else "gte-cli")
 
 
 def run(*args, changes=None):
-    result = subprocess.run([sys.executable, str(EDITORS / "run.py"), *args], capture_output=True, timeout=60,
-                            input=json.dumps(changes or {}).encode("utf-8"), cwd=EDITORS)
+    result = subprocess.run([str(CLI), *args], capture_output=True, timeout=60,
+                            input=json.dumps(changes or {}).encode("utf-8"))
     return result.returncode, json.loads(result.stdout.decode("utf-8"))
 
 
@@ -39,48 +38,15 @@ def ds2_save(folder, name="Tester", stats=(10,) * 9):
     (folder / "userdata0011").write_bytes(world)
 
 
-class CommonTests(unittest.TestCase):
-    def test_clamp_refuses_values_the_game_does_not_accept(self):
-        self.assertEqual(common.clamp("42", 1, 99, "Vigor"), 42)
-        with self.assertRaises(common.SaveError):
-            common.clamp(20000, 1, 99, "Vigor")
-        with self.assertRaises(common.SaveError):
-            common.clamp("lots", 1, 99, "Vigor")
-
-    def test_the_backup_gets_a_change_only_where_it_matches_the_original(self):
-        with tempfile.TemporaryDirectory() as temp:
-            original = bytes(range(64))
-            edited = bytearray(original)
-            edited[30] = 0xFF
-            twin = Path(temp) / "backup0001"
-            twin.write_bytes(original)
-            self.assertTrue(common.mirror_to_backup(original, bytes(edited), twin))
-            self.assertEqual(twin.read_bytes(), bytes(edited))
-            other = bytearray(original)
-            other[28] = 0  # a backup of another moment of the game
-            twin.write_bytes(other)
-            self.assertFalse(common.mirror_to_backup(original, bytes(edited), twin))
-            self.assertEqual(twin.read_bytes(), bytes(other))
-
-    def test_write_bytes_replaces_the_whole_file(self):
-        with tempfile.TemporaryDirectory() as temp:
-            target = Path(temp) / "memory.dat"
-            target.write_bytes(b"old")
-            common.write_bytes(target, b"new data")
-            self.assertEqual(target.read_bytes(), b"new data")
-            self.assertEqual(sorted(path.name for path in Path(temp).iterdir()), ["memory.dat"])
-
-
 class CatalogueTests(unittest.TestCase):
     def test_every_listed_editor_has_its_code_license_and_title_ids(self):
-        code, answer = run("list")
+        code, answer = run("editors")
         self.assertEqual(code, 0)
         editors = [editor for group in answer["result"]["groups"] for editor in group["editors"]]
         self.assertEqual({editor["id"] for editor in editors},
                          {"dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p"})
         for editor in editors:
-            folder = EDITORS / editor["folder"]
-            self.assertTrue((folder / "core.py").is_file(), editor["id"])
+            folder = DATA / editor["id"]
             if editor["author"] != "Rival99900":  # ours is under the license of the app
                 self.assertTrue((folder / "LICENSE").is_file(), editor["id"])
             self.assertTrue(editor["titleIds"], editor["id"])
@@ -172,6 +138,30 @@ class DarkSouls2Tests(unittest.TestCase):
             self.assertEqual([item["quantity"] for item in items if item["id"] == 60355000], [1004])
             self.assertEqual([item["level"] for item in items if item["id"] == armor["id"]], [10, 10])
 
+    def test_a_world_from_another_export_is_named_and_left_alone(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            ds2_save(folder)
+            for name, offset, area in (("userdata0001", 0x3BE, 19), ("userdata0011", 0x22, 2)):
+                data = bytearray((folder / name).read_bytes())
+                data[offset:offset + 2] = bytes([area, 10])
+                (folder / name).write_bytes(data)
+            world = (folder / "userdata0011").read_bytes()
+            character = run("inspect", "dark-souls-2", str(folder))[1]["result"]["characters"][0]
+            self.assertEqual(character["otherExport"], {"character": "userdata0001", "characterArea": "Iron Keep / Belfry Sol",
+                                                        "world": "userdata0011", "worldArea": "Things Betwixt"})
+            code, answer = run("apply", "dark-souls-2", str(folder), changes={"character": "userdata0001", "fields": {"Vigor": 30}})
+            self.assertEqual(code, 0, answer)
+            self.assertEqual(answer["result"]["putBack"], ["userdata0001"])
+            self.assertEqual((folder / "userdata0011").read_bytes(), world)
+            # The same area: nothing to say, and both files go back together.
+            data = bytearray(world)
+            data[0x22] = 19
+            (folder / "userdata0011").write_bytes(data)
+            self.assertIsNone(run("inspect", "dark-souls-2", str(folder))[1]["result"]["characters"][0]["otherExport"])
+            answer = run("apply", "dark-souls-2", str(folder), changes={"character": "userdata0001", "fields": {"Vigor": 31}})[1]
+            self.assertEqual(answer["result"]["putBack"], ["userdata0001", "userdata0011"])
+
     def test_a_bonfire_intensity_is_written_in_the_world_file(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
@@ -186,6 +176,12 @@ class DarkSouls2Tests(unittest.TestCase):
                                changes={"character": "userdata0001", "panels": {"bonfires": {"4650": 10}}})
             self.assertEqual(code, 0, answer)
             self.assertEqual((folder / "userdata0011").read_bytes()[2000 + 0x201], 19)  # 2 x 10 - 1
+            # Two areas, but a bonfire is lit where the character is: the world is not an old one.
+            for name, offset, area in (("userdata0001", 0x3BE, 4), ("userdata0011", 0x22, 2)):
+                data = bytearray((folder / name).read_bytes())
+                data[offset:offset + 2] = bytes([area, 10])
+                (folder / name).write_bytes(data)
+            self.assertIsNone(character(folder, "dark-souls-2")["otherExport"])
 
 
 def character(path, editor, index=0):
@@ -290,7 +286,7 @@ class NightreignTests(unittest.TestCase):
         (folder / "memory.dat").write_bytes(data)
 
     def test_relic_effects_follow_the_rules_of_the_game(self):
-        relics = json.loads((EDITORS / "elden-ring/nightreign/data/relics.json").read_text(encoding="utf-8"))
+        relics = json.loads((DATA / "nightreign" / "relics.json").read_text(encoding="utf-8"))
         families = {row[0]: row[2] for row in relics["effects"]}
         pool = relics["pools"]["110"]
         alone = list({families[effect]: effect for effect in pool}.values())  # one effect per family
@@ -319,7 +315,7 @@ class NightreignTests(unittest.TestCase):
 
 class LiesOfPTests(unittest.TestCase):
     def save(self, path, account=False):
-        sys.path.insert(0, str(EDITORS / "lies-of-p"))
+        sys.path.insert(0, str(ROOT / "tests" / "python" / "support"))
         import gvas
         text, prop, props = gvas.Text, gvas.Prop, gvas.Props
 

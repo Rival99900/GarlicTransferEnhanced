@@ -1,13 +1,12 @@
-// ESLint flat config for the desktop app (npm run lint).
-// The renderer's classic <script> files share globals: their undefined-name
-// check runs on the joined scripts in scripts/check-renderer-globals.cjs.
+// ESLint for the scripts and the tests (npm run lint); src/ is checked by
+// TypeScript and src-tauri/ by Clippy.
 import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
   {
     ignores: [
-      'node_modules/**', 'dist/**', 'android/**', 'ios/**', 'poc/**',
+      'node_modules/**', 'dist/**', 'android/**', 'ios/**', 'poc/**', 'src-tauri/**',
       'build/windows-python/**', 'build/python/**', 'examples/**',
     ],
   },
@@ -33,18 +32,8 @@ export default [
     },
   },
   {
-    // Classic renderer scripts (some also load in Node tests). Their globals
-    // are shared between files, see scripts/check-renderer-globals.cjs.
-    files: ['electron/**/*.js', 'electron/archive_name.cjs', 'tests/node/fixtures/**/*.js', '*.js'],
-    languageOptions: { globals: { ...globals.browser, ...globals.node } },
-    rules: {
-      'no-undef': 'off',
-      'no-redeclare': ['error', { builtinGlobals: false }],
-      'no-unused-vars': ['warn', { vars: 'local', args: 'none', caughtErrors: 'none' }],
-    },
-  },
-  {
-    files: ['electron/**/*.js', 'tests/node/fixtures/**/*.js', '*.js'],
-    languageOptions: { ecmaVersion: 2023, sourceType: 'script' },
+    // The page of the tests; the scripts of the app are checked by TypeScript.
+    files: ['tests/node/fixtures/**/*.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, ...globals.node } },
   },
 ];
