@@ -12,18 +12,23 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - Save Editor page (sidebar, Alt+8): edit the saves of Dark Souls:
   Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden Ring
   Nightreign and Lies of P, PS4 and PS5. Built on the open-source editors of
-  alfizari (Apache-2.0 and MIT), rewritten without their window in
-  save-editors/, one folder per game.
+  alfizari (Apache-2.0 and MIT), rewritten in Rust without their window
+  (src-tauri/core/src/save_editors/).
 - In every editor: attributes (the level follows), souls, runes or Ergo, New
   Game+; add any item of the game, one by one, every item found or a whole
   category, with the quantity, copies, upgrade and infusion of your choice;
   change or remove what the inventory holds, one by one or all at once.
-  Quantities go up to 9999.
+  HP, stamina, souls and quantities go up to 999999999, or to the most the
+  save can hold.
 - Dark Souls II: intensity of each bonfire (Bonfire Ascetic), maximum HP,
-  stamina and equip load, numbers behind the ring effects (HP, attack,
-  defense, magic defense...), spell uses given back by a bonfire, carry limit.
-  These last four are kept in the game data of the save, for every character:
-  play offline with them.
+  stamina, equip load, physical defense and poise, numbers behind the ring
+  effects (HP, attack, defense, magic defense...), spell uses given back by a
+  bonfire, carry limit. All but the bonfires are kept in the game data of the
+  save (userdata0021), for every character: play offline with them. A change
+  raises the version of that data, meant to make the console prefer it to its
+  own.
+  Each panel names its file, the files to put back together are listed, and a
+  character and a world from two different exports are pointed out.
 - Dark Souls III: bonfires by area, bosses, storage box. Dark Souls:
   Remastered: warp between bonfires. Elden Ring: Sites of Grace, map
   fragments, whetblades, cookbooks, bosses, affinities, ashes of war, storage
@@ -39,13 +44,25 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   Editor keeps its own log, added to the bug report with the activity log.
 - The iOS app is built here, from the ios/ folder of GarlicTransfer: the
   former GarlicTransfer iOS repository is gone. Default icon: Enhanced.
+- Automatic updates on macOS (the app replaces itself in Applications, after a
+  check of its signature) and for the .deb (sudo without a password, else
+  pkexec), like the Windows setup, the portable exe and the AppImage.
 
 ### Modifications
+- The desktop app is made with Tauri v2, Rust and TypeScript instead of
+  Electron: src-tauri/ (window), src-tauri/core/ (gte-core), src/ (interface).
+  Windows portable exe: 113 to 36 MB. Same data folder; the preferences kept
+  by Electron are read once. The PS5 protocol is still the Python backend
+  (poc/).
+- Windows setup made with NSIS by Tauri: it removes the version made with
+  Electron, and opens the app again after an automatic update.
+- Linux packages built on Ubuntu 22.04 (Debian 12 and newer). Own skins on
+  macOS and Linux: in the data folder of the app.
 - GarlicSaves free queue: 500 waiting jobs (was 200), or the size GarlicSaves
   sends in its statistics when it does.
 - README: header with total and latest downloads, icon and platforms.
 - The sidebar has the same scrollbar as the pages.
-- 31 texts in 24 languages.
+- 36 texts in 24 languages.
 
 ### Fixes
 - Pairing really waits the minutes set in Settings (Pairing waits up to). The
@@ -53,11 +70,11 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   the setting; its request is now kept, the keys are waited for the whole
   time, and the key oracle is asked again when it closes without keys. Same
   on Android and iOS.
-- Dark Souls II edits that "did not apply in game": attributes are kept
-  between 1 and 99, the level follows the attributes, and the change is also
-  written to backupNNNN and to the copy of the attributes in the world file.
-- Dark Souls: Remastered saves with a 0x10 slot header, Elden Ring PS4 saves
-  (item list at 0x10), PS5 saves (0x20) and newer Nightreign saves now open.
+- Downloading a save already in the Library failed on exFAT and FAT32 ("The
+  save folder changed during the download"): a renamed folder gets another
+  file number there, which was taken for a change.
+- The end of an upload said 0 KB, in the log and in History.
+- A saves folder on an unplugged drive is said once, not every 30 seconds.
 - Upstream #108: on a Windows with a Chinese (GBK) code page, a path with
   Chinese characters broke the backend (UTF-8 everywhere now).
 - Upstream #112: a full or cooling-down free queue says so, with what

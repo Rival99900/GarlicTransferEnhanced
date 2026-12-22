@@ -1,30 +1,30 @@
 # How GarlicTransfer Enhanced is built
 
 This page maps the code so you can find where something happens before you
-change it. GarlicTransfer Enhanced keeps upstream's file layout on purpose:
-updates from [earthonion/GarlicTransfer](https://github.com/earthonion/GarlicTransfer)
-merge with a plain `git merge`. Fork-only code lives in `electron/enhanced/`
-(see [Fork additions](#fork-additions)).
+change it. Since 0.6.0 the desktop app is made with Tauri v2: Rust behind,
+TypeScript in the window. The Python backend (`poc/`) and the mobile ports are
+still those of [earthonion/GarlicTransfer](https://github.com/earthonion/GarlicTransfer).
 
 ## Repository layout
 
 ```text
-electron/            Desktop app: main process (.cjs), renderer (.js), index.html
-  enhanced/          GarlicTransfer Enhanced additions (identity, log, dialogs,
-                     guides, updates…); upstream files only call into it
+src-tauri/           Desktop app: the window (Tauri v2, Rust)
+  core/              gte-core: everything else, without any window code
+    src/save_editors/  Save Editor page: one module per game
+    data/            Texts, PowerShell scripts, items of the save editors
+src/                 The interface (TypeScript), index.html
+  enhanced/          Pages and parts added by GarlicTransfer Enhanced
   locales/           The 25 interface languages (generated, see its README)
-  skins/             Bundled skins (skin.json + WebP mascot)
+skins/               Bundled skins (skin.json + WebP mascot)
 poc/                 Python backend (Data Transfer protocol, library, editor)
   local_worker/      Native PPR worker for a jailbroken PS5 (C, vendored)
-save-editors/        Save Editor page: one Python editor per game, run by
-                     run.py (see its README; based on alfizari's editors,
-                     Lies of P is ours)
 data/                PS4/PS5 title names (andshrew/PlayStation-Titles)
 android/, ios/       Mobile ports
-build/               Packaging: icons, Linux scripts, macOS signing and Python,
-  windows/           build.bat, embedded-Python config, firewall helper, splash
+build/               Packaging: icons, Linux policy, macOS Python and entitlements,
+  windows/           build.bat, setup hooks, firewall helper
 scripts/             Developer tools: checks, i18n, Python test runner
-tests/node/          JavaScript tests (node --test) and their fixtures
+src-tauri/core/tests/  Rust tests of whole jobs (fake GarlicSaves, fake backend)
+tests/node/          Interface tests (node --test, jsdom)
 tests/python/        Python backend tests (unittest)
 examples/            Skin examples and the skin template
 docs/                Guides, skin format, field reports, upstream history
@@ -37,14 +37,14 @@ local `Skins/`.
 ## The big picture
 
 ```text
-┌──────────────────────── Desktop app (Electron) ────────────────────────┐
-│ Renderer (electron/index.html + classic scripts)                       │
+┌───────────────────────── Desktop app (Tauri) ──────────────────────────┐
+│ Interface (src/index.html + classic scripts, built by esbuild)         │
 │   pages, skins, library, save editor                                   │
 │        │  window.saveTransfer / saveEditor / saveAccounts /            │
-│        │  garlicEnhanced  (preload.cjs, contextIsolation + sandbox)    │
+│        │  garlicEnhanced  (bridge.ts: one command, one event channel)  │
 │        ▼                                                               │
-│ Main process (electron/main.cjs and *.cjs helpers)                     │
-│   IPC handlers, settings, pairing store, oracle relay, updates         │
+│ Rust (src-tauri/src: window, dialogs; src-tauri/core: the rest)        │
+│   commands, settings, pairings, oracle relay, updates, save editors    │
 │        │  spawns Python modules, one JSON event per stdout line        │
 │        ▼                                                               │
 │ Python backend (poc/dt_*.py)                                           │
@@ -69,7 +69,7 @@ that name; it is the production backend.
 | PS5 → PC download | `transfer:download` | `poc.dt_backend download` | Uses `dt_download.py` (`DtChannel`, `download_metadata`, `download_entry`). |
 | PC → PS5 upload | `transfer:upload` | `poc.dt_source` | The PC advertises itself as a source console. Ports below 1024 need `pkexec` on Linux. |
 | Local library | `local:*`, `storage:*` | `poc.dt_local_saves`, `poc.dt_storage`, `poc.dt_console_manifest` | Inventory, import and export of downloaded saves. |
-| Decrypt / encrypt / resign | `save-editor:*` (`save_editor.cjs`) | `poc.dt_save_editor`, `poc.dt_resign` | Jobs run on GarlicSaves workers or the local worker. |
+| Decrypt / encrypt / resign | `save-editor:*` (`editor.rs`) | `poc.dt_save_editor`, `poc.dt_resign` | Jobs run on GarlicSaves workers or the local worker. |
 | Decrypted ZIP export | `dialog:export-zip` | `poc.dt_export_zip` | |
 
 Every Python module reads its options as one JSON line on standard input and
@@ -80,37 +80,36 @@ answers with JSON lines such as `{"type": "status", "message": "…"}`. Secrets
 
 Data Transfer needs a key derivation that only a PS5 can do. Two choices:
 
-- **Volunteer workers**: `electron/remote_oracle.cjs` opens a local TCP relay.
+- **Volunteer workers**: `oracle.rs` opens a local TCP relay.
   The Python backend sends it 32 bytes; the relay submits a `ppr_derive` job to
   GarlicSaves (`/api/v1/jobs`), polls it, and returns 40 bytes of keys.
-  Transient server errors are retried (see the tests in
-  `tests/node/remote_oracle.test.cjs`).
+  Transient server errors are retried (see its tests).
 - **Local oracle**: a jailbroken PS5 runs `poc/local_worker/garlic-local-worker.elf`
-  (sent to its payload listener on port 9021). Port 9022 answers PPR requests
+  (part of the app, sent to its payload listener on port 9021). Port 9022 answers PPR requests
   and port 9023 runs decrypt, encrypt and resign jobs
-  (`electron/local_helper.cjs`, `electron/local_worker.cjs`).
+  (`worker.rs`).
 
 ## Where files are stored
 
 | What | Where |
 | --- | --- |
-| Settings | `<userData>/config.ini` (`electron/config.cjs`) |
-| Saved account names | `<userData>/account-list.json` (`electron/account_store.cjs`) |
-| PS5 pairings | `<userData>/pairings/` (`electron/pairing_store.cjs`) |
+| Settings | `<userData>/config.ini` (`settings.rs`) |
+| Saved account names | `<userData>/account-list.json` (`accounts.rs`) |
+| PS5 pairings | `<userData>/pairings/` (`pairings.rs`) |
 | Save library | `Documents/GarlicTransferEnhanced/<console-host-id>/` by default (`dt_downloads/` in a source checkout) |
-| Library copy decision | `<userData>/library-migration.json` (`electron/enhanced/library_migration.cjs`) |
-| Refused pairings | `<userData>/pairings/…/pairing-prefix.refused-<time>.bin` (`electron/enhanced/pairing_recovery.cjs`) |
-| Transfer history | `<userData>/transfer-history.json`, 200 entries at most (`electron/enhanced/transfer_watch.cjs`) |
-| Temporary files | `<temp>/GarlicTransferEnhanced/session-<pid>-<start>/` (`uploads/`, `downloads/`, `pairing/`, `save-editor/`), removed at close (`electron/enhanced/temp_session.cjs`) |
-| Save Editor log | `<userData>/logs/save-editor.log`, 512 KB then rotated (`electron/enhanced/save_editors.cjs`) |
+| Library copy decision | `<userData>/library-migration.json` (`migration.rs`) |
+| Refused pairings | `<userData>/pairings/…/pairing-prefix.refused-<time>.bin` (`pairings.rs`) |
+| Transfer history | `<userData>/transfer-history.json`, 200 entries at most (`watch.rs`) |
+| Temporary files | `<temp>/GarlicTransferEnhanced/session-<pid>-<start>/` (`uploads/`, `downloads/`, `pairing/`, `save-editor/`), removed at close (`temp.rs`) |
+| Save Editor log | `<userData>/logs/save-editor.log`, 512 KB then rotated (`save_editors/mod.rs`) |
 | Save Editor backups | `<userData>/save-editor/backups/<editor>/<time>/`, the save files before each edit |
 | Downloaded updates | `<temp>/GarlicTransferEnhanced/update/`, removed after three days |
-| Portable exe files | `%LOCALAPPDATA%\GarlicTransferEnhanced\portable\<build id>\` (`build/windows/portable.nsi`) |
+| Portable exe files | `%LOCALAPPDATA%\GarlicTransferEnhanced-portable\<version>-<hash>\` (`src-tauri/src/portable.rs`) |
 
-`<userData>` is named after `name` in package.json: `%APPDATA%\garlic-transfer-enhanced`
+`<userData>` is the folder of the versions made with Electron: `%APPDATA%\garlic-transfer-enhanced`
 on Windows, `~/Library/Application Support/garlic-transfer-enhanced` on macOS and
 `~/.config/garlic-transfer-enhanced` on Linux. The official app uses
-`garlic-transfer`; `electron/enhanced/upstream_import.cjs` reads it once on the first launch.
+`garlic-transfer`; `migration.rs` reads it once on the first launch.
 
 Inside a console profile:
 
@@ -122,42 +121,54 @@ Inside a console profile:
 ```
 
 Folder rules are implemented twice and must stay in step:
-`poc/dt_layout.py` (Python) and `electron/download_layout.cjs` +
-`electron/folder_paths.js` (JavaScript). Both read the older layout
+`poc/dt_layout.py` (Python) and `layout.rs` + `src/folder_paths.ts`. Both read the older layout
 (one numbered folder per entry) as well.
 
 ## Desktop code by folder
 
-### `electron/` main process (`.cjs`)
+### `src-tauri/src/`: the window
 
 | File | Role |
 | --- | --- |
-| `main.cjs` | Window, every `ipcMain.handle`, Python process management. |
-| `preload.cjs` | The only bridge to the renderer (`contextBridge`). |
-| `config.cjs` | `config.ini` read and write. |
-| `paths.cjs` | Resource, Python and download paths; finds a usable Python. |
-| `remote_oracle.cjs`, `device_auth.cjs`, `proxy.cjs` | GarlicSaves relay, installation authorization, optional proxy. |
-| `pairing_store.cjs`, `console_names.cjs`, `discovery.cjs` | Console identity and pairing. |
-| `save_editor.cjs`, `workspace_io.cjs`, `workspace_saves.cjs`, `save_temps.cjs` | Save editor jobs and safe file replacement. |
-| `local_pc.cjs`, `local_folder.cjs`, `external_save.cjs` | Saves that come from the PC instead of a download. |
-| `local_helper.cjs`, `local_worker.cjs`, `local_protocol.cjs` | Jailbroken-PS5 helper. |
-| `skins.cjs`, `skin_protocol.cjs`, `skin_theme.cjs` | Skins and the `garlic-skin:` protocol. |
-| `updates.cjs` | Update check against this fork's GitHub releases; the portable Windows exe is offered the portable asset, installed copies the installer. |
-| `windows_network.cjs`, `windows_firewall.cjs` (+ `.ps1`) | Windows network profile and temporary firewall rules. |
+| `main.rs`, `window.rs`, `close.rs` | Window, its size and zoom, dropped files, closing. |
+| `shell.rs` | What gte-core asks of the system (`Host`): dialogs, links, notifications, taskbar; the `garlic-skin:` protocol. |
+| `places.rs`, `portable.rs` | Where the files of the app are; the portable exe unpacks its own once per version. |
+| `preferences.rs` | Reads once the preferences kept by the versions made with Electron. |
 
-### `electron/` renderer (`.js`, loaded by `index.html` in order)
+### `src-tauri/core/src/`: gte-core
 
-The renderer scripts are classic scripts that share globals, so their load
-order in `index.html` matters. `npm run lint` checks them together.
+`App::call(command, args)` answers every command of the interface. No window
+is needed: the tests and `gte-cli` use it directly.
 
 | File | Role |
 | --- | --- |
-| `i18n.js`, `locales/*.js` | Translations (English is the source text). |
-| `renderer.js` | Console, download, upload and settings pages. |
-| `my_saves.js` | Library page and save editor. |
-| `cmp_skin.js`, `skin_appearance.js`, `theme_layout.js` | Skins, tree layout and layout themes. |
-| `workspace_tree.js`, `paged_editor.js`, `editor_*.js` | Editor tree and text/byte editors. |
-| `console_info.js`, `console_locator.js` | Console table and locating a PS5. |
+| `app.rs`, `transfer.rs`, `editor.rs`, `extra.rs` | The commands: transfers, Decrypt / Encrypt / Resign, everything else. |
+| `python.rs`, `process.rs` | Finds Python, runs its modules, reads their events. |
+| `oracle.rs`, `garlic.rs`, `hosted.rs`, `queue.rs`, `worker.rs`, `http.rs` | GarlicSaves relay, status, jobs and free queue; the helper of a jailbroken PS5. |
+| `settings.rs`, `accounts.rs`, `pairings.rs`, `console.rs`, `migration.rs` | Settings, account names, pairings, consoles, first-launch imports. |
+| `storage.rs`, `layout.rs`, `workspace.rs`, `extras.rs`, `titles.rs` | Library, external saves, editor workspaces, game names. |
+| `watch.rs`, `session_log.rs`, `report.rs`, `temp.rs` | History and progress, log of each launch, bug report, temporary folders. |
+| `network.rs`, `platform.rs` | Network check, Windows firewall. |
+| `updates.rs` | Finds, checks and installs updates: Windows setup and portable exe, macOS app, AppImage, `.deb`. |
+| `save_editors/` | Save Editor page, see [its README](../src-tauri/core/data/save-editors/README.md). |
+| `project.rs` | Product name, update repository, support links, GarlicTransfer version it is based on. |
+
+### `src/`: the interface (loaded by `index.html` in order)
+
+The scripts are classic scripts that share globals, so their order in
+`index.html` matters; `npm run types` checks them together.
+
+| File | Role |
+| --- | --- |
+| `bridge.ts` | The only link with Rust: `window.saveTransfer`, `saveEditor`, `saveAccounts`, `garlicEnhanced`. |
+| `i18n.ts`, `locales/*.ts` | Translations (English is the source text). |
+| `renderer.ts` | Console, download, upload and settings pages. |
+| `my_saves.ts` | Library page and Decrypt / Encrypt / Resign. |
+| `cmp_skin.ts`, `skin_appearance.ts`, `theme_layout.ts` | Skins, tree layout and layout themes. |
+| `workspace_tree.ts`, `paged_editor.ts`, `editor_*.ts` | Editor tree and text/byte editors. |
+| `enhanced/activity_log.ts`, `backend_text.ts`, `error_catalog.ts`, `ps5_errors.ts` | Plain sentences for log lines and errors. |
+| `enhanced/save_editor_page.ts`, `save_editor_items.ts` | Save Editor page. |
+| `enhanced/ui.ts`, `guide.ts`, `app_dialog.ts`, `release_notes.ts`, `private_text.ts`, … | Support card, guides, dialogs, What's new, privacy mode. |
 
 ### `poc/` Python backend
 
@@ -192,14 +203,14 @@ order in `index.html` matters. `npm run lint` checks them together.
 
 | Command | What it runs |
 | --- | --- |
-| `npm run check` | `node --check` on every JavaScript file. |
-| `npm run lint` | ESLint, then a shared-globals check of the renderer scripts. |
-| `npm run test:node` | `tests/node/*.test.cjs`, four files at a time (jsdom for renderer tests). |
-| `npm run test:python` | `tests/test_*.py`. |
+| `npm run lint` | ESLint, TypeScript, Clippy without any warning. |
+| `npm run test:rust` | Unit tests of gte-core and whole jobs against fake servers. |
+| `npm run test:node` | `tests/node/*.test.cjs`, four files at a time (jsdom). |
+| `npm run test:python` | `tests/python/test_*.py`, save editors included (through `gte-cli`). |
 | `npm run test:worker` | Native worker tests in `poc/local_worker/tests`. |
 | `npm run verify` | All of the above. |
 
-Renderer tests load `index.html` in jsdom, which cannot parse nested CSS:
+Interface tests load `index.html` in jsdom, which cannot parse nested CSS:
 keep stylesheets flat. `tests/node/locales.test.cjs` fails when a language misses a
 text or a placeholder: after adding an English text, run
 `node scripts/i18n-build.cjs --missing <code>` for each language.
@@ -209,44 +220,25 @@ manual run) starts `identity-check.yml`, which runs `npm run verify` on
 Windows, macOS and Linux plus the Android core tests (pull requests run it
 too), and `build.yml`, which builds every package (Windows installer and
 portable exe, macOS dmg, Linux AppImage and deb, Android apk, ad-hoc signed
-iOS IPA and its AltStore/SideStore source), installs the Windows and macOS
-builds to smoke-test them, then publishes the release with
+iOS IPA and its AltStore/SideStore source), installs and opens the
+builds on Windows, macOS, Debian 12 and Ubuntu, then publishes the release with
 `.github/release-notes/<tag>.md` (it must have a `### In short` section).
 `ios.yml` runs `swift test` and builds the IPA when `build.yml` calls it or by
 hand.
 
-## Fork additions
+## Packages
 
-Everything specific to GarlicTransfer Enhanced, kept apart so upstream
-changes merge cleanly:
+| System | Made by | Updates itself |
+| --- | --- | --- |
+| Windows setup | `tauri build` (NSIS), `build/windows/installer.nsh` removes the version made with Electron | yes |
+| Windows portable exe | `scripts/build-portable.mjs` | yes |
+| macOS dmg (Intel and Apple silicon) | `tauri build --target universal-apple-darwin`, signed ad hoc | yes, once in Applications |
+| Linux AppImage, `.deb` | `tauri build`, on Ubuntu 22.04 so that older systems can run it | yes (`.deb`: asks for the password) |
 
-| File | Purpose |
-| --- | --- |
-| `electron/enhanced/project.cjs` | Product name, update repository, support links, upstream base version. |
-| `electron/enhanced/upstream_import.cjs` | First-launch import of settings, account names and pairings from GarlicTransfer (not the skin: Garlic Classic is the default). |
-| `electron/enhanced/library_migration.cjs` | Offer to copy `Documents/GarlicTransfer` into the Enhanced library, never replacing a file. |
-| `electron/enhanced/pairing_recovery.cjs` | Sets aside a saved pairing the PS5 refuses so the app pairs again. |
-| `electron/enhanced/ui.js`, `electron/enhanced/style.css` | Settings support card, edition badge, Library copy offer, Upload replace assistant. |
-| `electron/enhanced/activity_log.js` | Readable activity log: levels, plain sentences for known errors, transfer steps, technical details on demand. |
-| `electron/enhanced/backend_text.js` | Translated wording of backend status lines and main-process errors; removes Electron's "Error invoking remote method" wrapper. |
-| `electron/enhanced/app_dialog.js` | In-app confirmation dialog that replaces the native message box (in the app only; the jsdom tests keep the native path). |
-| `electron/enhanced/auto_update.cjs` | Downloads, checks (SHA-256 / SHA-512) and installs updates for the Windows setup, the portable exe and the AppImage. |
-| `electron/enhanced/guide.js` | Getting started checklist and page guides; reads the settings form and console controls, no IPC. |
-| `electron/enhanced/upload_watch.cjs` | Upload watchdog: warns after a minute and stops after six when the PS5 goes silent before any save data is sent. |
-| `electron/enhanced/private_text.js` | Privacy mode: finds paths, addresses, IDs, e-mails and known names inside free text; wraps them in blurred spans, redacts "Copy". |
-| `electron/enhanced/private_dialogs.cjs` | Privacy mode: system open and save windows start in the saves folder. |
-| `electron/enhanced/temp_session.cjs`, `child_env.cjs` | One temporary folder per run, swept at the next start; Python gets it through TMP/TEMP/TMPDIR. |
-| `electron/enhanced/release_notes.js` | Safe Markdown rendering of release notes, "In short" summary, What's new dialog. |
-| `electron/enhanced/transfer_watch.cjs` | Transfer history, taskbar progress and the notification at the end of a transfer. |
-| `electron/enhanced/saves_folder.cjs` | Before an upload reads the PS5 user list again, checks the saves folder and finds the one that knows the PS5. |
-| `electron/enhanced/bug_report.cjs` | Help → Export a bug report: redacted ZIP (report, activity log, history). |
-| `build/windows/portable.nsi`, `scripts/portable-template.cjs` | Portable exe launcher that unpacks once per build and closes without an installer window. |
-| `scripts/sync-ios.cjs`, `scripts/altstore-source.cjs` | Copy of GarlicTransfer's iOS app into `ios/`; AltStore/SideStore source for the release IPA. |
-| `electron/locales/*.js`, `locales/all.cjs`, `locales/source.json` | The 25 languages; see [the locale README](../electron/locales/README.md). |
-| `scripts/` | Syntax check, renderer globals check, Python test runner, `i18n-keys.cjs` and `i18n-build.cjs`. |
-| `eslint.config.mjs` | Lint rules (style rules off to keep upstream diffs small). |
-
-Upstream files changed by the fork are listed in [CHANGELOG.md](../CHANGELOG.md).
+`scripts/release-files.mjs` gives them the names of our releases and writes
+`latest.yml` and `latest-linux.yml`, which the versions before 0.6.0 read. The
+common settings are in `src-tauri/tauri.conf.json`, those of one system in
+`tauri.<system>.conf.json`. Linux on a Chromebook is Debian 12: use the `.deb`.
 
 ## Updating from upstream
 
@@ -257,6 +249,8 @@ git merge upstream/main
 npm ci && npm run verify
 ```
 
-Expected conflicts are small: `package.json` (name, version, scripts),
-`README.md`, and the few lines that use `PROJECT` from `electron/enhanced/project.cjs`.
-After a merge, update `upstreamVersion` in `electron/enhanced/project.cjs`.
+`poc/`, `android/` and `data/` merge as before. Upstream's desktop app is
+still in `electron/`, which no longer exists here: each change there conflicts
+as "deleted by us" and is carried over by hand to `src/` (interface) or
+`src-tauri/core/src/` (the `.cjs` files). `scripts/sync-ios.cjs` refreshes
+`ios/`. Then update `UPSTREAM_VERSION` in `src-tauri/core/src/project.rs`.

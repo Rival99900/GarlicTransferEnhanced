@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -122,17 +122,15 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   tautan ke [pencarian galat GarlicSaves](https://garlicsaves.com/tools/error-lookup).
   Log aktivitas juga disimpan di disk, satu file per peluncuran, dan crash
   dilaporkan saat aplikasi dibuka berikutnya.
-- **Pembaruan terpasang sendiri** (setup Windows, exe portabel Windows, AppImage
-  Linux): aplikasi mengunduh versi baru, memeriksa checksum-nya, memasangnya, lalu
+- **Pembaruan terpasang sendiri** (setup Windows, exe portabel Windows, AppImage / .deb
+  Linux, macOS): aplikasi mengunduh versi baru, memeriksa checksum-nya, memasangnya, lalu
   memulai ulang.
 - **Mengikuti PS5**: setelah setiap transfer dan setiap 30 detik saat diam,
   aplikasi memeriksa apakah PS5 yang dipilih masih menjawab, sehingga pemasangan
   langsung berfungsi lagi setelah PS5 dinyalakan ulang.
-- **Lebih cepat dibuka, lebih kecil dipasang**: jendela terbuka sekitar satu
-  detik lebih awal, daftar judul baru dimuat saat dibutuhkan, hanya bahasa yang
-  dipakai yang dibangun, Chromium hanya menyimpan 25 bahasa antarmuka, dan skin
-  memakai maskot WebP kecil. Exe portabel menampilkan layar pembuka saat
-  diekstrak.
+- **Lebih cepat dibuka dan lebih kecil**: sejak 0.6.0 aplikasi dibuat dengan
+  Tauri, Rust, dan TypeScript, bukan Electron. Exe portabel Windows turun dari
+  113 MB menjadi 36 MB.
 - **Tak ada lagi unggahan macet**: setelah save terkirim, PS5 yang menutup Data
   Transfer mengakhiri unggahan alih-alih memblokir aplikasi dengan "another
   transfer is already running". Konsol yang ditiru aplikasi selama transfer tidak
@@ -228,7 +226,7 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
 - Halaman **Save Editor**: Dark Souls I, II dan III, Elden Ring dan Nightreign
   (versi PS4, juga dimainkan di PS5): atribut, level, HP, souls atau rune,
   item. Save dari Pustaka didekripsi untukmu. Berdasarkan editor buatan
-  [@alfizari](https://github.com/alfizari), lihat [save-editors](../save-editors/README.md).
+  [@alfizari](https://github.com/alfizari), lihat [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Skin (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) dan
   add-in komunitas, lihat [SKINS.md](../docs/SKINS.md).
 - Antarmuka dalam 25 bahasa: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -283,9 +281,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Setup Windows, exe portabel, dan AppImage memperbarui diri sendiri dari pesan saat
-aplikasi dibuka atau dari **Periksa pembaruan** di bagian bawah Pengaturan. macOS
-dan `.deb` membuka halaman rilis sebagai gantinya.
+Setup Windows, exe portabel, dan AppImage / `.deb` / macOS memperbarui diri sendiri dari pesan saat
+aplikasi dibuka atau dari **Periksa pembaruan** di bagian bawah Pengaturan.
 
 Anda membutuhkan PS5 dan PC di jaringan lokal yang sama, serta akun GarlicSaves
 atau PS5 yang di-jailbreak untuk oracle lokal.
@@ -367,7 +364,7 @@ opsi pemasangan, unggahan, pustaka lokal, serta pemecahan masalah.
 
 ## Membangun dari sumber
 
-Kebutuhan: Node.js 18+ (disarankan 22), Python 3.10+.
+Kebutuhan: Rust, Node.js 22+ (disarankan 22), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -381,11 +378,10 @@ npm start
 | Perintah | Kegunaan |
 | --- | --- |
 | `npm run verify` | Semua yang di bawah, seperti CI. |
-| `npm run check` | Pemeriksaan sintaks setiap file JavaScript. |
 | `npm run lint` | ESLint dan pemeriksaan variabel global bersama renderer. |
 | `npm test` | Tes Node, PowerShell (jika terpasang), Python, dan worker native. |
 | `npm run preview` | Antarmuka di browser pada http://127.0.0.1:4173/ dengan konsol dan save simulasi (`?language=id`, `&page=settings`, `&skin=cmp`; port lain: `npm run preview -- 4174`). Tidak pernah terhubung ke PS5 dan tidak menulis `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Installer (lihat [build/windows/build.bat](../build/windows/build.bat) untuk Python Windows yang disertakan). |
+| `npm run dist` / `dist:portable` | Installer (lihat [build/windows/build.bat](../build/windows/build.bat) untuk Python Windows yang disertakan). |
 
 Di Linux, unggahan membuka port 1004–1006 lewat `pkexec` (PolicyKit); jangan
 jalankan seluruh aplikasi sebagai root.
@@ -394,7 +390,7 @@ Struktur proyek:
 
 | Folder | Isi |
 | --- | --- |
-| `electron/` | Aplikasi desktop; `electron/enhanced/` berisi semua yang ditambahkan GarlicTransfer Enhanced |
+| `src-tauri/`, `src/` | Aplikasi desktop; `src/enhanced/` berisi semua yang ditambahkan GarlicTransfer Enhanced |
 | `poc/` | Backend Python (protokol Data Transfer, pustaka, editor save) |
 | `android/`, `ios/` | Versi seluler |
 | `build/` | Sumber daya pengemasan (ikon, Linux, macOS, `build/windows/`) |
@@ -408,7 +404,7 @@ Pengaturan, kredensial GarlicSaves, save, dan log Anda (`config.ini`,
 `dt_downloads/`, `*.log`) diabaikan oleh Git, jadi tidak pernah masuk ke commit.
 
 [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) menjelaskan bagaimana aplikasi
-Electron, backend Python, dan oracle saling terhubung, serta cara menggabungkan
+Tauri, backend Python, dan oracle saling terhubung, serta cara menggabungkan
 versi baru GarlicTransfer.
 
 ## Dukung proyek ini
@@ -449,7 +445,7 @@ Setiap rilis juga mencantumkan mereka.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), pembaca inventaris Wilds dari
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Nama barang Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) karya [@kvasszn](https://github.com/kvasszn).
-- Editor save: Dark Souls I, II dan III, Elden Ring dan Nightreign buatan [@alfizari](https://github.com/alfizari) (Apache-2.0 dan MIT), ditulis ulang di `save-editors/`.
+- Editor save: Dark Souls I, II dan III, Elden Ring dan Nightreign buatan [@alfizari](https://github.com/alfizari) (Apache-2.0 dan MIT), ditulis ulang di `src-tauri/core/src/save_editors/`.
 - Data judul PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) karya [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Lisensi

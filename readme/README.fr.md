@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -126,16 +126,14 @@ première est donc la **0.4.30**.
   Le journal d'activité est aussi enregistré sur le disque, un fichier par
   lancement, et un plantage est signalé au démarrage suivant.
 - **Les mises à jour s'installent seules** (setup Windows, exe portable
-  Windows, AppImage Linux) : l'application télécharge la nouvelle version,
+  Windows, AppImage / .deb Linux, macOS) : l'application télécharge la nouvelle version,
   vérifie sa somme de contrôle, l'installe et redémarre.
 - **Suit la PS5** : après chaque transfert et toutes les 30 secondes au repos,
   l'application vérifie que la PS5 choisie répond toujours, donc l'appairage
   remarche juste après un redémarrage de la PS5.
-- **Démarre plus vite, s'installe plus léger** : la fenêtre s'ouvre environ
-  une seconde plus tôt, la liste des titres ne se charge qu'au besoin, seule
-  la langue utilisée est construite, Chromium ne garde que les 25 langues de
-  l'interface, et les skins utilisent de petites mascottes WebP. L'exe
-  portable affiche un écran de démarrage pendant qu'il se décompresse.
+- **Démarre plus vite et prend moins de place** : depuis la 0.6.0,
+  l'application est faite avec Tauri, Rust et TypeScript au lieu d'Electron.
+  L'exe portable Windows est passé de 113 Mo à 36 Mo.
 - **Plus d'envois bloqués** : une fois les saves envoyées, une PS5 qui ferme
   Data Transfer termine l'envoi au lieu de bloquer l'application avec
   « another transfer is already running ». La console que l'application
@@ -240,7 +238,7 @@ première est donc la **0.4.30**.
 - Page **Save Editor** : Dark Souls I, II et III, Elden Ring et Nightreign
   (versions PS4, aussi jouées sur PS5) : attributs, niveau, PV, âmes ou runes,
   objets. Une save de la Bibliothèque est déchiffrée pour vous. D'après les
-  éditeurs de [@alfizari](https://github.com/alfizari), voir [save-editors](../save-editors/README.md).
+  éditeurs de [@alfizari](https://github.com/alfizari), voir [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)
   et modules de la communauté, voir [SKINS.md](../docs/SKINS.md).
 - Interface en 25 langues : English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -297,10 +295,9 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Le setup Windows, l'exe portable et l'AppImage se mettent à jour eux-mêmes
+Le setup Windows, l'exe portable, l'AppImage, le `.deb` et l'appli macOS se mettent à jour eux-mêmes
 depuis la proposition affichée au démarrage ou **Rechercher des mises à jour**
-en bas des Paramètres. macOS et le `.deb` ouvrent plutôt la page de la
-release.
+en bas des Paramètres.
 
 Il vous faut une PS5 et un PC sur le même réseau local, et soit un compte
 GarlicSaves, soit une PS5 jailbreakée pour l'oracle local.
@@ -385,7 +382,7 @@ dépannage.
 
 ## Compiler depuis les sources
 
-Prérequis : Node.js 18+ (22 recommandé), Python 3.10+.
+Prérequis : Rust, Node.js 22+ (22 recommandé), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -399,11 +396,10 @@ npm start
 | Commande | Rôle |
 | --- | --- |
 | `npm run verify` | Tout ce qui suit, comme la CI. |
-| `npm run check` | Vérification de syntaxe de chaque fichier JavaScript. |
 | `npm run lint` | ESLint et le contrôle des globales partagées du renderer. |
 | `npm test` | Tests Node, PowerShell (s'il est installé), Python et du worker natif. |
 | `npm run preview` | L'interface dans un navigateur sur http://127.0.0.1:4173/ avec des consoles et des saves simulées (`?language=fr`, `&page=settings`, `&skin=cmp` ; autre port : `npm run preview -- 4174`). Ne se connecte jamais à une PS5 et n'écrit pas `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Installateurs (voir [build/windows/build.bat](../build/windows/build.bat) pour le Python Windows embarqué). |
+| `npm run dist` / `dist:portable` | Installateurs (voir [build/windows/build.bat](../build/windows/build.bat) pour le Python Windows embarqué). |
 
 Sous Linux, les envois ouvrent les ports 1004–1006 via `pkexec` (PolicyKit) ;
 ne lancez pas toute l'application en root.
@@ -412,7 +408,7 @@ Organisation du projet :
 
 | Dossier | Contenu |
 | --- | --- |
-| `electron/` | Application de bureau ; `electron/enhanced/` contient tout ce qu'ajoute GarlicTransfer Enhanced |
+| `src-tauri/`, `src/` | Application de bureau ; `src/enhanced/` contient tout ce qu'ajoute GarlicTransfer Enhanced |
 | `poc/` | Backend Python (protocole Data Transfer, bibliothèque, éditeur de saves) |
 | `android/`, `ios/` | Ports mobiles |
 | `build/` | Ressources de packaging (icônes, Linux, macOS, `build/windows/`) |
@@ -427,7 +423,7 @@ Vos réglages, identifiants GarlicSaves, saves et journaux (`config.ini`,
 un commit.
 
 [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) explique comment l'application
-Electron, le backend Python et les oracles s'articulent, et comment fusionner
+Tauri, le backend Python et les oracles s'articulent, et comment fusionner
 les nouvelles versions de GarlicTransfer.
 
 ## Soutenir le projet
@@ -470,7 +466,7 @@ ci-dessous. Chaque release les cite aussi.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), le lecteur d'inventaire de Wilds de
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Noms des objets de Monster Hunter Wilds : [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) de [@kvasszn](https://github.com/kvasszn).
-- Éditeurs de saves : Dark Souls I, II et III, Elden Ring et Nightreign de [@alfizari](https://github.com/alfizari) (Apache-2.0 et MIT), réécrits dans `save-editors/`.
+- Éditeurs de saves : Dark Souls I, II et III, Elden Ring et Nightreign de [@alfizari](https://github.com/alfizari) (Apache-2.0 et MIT), réécrits dans `src-tauri/core/src/save_editors/`.
 - Données des titres PS4/PS5 : [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) de [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Licence

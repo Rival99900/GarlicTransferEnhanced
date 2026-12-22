@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -110,14 +110,11 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
   [GarlicSaves 오류 조회](https://garlicsaves.com/tools/error-lookup) 링크를
   제공합니다. 활동 로그는 실행할 때마다 파일 하나로 디스크에도 저장되고, 충돌은
   다음 실행 때 보고됩니다.
-- **업데이트 자동 설치**(Windows 설치판, Windows 휴대용 exe, Linux AppImage):
+- **업데이트 자동 설치**(Windows 설치판, Windows 휴대용 exe, Linux AppImage / .deb, macOS):
   새 버전을 내려받아 체크섬을 확인하고 설치한 뒤 다시 시작합니다.
 - **PS5 상태 추적**: 전송이 끝날 때마다, 그리고 대기 중에는 30초마다 고른 PS5가
   응답하는지 확인하므로, PS5를 다시 시작한 직후에도 바로 페어링할 수 있습니다.
-- **더 빠른 실행, 더 작은 설치**: 창이 약 1초 빨리 열리고, 타이틀 목록은 필요할
-  때만 불러오며, 사용하는 언어만 구성하고, Chromium은 인터페이스 언어 25개만
-  남기며, 스킨은 작은 WebP 마스코트를 씁니다. 휴대용 exe는 압축을 푸는 동안
-  스플래시 화면을 보여 줍니다.
+- **더 빠른 시작, 더 작은 크기**: 0.6.0부터 Electron 대신 Tauri, Rust, TypeScript로 만들어집니다. Windows 휴대용 exe가 113MB에서 36MB로 줄었습니다.
 - **멈추는 업로드는 이제 그만**: 세이브를 보낸 뒤 PS5가 데이터 전송을 닫으면
   "another transfer is already running"으로 앱이 막히지 않고 업로드가 끝납니다.
   전송 중 앱이 흉내 내는 콘솔도 더 이상 두 번째 PS5로 보이지 않습니다.
@@ -200,7 +197,7 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - **Save Editor** 페이지: Dark Souls I, II, III, Elden Ring, Nightreign
   (PS4 버전, PS5에서 플레이한 것 포함)의 능력치, 레벨, HP, 소울 또는 룬, 아이템.
   라이브러리의 세이브는 자동으로 복호화됩니다. [@alfizari](https://github.com/alfizari)의 편집기를 바탕으로
-  합니다. [save-editors](../save-editors/README.md) 참고.
+  합니다. [save-editors](../src-tauri/core/data/save-editors/README.md) 참고.
 - 스킨(Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)과
   커뮤니티 애드인, [SKINS.md](../docs/SKINS.md) 참고.
 - 25개 언어 인터페이스: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -254,9 +251,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Windows 설치판, 휴대용 exe, AppImage는 시작할 때 나오는 안내나 설정 맨 아래의
-**업데이트 확인**으로 스스로 업데이트합니다. macOS와 `.deb`는 대신 릴리스 페이지를
-엽니다.
+Windows 설치판, 휴대용 exe, AppImage / `.deb` / macOS는 시작할 때 나오는 안내나 설정 맨 아래의
+**업데이트 확인**으로 스스로 업데이트합니다.
 
 PS5와 PC가 같은 로컬 네트워크에 있어야 하고, GarlicSaves 계정이나 로컬 오라클용
 탈옥 PS5 중 하나가 필요합니다.
@@ -336,7 +332,7 @@ PS5와 PC가 같은 로컬 네트워크에 있어야 하고, GarlicSaves 계정�
 
 ## 소스에서 빌드
 
-필요한 것: Node.js 18 이상(22 권장), Python 3.10 이상.
+필요한 것: Rust, Node.js 22 이상(22 권장), Python 3.10 이상.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -350,11 +346,10 @@ npm start
 | 명령 | 용도 |
 | --- | --- |
 | `npm run verify` | 아래 전부, CI와 동일. |
-| `npm run check` | 모든 JavaScript 파일의 구문 검사. |
 | `npm run lint` | ESLint와 렌더러 공유 전역 변수 검사. |
 | `npm test` | Node, PowerShell(설치된 경우), Python, 네이티브 워커 테스트. |
 | `npm run preview` | 가상의 콘솔과 세이브로 브라우저(http://127.0.0.1:4173/)에서 인터페이스 미리 보기(`?language=ko`, `&page=settings`, `&skin=cmp`; 다른 포트: `npm run preview -- 4174`). PS5에 연결하지 않고 `config.ini`도 쓰지 않습니다. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | 설치 파일(포함된 Windows용 Python은 [build/windows/build.bat](../build/windows/build.bat) 참고). |
+| `npm run dist` / `dist:portable` | 설치 파일(포함된 Windows용 Python은 [build/windows/build.bat](../build/windows/build.bat) 참고). |
 
 Linux에서는 업로드할 때 `pkexec`(PolicyKit)로 1004–1006번 포트를 엽니다. 앱 전체를
 root로 실행하지 마세요.
@@ -363,7 +358,7 @@ root로 실행하지 마세요.
 
 | 폴더 | 내용 |
 | --- | --- |
-| `electron/` | 데스크톱 앱. `electron/enhanced/`에 GarlicTransfer Enhanced가 더한 모든 것이 있습니다 |
+| `src-tauri/`, `src/` | 데스크톱 앱. `src/enhanced/`에 GarlicTransfer Enhanced가 더한 모든 것이 있습니다 |
 | `poc/` | Python 백엔드(데이터 전송 프로토콜, 라이브러리, 세이브 편집기) |
 | `android/`, `ios/` | 모바일 버전 |
 | `build/` | 패키징 리소스(아이콘, Linux, macOS, `build/windows/`) |
@@ -376,7 +371,7 @@ root로 실행하지 마세요.
 설정, GarlicSaves 자격 증명, 세이브, 로그(`config.ini`, `dt_downloads/`, `*.log`)는
 Git이 무시하므로 커밋에 들어가지 않습니다.
 
-[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)에서 Electron 앱, Python 백엔드,
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)에서 Tauri 앱, Python 백엔드,
 오라클이 어떻게 맞물리는지, 업스트림 GarlicTransfer의 새 버전을 어떻게 병합하는지
 설명합니다.
 
@@ -418,7 +413,7 @@ GarlicTransfer Enhanced는 GarlicTransfer와 아래 분들 덕분에 존재합�
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)),
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73)의 와일즈 인벤토리 읽기.
 - 몬스터 헌터 와일즈 아이템 이름: [@kvasszn](https://github.com/kvasszn)의 [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).
-- 세이브 편집기: [@alfizari](https://github.com/alfizari)의 Dark Souls I, II, III, Elden Ring, Nightreign 편집기 (Apache-2.0, MIT), `save-editors/`에 새로 작성.
+- 세이브 편집기: [@alfizari](https://github.com/alfizari)의 Dark Souls I, II, III, Elden Ring, Nightreign 편집기 (Apache-2.0, MIT), `src-tauri/core/src/save_editors/`에 새로 작성.
 - PS4/PS5 타이틀 데이터: [@andshrew](https://github.com/andshrew)의 [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)(MIT).
 
 ## 라이선스

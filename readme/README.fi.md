@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -123,16 +123,14 @@ ensimmäinen on **0.4.30**.
   Toimintaloki tallennetaan myös levylle, yksi tiedosto käynnistystä kohden, ja
   kaatumisesta ilmoitetaan seuraavalla käynnistyksellä.
 - **Päivitykset asentuvat itse** (Windowsin asennusohjelma, kannettava
-  Windows-exe, Linuxin AppImage): sovellus lataa uuden version, tarkistaa sen
+  Windows-exe, Linuxin AppImage / .deb, macOS): sovellus lataa uuden version, tarkistaa sen
   tarkistussumman, asentaa sen ja käynnistyy uudelleen.
 - **Seuraa PS5:tä**: jokaisen siirron jälkeen ja 30 sekunnin välein
   joutokäynnillä sovellus tarkistaa, että valittu PS5 vastaa yhä, joten paritus
   toimii taas heti PS5:n uudelleenkäynnistyksen jälkeen.
-- **Käynnistyy nopeammin ja vie vähemmän tilaa**: ikkuna aukeaa noin sekuntia
-  aiemmin, nimikelista ladataan vasta tarvittaessa, vain käytössä oleva kieli
-  rakennetaan, Chromium säilyttää vain käyttöliittymän 25 kieltä ja teemat
-  käyttävät pieniä WebP-maskotteja. Kannettava exe näyttää aloitusruudun
-  purkautuessaan.
+- **Käynnistyy nopeammin ja vie vähemmän tilaa**: versiosta 0.6.0 alkaen
+  sovellus on tehty Taurilla, Rustilla ja TypeScriptillä Electronin sijaan.
+  Kannettava Windows-exe pieneni 113 megatavusta 36 megatavuun.
 - **Ei enää jumittuvia lähetyksiä**: kun tallennukset on lähetetty, Data
   Transferin sulkeva PS5 päättää lähetyksen sen sijaan, että sovellus jumittuisi
   viestiin ”another transfer is already running”. Konsoli, jota sovellus
@@ -228,7 +226,7 @@ ensimmäinen on **0.4.30**.
 - **Save Editor** -sivu: Dark Souls I, II ja III, Elden Ring ja Nightreign
   (PS4-versiot, myös PS5:llä pelattuina): ominaisuudet, taso, HP, sielut tai
   riimut, esineet. Kirjaston tallennus puretaan puolestasi. Pohjautuu
-  tekijän [@alfizari](https://github.com/alfizari) editoreihin, katso [save-editors](../save-editors/README.md).
+  tekijän [@alfizari](https://github.com/alfizari) editoreihin, katso [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Teemat (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) ja
   yhteisön lisäosat, katso [SKINS.md](../docs/SKINS.md).
 - Käyttöliittymä 25 kielellä: English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -285,9 +283,9 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Windowsin asennusohjelma, kannettava exe ja AppImage päivittyvät itse
+Windowsin asennusohjelma, kannettava exe ja AppImage / `.deb` / macOS päivittyvät itse
 käynnistyksen yhteydessä näkyvästä kehotteesta tai Asetusten alareunan kohdasta
-**Tarkista päivitykset**. macOS ja `.deb` avaavat sen sijaan julkaisusivun.
+**Tarkista päivitykset**.
 
 Tarvitset PS5:n ja tietokoneen samassa lähiverkossa sekä joko GarlicSaves-tilin
 tai jailbreakatun PS5:n paikallista oraakkelia varten.
@@ -370,7 +368,7 @@ paritusasetukset, lähetykset, paikallisen kirjaston ja vianmäärityksen.
 
 ## Käännä lähdekoodista
 
-Vaatimukset: Node.js 18+ (suositus 22), Python 3.10+.
+Vaatimukset: Rust, Node.js 22+ (suositus 22), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -384,11 +382,10 @@ npm start
 | Komento | Tarkoitus |
 | --- | --- |
 | `npm run verify` | Kaikki alla oleva, kuten CI:ssä. |
-| `npm run check` | Jokaisen JavaScript-tiedoston syntaksin tarkistus. |
 | `npm run lint` | ESLint ja rendererin jaettujen globaalien tarkistus. |
 | `npm test` | Node-, PowerShell- (jos asennettu), Python- ja natiivi-worker-testit. |
 | `npm run preview` | Käyttöliittymä selaimessa osoitteessa http://127.0.0.1:4173/ simuloiduilla konsoleilla ja tallennuksilla (`?language=fi`, `&page=settings`, `&skin=cmp`; toinen portti: `npm run preview -- 4174`). Ei koskaan yhdistä PS5:een eikä kirjoita tiedostoa `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Asennusohjelmat (katso [build/windows/build.bat](../build/windows/build.bat) mukana tulevaa Windows-Pythonia varten). |
+| `npm run dist` / `dist:portable` | Asennusohjelmat (katso [build/windows/build.bat](../build/windows/build.bat) mukana tulevaa Windows-Pythonia varten). |
 
 Linuxissa lähetykset avaavat portit 1004–1006 `pkexec`-komennolla (PolicyKit);
 älä aja koko sovellusta rootina.
@@ -397,7 +394,7 @@ Projektin rakenne:
 
 | Kansio | Sisältö |
 | --- | --- |
-| `electron/` | Työpöytäsovellus; `electron/enhanced/` sisältää kaiken, mitä GarlicTransfer Enhanced lisää |
+| `src-tauri/`, `src/` | Työpöytäsovellus; `src/enhanced/` sisältää kaiken, mitä GarlicTransfer Enhanced lisää |
 | `poc/` | Python-taustajärjestelmä (Data Transfer -protokolla, kirjasto, tallennuseditori) |
 | `android/`, `ios/` | Mobiiliversiot |
 | `build/` | Paketointiresurssit (kuvakkeet, Linux, macOS, `build/windows/`) |
@@ -411,7 +408,7 @@ Git ohittaa asetuksesi, GarlicSaves-tunnuksesi, tallennuksesi ja lokisi
 (`config.ini`, `dt_downloads/`, `*.log`), joten ne eivät koskaan päädy
 committiin.
 
-[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) selittää, miten Electron-sovellus,
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) selittää, miten Tauri-sovellus,
 Python-taustajärjestelmä ja oraakkelit sopivat yhteen ja miten GarlicTransferin
 uudet versiot yhdistetään.
 
@@ -454,7 +451,7 @@ ihmisten ansiosta. Jokainen julkaisu mainitsee heidät myös.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), Wildsin inventaarion lukija pull requestista
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Monster Hunter Wildsin esineiden nimet: [@kvasszn](https://github.com/kvasszn):n [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).
-- Tallennuseditorit: Dark Souls I, II ja III, Elden Ring ja Nightreign, tekijä [@alfizari](https://github.com/alfizari) (Apache-2.0 ja MIT), kirjoitettu uudelleen kansioon `save-editors/`.
+- Tallennuseditorit: Dark Souls I, II ja III, Elden Ring ja Nightreign, tekijä [@alfizari](https://github.com/alfizari) (Apache-2.0 ja MIT), kirjoitettu uudelleen kansioon `src-tauri/core/src/save_editors/`.
 - PS4/PS5-nimiketiedot: [@andshrew](https://github.com/andshrew):n [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) (MIT).
 
 ## Lisenssi

@@ -12,7 +12,21 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
     let mut command = Command::new(program);
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+    #[cfg(target_os = "linux")]
+    if let Some(mount) = std::env::var_os("APPDIR").filter(|_| std::env::var_os("APPIMAGE").is_some()) {
+        outside(&mut command, &mount.to_string_lossy());
+    }
     command
+}
+
+/// Python and the other programs of the system, without the libraries and the
+/// settings that the AppImage brings for its own window.
+#[cfg(target_os = "linux")]
+fn outside(command: &mut Command, mount: &str) {
+    for (name, value) in std::env::vars().filter(|(name, value)| value.contains(mount) && !["APPDIR", "APPIMAGE", "PWD"].contains(&name.as_str())) {
+        let kept: Vec<&str> = value.split(':').filter(|part| !part.is_empty() && !part.contains(mount)).collect();
+        if kept.is_empty() { command.env_remove(name) } else { command.env(name, kept.join(":")) };
+    }
 }
 
 /// Started on its own: it goes on when the app closes.

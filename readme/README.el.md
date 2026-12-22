@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -127,16 +127,14 @@
   Το αρχείο δραστηριότητας αποθηκεύεται και στον δίσκο, ένα αρχείο ανά εκκίνηση,
   και μια κατάρρευση αναφέρεται στην επόμενη εκκίνηση.
 - **Οι ενημερώσεις εγκαθίστανται μόνες τους** (πρόγραμμα εγκατάστασης Windows,
-  φορητό exe Windows, AppImage Linux): η εφαρμογή κατεβάζει τη νέα έκδοση, ελέγχει
+  φορητό exe Windows, AppImage / .deb Linux, macOS): η εφαρμογή κατεβάζει τη νέα έκδοση, ελέγχει
   το άθροισμα ελέγχου, την εγκαθιστά και επανεκκινεί.
 - **Παρακολουθεί το PS5**: μετά από κάθε μεταφορά και κάθε 30 δευτερόλεπτα σε
   αδράνεια, η εφαρμογή ελέγχει αν το επιλεγμένο PS5 απαντά ακόμη, ώστε η σύζευξη
   να ξαναδουλεύει αμέσως μετά την επανεκκίνηση του PS5.
-- **Ξεκινά γρηγορότερα και πιάνει λιγότερο χώρο**: το παράθυρο ανοίγει περίπου ένα
-  δευτερόλεπτο νωρίτερα, η λίστα τίτλων φορτώνει μόνο όταν χρειάζεται, δημιουργείται
-  μόνο η γλώσσα σε χρήση, το Chromium κρατά μόνο τις 25 γλώσσες της διεπαφής και
-  τα θέματα χρησιμοποιούν μικρές μασκότ WebP. Το φορητό exe δείχνει οθόνη
-  εκκίνησης κατά την αποσυμπίεση.
+- **Ξεκινά πιο γρήγορα και πιάνει λιγότερο χώρο**: από την 0.6.0 η εφαρμογή
+  βασίζεται σε Tauri, Rust και TypeScript αντί για Electron. Το φορητό exe των
+  Windows μίκρυνε από 113 MB σε 36 MB.
 - **Τέλος τα κολλημένα ανεβάσματα**: αφού σταλούν οι αποθηκεύσεις, ένα PS5 που
   κλείνει το Data Transfer ολοκληρώνει το ανέβασμα αντί να μπλοκάρει την εφαρμογή
   με «another transfer is already running». Η κονσόλα που η εφαρμογή εξομοιώνει
@@ -238,7 +236,7 @@
 - Σελίδα **Save Editor**: Dark Souls I, II και III, Elden Ring και Nightreign
   (εκδόσεις PS4, που παίζονται και σε PS5): χαρακτηριστικά, επίπεδο, HP, ψυχές
   ή ρούνοι, αντικείμενα. Μια αποθήκευση της Βιβλιοθήκης αποκρυπτογραφείται
-  για εσάς. Βασίζεται στους επεξεργαστές του [@alfizari](https://github.com/alfizari), δείτε [save-editors](../save-editors/README.md).
+  για εσάς. Βασίζεται στους επεξεργαστές του [@alfizari](https://github.com/alfizari), δείτε [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Θέματα (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) και
   πρόσθετα της κοινότητας, δείτε το [SKINS.md](../docs/SKINS.md).
 - Διεπαφή σε 25 γλώσσες: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -295,10 +293,9 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Το πρόγραμμα εγκατάστασης Windows, το φορητό exe και το AppImage ενημερώνονται μόνα
+Το πρόγραμμα εγκατάστασης Windows, το φορητό exe και το AppImage / `.deb` / macOS ενημερώνονται μόνα
 τους από το μήνυμα κατά την εκκίνηση ή από το **Έλεγχος για ενημερώσεις** στο κάτω
-μέρος των Ρυθμίσεων. Τα macOS και `.deb` ανοίγουν αντί γι' αυτό τη σελίδα της
-έκδοσης.
+μέρος των Ρυθμίσεων.
 
 Χρειάζεστε ένα PS5 και έναν υπολογιστή στο ίδιο τοπικό δίκτυο, καθώς και
 λογαριασμό GarlicSaves ή PS5 με jailbreak για το τοπικό μαντείο.
@@ -384,7 +381,7 @@ APatch). Σε εικονική μηχανή Android, πληκτρολογήστ�
 
 ## Δημιουργία από τον πηγαίο κώδικα
 
-Απαιτήσεις: Node.js 18+ (συνιστάται το 22), Python 3.10+.
+Απαιτήσεις: Rust, Node.js 22+ (συνιστάται το 22), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -398,11 +395,10 @@ npm start
 | Εντολή | Σκοπός |
 | --- | --- |
 | `npm run verify` | Όλα τα παρακάτω, όπως στο CI. |
-| `npm run check` | Έλεγχος σύνταξης κάθε αρχείου JavaScript. |
 | `npm run lint` | ESLint και έλεγχος των κοινών καθολικών μεταβλητών του renderer. |
 | `npm test` | Δοκιμές Node, PowerShell (αν είναι εγκατεστημένο), Python και του εγγενούς worker. |
 | `npm run preview` | Η διεπαφή σε περιηγητή στο http://127.0.0.1:4173/ με προσομοιωμένες κονσόλες και αποθηκεύσεις (`?language=el`, `&page=settings`, `&skin=cmp`· άλλη θύρα: `npm run preview -- 4174`). Δεν συνδέεται ποτέ σε PS5 και δεν γράφει το `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Προγράμματα εγκατάστασης (δείτε το [build/windows/build.bat](../build/windows/build.bat) για το ενσωματωμένο Python των Windows). |
+| `npm run dist` / `dist:portable` | Προγράμματα εγκατάστασης (δείτε το [build/windows/build.bat](../build/windows/build.bat) για το ενσωματωμένο Python των Windows). |
 
 Στο Linux, τα ανεβάσματα ανοίγουν τις θύρες 1004–1006 μέσω `pkexec` (PolicyKit)·
 μην εκτελείτε όλη την εφαρμογή ως root.
@@ -411,7 +407,7 @@ npm start
 
 | Φάκελος | Περιεχόμενο |
 | --- | --- |
-| `electron/` | Εφαρμογή επιφάνειας εργασίας· το `electron/enhanced/` περιέχει ό,τι προσθέτει το GarlicTransfer Enhanced |
+| `src-tauri/`, `src/` | Εφαρμογή επιφάνειας εργασίας· το `src/enhanced/` περιέχει ό,τι προσθέτει το GarlicTransfer Enhanced |
 | `poc/` | Backend σε Python (πρωτόκολλο Data Transfer, βιβλιοθήκη, επεξεργαστής αποθηκεύσεων) |
 | `android/`, `ios/` | Εκδόσεις για κινητά |
 | `build/` | Πόροι πακεταρίσματος (εικονίδια, Linux, macOS, `build/windows/`) |
@@ -426,7 +422,7 @@ npm start
 οπότε δεν καταλήγουν ποτέ σε commit.
 
 Το [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) εξηγεί πώς συνεργάζονται η
-εφαρμογή Electron, το backend σε Python και τα μαντεία, και πώς συγχωνεύονται οι
+εφαρμογή Tauri, το backend σε Python και τα μαντεία, και πώς συγχωνεύονται οι
 νέες εκδόσεις του GarlicTransfer.
 
 ## Υποστηρίξτε το έργο
@@ -468,7 +464,7 @@ npm start
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), ο αναγνώστης αποθέματος του Wilds από το
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Ονόματα αντικειμένων του Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) του [@kvasszn](https://github.com/kvasszn).
-- Επεξεργαστές αποθηκεύσεων: Dark Souls I, II και III, Elden Ring και Nightreign από τον [@alfizari](https://github.com/alfizari) (Apache-2.0 και MIT), ξαναγραμμένοι στο `save-editors/`.
+- Επεξεργαστές αποθηκεύσεων: Dark Souls I, II και III, Elden Ring και Nightreign από τον [@alfizari](https://github.com/alfizari) (Apache-2.0 και MIT), ξαναγραμμένοι στο `src-tauri/core/src/save_editors/`.
 - Δεδομένα τίτλων PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) του [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Άδεια

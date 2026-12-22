@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -119,14 +119,11 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
   リンクも表示します。アクティビティログは起動ごとに 1 ファイルとしてディスクにも
   保存され、クラッシュは次回起動時に報告されます。
 - **アップデートを自動インストール**（Windows インストーラー版、Windows
-  ポータブル exe、Linux AppImage）：新しいバージョンをダウンロードし、
+  ポータブル exe、Linux AppImage / .deb, macOS）：新しいバージョンをダウンロードし、
   チェックサムを確認してインストールし、再起動します。
 - **PS5 を追跡**：転送のたび、また待機中は 30 秒ごとに、選んだ PS5 が応答するか
   確認するので、PS5 を再起動した直後でもすぐにペアリングできます。
-- **起動が速く、サイズが小さい**：ウィンドウが約 1 秒早く開き、タイトル一覧は
-  必要なときだけ読み込み、使用中の言語だけを組み立て、Chromium は 25 の
-  インターフェース言語だけを残し、スキンは小さな WebP マスコットを使います。
-  ポータブル exe は展開中にスプラッシュ画面を表示します。
+- **起動が速く、サイズも小さく**：0.6.0 から、Electron の代わりに Tauri、Rust、TypeScript で作られています。Windows のポータブル exe は 113 MB から 36 MB になりました。
 - **アップロードが止まらない**：セーブ送信後に PS5 がデータ転送を閉じると、
   「another transfer is already running」でアプリが固まるのではなく、
   アップロードが終了します。転送中にアプリがエミュレートするコンソールが、
@@ -213,7 +210,7 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
   ローカルライブラリ。
 - セーブエディター：復号、ファイル編集、暗号化、別アカウント用の再署名、
   ReRegion。
-- **Save Editor** ページ：Dark Souls I・II・III、Elden Ring、Nightreign（PS4 版、PS5 でのプレイも含む）の能力値、レベル、HP、ソウルまたはルーン、アイテムを編集。ライブラリーのセーブデータは自動で復号されます。[@alfizari](https://github.com/alfizari) のエディターがベースです（[save-editors](../save-editors/README.md)）。
+- **Save Editor** ページ：Dark Souls I・II・III、Elden Ring、Nightreign（PS4 版、PS5 でのプレイも含む）の能力値、レベル、HP、ソウルまたはルーン、アイテムを編集。ライブラリーのセーブデータは自動で復号されます。[@alfizari](https://github.com/alfizari) のエディターがベースです（[save-editors](../src-tauri/core/data/save-editors/README.md)）。
 - スキン（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）と
   コミュニティのアドイン。[SKINS.md](../docs/SKINS.md) を参照。
 - 25 言語のインターフェース：English、Čeština、Dansk、Deutsch、Ελληνικά、
@@ -269,9 +266,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Windows のインストーラー版、ポータブル exe、AppImage は、起動時の案内または設定の
-一番下にある **アップデートを確認** から自動で更新されます。macOS と `.deb` では
-リリースページが開きます。
+Windows のインストーラー版、ポータブル exe、AppImage / `.deb` / macOS は、起動時の案内または設定の
+一番下にある **アップデートを確認** から自動で更新されます。
 
 PS5 と PC を同じローカルネットワークに置き、GarlicSaves アカウントか、ローカル
 オラクル用の脱獄済み PS5 のどちらかが必要です。
@@ -354,7 +350,7 @@ IP アドレスを入力してください。
 
 ## ソースからビルド
 
-必要なもの：Node.js 18 以上（22 推奨）、Python 3.10 以上。
+必要なもの：Rust、Node.js 22 以上（22 推奨）、Python 3.10 以上。
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -368,11 +364,10 @@ npm start
 | コマンド | 用途 |
 | --- | --- |
 | `npm run verify` | 以下すべて（CI と同じ）。 |
-| `npm run check` | すべての JavaScript ファイルの構文チェック。 |
 | `npm run lint` | ESLint とレンダラーの共有グローバルのチェック。 |
 | `npm test` | Node、PowerShell（インストール済みの場合）、Python、ネイティブワーカーのテスト。 |
 | `npm run preview` | シミュレートしたコンソールとセーブで、ブラウザー（http://127.0.0.1:4173/）にインターフェースを表示（`?language=ja`、`&page=settings`、`&skin=cmp`。別のポート：`npm run preview -- 4174`）。PS5 には接続せず、`config.ini` も書き込みません。 |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | インストーラー（同梱の Windows 用 Python は [build/windows/build.bat](../build/windows/build.bat) を参照）。 |
+| `npm run dist` / `dist:portable` | インストーラー（同梱の Windows 用 Python は [build/windows/build.bat](../build/windows/build.bat) を参照）。 |
 
 Linux では、アップロード時に `pkexec`（PolicyKit）で 1004〜1006 番ポートを
 使います。アプリ全体を root で実行しないでください。
@@ -381,7 +376,7 @@ Linux では、アップロード時に `pkexec`（PolicyKit）で 1004〜1006 �
 
 | フォルダー | 内容 |
 | --- | --- |
-| `electron/` | デスクトップアプリ。`electron/enhanced/` に GarlicTransfer Enhanced の追加分がすべて入っています |
+| `src-tauri/`, `src/` | デスクトップアプリ。`src/enhanced/` に GarlicTransfer Enhanced の追加分がすべて入っています |
 | `poc/` | Python バックエンド（データ転送プロトコル、ライブラリ、セーブエディター） |
 | `android/`、`ios/` | モバイル版 |
 | `build/` | パッケージング用リソース（アイコン、Linux、macOS、`build/windows/`） |
@@ -394,7 +389,7 @@ Linux では、アップロード時に `pkexec`（PolicyKit）で 1004〜1006 �
 設定、GarlicSaves の認証情報、セーブ、ログ（`config.ini`、`dt_downloads/`、
 `*.log`）は Git で無視されるので、コミットに含まれることはありません。
 
-[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) では、Electron アプリ、Python
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) では、Tauri アプリ、Python
 バックエンド、オラクルの関係と、上流 GarlicTransfer の新しいバージョンを
 マージする方法を説明しています。
 
@@ -436,7 +431,7 @@ GarlicTransfer Enhanced は GarlicTransfer と以下の方々のおかげで存�
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))、
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) のワイルズのインベントリ読み取り。
 - モンスターハンターワイルズのアイテム名：[@kvasszn](https://github.com/kvasszn) の [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。
-- セーブエディター：[@alfizari](https://github.com/alfizari) の Dark Souls I・II・III、Elden Ring、Nightreign 用エディター（Apache-2.0 と MIT）。`save-editors/` に書き直しています。
+- セーブエディター：[@alfizari](https://github.com/alfizari) の Dark Souls I・II・III、Elden Ring、Nightreign 用エディター（Apache-2.0 と MIT）。`src-tauri/core/src/save_editors/` に書き直しています。
 - PS4/PS5 のタイトルデータ：[@andshrew](https://github.com/andshrew) の [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)（MIT）。
 
 ## ライセンス

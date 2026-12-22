@@ -1,6 +1,6 @@
 // Gathers the files the app reads next to its exe, in dist/resources:
 // the Python backend, the titles, the skins, the release notes, and Python
-// itself on Windows. `--zip` also packs them for the portable exe.
+// itself on Windows and macOS. `--zip` also packs them for the portable exe.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,23 +8,33 @@ import { execFileSync } from 'node:child_process';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const target = join(root, 'dist', 'resources');
-const windows = process.argv.includes('--windows') || process.platform === 'win32' && !process.argv.includes('--no-python');
+const python = !process.argv.includes('--no-python');
+const windows = process.argv.includes('--windows') || process.platform === 'win32' && python;
 
 rmSync(target, { recursive: true, force: true });
 function copy(from, to, keep = () => true) {
-  cpSync(join(root, from), join(target, to), { recursive: true, filter: file => !/__pycache__|\.pyc$/.test(file) && (statSync(file).isDirectory() || keep(file.replaceAll('\\', '/'))) });
+  cpSync(join(root, from), join(target, to), { recursive: true, dereference: true, filter: file => !/__pycache__|\.pyc$/.test(file) && (statSync(file).isDirectory() || keep(file.replaceAll('\\', '/'))) });
 }
-copy('poc', 'poc', file => /\/poc\/(?:dt_[^/]*\.py|templates\/single-save\.db|local_worker\/(?:garlic-local-worker\.elf|BUILD-METADATA\.json|LICENSE|UPSTREAM\.md|README\.md))$/.test(file));
+copy('poc', 'poc', file => /\/poc\/(?:dt_[^/]*\.py|templates\/single-save\.db|local_worker\/(?:BUILD-METADATA\.json|LICENSE|UPSTREAM\.md|README\.md))$/.test(file));
 copy('data', 'data', file => !file.endsWith('.tsv'));
 copy('skins', 'skins');
 copy('.github/release-notes', 'release-notes', file => /\/v[^/]*\.md$/.test(file));
 copy('requirements.txt', 'requirements.txt');
 copy('LICENSE', 'LICENSE');
-if (process.platform === 'linux' && !windows) copy('build/linux', 'build/linux', file => file.endsWith('.policy'));
 if (windows) {
   if (!existsSync(join(root, 'build/windows-python/python.exe'))) throw new Error('build/windows-python is missing: see build/windows/README.md.');
   copy('build/windows-python', 'python');
   copy('build/windows/Garlic-Firewall-Helper.bat', 'Garlic-Firewall-Helper.bat');
+}
+// Both architectures: the app is universal and starts the Python of its own.
+if (process.platform === 'darwin' && !windows && python) {
+  for (const arch of ['arm64', 'x64']) {
+    const site = `build/macos-python/${arch}/lib/python3.12/site-packages`;
+    for (const needed of [`build/macos-python/${arch}/bin/python3`, `${site}/cryptography`, `${site}/psutil`, `${site}/cffi`]) {
+      if (!existsSync(join(root, needed))) throw new Error(`${needed} is missing: run python3 build/bundle_macos_python.py first.`);
+    }
+  }
+  copy('build/macos-python', 'python');
 }
 // Empty folders left by the filters.
 (function prune(folder) {

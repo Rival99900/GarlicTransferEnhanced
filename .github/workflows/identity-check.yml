@@ -22,17 +22,30 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Window libraries
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libwebkit2gtk-4.1-dev librsvg2-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - name: Install test dependencies
         run: npm ci --include=dev --ignore-scripts
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
-      - run: npm run check
+      # The Rust project carries the interface and names the files next to it.
+      - run: npm run build:ui -- --dev
+      - run: npm run build:resources -- --no-python
       - name: Lint
         if: ${{ !cancelled() }}
         run: npm run lint
-      - name: JavaScript tests and discovery checks
+      - name: Rust tests
+        if: ${{ !cancelled() }}
+        run: npm run test:rust
+      - name: Interface tests
         if: ${{ !cancelled() }}
         run: npm run test:node
       - name: PowerShell tests

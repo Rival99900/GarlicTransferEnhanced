@@ -5,16 +5,24 @@
   "version": "../package.json",
   "identifier": "com.rival960.garlictransferenhanced",
   "build": {
-    "beforeBuildCommand": { "script": "npm run build:ui && npm run build:resources", "cwd": ".." },
+    "beforeBuildCommand": {
+      "script": "npm run build:ui && npm run build:resources",
+      "cwd": ".."
+    },
     "frontendDist": "../dist/ui"
   },
   "app": {
     "windows": [],
-    "security": { "csp": null, "capabilities": ["main"] }
+    "security": {
+      "csp": null,
+      "capabilities": [
+        "main"
+      ]
+    }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "dmg", "app", "appimage", "deb"],
+    "targets": "all",
     "publisher": "Rival960",
     "copyright": "GPL-3.0",
     "homepage": "https://github.com/Rival99900/GarlicTransferEnhanced",
@@ -22,14 +30,44 @@
     "shortDescription": "PS5 save download and upload",
     "longDescription": "GarlicTransfer Enhanced: guided PS5 save download, edit and upload (fork of earthonion/GarlicTransfer).",
     "licenseFile": "../LICENSE",
-    "icon": ["../build/icons/32x32.png", "../build/icons/128x128.png", "../build/icons/256x256.png", "icons/icon.ico", "icons/icon.icns"],
-    "resources": { "../dist/resources": "" },
-    "windows": {
-      "webviewInstallMode": { "type": "downloadBootstrapper" },
-      "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico" }
+    "icon": [
+      "../build/icons/32x32.png",
+      "../build/icons/128x128.png",
+      "../build/icons/256x256.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
+    "resources": {
+      "../dist/resources": ""
     },
-    "linux": {
-      "deb": { "depends": ["python3", "python3-cryptography", "python3-psutil"] }
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "../build/windows/installer.nsh",
+        "displayLanguageSelector": false,
+        "languages": [
+          "English",
+          "French",
+          "German",
+          "Spanish",
+          "Italian",
+          "Portuguese",
+          "PortugueseBR",
+          "Dutch",
+          "Swedish",
+          "Russian",
+          "Ukrainian",
+          "Turkish",
+          "Japanese",
+          "Korean",
+          "SimpChinese",
+          "TradChinese"
+        ]
+      }
     }
   }
 }

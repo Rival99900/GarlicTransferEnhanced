@@ -46,7 +46,33 @@ fn flushed(shell: State<Arc<Shell>>, error: Option<String>) {
     shell.flushed(error);
 }
 
+/// The portable exe cannot install WebView2, which draws the window (the setup
+/// can): says where to get it instead of closing without a word.
+#[cfg(windows)]
+fn needs_webview() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDOK, MB_ICONINFORMATION, MB_OKCANCEL};
+    if tauri::webview_version().is_ok() {
+        return false;
+    }
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (title, text) = (wide(gte_core::project::DISPLAY), wide("This app needs Microsoft Edge WebView2, which is missing on this PC.\n\nOK opens its download page at Microsoft."));
+    // SAFETY: both texts end with a zero and outlive the call.
+    if unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OKCANCEL | MB_ICONINFORMATION) } == IDOK {
+        let _ = gte_core::process::command("explorer.exe").arg("https://developer.microsoft.com/microsoft-edge/webview2/").spawn();
+    }
+    true
+}
+
 fn main() {
+    #[cfg(windows)]
+    if needs_webview() {
+        return;
+    }
+    // WebKit shows an empty window with the NVIDIA driver without this.
+    #[cfg(target_os = "linux")]
+    if std::path::Path::new("/proc/driver/nvidia").exists() && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
     #[cfg(feature = "portable")]
     let unpacked = portable::unpack();
     #[cfg(not(feature = "portable"))]

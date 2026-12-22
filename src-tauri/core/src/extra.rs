@@ -27,7 +27,7 @@ impl App {
             "device:authorize" => self.authorize(first),
             "updates:check" => {
                 let kind = updates::install_kind(self.places.packaged);
-                let found = updates::check(&self.places.version, self.load().key("proxyUrl").text(), kind == "portable")?;
+                let found = updates::check(&self.places.version, self.load().key("proxyUrl").text(), kind)?;
                 *self.last_update.lock().unwrap() = found.clone();
                 Ok(merge(&found, json!({ "installKind": kind, "autoInstall": updates::can_install(&found, kind) })))
             }

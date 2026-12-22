@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -121,15 +121,14 @@ nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
   Aktivitetsloggen gemmes også på disken, én fil pr. start, og et nedbrud
   rapporteres ved næste start.
 - **Opdateringer installerer sig selv** (Windows-installation, bærbar
-  Windows-exe, Linux-AppImage): appen henter den nye version, tjekker dens
+  Windows-exe, Linux-AppImage / .deb, macOS): appen henter den nye version, tjekker dens
   kontrolsum, installerer den og genstarter.
 - **Følger PS5'en**: efter hver overførsel og hvert 30. sekund i hvile tjekker
   appen, at den valgte PS5 stadig svarer, så parring virker igen lige efter en
   genstart af PS5'en.
-- **Starter hurtigere og fylder mindre**: vinduet åbner cirka et sekund før,
-  titellisten indlæses kun efter behov, kun det sprog, der bruges, bygges,
-  Chromium beholder kun de 25 brugerfladesprog, og skins bruger små
-  WebP-maskotter. Den bærbare exe viser en startskærm, mens den pakkes ud.
+- **Starter hurtigere og fylder mindre**: siden 0.6.0 er appen lavet med
+  Tauri, Rust og TypeScript i stedet for Electron. Den bærbare Windows-exe gik
+  fra 113 MB til 36 MB.
 - **Ikke flere uploads, der hænger**: når gemmefilerne er sendt, afslutter en
   PS5, der lukker Data Transfer, uploaden i stedet for at låse appen med
   "another transfer is already running". Konsollen, som appen efterligner under
@@ -220,7 +219,7 @@ nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
 - Siden **Save Editor**: Dark Souls I, II og III, Elden Ring og Nightreign
   (PS4-versioner, også spillet på PS5): attributter, niveau, HP, souls eller
   runer, genstande. Et gemt spil fra Biblioteket dekrypteres for dig. Bygger
-  på editorerne af [@alfizari](https://github.com/alfizari), se [save-editors](../save-editors/README.md).
+  på editorerne af [@alfizari](https://github.com/alfizari), se [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) og
   tilføjelser fra fællesskabet, se [SKINS.md](../docs/SKINS.md).
 - Brugerflade på 25 sprog: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -275,9 +274,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Windows-installationen, den bærbare exe og AppImage opdaterer sig selv via
+Windows-installationen, den bærbare exe og AppImage / `.deb` / macOS opdaterer sig selv via
 beskeden ved start eller **Søg efter opdateringer** nederst i Indstillinger.
-macOS og `.deb` åbner i stedet release-siden.
 
 Du skal bruge en PS5 og en pc på samme lokale netværk og enten en
 GarlicSaves-konto eller en jailbreaket PS5 til det lokale oracle.
@@ -359,7 +357,7 @@ parringsmuligheder, uploads, det lokale bibliotek og fejlfinding.
 
 ## Byg fra kildekoden
 
-Krav: Node.js 18+ (22 anbefales), Python 3.10+.
+Krav: Rust, Node.js 22+ (22 anbefales), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -373,11 +371,10 @@ npm start
 | Kommando | Formål |
 | --- | --- |
 | `npm run verify` | Alt nedenfor, som i CI. |
-| `npm run check` | Syntakstjek af hver JavaScript-fil. |
 | `npm run lint` | ESLint og tjekket af rendererens delte globale variabler. |
 | `npm test` | Tests for Node, PowerShell (hvis installeret), Python og den indbyggede worker. |
 | `npm run preview` | Brugerfladen i en browser på http://127.0.0.1:4173/ med simulerede konsoller og gemmefiler (`?language=da`, `&page=settings`, `&skin=cmp`; anden port: `npm run preview -- 4174`). Forbinder aldrig til en PS5 og skriver ingen `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Installationsfiler (se [build/windows/build.bat](../build/windows/build.bat) for den medfølgende Windows-Python). |
+| `npm run dist` / `dist:portable` | Installationsfiler (se [build/windows/build.bat](../build/windows/build.bat) for den medfølgende Windows-Python). |
 
 På Linux åbner uploads portene 1004–1006 via `pkexec` (PolicyKit); kør ikke hele
 appen som root.
@@ -386,7 +383,7 @@ Projektets opbygning:
 
 | Mappe | Indhold |
 | --- | --- |
-| `electron/` | Skrivebordsapp; `electron/enhanced/` indeholder alt, hvad GarlicTransfer Enhanced tilføjer |
+| `src-tauri/`, `src/` | Skrivebordsapp; `src/enhanced/` indeholder alt, hvad GarlicTransfer Enhanced tilføjer |
 | `poc/` | Python-backend (Data Transfer-protokol, bibliotek, gemmeredigering) |
 | `android/`, `ios/` | Mobile porte |
 | `build/` | Pakningsressourcer (ikoner, Linux, macOS, `build/windows/`) |
@@ -400,7 +397,7 @@ Dine indstillinger, GarlicSaves-legitimationsoplysninger, gemmefiler og logfiler
 (`config.ini`, `dt_downloads/`, `*.log`) ignoreres af Git, så de ender aldrig i
 en commit.
 
-[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) forklarer, hvordan Electron-appen,
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) forklarer, hvordan Tauri-appen,
 Python-backenden og oraclerne hænger sammen, og hvordan nye versioner af
 GarlicTransfer flettes ind.
 
@@ -442,7 +439,7 @@ Hver release nævner dem også.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), Wilds-inventarlæseren fra
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Genstandsnavne i Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) af [@kvasszn](https://github.com/kvasszn).
-- Save-editorer: Dark Souls I, II og III, Elden Ring og Nightreign af [@alfizari](https://github.com/alfizari) (Apache-2.0 og MIT), omskrevet i `save-editors/`.
+- Save-editorer: Dark Souls I, II og III, Elden Ring og Nightreign af [@alfizari](https://github.com/alfizari) (Apache-2.0 og MIT), omskrevet i `src-tauri/core/src/save_editors/`.
 - Titeldata til PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) af [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Licens

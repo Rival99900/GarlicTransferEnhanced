@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -123,16 +123,14 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   A tevékenységnapló lemezre is mentődik, indításonként egy fájl, és az összeomlást
   a következő indításkor jelzi.
 - **A frissítések maguktól települnek** (Windows-telepítő, hordozható Windows-exe,
-  Linux AppImage): az alkalmazás letölti az új verziót, ellenőrzi az
+  Linux AppImage / .deb, macOS): az alkalmazás letölti az új verziót, ellenőrzi az
   ellenőrzőösszegét, telepíti és újraindul.
 - **Követi a PS5-öt**: minden átvitel után és tétlenségben 30 másodpercenként
   ellenőrzi, hogy a kiválasztott PS5 még válaszol-e, így a párosítás a PS5
   újraindítása után azonnal újra működik.
-- **Gyorsabb indulás, kisebb telepítés**: az ablak nagyjából egy másodperccel
-  hamarabb nyílik meg, a címlista csak szükség esetén töltődik be, csak a használt
-  nyelv épül fel, a Chromium csak a 25 felületi nyelvet tartja meg, a témák pedig
-  kis WebP-kabalákat használnak. A hordozható exe kicsomagolás közben indítóképet
-  mutat.
+- **Gyorsabban indul és kevesebb helyet foglal**: a 0.6.0 óta az alkalmazás
+  Tauri, Rust és TypeScript alapú az Electron helyett. A hordozható Windows
+  exe 113 MB-ról 36 MB-ra csökkent.
 - **Nincs több elakadt feltöltés**: a mentések elküldése után a Data Transfert
   lezáró PS5 befejezi a feltöltést, ahelyett hogy „another transfer is already
   running” üzenettel blokkolná az alkalmazást. Az alkalmazás által átvitel közben
@@ -228,7 +226,7 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
 - **Save Editor** oldal: Dark Souls I, II és III, Elden Ring és Nightreign
   (PS4-verziók, PS5-ön is játszva): tulajdonságok, szint, HP, lelkek vagy
   rúnák, tárgyak. A Könyvtár mentését visszafejtjük helyetted. [@alfizari](https://github.com/alfizari)
-  szerkesztőin alapul, lásd: [save-editors](../save-editors/README.md).
+  szerkesztőin alapul, lásd: [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Témák (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) és a
   közösség bővítményei, lásd: [SKINS.md](../docs/SKINS.md).
 - Felület 25 nyelven: English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi,
@@ -286,9 +284,9 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-A Windows-telepítő, a hordozható exe és az AppImage magától frissül az induláskor
+A Windows-telepítő, a hordozható exe és az AppImage / `.deb` / macOS magától frissül az induláskor
 megjelenő ajánlatból vagy a Beállítások alján található **Frissítések keresése**
-gombbal. A macOS és a `.deb` ehelyett a kiadás oldalát nyitja meg.
+gombbal.
 
 Szüksége van egy PS5-re és egy számítógépre ugyanazon a helyi hálózaton, valamint
 egy GarlicSaves-fiókra vagy egy jailbreakelt PS5-re a helyi orákulumhoz.
@@ -372,7 +370,7 @@ hibaelhárítást.
 
 ## Fordítás forráskódból
 
-Követelmények: Node.js 18+ (ajánlott a 22), Python 3.10+.
+Követelmények: Rust, Node.js 22+ (ajánlott a 22), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -386,11 +384,10 @@ npm start
 | Parancs | Célja |
 | --- | --- |
 | `npm run verify` | Minden, ami lent van, ahogy a CI is. |
-| `npm run check` | Minden JavaScript-fájl szintaxis-ellenőrzése. |
 | `npm run lint` | ESLint és a renderer közös globális változóinak ellenőrzése. |
 | `npm test` | Node-, PowerShell- (ha telepítve van), Python- és natívworker-tesztek. |
 | `npm run preview` | A felület böngészőben a http://127.0.0.1:4173/ címen, szimulált konzolokkal és mentésekkel (`?language=hu`, `&page=settings`, `&skin=cmp`; másik port: `npm run preview -- 4174`). Soha nem csatlakozik PS5-höz, és nem írja a `config.ini` fájlt. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Telepítők (a mellékelt Windows-Pythonhoz lásd: [build/windows/build.bat](../build/windows/build.bat)). |
+| `npm run dist` / `dist:portable` | Telepítők (a mellékelt Windows-Pythonhoz lásd: [build/windows/build.bat](../build/windows/build.bat)). |
 
 Linuxon a feltöltés a `pkexec` (PolicyKit) segítségével nyitja meg az 1004–1006-os
 portokat; ne futtassa az egész alkalmazást rootként.
@@ -399,7 +396,7 @@ A projekt felépítése:
 
 | Mappa | Tartalom |
 | --- | --- |
-| `electron/` | Asztali alkalmazás; az `electron/enhanced/` mindent tartalmaz, amit a GarlicTransfer Enhanced hozzáad |
+| `src-tauri/`, `src/` | Asztali alkalmazás; az `src/enhanced/` mindent tartalmaz, amit a GarlicTransfer Enhanced hozzáad |
 | `poc/` | Python-háttérrendszer (Data Transfer protokoll, könyvtár, mentésszerkesztő) |
 | `android/`, `ios/` | Mobilváltozatok |
 | `build/` | Csomagolási erőforrások (ikonok, Linux, macOS, `build/windows/`) |
@@ -414,7 +411,7 @@ A beállításait, a GarlicSaves hitelesítő adatait, a mentéseit és a napló
 nem kerülnek commitba.
 
 A [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) elmagyarázza, hogyan működik együtt
-az Electron-alkalmazás, a Python-háttérrendszer és az orákulumok, és hogyan kell
+az Tauri-alkalmazás, a Python-háttérrendszer és az orákulumok, és hogyan kell
 beolvasztani a GarlicTransfer új verzióit.
 
 ## A projekt támogatása
@@ -457,7 +454,7 @@ létezik. Minden kiadás is felsorolja őket.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), a Wilds-leltárolvasó a
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73)-ból.
 - A Monster Hunter Wilds tárgynevei: [@kvasszn](https://github.com/kvasszn) [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) projektje.
-- Mentésszerkesztők: Dark Souls I, II és III, Elden Ring és Nightreign, készítette [@alfizari](https://github.com/alfizari) (Apache-2.0 és MIT), újraírva a `save-editors/` mappában.
+- Mentésszerkesztők: Dark Souls I, II és III, Elden Ring és Nightreign, készítette [@alfizari](https://github.com/alfizari) (Apache-2.0 és MIT), újraírva a `src-tauri/core/src/save_editors/` mappában.
 - PS4/PS5 címadatok: [@andshrew](https://github.com/andshrew) [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) projektje (MIT).
 
 ## Licenc

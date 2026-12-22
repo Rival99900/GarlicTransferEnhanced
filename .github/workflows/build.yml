@@ -46,6 +46,10 @@ jobs:
             if (size > 700) { console.log(`::error::In short is ${size} characters (700 at most)`); process.exit(1); }
             console.log(`In short: ${size} characters`);
           ' "$notes"
+          # The two Rust packages: the portable exe unpacks its files under this version.
+          for manifest in src-tauri/Cargo.toml src-tauri/core/Cargo.toml; do
+            grep -qx "version = \"$version\"" "$manifest" || { echo "::error::$manifest does not say version $version"; exit 1; }
+          done
           code="$(grep -oE 'versionCode = [0-9]+' android/app/build.gradle.kts | grep -oE '[0-9]+')"
           name="$(grep -oE 'versionName = "[^"]+"' android/app/build.gradle.kts | cut -d'"' -f2)"
           [[ "$name" == "$version" ]] || { echo "::error::Android versionName $name is not $version"; exit 1; }
@@ -79,7 +83,7 @@ jobs:
           # CHANGELOG.md has a section for this version (not "not released yet").
           grep -Eq "^## ${version//./\\.} \(based on GarlicTransfer " CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $version (based on GarlicTransfer ...)' section"; exit 1; }
           # README badge and Settings > Support name the same GarlicTransfer version.
-          upstream="$(node -p "require('./electron/enhanced/project.cjs').PROJECT.upstreamVersion")"
+          upstream="$(grep -oE 'UPSTREAM_VERSION: &str = "[^"]+"' src-tauri/core/src/project.rs | cut -d'"' -f2)"
           for readme in README.md readme/README.*.md; do
             grep -q "GarlicTransfer%20$upstream" "$readme" || { echo "::error::$readme badge does not say GarlicTransfer $upstream"; exit 1; }
           done
@@ -91,28 +95,80 @@ jobs:
   build-linux:
     needs: check-version
     runs-on: ubuntu-latest
+    # An app built on a recent Ubuntu does not start on an older system. Ubuntu
+    # 22.04 covers Debian 12 (Linux on a Chromebook) and everything after it.
+    container: ubuntu:22.04
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      # The AppImage tools are AppImages themselves: no FUSE in a container.
+      APPIMAGE_EXTRACT_AND_RUN: '1'
     steps:
+      - name: System packages
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends build-essential ca-certificates curl file git pkg-config xdg-utils \
+            libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '24.15.0'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - run: npm ci
-      - run: npx electron-builder --linux --publish never
+      - run: npx tauri build
+      - run: node scripts/release-files.mjs
       - uses: actions/upload-artifact@v6
         if: ${{ github.server_url == 'https://github.com' }}
         with:
           name: linux
-          path: |
-            dist/*.AppImage
-            dist/*.deb
-            dist/latest-linux.yml
+          path: dist/release/*
           if-no-files-found: error
       - name: Publish Forgejo release assets
         if: ${{ startsWith(github.ref, 'refs/tags/') && github.server_url != 'https://github.com' }}
         shell: bash
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash .github/scripts/publish-forgejo.sh dist/*.AppImage dist/*.deb dist/latest-linux.yml
+        run: bash .github/scripts/publish-forgejo.sh dist/release/*
+
+  smoke-linux:
+    if: ${{ github.server_url == 'https://github.com' }}
+    needs: build-linux
+    strategy:
+      fail-fast: false
+      matrix:
+        # Debian 12: Linux on a Chromebook.
+        image: ['debian:12', 'ubuntu:24.04']
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: linux
+          path: installer
+      - name: Install the package and open both apps
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          set -euo pipefail
+          apt-get update -q
+          apt-get install -y -q ./installer/*.deb xvfb xauth file > /dev/null
+          # Opens the app for 20 seconds: its log must say that the window came up.
+          opens() {
+            export GTE_DATA="$PWD/data-$1"
+            timeout 20 xvfb-run -a "$2" || true
+            cat "$GTE_DATA"/logs/session-*.log
+            grep -q 'session started' "$GTE_DATA"/logs/session-*.log
+            ! grep -q 'Missing on this PC' "$GTE_DATA"/logs/session-*.log
+          }
+          opens deb GarlicTransferEnhanced
+          chmod +x installer/*.AppImage
+          opens appimage "$(realpath installer/*.AppImage)"
 
   build-windows:
     needs: check-version
@@ -134,32 +190,33 @@ jobs:
           & build/windows-python/python.exe -c "import cffi, cryptography; from cryptography.hazmat.primitives import cmac; print(cryptography.__version__)"
           if ($LASTEXITCODE -ne 0) { throw 'The bundled Python cannot load cryptography' }
           & build/windows-python/python.exe -c "import poc.dt_discovery; print('discovery import ok')"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - run: npm ci
-      # Enhanced portable launcher: unpacks once per build, no window at exit.
-      - run: node scripts/portable-template.cjs
-      - run: npx electron-builder --win --publish never
+      - run: npx tauri build --target x86_64-pc-windows-msvc
+      # One file that unpacks once for each version.
+      - run: node scripts/build-portable.mjs
+      - run: node scripts/release-files.mjs src-tauri/target/x86_64-pc-windows-msvc/release
       - uses: actions/upload-artifact@v6
         if: ${{ github.server_url == 'https://github.com' }}
         with:
           name: windows
-          path: |
-            dist/*.exe
-            dist/*.blockmap
-            dist/latest.yml
+          path: dist/release/*
           if-no-files-found: error
       - name: Publish Forgejo release assets
         if: ${{ startsWith(github.ref, 'refs/tags/') && github.server_url != 'https://github.com' }}
         shell: bash
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash .github/scripts/publish-forgejo.sh dist/*.exe dist/*.blockmap dist/latest.yml
+        run: bash .github/scripts/publish-forgejo.sh dist/release/*
 
   build-macos:
     needs: check-version
     # Intel runner: the build downloads both Python runtimes and makes a
     # universal app, and GitHub's arm64 macOS runners are often out of capacity.
     runs-on: macos-15-intel
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -170,27 +227,29 @@ jobs:
           python-version: '3.12'
       - name: Bundle portable macOS Python and dependencies
         run: python build/bundle_macos_python.py
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - run: npm ci
-      - run: npx electron-builder --mac --publish never --config build/electron-builder.macos.cjs
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Verify universal DMG exists
-        shell: bash
-        run: |
-          set -euo pipefail
-          find dist -maxdepth 1 -type f -name '*.dmg' -size +0c | grep .
+      # Signed ad hoc (tauri.macos.conf.json): macOS links the Local Network
+      # permission to the signature of the app.
+      - run: npx tauri build --target universal-apple-darwin
+      - run: node scripts/release-files.mjs src-tauri/target/universal-apple-darwin/release
       - uses: actions/upload-artifact@v6
         if: ${{ github.server_url == 'https://github.com' }}
         with:
           name: macos
-          path: dist/*.dmg
+          path: dist/release/*.dmg
           if-no-files-found: error
       - name: Publish Forgejo release assets
         if: ${{ startsWith(github.ref, 'refs/tags/') && github.server_url != 'https://github.com' }}
         shell: bash
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash .github/scripts/publish-forgejo.sh dist/*.dmg
+        run: bash .github/scripts/publish-forgejo.sh dist/release/*
 
   smoke-macos:
     if: ${{ github.server_url == 'https://github.com' }}
@@ -225,6 +284,16 @@ jobs:
           trap 'hdiutil detach "$mount" || true' EXIT
           ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
           python build/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch '${{ matrix.arch }}'
+          lipo -archs "$relocated/GarlicTransferEnhanced.app/Contents/MacOS/GarlicTransferEnhanced" | grep -q 'x86_64 arm64'
+          # The app opens and stays open.
+          export GTE_DATA="$RUNNER_TEMP/data"
+          "$relocated/GarlicTransferEnhanced.app/Contents/MacOS/GarlicTransferEnhanced" &
+          app=$!
+          sleep 20
+          kill -0 "$app"
+          cat "$GTE_DATA"/logs/session-*.log
+          grep -q 'session started' "$GTE_DATA"/logs/session-*.log
+          kill "$app"
 
   build-ios:
     needs: check-version
@@ -308,54 +377,69 @@ jobs:
         with:
           name: windows
           path: installer
-      - name: Install and test packaged app
+      - name: Update the last version made with Electron
         shell: pwsh
         run: |
-          $installers = @(Get-ChildItem installer/*.exe | Where-Object { $_.Name -notlike '*portable*' })
-          if ($installers.Count -ne 1) { throw "Expected one installer exe, found $($installers.Count)" }
-          $installer = $installers[0].FullName
-          $target = "$env:TEMP\smoke-install"
-          $started = [DateTime]::UtcNow
-          $setup = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$target") -PassThru -Wait
-          Write-Host "Installer exit code $($setup.ExitCode) after $([int]([DateTime]::UtcNow - $started).TotalSeconds) s"
-          $python = "$target\resources\python\python.exe"
-          # The silent installer can hand the copy to a child process, and the
-          # antivirus of the runner scans each file: wait for every installer
-          # process to end, then up to five minutes for the bundled Python.
-          $name = [IO.Path]::GetFileNameWithoutExtension($installer)
+          $old = "$env:RUNNER_TEMP\old.exe"
+          Invoke-WebRequest -Uri 'https://github.com/Rival99900/GarlicTransferEnhanced/releases/download/v0.5.6/GarlicTransferEnhanced-0.5.6-win-x64.exe' -OutFile $old
+          Start-Process -FilePath $old -ArgumentList '/S' -Wait
+          $before = "$env:LOCALAPPDATA\Programs\GarlicTransferEnhanced"
           $deadline = [DateTime]::UtcNow.AddMinutes(5)
-          while (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
-              if ([DateTime]::UtcNow -gt $deadline) {
-                  Write-Host "Installer processes still running:"
-                  Get-Process | Where-Object { $_.ProcessName -like "$name*" -or $_.ProcessName -like 'Un_*' } | Format-Table -AutoSize | Out-String | Write-Host
-                  if (Test-Path -LiteralPath $target) {
-                      Get-ChildItem -LiteralPath $target -Recurse -Depth 2 | Select-Object -First 60 FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
-                  } else { Write-Host "$target was not created" }
-                  throw "Bundled Python not found at $python"
-              }
+          while (-not (Test-Path "$before\Uninstall GarlicTransferEnhanced.exe")) {
+              if ([DateTime]::UtcNow -gt $deadline) { throw 'GarlicTransferEnhanced 0.5.6 was not installed' }
               Start-Sleep -Seconds 1
           }
-          Write-Host "Bundled Python ready after $([int]([DateTime]::UtcNow - $started).TotalSeconds) s"
-          $env:PYTHONPATH = "$env:TEMP\smoke-install\resources"
+          Start-Sleep -Seconds 5
+          $installers = @(Get-ChildItem installer/*.exe | Where-Object { $_.Name -notlike '*portable*' })
+          if ($installers.Count -ne 1) { throw "Expected one installer exe, found $($installers.Count)" }
+          # As the automatic update of 0.5.6 starts it.
+          $env:GTE_DATA = "$env:RUNNER_TEMP\data-setup"
+          $setup = Start-Process -FilePath $installers[0].FullName -ArgumentList '/S', '--updated', '--force-run' -PassThru -Wait
+          Write-Host "Installer exit code $($setup.ExitCode)"
+          if (Test-Path "$before\GarlicTransferEnhanced.exe") { throw 'The version made with Electron is still installed' }
+      - name: Test the installed app
+        shell: pwsh
+        run: |
+          $target = "$env:LOCALAPPDATA\GarlicTransferEnhanced"
+          $python = "$target\python\python.exe"
+          $env:PYTHONPATH = $target
           & $python -c "import cffi; from cryptography.hazmat.primitives import cmac; print('CFFI and CMAC OK')"
+          if ($LASTEXITCODE -ne 0) { throw 'The installed Python does not work' }
           & $python -c "import poc.dt_discovery, poc.dt_pair, poc.dt_backend; print('Backend imports OK')"
-          $helper = "$env:TEMP\smoke-install\Garlic-Firewall-Helper.bat"
+          if ($LASTEXITCODE -ne 0) { throw 'The installed backend does not work' }
+          $helper = "$target\Garlic-Firewall-Helper.bat"
           if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw 'Firewall helper missing beside GarlicTransferEnhanced.exe' }
           & $helper /help
           if ($LASTEXITCODE -ne 0) { throw "Firewall helper /help failed with exit code $LASTEXITCODE" }
+          # The update opened the app again.
+          Start-Sleep -Seconds 15
+          $running = @(Get-Process GarlicTransferEnhanced -ErrorAction SilentlyContinue)
+          if (-not $running) { throw 'The app did not open again after its update' }
+          $log = Get-Content "$env:RUNNER_TEMP\data-setup\logs\session-*.log" -Raw
+          Write-Host $log
+          if ($log -notmatch 'session started') { throw 'The installed app did not start' }
+          $running | Stop-Process -Force
       - name: Check portable exe
         shell: pwsh
         run: |
           $portable = @(Get-ChildItem installer/*portable*.exe)
           if ($portable.Count -ne 1) { throw "Expected one portable exe, found $($portable.Count)" }
           $exe = $portable[0]
-          if ($exe.Length -lt 50MB) { throw "Portable exe looks truncated: $($exe.Length) bytes" }
+          if ($exe.Length -lt 25MB) { throw "Portable exe looks truncated: $($exe.Length) bytes" }
           $info = (Get-Item -LiteralPath $exe.FullName).VersionInfo
           if ($info.ProductName -notmatch '^GarlicTransfer ?Enhanced$') { throw "Unexpected product name: $($info.ProductName)" }
+          $env:GTE_DATA = "$env:RUNNER_TEMP\data-portable"
+          $app = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "The portable exe closed with exit code $($app.ExitCode)" }
+          $log = Get-Content "$env:GTE_DATA\logs\session-*.log" -Raw
+          Write-Host $log
+          if ($log -notmatch 'session started') { throw 'The portable exe did not start' }
+          Stop-Process -Id $app.Id -Force
           Write-Host "Portable OK: $($exe.Name) $([math]::Round($exe.Length / 1MB)) MB, version $($info.ProductVersion)"
 
   release:
-    # Every build (iOS included) and the Windows and Intel macOS checks must pass.
+    # Every build (iOS included) and the Linux, Windows and Intel macOS checks must pass.
     # There is no arm64 macOS run: GitHub's arm64 runners stayed queued for hours.
     # The Intel check still verifies that the universal app carries both Pythons.
     if: >-
@@ -363,8 +447,8 @@ jobs:
       && needs.build-linux.result == 'success' && needs.build-windows.result == 'success'
       && needs.build-macos.result == 'success' && needs.build-android.result == 'success'
       && needs.build-ios.result == 'success'
-      && needs.smoke-windows.result == 'success' && needs.smoke-macos.result == 'success' }}
-    needs: [build-linux, build-windows, build-macos, build-android, build-ios, smoke-windows, smoke-macos]
+      && needs.smoke-linux.result == 'success' && needs.smoke-windows.result == 'success' && needs.smoke-macos.result == 'success' }}
+    needs: [build-linux, build-windows, build-macos, build-android, build-ios, smoke-linux, smoke-windows, smoke-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write

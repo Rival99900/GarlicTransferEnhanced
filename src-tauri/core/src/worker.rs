@@ -10,10 +10,13 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpStream};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+/// Inside the app and not next to it: the tool that makes the AppImage would
+/// change this program of the PS5.
+static ELF: &[u8] = include_bytes!("../../../poc/local_worker/garlic-local-worker.elf");
 const LOADER_PORT: u16 = 9021;
 pub const KEYS_PORT: u16 = 9022;
 const SAVE_PORT: u16 = 9023;
@@ -218,7 +221,6 @@ struct Probe { ready: bool, connected: bool, hello: Value }
 /// Starts the helper on a PS5 when it does not answer, and remembers it so
 /// it can be stopped when the app closes.
 pub struct Helper {
-    elf: PathBuf,
     log: Log,
     cancel: Cancel,
     /// One start at a time per PS5, and until when a new helper may take to answer.
@@ -229,8 +231,8 @@ pub struct Helper {
 }
 
 impl Helper {
-    pub fn new(elf: PathBuf, log: Log) -> Self {
-        Self { elf, log, cancel: Cancel::default(), hosts: Mutex::default(), used: Mutex::default(), deployed: Mutex::default(), warned: Mutex::default() }
+    pub fn new(log: Log) -> Self {
+        Self { log, cancel: Cancel::default(), hosts: Mutex::default(), used: Mutex::default(), deployed: Mutex::default(), warned: Mutex::default() }
     }
 
     fn probe(&self, host: &str, service: Service) -> Probe {
@@ -318,9 +320,6 @@ impl Helper {
                 Instant::now() + READY
             }
             _ => {
-                if !self.elf.is_file() {
-                    bail!("The local save helper payload is missing. Reinstall this test build.");
-                }
                 let sent = self.deploy(host, port);
                 // Another copy of the app may have started it meanwhile.
                 if sent.is_err() && !self.probe(host, service).ready {
@@ -363,9 +362,8 @@ impl Helper {
         self.cancel.on_stop(move || { let _ = copy.shutdown(Shutdown::Both); });
         socket.set_write_timeout(Some(Duration::from_secs(30)))?;
         (self.log)(&format!("[local] Connected; sending save helper to {loader}"));
-        let elf = files::read(&self.elf)?;
         let mut sent = 0;
-        for chunk in elf.chunks(64 * 1024) {
+        for chunk in ELF.chunks(64 * 1024) {
             if let Err(error) = socket.write_all(chunk) {
                 self.running()?;
                 if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) {

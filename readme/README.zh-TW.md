@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -102,13 +102,11 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
   常見錯誤的解答；**PS5 螢幕上有錯誤代碼？** 可解釋在說明中輸入的 PS5 代碼，
   並連結到 [GarlicSaves 錯誤查詢](https://garlicsaves.com/tools/error-lookup)。
   活動日誌也會儲存到磁碟，每次啟動一個檔案，崩潰會在下次啟動時報告。
-- **自動安裝更新**（Windows 安裝版、Windows 便攜版 exe、Linux AppImage）：
+- **自動安裝更新**（Windows 安裝版、Windows 便攜版 exe、Linux AppImage / .deb, macOS）：
   應用會下載新版本、校驗其校驗和、安裝並重啟。
 - **持續跟蹤 PS5**：每次傳輸後以及空閒時每 30 秒，應用都會檢查所選 PS5 是否
   仍有響應，因此 PS5 重啟後馬上就能再次配對。
-- **啟動更快、安裝更小**：視窗開啟約快一秒，遊戲名稱列表只在需要時載入，只構建
-  正在使用的語言，Chromium 只保留 25 種介面語言，皮膚使用小巧的 WebP 吉祥物。
-  便攜版 exe 解壓時會顯示啟動畫面。
+- **啟動更快，體積更小**：自 0.6.0 起，應用程式改用 Tauri、Rust 和 TypeScript 製作，不再使用 Electron。Windows 便攜版 exe 從 113 MB 減小到 36 MB。
 - **不再卡住的上傳**：存檔傳送完成後，PS5 關閉資料傳輸即結束上傳，不會再出現
   「another transfer is already running」而卡住應用。應用在傳輸期間模擬的主機
   也不會再顯示為第二臺 PS5。
@@ -178,7 +176,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - 一次把多個存檔上傳給你選擇的使用者。
 - 本地存檔庫，支援搜尋、匯入、匯出和解密後的 ZIP 匯出。
 - 存檔編輯器：解密、編輯檔案、加密、為其他帳號重新簽名、ReRegion。
-- **Save Editor** 頁面：Dark Souls I、II、III，Elden Ring 和 Nightreign（PS4 版，也包括在 PS5 上遊玩）的屬性、等級、HP、魂或盧恩、物品。庫中的存檔會自動為你解密。基於 [@alfizari](https://github.com/alfizari) 的編輯器，見 [save-editors](../save-editors/README.md)。
+- **Save Editor** 頁面：Dark Souls I、II、III，Elden Ring 和 Nightreign（PS4 版，也包括在 PS5 上遊玩）的屬性、等級、HP、魂或盧恩、物品。庫中的存檔會自動為你解密。基於 [@alfizari](https://github.com/alfizari) 的編輯器，見 [save-editors](../src-tauri/core/data/save-editors/README.md)。
 - 皮膚（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）
   和社群外掛，見 [SKINS.md](../docs/SKINS.md)。
 - 介面支援 25 種語言：English、Čeština、Dansk、Deutsch、Ελληνικά、Español、
@@ -232,8 +230,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Windows 安裝版、便攜版 exe 和 AppImage 會透過啟動時的提示，或設定底部的
-**檢查更新**自動更新。macOS 和 `.deb` 則會開啟發布頁面。
+Windows 安裝版、便攜版 exe 和 AppImage / `.deb` / macOS 會透過啟動時的提示，或設定底部的
+**檢查更新**自動更新。
 
 你需要讓 PS5 和電腦處於同一區域網，並擁有 GarlicSaves 帳號或用於本地 Oracle
 的已越獄 PS5。
@@ -309,7 +307,7 @@ Windows 安裝版、便攜版 exe 和 AppImage 會透過啟動時的提示，或
 
 ## 從原始碼構建
 
-要求：Node.js 18+（推薦 22）、Python 3.10+。
+要求：Rust, Node.js 22+（推薦 22）、Python 3.10+。
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -323,11 +321,10 @@ npm start
 | 命令 | 用途 |
 | --- | --- |
 | `npm run verify` | 執行以下全部檢查，與 CI 相同。 |
-| `npm run check` | 檢查每個 JavaScript 檔案的語法。 |
 | `npm run lint` | ESLint 和渲染程序共享全域性變數檢查。 |
 | `npm test` | Node、PowerShell（如已安裝）、Python 和原生工作程式測試。 |
 | `npm run preview` | 在瀏覽器中透過 http://127.0.0.1:4173/ 預覽介面，使用模擬的主機和存檔（`?language=zh-TW`、`&page=settings`、`&skin=cmp`；換埠：`npm run preview -- 4174`）。不會連線 PS5，也不會寫入 `config.ini`。 |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | 安裝包（內建的 Windows Python 見 [build/windows/build.bat](../build/windows/build.bat)）。 |
+| `npm run dist` / `dist:portable` | 安裝包（內建的 Windows Python 見 [build/windows/build.bat](../build/windows/build.bat)）。 |
 
 在 Linux 上，上傳會透過 `pkexec`（PolicyKit）繫結 1004–1006 埠；請勿以 root
 身份執行整個應用。
@@ -336,7 +333,7 @@ npm start
 
 | 資料夾 | 內容 |
 | --- | --- |
-| `electron/` | 桌面應用；`electron/enhanced/` 包含 GarlicTransfer Enhanced 新增的全部內容 |
+| `src-tauri/`, `src/` | 桌面應用；`src/enhanced/` 包含 GarlicTransfer Enhanced 新增的全部內容 |
 | `poc/` | Python 後端（資料傳輸通訊協定、存檔庫、存檔編輯器） |
 | `android/`、`ios/` | 移動端移植 |
 | `build/` | 打包資源（圖示、Linux、macOS、`build/windows/`） |
@@ -349,7 +346,7 @@ npm start
 你的設定、GarlicSaves 憑據、存檔和日誌（`config.ini`、`dt_downloads/`、
 `*.log`）都會被 Git 忽略，因此不會出現在提交中。
 
-[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) 說明了 Electron 應用、Python 後端
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) 說明了 Tauri 應用、Python 後端
 和 Oracle 如何協同工作，以及如何合併上游 GarlicTransfer 的新版本。
 
 ## 支援專案
@@ -389,7 +386,7 @@ GarlicTransfer Enhanced 的存在離不開 GarlicTransfer 和以下各位。每�
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))，以及來自
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) 的 Wilds 物品讀取功能。
 - Monster Hunter Wilds 物品名稱：[@kvasszn](https://github.com/kvasszn) 的 [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。
-- 存檔編輯器：[@alfizari](https://github.com/alfizari) 的 Dark Souls I、II、III，Elden Ring 和 Nightreign 編輯器（Apache-2.0 和 MIT），在 `save-editors/` 中重寫。
+- 存檔編輯器：[@alfizari](https://github.com/alfizari) 的 Dark Souls I、II、III，Elden Ring 和 Nightreign 編輯器（Apache-2.0 和 MIT），在 `src-tauri/core/src/save_editors/` 中重寫。
 - PS4/PS5 遊戲資料：[@andshrew](https://github.com/andshrew) 的 [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles)（MIT）。
 
 ## 許可證

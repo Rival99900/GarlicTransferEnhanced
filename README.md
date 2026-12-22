@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -112,16 +112,15 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   PS5 screen?** explains a PS5 code typed in Help, with a link to the
   [GarlicSaves error lookup](https://garlicsaves.com/tools/error-lookup). The activity log is also saved on disk,
   one file per launch, and a crash is reported at the next start.
-- **Updates install themselves** (Windows setup, Windows portable exe, Linux
-  AppImage): the app downloads the new version, checks its checksum, installs
-  it and restarts.
+- **Updates install themselves** (Windows setup and portable exe, macOS,
+  Linux AppImage and `.deb`): the app downloads the new version, checks its
+  checksum, installs it and restarts.
 - **Follows the PS5**: after each transfer and every 30 seconds while idle,
   the app checks that the chosen PS5 still answers, so pairing works again
   right after the PS5 restarts.
-- **Starts faster and installs smaller**: the window opens about a second
-  sooner, the title list loads only when needed, only the language in use is
-  built, Chromium keeps only the 25 interface languages, and the skins use
-  small WebP mascots. The portable exe shows a splash screen while it unpacks.
+- **Starts faster and installs smaller**: since 0.6.0 the app is made with
+  Tauri, Rust and TypeScript instead of Electron. The Windows portable exe
+  went from 113 MB to 36 MB.
 - **No more stuck uploads**: once the saves are sent, a PS5 that closes Data
   Transfer ends the upload instead of blocking the app with "another transfer
   is already running". The console the app emulates during a transfer no
@@ -211,7 +210,7 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   category), upgrades and infusions, bonfires, bosses, relic effects; and for
   Dark Souls II max HP, ring effects and spell uses. A save of the Library is
   decrypted for you. Based on the editors of [@alfizari](https://github.com/alfizari),
-  except Lies of P, which is ours: see [save-editors](save-editors/README.md).
+  except Lies of P, which is ours: see [save-editors](src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](docs/SKINS.md).
 - Interface in 25 languages: English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -274,9 +273,9 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-The Windows setup, the portable exe and the AppImage update themselves from
-the prompt shown at startup or **Check for updates** at the bottom of
-Settings. macOS and `.deb` open the release page instead.
+The Windows setup, the portable exe, the AppImage, the `.deb` and the macOS app
+update themselves from the prompt shown at startup or **Check for updates** at the bottom of
+Settings.
 
 You need a PS5 and a PC on the same local network, and either a GarlicSaves
 account or a jailbroken PS5 for the local oracle.
@@ -357,7 +356,7 @@ pairing options, uploads, the local library and troubleshooting notes.
 
 ## Build from source
 
-Requirements: Node.js 18+ (22 recommended), Python 3.10+.
+Requirements: Rust with [what Tauri needs](https://tauri.app/start/prerequisites/) on your system, Node.js 22+, Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -371,11 +370,10 @@ npm start
 | Command | Purpose |
 | --- | --- |
 | `npm run verify` | Everything below, as CI does. |
-| `npm run check` | Syntax check of every JavaScript file. |
-| `npm run lint` | ESLint and the renderer shared-globals check. |
-| `npm test` | Node, PowerShell (where installed), Python and native worker tests. |
+| `npm run lint` | ESLint, TypeScript and Clippy. |
+| `npm test` | Rust, Node, PowerShell (where installed), Python and native worker tests. |
 | `npm run preview` | The interface in a browser at http://127.0.0.1:4173/ with simulated consoles and saves (`?language=en`, `&page=settings`, `&skin=cmp`; another port: `npm run preview -- 4174`). It never connects to a PS5 or writes `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Installers (see [build/windows/build.bat](build/windows/build.bat) for the bundled Windows Python). |
+| `npm run dist` / `dist:portable` | Installers, or the portable exe for Windows (see [build/windows/build.bat](build/windows/build.bat) for the bundled Windows Python). |
 
 On Linux, uploads bind ports 1004–1006 through `pkexec` (PolicyKit); do not run
 the whole app as root.
@@ -384,7 +382,7 @@ Project layout:
 
 | Folder | Contents |
 | --- | --- |
-| `electron/` | Desktop app; `electron/enhanced/` holds everything GarlicTransfer Enhanced adds |
+| `src-tauri/`, `src/` | Desktop app; `src/enhanced/` holds everything GarlicTransfer Enhanced adds |
 | `poc/` | Python backend (Data Transfer protocol, library, save editor) |
 | `android/`, `ios/` | Mobile ports |
 | `build/` | Packaging resources (icons, Linux, macOS, `build/windows/`) |
@@ -397,7 +395,7 @@ Project layout:
 Your settings, GarlicSaves credential, saves and logs (`config.ini`,
 `dt_downloads/`, `*.log`) are ignored by Git, so they never end up in a commit.
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the Electron app, the
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the Tauri app, the
 Python backend and the oracles fit together, and how to merge new versions of
 upstream GarlicTransfer.
 
@@ -443,7 +441,7 @@ Every release lists them too.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), the Wilds inventory reader from
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Monster Hunter Wilds item names: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) by [@kvasszn](https://github.com/kvasszn).
-- Save editors: Dark Souls I, II and III, Elden Ring and Nightreign by [@alfizari](https://github.com/alfizari) (Apache-2.0 and MIT), rewritten in `save-editors/`;
+- Save editors: Dark Souls I, II and III, Elden Ring and Nightreign by [@alfizari](https://github.com/alfizari) (Apache-2.0 and MIT), rewritten in `src-tauri/core/src/save_editors/`;
   Dark Souls II game tables from [DS2S-META](https://github.com/pseudostripy/DS2S-META) by [@Nordgaren](https://github.com/Nordgaren) and [@pseudostripy](https://github.com/pseudostripy) (MIT),
   Dark Souls: Remastered items from [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by [@JKAnderson](https://github.com/JKAnderson) (GPL-3.0).
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).

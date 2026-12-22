@@ -40,7 +40,9 @@ pub fn find(app: &AppHandle, unpacked: Option<PathBuf>) -> Result<Places, Box<dy
         None => {
             places.library = documents.join(LIBRARY);
             places.legacy_library = Some(documents.join("GarlicTransfer"));
-            places.skins = std::env::current_exe()?.parent().unwrap_or(Path::new(".")).join("Skins");
+            // Next to the exe on Windows. Elsewhere that place is inside the
+            // package: closed, or replaced by the next update.
+            places.skins = if cfg!(windows) { std::env::current_exe()?.parent().unwrap_or(Path::new(".")).join("Skins") } else { places.data.join("Skins") };
             places.resources = match unpacked { Some(folder) => folder, None => paths.resource_dir()? };
         }
     }

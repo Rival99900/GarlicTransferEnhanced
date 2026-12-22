@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -122,15 +122,14 @@ sürüm **0.4.30**'dur.
   bağlantı verir. Etkinlik günlüğü diske de kaydedilir, her açılış için bir dosya;
   bir çökme bir sonraki açılışta bildirilir.
 - **Güncellemeler kendiliğinden kurulur** (Windows kurulumu, Windows taşınabilir
-  exe, Linux AppImage): uygulama yeni sürümü indirir, sağlama toplamını denetler,
+  exe, Linux AppImage / .deb, macOS): uygulama yeni sürümü indirir, sağlama toplamını denetler,
   kurar ve yeniden başlar.
 - **PS5'i izler**: her aktarımdan sonra ve boştayken 30 saniyede bir, uygulama
   seçilen PS5'in hâlâ yanıt verip vermediğini denetler; böylece PS5 yeniden
   başladıktan hemen sonra eşleştirme yine çalışır.
-- **Daha hızlı açılır, daha az yer kaplar**: pencere yaklaşık bir saniye erken
-  açılır, oyun listesi yalnızca gerektiğinde yüklenir, yalnızca kullanılan dil
-  oluşturulur, Chromium yalnızca 25 arayüz dilini tutar ve temalar küçük WebP
-  maskotları kullanır. Taşınabilir exe açılırken bir başlangıç ekranı gösterir.
+- **Daha hızlı açılır, daha az yer kaplar**: 0.6.0'dan beri uygulama Electron
+  yerine Tauri, Rust ve TypeScript ile yapılıyor. Taşınabilir Windows exe 113
+  MB'tan 36 MB'a indi.
 - **Takılan yüklemelere son**: kayıtlar gönderildikten sonra Data Transfer'i
   kapatan bir PS5, uygulamayı "another transfer is already running" ile
   kilitlemek yerine yüklemeyi bitirir. Uygulamanın aktarım sırasında taklit ettiği
@@ -223,7 +222,7 @@ sürüm **0.4.30**'dur.
 - **Save Editor** sayfası: Dark Souls I, II ve III, Elden Ring ve Nightreign
   (PS4 sürümleri, PS5'te oynananlar da): nitelikler, seviye, HP, ruhlar veya
   rünler, eşyalar. Kitaplık'taki kayıt sizin için çözülür. [@alfizari](https://github.com/alfizari)
-  düzenleyicilerine dayanır, bkz. [save-editors](../save-editors/README.md).
+  düzenleyicilerine dayanır, bkz. [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Temalar (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) ve
   topluluk eklentileri, bkz. [SKINS.md](../docs/SKINS.md).
 - 25 dilde arayüz: English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi,
@@ -278,9 +277,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Windows kurulumu, taşınabilir exe ve AppImage, açılışta gösterilen istemden veya
-Ayarlar'ın en altındaki **Güncellemeleri denetle** ile kendini günceller. macOS ve
-`.deb` bunun yerine sürüm sayfasını açar.
+Windows kurulumu, taşınabilir exe ve AppImage / `.deb` / macOS, açılışta gösterilen istemden veya
+Ayarlar'ın en altındaki **Güncellemeleri denetle** ile kendini günceller.
 
 Aynı yerel ağda bir PS5 ve bir bilgisayar ile bir GarlicSaves hesabına ya da
 yerel oracle için jailbreak'li bir PS5'e ihtiyacınız var.
@@ -362,7 +360,7 @@ seçeneklerini, yüklemeleri, yerel kitaplığı ve sorun gidermeyi anlatır.
 
 ## Kaynaktan derleme
 
-Gereksinimler: Node.js 18+ (22 önerilir), Python 3.10+.
+Gereksinimler: Rust, Node.js 22+ (22 önerilir), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -376,11 +374,10 @@ npm start
 | Komut | Amaç |
 | --- | --- |
 | `npm run verify` | Aşağıdakilerin hepsi, CI'daki gibi. |
-| `npm run check` | Her JavaScript dosyasının sözdizimi denetimi. |
 | `npm run lint` | ESLint ve oluşturucunun paylaşılan genel değişkenlerinin denetimi. |
 | `npm test` | Node, PowerShell (kuruluysa), Python ve yerel worker testleri. |
 | `npm run preview` | Taklit edilen konsollar ve kayıtlarla, tarayıcıda http://127.0.0.1:4173/ adresinde arayüz (`?language=tr`, `&page=settings`, `&skin=cmp`; başka bağlantı noktası: `npm run preview -- 4174`). Hiçbir zaman bir PS5'e bağlanmaz ve `config.ini` yazmaz. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Kurulum dosyaları (paketlenmiş Windows Python'u için bkz. [build/windows/build.bat](../build/windows/build.bat)). |
+| `npm run dist` / `dist:portable` | Kurulum dosyaları (paketlenmiş Windows Python'u için bkz. [build/windows/build.bat](../build/windows/build.bat)). |
 
 Linux'ta yüklemeler 1004–1006 bağlantı noktalarını `pkexec` (PolicyKit) ile açar;
 tüm uygulamayı root olarak çalıştırmayın.
@@ -389,7 +386,7 @@ Proje yapısı:
 
 | Klasör | İçerik |
 | --- | --- |
-| `electron/` | Masaüstü uygulaması; `electron/enhanced/` GarlicTransfer Enhanced'in eklediği her şeyi içerir |
+| `src-tauri/`, `src/` | Masaüstü uygulaması; `src/enhanced/` GarlicTransfer Enhanced'in eklediği her şeyi içerir |
 | `poc/` | Python arka ucu (Data Transfer protokolü, kitaplık, kayıt düzenleyici) |
 | `android/`, `ios/` | Mobil sürümler |
 | `build/` | Paketleme kaynakları (simgeler, Linux, macOS, `build/windows/`) |
@@ -403,7 +400,7 @@ Ayarlarınız, GarlicSaves kimlik bilgileriniz, kayıtlarınız ve günlüklerin
 (`config.ini`, `dt_downloads/`, `*.log`) Git tarafından yok sayılır, bu yüzden asla
 bir commit'e girmez.
 
-[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md), Electron uygulamasının, Python arka
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md), Tauri uygulamasının, Python arka
 ucunun ve oracle'ların nasıl birlikte çalıştığını ve GarlicTransfer'in yeni
 sürümlerinin nasıl birleştirileceğini açıklar.
 
@@ -446,7 +443,7 @@ sürüm de onları listeler.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)),
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) üzerinden Wilds envanter okuyucusu.
 - Monster Hunter Wilds eşya adları: [@kvasszn](https://github.com/kvasszn) tarafından [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).
-- Kayıt düzenleyicileri: [@alfizari](https://github.com/alfizari) tarafından Dark Souls I, II ve III, Elden Ring ve Nightreign (Apache-2.0 ve MIT), `save-editors/` içinde yeniden yazıldı.
+- Kayıt düzenleyicileri: [@alfizari](https://github.com/alfizari) tarafından Dark Souls I, II ve III, Elden Ring ve Nightreign (Apache-2.0 ve MIT), `src-tauri/core/src/save_editors/` içinde yeniden yazıldı.
 - PS4/PS5 oyun verileri: [@andshrew](https://github.com/andshrew) tarafından [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) (MIT).
 
 ## Lisans

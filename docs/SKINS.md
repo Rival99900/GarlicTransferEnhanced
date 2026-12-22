@@ -8,7 +8,8 @@ The external folder is `%root%/Skins`, beside `GarlicTransfer.exe`.
 For example, `D:/Mods/GarlicTransfer/Skins/my-onion/skin.json` and
 `D:/Mods/GarlicTransfer/Skins/my-onion/mascot.webp`.
 Use the sidebar Open button for the exact location. When running from source,
-`Skins` is under the project root. The folder stays outside app.asar.
+`Skins` is under the project root. On macOS and
+Linux it is in the data folder of the app (**Open** shows it).
 Existing skins in the old AppData location can be copied into this folder;
 they are not moved automatically. The app now scans the root folder only.
 
@@ -75,7 +76,7 @@ editing, click Reload. Existing source filters/selections stay in place.
 If a selected folder disappears or becomes invalid, Garlic Classic appears;
 the preference remains saved so restoring the folder restores it on restart.
 
-Bundled skin definitions are in `Source/electron/skins`. Copy any of them
+Bundled skin definitions are in `skins`. Copy any of them
 into the opened add-in folder under a new folder name and edit its display
 name. The shared layout and backend operations remain controlled by the app.
 

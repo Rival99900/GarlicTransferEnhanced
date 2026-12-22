@@ -24,12 +24,12 @@ Console-to-PC downloading has been exercised on 13.60. On one tested 14.22 conso
 ## Requirements
 
 
-- Node.js 18 or newer and npm.
+- Node.js 22 or newer, npm and Rust ([what Tauri needs](https://tauri.app/start/prerequisites/) on your system).
 - Python 3.10 or newer.
 - The Python packages in `requirements.txt`.
 - A PS5 and PC on the same local network.
 - An HTOS worker/API key for the volunteer oracle, or a jailbroken PS5 for a local oracle.
-- On Linux, `pkexec`/PolicyKit for the Upload backend to bind TCP ports 1004/1005 and UDP port 1006. Only the backend requests elevation; Electron runs as the normal user. On Debian/Ubuntu, the package is `policykit-1`.
+- On Linux, `pkexec`/PolicyKit for the Upload backend to bind TCP ports 1004/1005 and UDP port 1006. Only the backend requests elevation; the app runs as the normal user. On Debian/Ubuntu, the package is `policykit-1`.
 
 ## Install
 
@@ -37,10 +37,11 @@ Console-to-PC downloading has been exercised on 13.60. On one tested 14.22 conso
 
 **Check for updates** at the bottom of Settings (and the prompt shown at startup)
 finds new releases of GarlicTransfer Enhanced. The Windows setup, the Windows
-portable exe and the Linux AppImage install them by themselves: **Install
+portable exe, the macOS app, the Linux AppImage and the `.deb` install them by themselves: **Install
 update** downloads the package, checks its SHA-256 (or the SHA-512 of
 `latest.yml`), installs it and restarts the app. Nothing is installed when the
-checksum is missing or wrong. macOS and `.deb` open the release page.
+checksum is missing or wrong. On macOS, move the app to Applications first. The
+`.deb` asks for your password (not on a Chromebook).
 
 
 ```bash
@@ -65,7 +66,7 @@ On Linux, if `pkexec` is missing:
 sudo apt install policykit-1
 ```
 
-Do not run the whole Electron application as root. Upload will display a PolicyKit authentication prompt when privileged ports are required.
+Do not run the whole app as root. Upload will display a PolicyKit authentication prompt when privileged ports are required.
 
 ## Configuration
 
@@ -80,7 +81,7 @@ Português (Brasil), Português (Portugal), Română, Русский, Svenska, T
 the Settings view. If a transfer or editing session is open, finish it and
 save settings again to apply the language. Automatic uses the operating
 system's preferred languages and falls back to English. See
-[the locale directory](../electron/locales/README.md) to add a translation.
+[the locale directory](../src/locales/README.md) to add a translation.
 
 Oracle choices:
 
@@ -286,7 +287,7 @@ records an edited GTA VI story slot sent back to the console, and the save layou
 The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Dark Souls:
 Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden Ring Nightreign
 and Lies of P. The editors are based on the open-source ones of alfizari,
-except Lies of P, which is ours: see [save-editors](../save-editors/README.md).
+except Lies of P, which is ours: see [save-editors](../src-tauri/core/data/save-editors/README.md).
 
 1. Pick a game, then an editor.
 2. **From your Library** lists the saves of that game. **Decrypt and edit**

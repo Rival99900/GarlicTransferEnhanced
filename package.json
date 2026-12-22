@@ -34,6 +34,7 @@
     "test:worker": "node scripts/test-python.cjs --worker",
     "verify": "npm run lint && npm test",
     "dist": "tauri build",
+    "dist:portable": "node scripts/build-portable.mjs",
     "preview": "npm run build:ui -- --dev && node scripts/preview.cjs"
   },
   "devDependencies": {

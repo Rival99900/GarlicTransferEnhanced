@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -120,16 +120,14 @@ GarlicTransfer і завжди вищі за його останню версі�
   дій також зберігається на диск, один файл на запуск, а про збій повідомляється
   під час наступного запуску.
 - **Оновлення встановлюються самі** (інсталятор Windows, портативний exe для
-  Windows, AppImage для Linux): застосунок завантажує нову версію, перевіряє її
+  Windows, AppImage / .deb для Linux, macOS): застосунок завантажує нову версію, перевіряє її
   контрольну суму, встановлює та перезапускається.
 - **Стежить за PS5**: після кожного перенесення та кожні 30 секунд у простої
   застосунок перевіряє, чи відповідає вибрана PS5, тож сполучення знову працює
   одразу після перезапуску PS5.
-- **Швидше запускається й менше важить**: вікно відкривається приблизно на секунду
-  раніше, список ігор завантажується лише за потреби, збирається лише мова, що
-  використовується, Chromium лишає тільки 25 мов інтерфейсу, а теми
-  використовують маленьких талісманів WebP. Портативний exe показує заставку під
-  час розпакування.
+- **Запускається швидше й займає менше місця**: з версії 0.6.0 застосунок
+  зроблено на Tauri, Rust і TypeScript замість Electron. Портативний exe для
+  Windows зменшився зі 113 МБ до 36 МБ.
 - **Більше жодних завислих надсилань**: коли збереження надіслано, PS5, що
   закриває Data Transfer, завершує надсилання замість того, щоб блокувати
   застосунок повідомленням «another transfer is already running». Консоль, яку
@@ -225,7 +223,7 @@ GarlicTransfer і завжди вищі за його останню версі�
 - Сторінка **Save Editor**: Dark Souls I, II і III, Elden Ring і Nightreign
   (версії для PS4, зокрема на PS5): характеристики, рівень, HP, душі або руни,
   предмети. Збереження з Бібліотеки розшифровується саме. На основі
-  редакторів [@alfizari](https://github.com/alfizari), див. [save-editors](../save-editors/README.md).
+  редакторів [@alfizari](https://github.com/alfizari), див. [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Теми (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) і
   доповнення спільноти, див. [SKINS.md](../docs/SKINS.md).
 - Інтерфейс 25 мовами: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -280,9 +278,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Інсталятор Windows, портативний exe і AppImage оновлюються самі із запиту під час
-запуску або через **Перевірити оновлення** внизу Налаштувань. macOS і `.deb`
-натомість відкривають сторінку релізу.
+Інсталятор Windows, портативний exe і AppImage / `.deb` / macOS оновлюються самі із запиту під час
+запуску або через **Перевірити оновлення** внизу Налаштувань.
 
 Потрібні PS5 і комп'ютер в одній локальній мережі, а також обліковий запис
 GarlicSaves або PS5 з джейлбрейком для локального оракула.
@@ -366,7 +363,7 @@ GarlicSaves або PS5 з джейлбрейком для локального �
 
 ## Збирання з вихідного коду
 
-Вимоги: Node.js 18+ (рекомендовано 22), Python 3.10+.
+Вимоги: Rust, Node.js 22+ (рекомендовано 22), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -380,11 +377,10 @@ npm start
 | Команда | Призначення |
 | --- | --- |
 | `npm run verify` | Усе, що нижче, як у CI. |
-| `npm run check` | Перевірка синтаксису кожного файлу JavaScript. |
 | `npm run lint` | ESLint і перевірка спільних глобальних змінних рендерера. |
 | `npm test` | Тести Node, PowerShell (якщо встановлено), Python і нативного воркера. |
 | `npm run preview` | Інтерфейс у браузері за адресою http://127.0.0.1:4173/ з імітацією консолей і збережень (`?language=uk`, `&page=settings`, `&skin=cmp`; інший порт: `npm run preview -- 4174`). Ніколи не підключається до PS5 і не записує `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Інсталятори (вбудований Python для Windows див. у [build/windows/build.bat](../build/windows/build.bat)). |
+| `npm run dist` / `dist:portable` | Інсталятори (вбудований Python для Windows див. у [build/windows/build.bat](../build/windows/build.bat)). |
 
 У Linux надсилання відкриває порти 1004–1006 через `pkexec` (PolicyKit); не
 запускайте весь застосунок від root.
@@ -393,7 +389,7 @@ npm start
 
 | Тека | Вміст |
 | --- | --- |
-| `electron/` | Настільний застосунок; `electron/enhanced/` містить усе, що додає GarlicTransfer Enhanced |
+| `src-tauri/`, `src/` | Настільний застосунок; `src/enhanced/` містить усе, що додає GarlicTransfer Enhanced |
 | `poc/` | Бекенд на Python (протокол Data Transfer, бібліотека, редактор збережень) |
 | `android/`, `ios/` | Мобільні версії |
 | `build/` | Ресурси для пакування (значки, Linux, macOS, `build/windows/`) |
@@ -408,7 +404,7 @@ npm start
 потраплять у коміт.
 
 [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) пояснює, як пов'язані застосунок
-Electron, бекенд на Python і оракули та як зливати нові версії GarlicTransfer.
+Tauri, бекенд на Python і оракули та як зливати нові версії GarlicTransfer.
 
 ## Підтримати проєкт
 
@@ -449,7 +445,7 @@ GarlicTransfer Enhanced існує завдяки GarlicTransfer і людям �
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), читання інвентарю Wilds з
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Назви предметів Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) від [@kvasszn](https://github.com/kvasszn).
-- Редактори збережень: Dark Souls I, II і III, Elden Ring і Nightreign від [@alfizari](https://github.com/alfizari) (Apache-2.0 і MIT), переписані в `save-editors/`.
+- Редактори збережень: Dark Souls I, II і III, Elden Ring і Nightreign від [@alfizari](https://github.com/alfizari) (Apache-2.0 і MIT), переписані в `src-tauri/core/src/save_editors/`.
 - Дані про ігри PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) від [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Ліцензія

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -120,16 +120,14 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
   Jurnalul de activitate se salvează și pe disc, câte un fișier pe pornire, iar un
   crash este raportat la pornirea următoare.
 - **Actualizările se instalează singure** (setup Windows, exe portabil Windows,
-  AppImage Linux): aplicația descarcă noua versiune, verifică suma de control, o
+  AppImage / .deb Linux, macOS): aplicația descarcă noua versiune, verifică suma de control, o
   instalează și repornește.
 - **Urmărește PS5**: după fiecare transfer și la fiecare 30 de secunde în repaus,
   aplicația verifică dacă PS5 aleasă încă răspunde, așa că asocierea funcționează
   din nou imediat după repornirea PS5.
-- **Pornește mai repede și ocupă mai puțin**: fereastra se deschide cu circa o
-  secundă mai devreme, lista titlurilor se încarcă doar la nevoie, se construiește
-  doar limba folosită, Chromium păstrează doar cele 25 de limbi ale interfeței, iar
-  temele folosesc mascote WebP mici. Exe-ul portabil afișează un ecran de pornire
-  cât se dezarhivează.
+- **Pornește mai repede și ocupă mai puțin**: din 0.6.0 aplicația este făcută
+  cu Tauri, Rust și TypeScript în loc de Electron. Exe-ul portabil pentru
+  Windows a scăzut de la 113 MB la 36 MB.
 - **Gata cu încărcările blocate**: după ce salvările sunt trimise, o PS5 care
   închide Data Transfer încheie încărcarea în loc să blocheze aplicația cu
   „another transfer is already running”. Consola emulată de aplicație în timpul
@@ -226,7 +224,7 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
 - Pagina **Save Editor**: Dark Souls I, II și III, Elden Ring și Nightreign
   (versiuni PS4, jucate și pe PS5): atribute, nivel, HP, suflete sau rune,
   obiecte. O salvare din Bibliotecă este decriptată pentru tine. Bazat pe
-  editoarele lui [@alfizari](https://github.com/alfizari), vezi [save-editors](../save-editors/README.md).
+  editoarele lui [@alfizari](https://github.com/alfizari), vezi [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Teme (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) și
   suplimente ale comunității, vedeți [SKINS.md](../docs/SKINS.md).
 - Interfață în 25 de limbi: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -281,9 +279,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Setup-ul Windows, exe-ul portabil și AppImage se actualizează singure din mesajul
-afișat la pornire sau din **Verificați actualizările** de jos din Setări. macOS și
-`.deb` deschid în schimb pagina versiunii.
+Setup-ul Windows, exe-ul portabil și AppImage / `.deb` / macOS se actualizează singure din mesajul
+afișat la pornire sau din **Verificați actualizările** de jos din Setări.
 
 Aveți nevoie de un PS5 și un PC în aceeași rețea locală și fie de un cont
 GarlicSaves, fie de un PS5 cu jailbreak pentru oracolul local.
@@ -366,7 +363,7 @@ opțiunile de asociere, încărcările, biblioteca locală și depanarea.
 
 ## Compilare din sursă
 
-Cerințe: Node.js 18+ (recomandat 22), Python 3.10+.
+Cerințe: Rust, Node.js 22+ (recomandat 22), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -380,11 +377,10 @@ npm start
 | Comandă | Rol |
 | --- | --- |
 | `npm run verify` | Tot ce urmează, ca în CI. |
-| `npm run check` | Verificarea sintaxei fiecărui fișier JavaScript. |
 | `npm run lint` | ESLint și verificarea variabilelor globale partajate ale rendererului. |
 | `npm test` | Teste Node, PowerShell (dacă e instalat), Python și ale workerului nativ. |
 | `npm run preview` | Interfața într-un browser la http://127.0.0.1:4173/ cu console și salvări simulate (`?language=ro`, `&page=settings`, `&skin=cmp`; alt port: `npm run preview -- 4174`). Nu se conectează niciodată la un PS5 și nu scrie `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Programe de instalare (vedeți [build/windows/build.bat](../build/windows/build.bat) pentru Python-ul Windows inclus). |
+| `npm run dist` / `dist:portable` | Programe de instalare (vedeți [build/windows/build.bat](../build/windows/build.bat) pentru Python-ul Windows inclus). |
 
 Pe Linux, încărcările deschid porturile 1004–1006 prin `pkexec` (PolicyKit); nu
 rulați toată aplicația ca root.
@@ -393,7 +389,7 @@ Structura proiectului:
 
 | Folder | Conținut |
 | --- | --- |
-| `electron/` | Aplicația desktop; `electron/enhanced/` conține tot ce adaugă GarlicTransfer Enhanced |
+| `src-tauri/`, `src/` | Aplicația desktop; `src/enhanced/` conține tot ce adaugă GarlicTransfer Enhanced |
 | `poc/` | Backend Python (protocolul Data Transfer, bibliotecă, editor de salvări) |
 | `android/`, `ios/` | Versiuni mobile |
 | `build/` | Resurse de împachetare (pictograme, Linux, macOS, `build/windows/`) |
@@ -408,7 +404,7 @@ Setările, datele de autentificare GarlicSaves, salvările și jurnalele
 niciodată într-un commit.
 
 [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) explică modul în care colaborează
-aplicația Electron, backendul Python și oracolele și cum se îmbină versiunile noi
+aplicația Tauri, backendul Python și oracolele și cum se îmbină versiunile noi
 ale GarlicTransfer.
 
 ## Susțineți proiectul
@@ -449,7 +445,7 @@ Fiecare versiune îi menționează și ea.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), cititorul de inventar Wilds din
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Numele obiectelor din Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) de [@kvasszn](https://github.com/kvasszn).
-- Editoare de salvări: Dark Souls I, II și III, Elden Ring și Nightreign de [@alfizari](https://github.com/alfizari) (Apache-2.0 și MIT), rescrise în `save-editors/`.
+- Editoare de salvări: Dark Souls I, II și III, Elden Ring și Nightreign de [@alfizari](https://github.com/alfizari) (Apache-2.0 și MIT), rescrise în `src-tauri/core/src/save_editors/`.
 - Datele titlurilor PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) de [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Licență

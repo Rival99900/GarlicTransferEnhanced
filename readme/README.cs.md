@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../electron/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -117,15 +117,14 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   Záznam činnosti se ukládá i na disk, jeden soubor na spuštění, a pád se ohlásí
   při dalším spuštění.
 - **Aktualizace se instalují samy** (instalátor pro Windows, přenosný exe pro
-  Windows, AppImage pro Linux): aplikace stáhne novou verzi, ověří kontrolní
+  Windows, AppImage / .deb pro Linux, macOS): aplikace stáhne novou verzi, ověří kontrolní
   součet, nainstaluje ji a restartuje se.
 - **Sleduje PS5**: po každém přenosu a v klidu každých 30 sekund aplikace
   kontroluje, zda vybraná PS5 stále odpovídá, takže párování funguje hned po
   restartu PS5.
-- **Rychlejší start a menší instalace**: okno se otevře asi o sekundu dřív,
-  seznam titulů se načte jen v případě potřeby, sestaví se jen používaný jazyk,
-  Chromium si ponechá jen 25 jazyků rozhraní a vzhledy používají malé maskoty
-  WebP. Přenosný exe při rozbalování zobrazí úvodní obrazovku.
+- **Rychlejší start a menší instalace**: od verze 0.6.0 je aplikace postavená
+  na Tauri, Rustu a TypeScriptu místo Electronu. Přenosný exe pro Windows se
+  zmenšil ze 113 MB na 36 MB.
 - **Žádné zaseknuté nahrávání**: po odeslání uložených her PS5, která ukončí Data
   Transfer, nahrávání dokončí, místo aby aplikaci zablokovala hláškou „another
   transfer is already running“. Konzole, kterou aplikace během přenosu emuluje,
@@ -221,7 +220,7 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
 - Stránka **Save Editor**: Dark Souls I, II a III, Elden Ring a Nightreign
   (verze pro PS4, hrané i na PS5): atributy, úroveň, životy, duše nebo runy,
   předměty. Pozice z Knihovny se dešifruje za vás. Založeno na editorech
-  [@alfizari](https://github.com/alfizari), viz [save-editors](../save-editors/README.md).
+  [@alfizari](https://github.com/alfizari), viz [save-editors](../src-tauri/core/data/save-editors/README.md).
 - Vzhledy (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) a
   doplňky komunity, viz [SKINS.md](../docs/SKINS.md).
 - Rozhraní ve 25 jazycích: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -276,9 +275,8 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 
 </details>
 
-Instalátor pro Windows, přenosný exe a AppImage se aktualizují samy z výzvy při
-spuštění nebo přes **Zkontrolovat aktualizace** dole v Nastavení. macOS a `.deb`
-místo toho otevřou stránku vydání.
+Instalátor pro Windows, přenosný exe a AppImage / `.deb` / macOS se aktualizují samy z výzvy při
+spuštění nebo přes **Zkontrolovat aktualizace** dole v Nastavení.
 
 Potřebujete PS5 a počítač ve stejné místní síti a buď účet GarlicSaves, nebo PS5
 s jailbreakem pro místní orákulum.
@@ -359,7 +357,7 @@ možnosti párování, nahrávání, místní knihovnu a řešení potíží.
 
 ## Sestavení ze zdrojového kódu
 
-Požadavky: Node.js 18+ (doporučeno 22), Python 3.10+.
+Požadavky: Rust, Node.js 22+ (doporučeno 22), Python 3.10+.
 
 ```bash
 git clone https://github.com/Rival99900/GarlicTransferEnhanced.git
@@ -373,11 +371,10 @@ npm start
 | Příkaz | Účel |
 | --- | --- |
 | `npm run verify` | Vše níže, stejně jako CI. |
-| `npm run check` | Kontrola syntaxe každého souboru JavaScriptu. |
 | `npm run lint` | ESLint a kontrola sdílených globálních proměnných rendereru. |
 | `npm test` | Testy Node, PowerShellu (je-li nainstalován), Pythonu a nativního workeru. |
 | `npm run preview` | Rozhraní v prohlížeči na http://127.0.0.1:4173/ se simulovanými konzolemi a uloženými hrami (`?language=cs`, `&page=settings`, `&skin=cmp`; jiný port: `npm run preview -- 4174`). Nikdy se nepřipojí k PS5 a nezapíše `config.ini`. |
-| `npm run dist:win` / `dist:mac` / `dist:linux` | Instalátory (viz [build/windows/build.bat](../build/windows/build.bat) pro přibalený Python pro Windows). |
+| `npm run dist` / `dist:portable` | Instalátory (viz [build/windows/build.bat](../build/windows/build.bat) pro přibalený Python pro Windows). |
 
 V Linuxu nahrávání otevírá porty 1004–1006 přes `pkexec` (PolicyKit);
 nespouštějte celou aplikaci jako root.
@@ -386,7 +383,7 @@ Struktura projektu:
 
 | Složka | Obsah |
 | --- | --- |
-| `electron/` | Desktopová aplikace; `electron/enhanced/` obsahuje vše, co přidává GarlicTransfer Enhanced |
+| `src-tauri/`, `src/` | Desktopová aplikace; `src/enhanced/` obsahuje vše, co přidává GarlicTransfer Enhanced |
 | `poc/` | Backend v Pythonu (protokol Data Transfer, knihovna, editor uložených her) |
 | `android/`, `ios/` | Mobilní verze |
 | `build/` | Zdroje pro balení (ikony, Linux, macOS, `build/windows/`) |
@@ -401,7 +398,7 @@ Vaše nastavení, přihlašovací údaje GarlicSaves, uložené hry a záznamy
 do commitu.
 
 [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) vysvětluje, jak spolu fungují
-aplikace Electron, backend v Pythonu a orákula a jak slučovat nové verze
+aplikace Tauri, backend v Pythonu a orákula a jak slučovat nové verze
 GarlicTransfer.
 
 ## Podpořte projekt
@@ -443,7 +440,7 @@ je také uvádí.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), čtečka inventáře Wilds z
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Názvy předmětů Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) od [@kvasszn](https://github.com/kvasszn).
-- Editory pozic: Dark Souls I, II a III, Elden Ring a Nightreign od [@alfizari](https://github.com/alfizari) (Apache-2.0 a MIT), přepsané v `save-editors/`.
+- Editory pozic: Dark Souls I, II a III, Elden Ring a Nightreign od [@alfizari](https://github.com/alfizari) (Apache-2.0 a MIT), přepsané v `src-tauri/core/src/save_editors/`.
 - Data titulů PS4/PS5: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) od [@andshrew](https://github.com/andshrew) (MIT).
 
 ## Licence
