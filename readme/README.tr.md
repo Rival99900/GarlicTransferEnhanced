@@ -252,7 +252,7 @@ En son sürümü [sürümler sayfasından](https://github.com/Rival99900/GarlicT
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (yükleme root gerektirir) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc imzalı: SideStore, AltStore, Sideloadly veya iloader ile kurun) |
 
-iOS uygulaması [`ios/`](../ios/README.md) klasöründen derlenir. Yazarı jxz4y GitHub'dan yasaklandı ve GarlicTransfer-iOS deposu hesapla birlikte kayboldu; bu yüzden iOS uygulamasının bakımını artık GarlicTransfer Enhanced üstleniyor: `ios/`, [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS kodunu (sürüm 0.4.30; commit [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) içinde) bizim değişikliklerimizle izler. Varsayılan simge, `build/ios-overrides/` içindeki Enhanced simgesidir (GarlicTransfer'ın mevsimlik simgesi yerine); Angel Garlic ve Enhanced Garlic, uygulama ayarlarında alternatif simgeler olarak kalır.
+iOS uygulaması [`ios/`](../ios/README.md) klasöründen derlenir. Yazarı (eski adıyla jxz4y) [@jxzvyy](https://github.com/jxzvyy) olarak GitHub'a döndü ve bağımsız uygulamayı [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) deposunda sürdürüyor. GarlicTransfer Enhanced burada kendi sürümünü derlemeye devam ediyor: `ios/`, [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS kodunu (sürüm 0.4.30; commit [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) içinde) bizim değişikliklerimizle izler. Varsayılan simge, `build/ios/overrides/` içindeki Enhanced simgesidir (GarlicTransfer'ın mevsimlik simgesi yerine); Angel Garlic ve Enhanced Garlic, uygulama ayarlarında alternatif simgeler olarak kalır.
 
 Güncellemeleri iPhone'da almak için iPhone'da bu düğmelerden birini açın ve
 kaynağı imzalama uygulamanıza ekleyin:
@@ -431,7 +431,7 @@ sürüm de onları listeler.
   çok daha fazlası, ayrıca Enhanced'de
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) (Eşleştir / Yeniden
   eşleştir / Unut, düzenleyici dosyaları AppData dışında).
-- **jxz4y**: iOS uygulamasını başlattı ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)); yerel JB worker'ı, güncelleyicisi, kayıt araçları ve simgeleriyle (Angel Garlic, Classic ve Enhanced) `ios/` içine kopyalandı. Hesabı ve deposu artık yok; iOS uygulamasının bakımını artık burada [@Rival99900](https://github.com/Rival99900) yapıyor.
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): iOS uygulamasını başlattı ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)); yerel JB worker'ı, güncelleyicisi, kayıt araçları ve simgeleriyle (Angel Garlic, Classic ve Enhanced) `ios/` içine kopyalandı. GitHub'a döndü ve uygulamayı [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) deposunda sürdürüyor; buradaki sürümün bakımını [@Rival99900](https://github.com/Rival99900) yapıyor.
 - [@m2k7m](https://github.com/m2k7m): iOS uygulamasının kullandığı [ReRegion](https://github.com/m2k7m/re-region-web).
 - **nobunaga_ita** (Discord): yerel worker'ı jailbreak'li bir PS5'te test ediyor.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -439,7 +439,7 @@ sürüm de onları listeler.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) ve Discord'da sorun bildiren veya günlük gönderen herkes.
 - Enhanced'e birleştirilen pull request'ler: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)),
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) üzerinden Wilds envanter okuyucusu.
 - Monster Hunter Wilds eşya adları: [@kvasszn](https://github.com/kvasszn) tarafından [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).

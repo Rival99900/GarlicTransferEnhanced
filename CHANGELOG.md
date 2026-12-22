@@ -20,14 +20,11 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   change or remove what the inventory holds, one by one or all at once.
   HP, stamina, souls and quantities go up to 999999999, or to the most the
   save can hold.
-- Dark Souls II: intensity of each bonfire (Bonfire Ascetic), maximum HP,
-  stamina, equip load, physical defense and poise, numbers behind the ring
-  effects (HP, attack, defense, magic defense...), spell uses given back by a
-  bonfire, carry limit. All but the bonfires are kept in the game data of the
-  save (userdata0021), for every character: play offline with them. A change
-  raises the version of that data, meant to make the console prefer it to its
-  own.
-  Each panel names its file, the files to put back together are listed, and a
+- Dark Souls II: intensity of each bonfire (Bonfire Ascetic). The game computes
+  the maximum HP, stamina, equip load, defenses, spell uses after a rest and
+  ring effects with its own tables and ignores the copy in the save (tested in
+  game): the editor does not offer them.
+  The page names each file, the files to put back together are listed, and a
   character and a world from two different exports are pointed out.
 - Dark Souls III: bonfires by area, bosses, storage box. Dark Souls:
   Remastered: warp between bonfires. Elden Ring: Sites of Grace, map
@@ -42,8 +39,9 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   decrypted is opened by its file or by its folder.
 - Every edit first copies the save files to a backup folder, and the Save
   Editor keeps its own log, added to the bug report with the activity log.
-- The iOS app is built here, from the ios/ folder of GarlicTransfer: the
-  former GarlicTransfer iOS repository is gone. Default icon: Enhanced.
+- The iOS app is built here, from the ios/ folder of GarlicTransfer. Default
+  icon: Enhanced. The jxz4y repository is gone; its author is back as @jxzvyy
+  and continues the standalone app in jxzvyy/GarlicTransfer-iOS.
 - Automatic updates on macOS (the app replaces itself in Applications, after a
   check of its signature) and for the .deb (sudo without a password, else
   pkexec), like the Windows setup, the portable exe and the AppImage.
@@ -54,6 +52,9 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   Windows portable exe: 113 to 26 MB. Same data folder; the preferences kept
   by Electron are read once. The PS5 protocol is still the Python backend
   (poc/).
+- build/ sorted by system (python/, windows/, macos/, linux/, ios/), .gitignore
+  and .gitattributes redone: saves, accounts, logs, keys and packages can no
+  longer be committed by mistake. Examples and tests use made-up IDs only.
 - Smaller packages: the bundled Python (Windows, macOS) leaves out what the
   backend never loads, one list of titles instead of four files, link-time
   optimization, better compression. Windows setup 126 to 15 MB, .deb 104 to

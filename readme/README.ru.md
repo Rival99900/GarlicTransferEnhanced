@@ -257,7 +257,7 @@ GarlicTransfer и всегда выше его последней версии, 
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (для загрузки нужен root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (альфа, ad-hoc подпись: устанавливайте через SideStore, AltStore, Sideloadly или iloader) |
 
-Приложение iOS собирается из [`ios/`](../ios/README.md). Его автор, jxz4y, был заблокирован на GitHub, и репозиторий GarlicTransfer-iOS исчез вместе с аккаунтом, поэтому теперь GarlicTransfer Enhanced сам поддерживает приложение iOS: `ios/` следует коду iOS из [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (версия 0.4.30; коммит указан в [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) с нашими изменениями. Значок по умолчанию — значок Enhanced из `build/ios-overrides/` (вместо сезонного значка GarlicTransfer); Angel Garlic и Enhanced Garlic остаются доступны как альтернативные значки в настройках приложения.
+Приложение iOS собирается из [`ios/`](../ios/README.md). Его автор (ранее jxz4y) вернулся на GitHub как [@jxzvyy](https://github.com/jxzvyy) и продолжает отдельное приложение в [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced по-прежнему собирает здесь собственную версию: `ios/` следует коду iOS из [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (версия 0.4.30; коммит указан в [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) с нашими изменениями. Значок по умолчанию — значок Enhanced из `build/ios/overrides/` (вместо сезонного значка GarlicTransfer); Angel Garlic и Enhanced Garlic остаются доступны как альтернативные значки в настройках приложения.
 
 Чтобы получать обновления на iPhone, откройте на нём одну из этих кнопок и
 добавьте источник в своё приложение для подписи:
@@ -435,7 +435,7 @@ GarlicTransfer Enhanced существует благодаря GarlicTransfer �
   другое в upstream, а также
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) в Enhanced
   (Сопряжение / Повторное сопряжение / Забыть, файлы редактора вне AppData).
-- **jxz4y**: начал приложение iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), перенесённое в `ios/` вместе с локальным JB-воркером, обновлением, инструментами для сохранений и значками (Angel Garlic, Classic и Enhanced). Аккаунт и репозиторий исчезли; теперь приложение iOS поддерживает здесь [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): начал приложение iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), перенесённое в `ios/` вместе с локальным JB-воркером, обновлением, инструментами для сохранений и значками (Angel Garlic, Classic и Enhanced). Вернулся на GitHub и продолжает приложение в [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); здешнюю версию поддерживает [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), который использует приложение для iOS.
 - **nobunaga_ita** (Discord): тестирует локальный воркер на PS5 с джейлбрейком.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -443,7 +443,7 @@ GarlicTransfer Enhanced существует благодаря GarlicTransfer �
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) и все, кто сообщал о проблемах или присылал журналы в Discord.
 - Pull request'ы, слитые в Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), чтение инвентаря Wilds из
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Названия предметов Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) от [@kvasszn](https://github.com/kvasszn).

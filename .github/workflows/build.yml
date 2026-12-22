@@ -65,16 +65,16 @@ jobs:
             const ios = record.release || record.version;
             if (!/^\d+\.\d+\.\d+$/.test(ios || "")) { console.log("::error::ios/UPSTREAM.json has no release version"); process.exit(1); }
             for (const file of record.overrides || []) {
-              const ours = fs.readFileSync("build/ios-overrides/" + file);
-              if (!ours.equals(fs.readFileSync("ios/" + file))) { console.log(`::error::ios/${file} differs from build/ios-overrides: run scripts/sync-ios.cjs`); process.exit(1); }
+              const ours = fs.readFileSync("build/ios/overrides/" + file);
+              if (!ours.equals(fs.readFileSync("ios/" + file))) { console.log(`::error::ios/${file} differs from build/ios/overrides: run scripts/sync-ios.cjs`); process.exit(1); }
             }
             console.log(ios);
           ')"
-          # Our iOS changes (build/ios-patches/, listed in ios/UPSTREAM.json)
+          # Our iOS changes (build/ios/patches/, listed in ios/UPSTREAM.json)
           # are applied on top of the synced port.
           for patch in $(node -p '(require("./ios/UPSTREAM.json").patches || []).join(" ")'); do
-            git apply --reverse --check "build/ios-patches/$patch" \
-              || { echo "::error::build/ios-patches/$patch is not applied to ios/: run scripts/sync-ios.cjs"; exit 1; }
+            git apply --reverse --check "build/ios/patches/$patch" \
+              || { echo "::error::build/ios/patches/$patch is not applied to ios/: run scripts/sync-ios.cjs"; exit 1; }
           done
           # The translated READMEs in readme/ link back to the English one.
           for readme in readme/README.*.md; do
@@ -182,11 +182,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      # Without what the backend never uses (build/slim_python.py).
+      # Without what the backend never uses (build/python/slim_python.py).
       - name: Bundle Windows Python
         shell: pwsh
         run: |
-          python build/bundle_windows_python.py
+          python build/python/bundle_windows_python.py
           if ($LASTEXITCODE -ne 0) { throw 'The Python for Windows was not prepared' }
           Copy-Item -Recurse poc build/poc
           & build/windows-python/python.exe -c "import cryptography; from cryptography.hazmat.primitives import cmac; print(cryptography.__version__)"
@@ -229,7 +229,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Bundle portable macOS Python and dependencies
-        run: python build/bundle_macos_python.py
+        run: python build/python/bundle_macos_python.py
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
@@ -287,7 +287,7 @@ jobs:
           hdiutil attach "$dmg" -mountpoint "$mount" -nobrowse -readonly
           trap 'hdiutil detach "$mount" || true' EXIT
           ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
-          python build/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch '${{ matrix.arch }}'
+          python build/python/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch '${{ matrix.arch }}'
           lipo -archs "$relocated/GarlicTransferEnhanced.app/Contents/MacOS/GarlicTransferEnhanced" | grep -q 'x86_64 arm64'
           # The app opens and stays open.
           export GTE_DATA="$RUNNER_TEMP/data"

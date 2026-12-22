@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "Offset esadecimale",
     "Save file editor": "Editor di file di salvataggio",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b o 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef o 1311768467294899695",
     "Account name": "Nome dell’account",
     "{0}, Account ID {1}": "{0}, ID account {1}",
     "This account is already saved.": "Questo account è già salvato.",

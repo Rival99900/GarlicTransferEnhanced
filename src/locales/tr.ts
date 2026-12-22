@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "Onaltılık konum",
     "Save file editor": "Kayıt dosyası düzenleyicisi",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b veya 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef veya 1311768467294899695",
     "Account name": "Hesap adı",
     "{0}, Account ID {1}": "{0}, hesap kimliği {1}",
     "This account is already saved.": "Bu hesap zaten kayıtlı.",

@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "Przesunięcie szesnastkowe",
     "Save file editor": "Edytor plików zapisu",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b lub 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef lub 1311768467294899695",
     "Account name": "Nazwa konta",
     "{0}, Account ID {1}": "{0}, ID konta {1}",
     "This account is already saved.": "To konto jest już zapisane.",

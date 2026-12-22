@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "Heksadesimaalinen siirtymä",
     "Save file editor": "Tallennustiedostojen editori",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b tai 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef tai 1311768467294899695",
     "Account name": "Tilin nimi",
     "{0}, Account ID {1}": "{0}, tilitunnus {1}",
     "This account is already saved.": "Tämä tili on jo tallennettu.",

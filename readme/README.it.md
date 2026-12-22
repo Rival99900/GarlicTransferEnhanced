@@ -261,7 +261,7 @@ Scarica l'ultima versione dalla [pagina delle release](https://github.com/Rival9
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (il caricamento richiede il root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, firmato ad hoc: installalo con SideStore, AltStore, Sideloadly o iloader) |
 
-L'app iOS viene compilata da [`ios/`](../ios/README.md). Il suo autore, jxz4y, è stato bannato da GitHub e il repository GarlicTransfer-iOS è sparito con l'account, quindi ora è GarlicTransfer Enhanced a mantenere l'app iOS: `ios/` segue il codice iOS di [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versione 0.4.30; il commit è in [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) con le nostre modifiche. L'icona predefinita è l'icona Enhanced di `build/ios-overrides/` (al posto dell'icona stagionale di GarlicTransfer); Angel Garlic ed Enhanced Garlic restano disponibili come icone alternative nelle impostazioni dell'app.
+L'app iOS viene compilata da [`ios/`](../ios/README.md). Il suo autore (prima jxz4y) è tornato su GitHub come [@jxzvyy](https://github.com/jxzvyy) e continua l'app autonoma in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced continua a compilare qui la propria versione: `ios/` segue il codice iOS di [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versione 0.4.30; il commit è in [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) con le nostre modifiche. L'icona predefinita è l'icona Enhanced di `build/ios/overrides/` (al posto dell'icona stagionale di GarlicTransfer); Angel Garlic ed Enhanced Garlic restano disponibili come icone alternative nelle impostazioni dell'app.
 
 Per ricevere gli aggiornamenti sull'iPhone, apri sull'iPhone uno di questi
 pulsanti per aggiungere la sorgente alla tua app di firma:
@@ -443,7 +443,7 @@ Ogni release le cita.
   molto altro in upstream, più
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) in Enhanced
   (Abbina / Abbina di nuovo / Dimentica, file dell'editor fuori da AppData).
-- **jxz4y**: ha avviato l'app iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copiata in `ios/` con il worker JB locale, l'aggiornamento, gli strumenti per i salvataggi e le icone (Angel Garlic, Classic ed Enhanced). L'account e il repository non esistono più; ora l'app iOS è mantenuta qui da [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): ha avviato l'app iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copiata in `ios/` con il worker JB locale, l'aggiornamento, gli strumenti per i salvataggi e le icone (Angel Garlic, Classic ed Enhanced). È tornato su GitHub e continua l'app in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); la versione di qui è mantenuta da [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), usato dall'app iOS.
 - **nobunaga_ita** (Discord): prova il worker locale su una PS5 con jailbreak.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -451,7 +451,7 @@ Ogni release le cita.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) e tutti quelli che hanno segnalato problemi o inviato registri su Discord.
 - Pull request unite in Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), il lettore dell'inventario di Wilds da
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Nomi degli oggetti di Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) di [@kvasszn](https://github.com/kvasszn).

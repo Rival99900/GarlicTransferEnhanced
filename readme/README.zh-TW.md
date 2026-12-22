@@ -205,7 +205,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 | Android | `GarlicTransferEnhanced-<version>-android.apk`（上傳需要 root） |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（alpha，ad-hoc 簽名：用 SideStore、AltStore、Sideloadly 或 iloader 安裝） |
 
-iOS 應用程式由 [`ios/`](../ios/README.md) 建置。其作者 jxz4y 已被 GitHub 封鎖，GarlicTransfer-iOS 儲存庫也隨帳號消失，因此現在由 GarlicTransfer Enhanced 自行維護 iOS 應用程式：`ios/` 跟隨 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) 的 iOS 程式碼（版本 0.4.30，提交記錄在 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)）並加入我們的修改。預設圖示是 `build/ios-overrides/` 中的 Enhanced 圖示（取代 GarlicTransfer 的節日圖示）；Angel Garlic 和 Enhanced Garlic 仍可在應用程式設定中作為替代圖示使用。
+iOS 應用程式由 [`ios/`](../ios/README.md) 建置。其作者（原 jxz4y）已以 [@jxzvyy](https://github.com/jxzvyy) 的身分回到 GitHub，並在 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 繼續開發獨立應用程式。GarlicTransfer Enhanced 仍在此建置自己的版本：`ios/` 跟隨 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) 的 iOS 程式碼（版本 0.4.30，提交記錄在 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)）並加入我們的修改。預設圖示是 `build/ios/overrides/` 中的 Enhanced 圖示（取代 GarlicTransfer 的節日圖示）；Angel Garlic 和 Enhanced Garlic 仍可在應用程式設定中作為替代圖示使用。
 
 要在 iPhone 上獲取更新，請在 iPhone 上開啟以下任一按鈕，把來源新增到你的簽名
 應用：
@@ -374,7 +374,7 @@ GarlicTransfer Enhanced 的存在離不開 GarlicTransfer 和以下各位。每�
 - [@SkillerCMP](https://github.com/SkillerCMP)（Skiller）：上游的皮膚、CMP 佈局、存檔編輯器等眾多內容，
   以及 Enhanced 中的 [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   （配對 / 重新配對 / 移除配對，存檔編輯器檔案移出 AppData）。
-- **jxz4y**：開創了 iOS 應用程式（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)），連同本機 JB worker、更新程式、存檔工具和應用程式圖示（Angel Garlic、Classic 和 Enhanced）一起複製到 `ios/`。其帳號和儲存庫已不復存在；iOS 應用程式現由 [@Rival99900](https://github.com/Rival99900) 在此維護。
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y)：開創了 iOS 應用程式（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)），連同本機 JB worker、更新程式、存檔工具和應用程式圖示（Angel Garlic、Classic 和 Enhanced）一起複製到 `ios/`。現已回到 GitHub，並在 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 繼續開發該應用程式；此處的版本由 [@Rival99900](https://github.com/Rival99900) 維護。
 - [@m2k7m](https://github.com/m2k7m)：[ReRegion](https://github.com/m2k7m/re-region-web)，供 iOS 應用使用。
 - **nobunaga_ita**（Discord）：在已越獄的 PS5 上測試本地工作程式。
 - [@Rival99900](https://github.com/Rival99900)：GarlicTransfer Enhanced（[Ko-fi](https://ko-fi.com/rival960)）。
@@ -382,7 +382,7 @@ GarlicTransfer Enhanced 的存在離不開 GarlicTransfer 和以下各位。每�
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911)，以及所有在 Discord 上報告問題或傳送日誌的人。
 - 合併到 Enhanced 的拉取請求：[@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))，以及來自
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) 的 Wilds 物品讀取功能。
 - Monster Hunter Wilds 物品名稱：[@kvasszn](https://github.com/kvasszn) 的 [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。

@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "十六進位偏移量",
     "Save file editor": "存檔檔案編輯器",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b 或 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef 或 1311768467294899695",
     "Account name": "帳號名稱",
     "{0}, Account ID {1}": "{0}，帳號 ID {1}",
     "This account is already saved.": "此帳號已儲存。",

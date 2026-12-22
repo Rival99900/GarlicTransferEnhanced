@@ -1,14 +1,14 @@
-# Normalise line endings in the repository; check out with the endings each
-# tool expects.
+# LF in the repository and on every computer, except for Windows scripts.
 * text=auto eol=lf
-
-# Windows scripts need CRLF.
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 *.nsh text eol=crlf
 
-# Binaries: no line-ending or diff processing.
+# Patches must stay as they are to apply.
+*.patch -text
+
+# Binaries: no line-ending change, no text diff.
 *.png binary
 *.webp binary
 *.ico binary
@@ -17,20 +17,33 @@
 *.ttf binary
 *.elf binary
 *.db binary
+*.gz binary
 *.zip binary
 *.jar binary
 
-# GitHub language statistics and diffs: generated files and vendored data.
-electron/locales/*.js linguist-generated=true
-electron/locales/source.json linguist-generated=true
+# Generated files: folded in the diffs of GitHub, left out of its statistics.
 package-lock.json linguist-generated=true -diff
+src-tauri/Cargo.lock linguist-generated=true -diff
+src-tauri/core/data/texts.json linguist-generated=true -diff
+src/locales/source.json linguist-generated=true
+src/locales/*.ts linguist-generated=true
+
+# Data and code that come from other projects.
 data/*.tsv linguist-vendored=true -diff
 ios/App/Resources/*.tsv linguist-vendored=true -diff
+src-tauri/core/data/save-editors/** linguist-vendored=true
 poc/local_worker/src/** linguist-vendored=true
+build/ios/patches/** linguist-vendored=true
+
+# Documentation.
 docs/** linguist-documentation=true
+readme/** linguist-documentation=true
 examples/** linguist-documentation=true
 
-# Left out of "git archive" source downloads.
+# Not in the "Source code" downloads of a release: only useful with Git.
+.gitattributes export-ignore
+.gitignore export-ignore
 .github/ export-ignore
-tests/ export-ignore
 docs/history/ export-ignore
+docs/reports/ export-ignore
+tests/ export-ignore

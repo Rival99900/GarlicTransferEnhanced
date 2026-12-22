@@ -22,7 +22,7 @@ copy('.github/release-notes', 'release-notes', file => /\/v[^/]*\.md$/.test(file
 copy('requirements.txt', 'requirements.txt');
 copy('LICENSE', 'LICENSE');
 if (windows) {
-  if (!existsSync(join(root, 'build/windows-python/python.exe'))) throw new Error('build/windows-python is missing: see build/windows/README.md.');
+  if (!existsSync(join(root, 'build/windows-python/python.exe'))) throw new Error('build/windows-python is missing: run python build/python/bundle_windows_python.py first.');
   copy('build/windows-python', 'python');
   copy('build/windows/Garlic-Firewall-Helper.bat', 'Garlic-Firewall-Helper.bat');
 }
@@ -31,7 +31,7 @@ if (process.platform === 'darwin' && !windows && python) {
   for (const arch of ['arm64', 'x64']) {
     const site = `build/macos-python/${arch}/lib/python3.12/site-packages`;
     for (const needed of [`build/macos-python/${arch}/bin/python3`, `${site}/cryptography`, `${site}/psutil`]) {
-      if (!existsSync(join(root, needed))) throw new Error(`${needed} is missing: run python3 build/bundle_macos_python.py first.`);
+      if (!existsSync(join(root, needed))) throw new Error(`${needed} is missing: run python3 build/python/bundle_macos_python.py first.`);
     }
   }
   copy('build/macos-python', 'python');

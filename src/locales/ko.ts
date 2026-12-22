@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "16진 오프셋",
     "Save file editor": "세이브 파일 편집기",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b 또는 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef 또는 1311768467294899695",
     "Account name": "계정 이름",
     "{0}, Account ID {1}": "{0}, 계정 ID {1}",
     "This account is already saved.": "이미 저장된 계정입니다.",

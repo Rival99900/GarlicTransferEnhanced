@@ -12,7 +12,7 @@ import urllib.request
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from slim_python import slim_macos  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 RELEASE = "20261201"
 PYTHON_VERSION = "3.12.16"
 # Immutable python-build-standalone release assets and their published digests.

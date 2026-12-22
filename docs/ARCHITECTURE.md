@@ -189,12 +189,12 @@ The scripts are classic scripts that share globals, so their order in
 - `android/`: Kotlin port. `:core` is a pure-Kotlin protocol library tested
   on the JVM against an emulated console; `:app` is the Jetpack Compose app.
 - `ios/`: Swift/SwiftUI app started by jxz4y (upstream pull request #70).
-  jxz4y's account and the standalone GarlicTransfer-iOS repository are gone
-  (December 2026), so GarlicTransfer Enhanced maintains the iOS app: `ios/` is
-  a copy of the `ios/` folder of earthonion/GarlicTransfer.
+  Their first account and repository are gone; they are back as [@jxzvyy](https://github.com/jxzvyy)
+  with a new standalone repository, [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS).
+  GarlicTransfer Enhanced maintains its own version: `ios/` is a copy of the `ios/` folder of earthonion/GarlicTransfer.
   `node scripts/sync-ios.cjs <GarlicTransfer checkout>` refreshes it, applies
-  `build/ios-overrides/` (the Enhanced icon as `Branding/ChristmasGarlic.png`, the
-  app's default icon) and our patches (`build/ios-patches/`), and writes the
+  `build/ios/overrides/` (the Enhanced icon as `Branding/ChristmasGarlic.png`, the
+  app's default icon) and our patches (`build/ios/patches/`), and writes the
   commit, the `project.yml` version and the GarlicTransfer release in
   `ios/UPSTREAM.json`. `ios.yml` builds with that release version
   (`MARKETING_VERSION`) and runs the app's `VerifyAppIcons.py`. It cannot be built or tested on Linux; see `ios/README.md`.
@@ -237,7 +237,7 @@ hand.
 
 Keeping them small:
 
-- `build/slim_python.py` removes from the bundled Python (Windows, macOS) what
+- `build/python/slim_python.py` removes from the bundled Python (Windows, macOS) what
   the backend never loads. A new import in `poc/` may need a part it removes:
   `tests/python/test_slim_python.py` fails then.
 - `scripts/shrink-packages.mjs`, after `tauri build` on Linux and macOS, packs

@@ -34,6 +34,7 @@
       "../build/icons/32x32.png",
       "../build/icons/128x128.png",
       "../build/icons/256x256.png",
+      "../build/icons/512x512.png",
       "icons/icon.ico",
       "icons/icon.icns"
     ],

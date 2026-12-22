@@ -8,9 +8,9 @@
 // (a checkout of the old standalone port still works: its root is the port).
 // Every file of the port except .git and .github replaces ios/ (files
 // that are gone upstream are removed), and ios/UPSTREAM.json records the
-// commit, version and latest release tag. Files in build/ios-overrides/ then replace their
+// commit, version and latest release tag. Files in build/ios/overrides/ then replace their
 // counterpart (the Enhanced app icon, for example) and are listed in
-// ios/UPSTREAM.json. Then the patches in build/ios-patches/ (changes of
+// ios/UPSTREAM.json. Then the patches in build/ios/patches/ (changes of
 // GarlicTransfer Enhanced, such as the pairing window of 0.5.5) are applied
 // with git apply; one that no longer applies is reported and left out.
 // The build itself is .github/workflows/ios.yml, adapted from the port's own
@@ -24,7 +24,7 @@ const checkout = path.resolve(process.argv[2] || '');
 const embedded = fs.existsSync(path.join(checkout, 'ios', 'project.yml'));
 const source = embedded ? path.join(checkout, 'ios') : checkout;
 const target = path.resolve(__dirname, '../ios');
-const overrides = path.resolve(__dirname, '../build/ios-overrides');
+const overrides = path.resolve(__dirname, '../build/ios/overrides');
 const SKIP = new Set(['.git', '.github', 'UPSTREAM.json']);
 if (!process.argv[2] || !fs.existsSync(path.join(source, 'project.yml'))) {
   console.error('Usage: node scripts/sync-ios.cjs <GarlicTransfer checkout>');
@@ -67,7 +67,7 @@ for (const file of wanted) {
 })(target);
 
 // Function = Apply Patches
-const patchFolder = path.resolve(__dirname, '../build/ios-patches');
+const patchFolder = path.resolve(__dirname, '../build/ios/patches');
 const repository = path.resolve(__dirname, '..');
 const patches = { applied: [], failed: [] };
 for (const name of fs.existsSync(patchFolder) ? fs.readdirSync(patchFolder).filter(file => file.endsWith('.patch')).sort() : []) {

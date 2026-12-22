@@ -313,7 +313,7 @@
     "Pink": "粉色",
     "Teal": "青色",
     "Gray": "灰色",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b 或 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef 或 1311768467294899695",
     "Enter another Account ID…": "输入其他账号 ID…",
     "Enter 16 hexadecimal characters or a decimal PSN account ID.": "请输入 16 位十六进制账号 ID 或十进制 PSN 账号 ID。",
     "Name on the PS5: {0}": "PS5 上的名称：{0}",

@@ -254,7 +254,7 @@ Luați cea mai nouă versiune de pe [pagina de versiuni](https://github.com/Riva
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (încărcarea necesită root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, semnat ad hoc: instalați-l cu SideStore, AltStore, Sideloadly sau iloader) |
 
-Aplicația iOS este construită din [`ios/`](../ios/README.md). Autorul ei, jxz4y, a fost interzis pe GitHub, iar depozitul GarlicTransfer-iOS a dispărut odată cu contul, așa că acum GarlicTransfer Enhanced întreține singur aplicația iOS: `ios/` urmează codul iOS din [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versiunea 0.4.30; commitul este în [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) cu modificările noastre. Pictograma implicită este pictograma Enhanced din `build/ios-overrides/` (în locul pictogramei sezoniere a GarlicTransfer); Angel Garlic și Enhanced Garlic rămân disponibile ca pictograme alternative în setările aplicației.
+Aplicația iOS este construită din [`ios/`](../ios/README.md). Autorul ei (înainte jxz4y) a revenit pe GitHub ca [@jxzvyy](https://github.com/jxzvyy) și continuă aplicația independentă în [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced construiește în continuare aici propria versiune: `ios/` urmează codul iOS din [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versiunea 0.4.30; commitul este în [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) cu modificările noastre. Pictograma implicită este pictograma Enhanced din `build/ios/overrides/` (în locul pictogramei sezoniere a GarlicTransfer); Angel Garlic și Enhanced Garlic rămân disponibile ca pictograme alternative în setările aplicației.
 
 Pentru a primi actualizările pe iPhone, deschideți pe iPhone unul dintre aceste
 butoane ca să adăugați sursa în aplicația de semnare:
@@ -433,7 +433,7 @@ Fiecare versiune îi menționează și ea.
 - [@SkillerCMP](https://github.com/SkillerCMP) (Skiller): teme, aspectul CMP, editorul de salvări și multe altele
   în upstream, plus [#71](https://github.com/earthonion/GarlicTransfer/pull/71) în
   Enhanced (Asociere / Reasociere / Uitare, fișierele editorului în afara AppData).
-- **jxz4y**: a început aplicația iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copiată în `ios/` cu worker-ul JB local, actualizatorul, uneltele pentru salvări și pictogramele (Angel Garlic, Classic și Enhanced). Contul și depozitul nu mai există; aplicația iOS este acum întreținută aici de [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): a început aplicația iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copiată în `ios/` cu worker-ul JB local, actualizatorul, uneltele pentru salvări și pictogramele (Angel Garlic, Classic și Enhanced). A revenit pe GitHub și continuă aplicația în [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); versiunea de aici este întreținută de [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), folosit de aplicația iOS.
 - **nobunaga_ita** (Discord): testează workerul local pe un PS5 cu jailbreak.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -441,7 +441,7 @@ Fiecare versiune îi menționează și ea.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) și toți cei care au raportat probleme sau au trimis jurnale pe Discord.
 - Pull requesturi îmbinate în Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), cititorul de inventar Wilds din
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Numele obiectelor din Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) de [@kvasszn](https://github.com/kvasszn).

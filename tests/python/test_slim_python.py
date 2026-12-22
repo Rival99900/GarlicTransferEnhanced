@@ -1,4 +1,4 @@
-"""The Python bundled with the app (build/slim_python.py) keeps what the backend needs."""
+"""The Python bundled with the app (build/python/slim_python.py) keeps what the backend needs."""
 import importlib.util
 import io
 from pathlib import Path
@@ -10,7 +10,7 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location("slim_python", ROOT / "build" / "slim_python.py")
+spec = importlib.util.spec_from_file_location("slim_python", ROOT / "build" / "python" / "slim_python.py")
 slim = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(slim)
 

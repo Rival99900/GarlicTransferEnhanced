@@ -257,7 +257,7 @@ Hae uusin versio [julkaisusivulta](https://github.com/Rival99900/GarlicTransferE
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (lähetys vaatii rootin) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc -allekirjoitettu: asenna SideStorella, AltStorella, Sideloadlyllä tai iloaderilla) |
 
-iOS-sovellus käännetään kansiosta [`ios/`](../ios/README.md). Sen tekijä jxz4y sai porttikiellon GitHubiin, ja GarlicTransfer-iOS-tietovarasto katosi tilin mukana, joten GarlicTransfer Enhanced ylläpitää nyt iOS-sovellusta itse: `ios/` seuraa [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)-projektin iOS-koodia (versio 0.4.30; commit on tiedostossa [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) meidän muutoksillamme. Oletuskuvake on Enhanced-kuvake kansiosta `build/ios-overrides/` (GarlicTransferin kausikuvakkeen sijaan); Angel Garlic ja Enhanced Garlic ovat yhä valittavissa vaihtoehtoisina kuvakkeina sovelluksen asetuksissa.
+iOS-sovellus käännetään kansiosta [`ios/`](../ios/README.md). Sen tekijä (aiemmin jxz4y) on palannut GitHubiin nimellä [@jxzvyy](https://github.com/jxzvyy) ja jatkaa erillistä sovellusta tietovarastossa [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced kääntää täällä edelleen oman versionsa: `ios/` seuraa [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)-projektin iOS-koodia (versio 0.4.30; commit on tiedostossa [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) meidän muutoksillamme. Oletuskuvake on Enhanced-kuvake kansiosta `build/ios/overrides/` (GarlicTransferin kausikuvakkeen sijaan); Angel Garlic ja Enhanced Garlic ovat yhä valittavissa vaihtoehtoisina kuvakkeina sovelluksen asetuksissa.
 
 Saadaksesi päivitykset iPhoneen avaa iPhonella jokin näistä painikkeista ja lisää
 lähde allekirjoitussovellukseesi:
@@ -439,7 +439,7 @@ ihmisten ansiosta. Jokainen julkaisu mainitsee heidät myös.
   upstreamissa sekä [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   Enhancedissa (Pariuta / Pariuta uudelleen / Unohda, editorin tiedostot pois
   AppDatasta).
-- **jxz4y**: aloitti iOS-sovelluksen ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), joka kopioitiin kansioon `ios/` paikallisen JB-workerin, päivittäjän, tallennustyökalujen ja kuvakkeiden (Angel Garlic, Classic ja Enhanced) kanssa. Tili ja tietovarasto ovat poissa; iOS-sovellusta ylläpitää nyt täällä [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): aloitti iOS-sovelluksen ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), joka kopioitiin kansioon `ios/` paikallisen JB-workerin, päivittäjän, tallennustyökalujen ja kuvakkeiden (Angel Garlic, Classic ja Enhanced) kanssa. On palannut GitHubiin ja jatkaa sovellusta tietovarastossa [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); täällä olevaa versiota ylläpitää [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), jota iOS-sovellus käyttää.
 - **nobunaga_ita** (Discord): testaa paikallista workeria jailbreakatulla PS5:llä.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -447,7 +447,7 @@ ihmisten ansiosta. Jokainen julkaisu mainitsee heidät myös.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) sekä kaikki, jotka ilmoittivat ongelmista tai lähettivät lokeja Discordissa.
 - Enhancediin yhdistetyt pull requestit: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), Wildsin inventaarion lukija pull requestista
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Monster Hunter Wildsin esineiden nimet: [@kvasszn](https://github.com/kvasszn):n [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor).

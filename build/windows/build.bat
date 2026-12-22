@@ -35,7 +35,7 @@ call npm ci || goto :fail
 
 if not exist build\windows-python\python.exe (
     echo [PYTHON] the private Python of the app
-    python build\bundle_windows_python.py || goto :fail
+    python build\python\bundle_windows_python.py || goto :fail
 )
 
 if "%RUNTESTS%"=="1" (

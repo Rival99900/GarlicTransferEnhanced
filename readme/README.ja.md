@@ -240,7 +240,7 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk`（アップロードには root が必要） |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（アルファ、ad-hoc 署名：SideStore、AltStore、Sideloadly、iloader でインストール） |
 
-iOS アプリは [`ios/`](../ios/README.md) からビルドされます。作者の jxz4y は GitHub から BAN され、GarlicTransfer-iOS リポジトリもアカウントとともに消えたため、iOS アプリは GarlicTransfer Enhanced 自身が保守しています。`ios/` は [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) の iOS コード（リリース 0.4.30、コミットは [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) に記録）に私たちの変更を加えたものです。既定のアイコンは `build/ios-overrides/` の Enhanced アイコンです（GarlicTransfer の季節アイコンの代わり）。Angel Garlic と Enhanced Garlic もアプリの設定で別アイコンとして選べます。
+iOS アプリは [`ios/`](../ios/README.md) からビルドされます。作者（旧 jxz4y）は [@jxzvyy](https://github.com/jxzvyy) として GitHub に復帰し、単体のアプリを [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) で開発し続けています。GarlicTransfer Enhanced は引き続きここで独自のバージョンをビルドしています：`ios/` は [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) の iOS コード（リリース 0.4.30、コミットは [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) に記録）に私たちの変更を加えたものです。既定のアイコンは `build/ios/overrides/` の Enhanced アイコンです（GarlicTransfer の季節アイコンの代わり）。Angel Garlic と Enhanced Garlic もアプリの設定で別アイコンとして選べます。
 
 iPhone でアップデートを受け取るには、iPhone で次のいずれかのボタンを開き、
 署名アプリにソースを追加してください：
@@ -419,7 +419,7 @@ GarlicTransfer Enhanced は GarlicTransfer と以下の方々のおかげで存�
 - [@SkillerCMP](https://github.com/SkillerCMP)（Skiller）：上流のスキン、CMP レイアウト、セーブエディターなど多数、
   さらに Enhanced の [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   （ペアリング / 再ペアリング / 削除、エディターのファイルを AppData の外へ）。
-- **jxz4y**：iOS アプリを始めた人です（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)）。ローカル JB ワーカー、アップデーター、セーブ用ツール、アプリアイコン（Angel Garlic、Classic、Enhanced）とともに `ios/` に取り込みました。アカウントとリポジトリは消え、現在は [@Rival99900](https://github.com/Rival99900) がここで iOS アプリを保守しています。
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y)：iOS アプリを始めた人です（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)）。ローカル JB ワーカー、アップデーター、セーブ用ツール、アプリアイコン（Angel Garlic、Classic、Enhanced）とともに `ios/` に取り込みました。GitHub に復帰し、[jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) でアプリの開発を続けています。ここにあるバージョンは [@Rival99900](https://github.com/Rival99900) が管理しています。
 - [@m2k7m](https://github.com/m2k7m)：iOS アプリで使われている [ReRegion](https://github.com/m2k7m/re-region-web)。
 - **nobunaga_ita**（Discord）：脱獄済み PS5 でローカルワーカーをテスト。
 - [@Rival99900](https://github.com/Rival99900)：GarlicTransfer Enhanced（[Ko-fi](https://ko-fi.com/rival960)）。
@@ -427,7 +427,7 @@ GarlicTransfer Enhanced は GarlicTransfer と以下の方々のおかげで存�
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911)、そして Discord で問題を報告したりログを送ったりしてくれたすべての方。
 - Enhanced に取り込んだプルリクエスト：[@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71))、
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73) のワイルズのインベントリ読み取り。
 - モンスターハンターワイルズのアイテム名：[@kvasszn](https://github.com/kvasszn) の [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor)。

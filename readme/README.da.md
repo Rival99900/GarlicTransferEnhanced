@@ -249,7 +249,7 @@ Hent den nyeste version på [release-siden](https://github.com/Rival99900/Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (upload kræver root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc-signeret: installér med SideStore, AltStore, Sideloadly eller iloader) |
 
-iOS-appen bygges fra [`ios/`](../ios/README.md). Dens ophavsmand, jxz4y, er blevet udelukket fra GitHub, og repositoriet GarlicTransfer-iOS forsvandt med kontoen, så GarlicTransfer Enhanced vedligeholder nu selv iOS-appen: `ios/` følger iOS-koden fra [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (version 0.4.30; commit'en står i [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) med vores ændringer. Standardikonet er Enhanced-ikonet fra `build/ios-overrides/` (i stedet for GarlicTransfers sæsonikon); Angel Garlic og Enhanced Garlic kan stadig vælges som alternative ikoner i appens indstillinger.
+iOS-appen bygges fra [`ios/`](../ios/README.md). Dens ophavsmand (tidligere jxz4y) er tilbage på GitHub som [@jxzvyy](https://github.com/jxzvyy) og udvikler igen den selvstændige app i [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced bygger fortsat sin egen version her: `ios/` følger iOS-koden fra [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (version 0.4.30; commit'en står i [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) med vores ændringer. Standardikonet er Enhanced-ikonet fra `build/ios/overrides/` (i stedet for GarlicTransfers sæsonikon); Angel Garlic og Enhanced Garlic kan stadig vælges som alternative ikoner i appens indstillinger.
 
 For at få opdateringerne på iPhonen skal du åbne en af disse knapper på iPhonen
 for at tilføje kilden til din signeringsapp:
@@ -427,7 +427,7 @@ Hver release nævner dem også.
 - [@SkillerCMP](https://github.com/SkillerCMP) (Skiller): skins, CMP-layoutet, gemmeredigeringen og meget mere
   upstream, plus [#71](https://github.com/earthonion/GarlicTransfer/pull/71) i
   Enhanced (Par / Par igen / Glem, redigeringens filer uden for AppData).
-- **jxz4y**: startede iOS-appen ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), kopieret ind i `ios/` med lokal JB-worker, opdatering, save-værktøjer og app-ikoner (Angel Garlic, Classic og Enhanced). Kontoen og repositoriet er væk; iOS-appen vedligeholdes nu her af [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): startede iOS-appen ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), kopieret ind i `ios/` med lokal JB-worker, opdatering, save-værktøjer og app-ikoner (Angel Garlic, Classic og Enhanced). Er tilbage på GitHub og fortsætter appen i [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); versionen her vedligeholdes af [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), som iOS-appen bruger.
 - **nobunaga_ita** (Discord): tester den lokale worker på en jailbreaket PS5.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -435,7 +435,7 @@ Hver release nævner dem også.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) og alle, der har rapporteret problemer eller sendt logfiler på Discord.
 - Pull requests flettet ind i Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), Wilds-inventarlæseren fra
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Genstandsnavne i Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) af [@kvasszn](https://github.com/kvasszn).

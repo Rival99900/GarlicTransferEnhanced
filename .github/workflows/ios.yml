@@ -1,8 +1,8 @@
 name: Build GarlicTransfer iOS
-# The iOS app of GarlicTransfer Enhanced (ios/). jxz4y's standalone port is
-# gone with its owner's account (December 2026): ios/ now follows the ios/
+# The iOS app of GarlicTransfer Enhanced (ios/). Its author continues the
+# standalone app in jxzvyy/GarlicTransfer-iOS; this one follows the ios/
 # folder of earthonion/GarlicTransfer (scripts/sync-ios.cjs, ios/UPSTREAM.json)
-# with our patches (build/ios-patches/). Steps follow GarlicTransfer's own
+# with our patches (build/ios/patches/). Steps follow GarlicTransfer's own
 # ios.yml. This workflow never runs by itself: build.yml calls it for a
 # release tag, or start it by hand from the Actions tab.
 on:

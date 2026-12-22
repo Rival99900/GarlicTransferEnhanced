@@ -267,7 +267,7 @@
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (το ανέβασμα χρειάζεται root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, υπογραφή ad hoc: εγκαταστήστε το με SideStore, AltStore, Sideloadly ή iloader) |
 
-Η εφαρμογή iOS δημιουργείται από το [`ios/`](../ios/README.md). Ο δημιουργός της, jxz4y, αποκλείστηκε από το GitHub και το αποθετήριο GarlicTransfer-iOS χάθηκε μαζί με τον λογαριασμό, οπότε το GarlicTransfer Enhanced συντηρεί πλέον μόνο του την εφαρμογή iOS: το `ios/` ακολουθεί τον κώδικα iOS του [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (έκδοση 0.4.30· το commit βρίσκεται στο [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) με τις δικές μας αλλαγές. Το προεπιλεγμένο εικονίδιο είναι το εικονίδιο Enhanced από το `build/ios-overrides/` (στη θέση του εποχικού εικονιδίου του GarlicTransfer)· τα Angel Garlic και Enhanced Garlic παραμένουν διαθέσιμα ως εναλλακτικά εικονίδια στις ρυθμίσεις της εφαρμογής.
+Η εφαρμογή iOS δημιουργείται από το [`ios/`](../ios/README.md). Ο δημιουργός της (πρώην jxz4y) επέστρεψε στο GitHub ως [@jxzvyy](https://github.com/jxzvyy) και συνεχίζει την αυτόνομη εφαρμογή στο [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). Το GarlicTransfer Enhanced εξακολουθεί να δημιουργεί εδώ τη δική του έκδοση: `ios/` ακολουθεί τον κώδικα iOS του [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (έκδοση 0.4.30· το commit βρίσκεται στο [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) με τις δικές μας αλλαγές. Το προεπιλεγμένο εικονίδιο είναι το εικονίδιο Enhanced από το `build/ios/overrides/` (στη θέση του εποχικού εικονιδίου του GarlicTransfer)· τα Angel Garlic και Enhanced Garlic παραμένουν διαθέσιμα ως εναλλακτικά εικονίδια στις ρυθμίσεις της εφαρμογής.
 
 Για να λαμβάνετε τις ενημερώσεις στο iPhone, ανοίξτε στο iPhone ένα από αυτά τα
 κουμπιά για να προσθέσετε την πηγή στην εφαρμογή υπογραφής σας:
@@ -452,7 +452,7 @@ npm start
   πολλά ακόμη στο upstream, καθώς και το
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) στο Enhanced
   (Σύζευξη / Νέα σύζευξη / Διαγραφή, αρχεία του επεξεργαστή εκτός AppData).
-- **jxz4y**: ξεκίνησε την εφαρμογή iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), που αντιγράφηκε στο `ios/` μαζί με τον τοπικό JB worker, το πρόγραμμα ενημέρωσης, τα εργαλεία αποθηκεύσεων και τα εικονίδια (Angel Garlic, Classic και Enhanced). Ο λογαριασμός και το αποθετήριο χάθηκαν· την εφαρμογή iOS τη συντηρεί πλέον εδώ ο [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): ξεκίνησε την εφαρμογή iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), που αντιγράφηκε στο `ios/` μαζί με τον τοπικό JB worker, το πρόγραμμα ενημέρωσης, τα εργαλεία αποθηκεύσεων και τα εικονίδια (Angel Garlic, Classic και Enhanced). Επέστρεψε στο GitHub και συνεχίζει την εφαρμογή στο [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS)· την έκδοση εδώ τη συντηρεί ο [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): το [ReRegion](https://github.com/m2k7m/re-region-web), που χρησιμοποιεί η εφαρμογή iOS.
 - **nobunaga_ita** (Discord): δοκιμάζει τον τοπικό worker σε PS5 με jailbreak.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -460,7 +460,7 @@ npm start
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911) και όλοι όσοι ανέφεραν προβλήματα ή έστειλαν αρχεία καταγραφής στο Discord.
 - Pull requests που συγχωνεύτηκαν στο Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), ο αναγνώστης αποθέματος του Wilds από το
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Ονόματα αντικειμένων του Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) του [@kvasszn](https://github.com/kvasszn).

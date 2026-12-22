@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "Hexadezimaler Offset",
     "Save file editor": "Editor für Spielstand-Dateien",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b oder 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef oder 1311768467294899695",
     "Account name": "Kontoname",
     "{0}, Account ID {1}": "{0}, Konto-ID {1}",
     "This account is already saved.": "Dieses Konto ist bereits gespeichert.",

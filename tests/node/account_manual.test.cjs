@@ -8,12 +8,12 @@ const { create, parseAccountId } = require('../../dist/ui/accounts_ui.js');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 test('hexadecimal and decimal PSN Account IDs are converted exactly', () => {
-  assert.equal(parseAccountId('62AB595A5643CA0B'), '62ab595a5643ca0b');
-  assert.equal(parseAccountId(' 0x62ab595a5643ca0b '), '62ab595a5643ca0b');
+  assert.equal(parseAccountId('1234567890ABCDEF'), '1234567890abcdef');
+  assert.equal(parseAccountId(' 0x1234567890abcdef '), '1234567890abcdef');
   assert.equal(parseAccountId('0x1f'), '000000000000001f');
-  assert.equal(parseAccountId('7110289404124461579'), BigInt('7110289404124461579').toString(16).padStart(16, '0'));
+  assert.equal(parseAccountId('1311768467294899695'), BigInt('1311768467294899695').toString(16).padStart(16, '0'));
   assert.equal(parseAccountId('18446744073709551615'), 'ffffffffffffffff');
-  for (const bad of ['', '0', '0x0', '18446744073709551616', '62ab595a5643ca0', 'hello', '62ab595a5643ca0bz', '-5']) {
+  for (const bad of ['', '0', '0x0', '18446744073709551616', '1234567890abcde', 'hello', '1234567890abcdefz', '-5']) {
     assert.equal(parseAccountId(bad), '', bad);
   }
 });
@@ -64,8 +64,8 @@ test('Settings: Add an Account ID checks the ID, then saves it with its name', a
   assert.match(f.byId('accountNameError').textContent, /16 hexadecimal characters or a decimal PSN account ID/);
   await f.submit('1122334455667788', 'Again');
   assert.match(f.byId('accountNameError').textContent, /already saved/);
-  await f.submit('0x62AB595A5643CA0B', 'Brother');
-  assert.deepEqual(f.calls, [['add', '62ab595a5643ca0b', 'Brother']]);
+  await f.submit('0x1234567890ABCDEF', 'Brother');
+  assert.deepEqual(f.calls, [['add', '1234567890abcdef', 'Brother']]);
   assert.equal(f.byId('accountNameIdField').hidden, true);
   assert.equal(f.byId('savedAccountRows').children.length, 2);
 });
@@ -80,8 +80,8 @@ test('Library: "Enter another Account ID…" adds the account and selects it as 
   await tick();
   assert.equal(select.value, '');
   assert.equal(f.byId('accountNameIdField').hidden, false);
-  await f.submit('7110289404124461579', 'Cousin');
-  const id = BigInt('7110289404124461579').toString(16).padStart(16, '0');
+  await f.submit('1311768467294899695', 'Cousin');
+  const id = BigInt('1311768467294899695').toString(16).padStart(16, '0');
   assert.deepEqual(f.calls, [['add', id, 'Cousin'], ['select', id]]);
   assert.equal(select.value, id);
 });

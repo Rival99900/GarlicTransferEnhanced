@@ -7,7 +7,7 @@ export default [
   {
     ignores: [
       'node_modules/**', 'dist/**', 'android/**', 'ios/**', 'poc/**', 'src-tauri/**',
-      'build/windows-python/**', 'build/python/**', 'examples/**',
+      'build/windows-python/**', 'build/macos-python/**', 'examples/**',
     ],
   },
   js.configs.recommended,

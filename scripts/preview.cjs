@@ -1,11 +1,9 @@
-// Browser-only renderer preview. The test fixture supplies the Electron APIs.
+// The interface in a browser, without Tauri: the test fixture answers in its place.
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const root = path.join(__dirname, '..', 'dist', 'ui');
-// GarlicTransfer Enhanced: mascots are WebP (PNG still accepted) and the
-// test fixtures live in tests/node.
-const mascotFile = id => ['webp', 'png'].map(ext => `skins/${id}/mascot.${ext}`).find(file => fs.existsSync(path.join(root, '..', '..', file)));
+const skinsRoot = path.join(__dirname, '..', 'skins');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const port = Number(process.argv[2] ?? 4173);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -24,15 +22,19 @@ function renderPage() {
 }
 
 const skins = [];
-for (const dir of fs.readdirSync(path.join(root, 'skins'), { withFileTypes: true })) {
-  if (!dir.isDirectory()) continue;
-  const id = dir.name;
-  const mascot = mascotFile(id);
-  if (mascot) assets.set('/' + mascot, path.join(root, mascot));
-  skins.push({ ...JSON.parse(read(`skins/${id}/skin.json`)), id });
+const mascots = {};
+for (const id of fs.readdirSync(skinsRoot)) {
+  const folder = path.join(skinsRoot, id);
+  if (!fs.statSync(folder).isDirectory()) continue;
+  // Mascots are WebP; PNG is still accepted.
+  const mascot = ['mascot.webp', 'mascot.png'].find(file => fs.existsSync(path.join(folder, file)));
+  if (mascot) {
+    mascots[id] = `/skins/${id}/${mascot}`;
+    assets.set(mascots[id], path.join(folder, mascot));
+  }
+  skins.push({ ...JSON.parse(fs.readFileSync(path.join(folder, 'skin.json'), 'utf8')), id });
 }
 const { version } = require('../package.json');
-const mascots = Object.fromEntries(skins.map(skin => [skin.id, '/' + mascotFile(skin.id)]));
 const preview = fs.readFileSync(path.join(__dirname, '..', 'tests', 'node', 'fixtures', 'cmp_bridge.js'), 'utf8') + `
 (() => {
   const params = new URLSearchParams(location.search);
@@ -83,8 +85,7 @@ const server = http.createServer((req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.end(renderPage());
   }
-  // GarlicTransfer Enhanced: also the locales and images the page asks for
-  // later (enhanced locales, icon.png, WebP artwork), inside dist/ui only.
+  // Also the locales and images the page asks for later, inside dist/ui only.
   if (!assets.has(key) && /^\/[\w./-]+\.(?:js|css|png|webp|svg)$/.test(key) && !key.includes('..')) {
     const file = path.join(root, key);
     if (file.startsWith(root + path.sep) && fs.existsSync(file)) assets.set(key, file);

@@ -256,7 +256,7 @@ Dapatkan versi terbaru di [halaman rilis](https://github.com/Rival99900/GarlicTr
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (unggah memerlukan root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ditandatangani ad hoc: pasang dengan SideStore, AltStore, Sideloadly, atau iloader) |
 
-Aplikasi iOS dibangun dari [`ios/`](../ios/README.md). Pembuatnya, jxz4y, diblokir dari GitHub dan repositori GarlicTransfer-iOS hilang bersama akunnya, jadi kini GarlicTransfer Enhanced sendiri yang memelihara aplikasi iOS: `ios/` mengikuti kode iOS dari [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (rilis 0.4.30; commit-nya ada di [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) dengan perubahan kami. Ikon bawaannya adalah ikon Enhanced dari `build/ios-overrides/` (menggantikan ikon musiman GarlicTransfer); Angel Garlic dan Enhanced Garlic tetap tersedia sebagai ikon alternatif di pengaturan aplikasi.
+Aplikasi iOS dibangun dari [`ios/`](../ios/README.md). Pembuatnya (dahulu jxz4y) kembali ke GitHub sebagai [@jxzvyy](https://github.com/jxzvyy) dan melanjutkan aplikasi mandirinya di [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced tetap membangun versinya sendiri di sini: `ios/` mengikuti kode iOS dari [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (rilis 0.4.30; commit-nya ada di [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) dengan perubahan kami. Ikon bawaannya adalah ikon Enhanced dari `build/ios/overrides/` (menggantikan ikon musiman GarlicTransfer); Angel Garlic dan Enhanced Garlic tetap tersedia sebagai ikon alternatif di pengaturan aplikasi.
 
 Untuk menerima pembaruan di iPhone, buka salah satu tombol ini di iPhone untuk
 menambahkan sumber ke aplikasi penanda tangan Anda:
@@ -433,7 +433,7 @@ Setiap rilis juga mencantumkan mereka.
 - [@SkillerCMP](https://github.com/SkillerCMP) (Skiller): skin, tata letak CMP, editor save, dan banyak lagi di
   upstream, serta [#71](https://github.com/earthonion/GarlicTransfer/pull/71) di
   Enhanced (Pasangkan / Pasangkan ulang / Lupakan, file editor di luar AppData).
-- **jxz4y**: memulai aplikasi iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), disalin ke `ios/` bersama worker JB lokal, pembaru, alat save, dan ikon aplikasinya (Angel Garlic, Classic, dan Enhanced). Akun dan repositorinya sudah tidak ada; aplikasi iOS kini dipelihara di sini oleh [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): memulai aplikasi iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), disalin ke `ios/` bersama worker JB lokal, pembaru, alat save, dan ikon aplikasinya (Angel Garlic, Classic, dan Enhanced). Sudah kembali ke GitHub dan melanjutkan aplikasinya di [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); versi di sini dipelihara oleh [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), yang dipakai aplikasi iOS.
 - **nobunaga_ita** (Discord): menguji worker lokal di PS5 yang di-jailbreak.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -441,7 +441,7 @@ Setiap rilis juga mencantumkan mereka.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911), dan semua yang melaporkan masalah atau mengirim log di Discord.
 - Pull request yang digabung ke Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), pembaca inventaris Wilds dari
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Nama barang Monster Hunter Wilds: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) karya [@kvasszn](https://github.com/kvasszn).

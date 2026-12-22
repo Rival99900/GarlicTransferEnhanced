@@ -257,7 +257,7 @@ A legújabb verziót a [kiadások oldalán](https://github.com/Rival99900/Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (a feltöltéshez root kell) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc aláírással: telepítse SideStore, AltStore, Sideloadly vagy iloader segítségével) |
 
-Az iOS-alkalmazás a(z) [`ios/`](../ios/README.md) mappából készül. Szerzőjét, jxz4y-t kitiltották a GitHubról, és a GarlicTransfer-iOS tárhely a fiókkal együtt eltűnt, így az iOS-alkalmazást most a GarlicTransfer Enhanced tartja karban: az `ios/` a(z) [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS-kódját követi (0.4.30-as kiadás; a commit a(z) [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) fájlban van) a mi módosításainkkal. Az alapértelmezett ikon az Enhanced ikon a(z) `build/ios-overrides/` mappából (a GarlicTransfer szezonális ikonja helyett); az Angel Garlic és az Enhanced Garlic alternatív ikonként továbbra is elérhető az alkalmazás beállításaiban.
+Az iOS-alkalmazás a(z) [`ios/`](../ios/README.md) mappából készül. Szerzője (korábban jxz4y) [@jxzvyy](https://github.com/jxzvyy) néven visszatért a GitHubra, és a [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) tárhelyen folytatja az önálló alkalmazást. A GarlicTransfer Enhanced itt továbbra is a saját változatát készíti: `ios/` a(z) [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS-kódját követi (0.4.30-as kiadás; a commit a(z) [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) fájlban van) a mi módosításainkkal. Az alapértelmezett ikon az Enhanced ikon a(z) `build/ios/overrides/` mappából (a GarlicTransfer szezonális ikonja helyett); az Angel Garlic és az Enhanced Garlic alternatív ikonként továbbra is elérhető az alkalmazás beállításaiban.
 
 A frissítések iPhone-on való megkapásához nyissa meg az iPhone-on az alábbi gombok
 egyikét, és adja hozzá a forrást az aláíró alkalmazásához:
@@ -442,7 +442,7 @@ létezik. Minden kiadás is felsorolja őket.
   más az upstreamben, valamint a
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) az Enhancedben
   (Párosítás / Újrapárosítás / Elfelejtés, a szerkesztő fájljai az AppDatán kívül).
-- **jxz4y**: elindította az iOS-alkalmazást ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), amely a helyi JB workerrel, a frissítővel, a mentéskezelő eszközökkel és az ikonokkal (Angel Garlic, Classic és Enhanced) együtt került az `ios/` mappába. A fiók és a tárhely eltűnt; az iOS-alkalmazást most itt [@Rival99900](https://github.com/Rival99900) tartja karban.
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): elindította az iOS-alkalmazást ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), amely a helyi JB workerrel, a frissítővel, a mentéskezelő eszközökkel és az ikonokkal (Angel Garlic, Classic és Enhanced) együtt került az `ios/` mappába. Visszatért a GitHubra, és a [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) tárhelyen folytatja az alkalmazást; az itteni változatot [@Rival99900](https://github.com/Rival99900) tartja karban.
 - [@m2k7m](https://github.com/m2k7m): a [ReRegion](https://github.com/m2k7m/re-region-web), amelyet az iOS-alkalmazás használ.
 - **nobunaga_ita** (Discord): a helyi workert teszteli egy jailbreakelt PS5-ön.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
@@ -450,7 +450,7 @@ létezik. Minden kiadás is felsorolja őket.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911), valamint mindenki, aki a Discordon hibát jelentett vagy naplót küldött.
 - Az Enhancedbe beolvasztott pull requestek: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), a Wilds-leltárolvasó a
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73)-ból.
 - A Monster Hunter Wilds tárgynevei: [@kvasszn](https://github.com/kvasszn) [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) projektje.

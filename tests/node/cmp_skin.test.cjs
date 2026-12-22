@@ -303,24 +303,24 @@ test('the upload list groups saves by PS5 user and hides the names in Privacy mo
 
 test('Library saves keyed by Account ID join their PS5 user or an account group, also after a Privacy toggle', async () => {
   const { dom, document, errors } = await app(window => {
-    window.cmpFixture.users[0].accountId = '136217b182100f2c';
+    window.cmpFixture.users[0].accountId = '0fedcba987654321';
     window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
-      { id: 'a1', owner: '136217b182100f2c', accountId: '136217b182100f2c', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
-      { id: 'b1', owner: '62ab595a5643ca0b', accountId: '62ab595a5643ca0b', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
+      { id: 'a1', owner: '0fedcba987654321', accountId: '0fedcba987654321', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
+      { id: 'b1', owner: '1234567890abcdef', accountId: '1234567890abcdef', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
       { id: 'c1', owner: '0000000000000abc', accountId: '0000000000000abc', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
     ] });
-    window.saveAccounts = { getState: async () => ({ accounts: [{ id: '62ab595a5643ca0b', name: 'Main' }] }) };
+    window.saveAccounts = { getState: async () => ({ accounts: [{ id: '1234567890abcdef', name: 'Main' }] }) };
   });
   try {
     await discoverConsole(document);
     document.querySelector('[data-page="upload"]').click();
     document.getElementById('uploadBtn').click(); await tick(); await tick();
     const labels = () => [...document.querySelectorAll('#uploadSaveSelect optgroup')].map(group => group.label);
-    assert.deepEqual(labels(), ['Alex (1)', 'Main · 62ab595a5643ca0b (1)', 'Account ID 0000000000000abc (1)']);
+    assert.deepEqual(labels(), ['Alex (1)', 'Main · 1234567890abcdef (1)', 'Account ID 0000000000000abc (1)']);
     document.documentElement.classList.add('youtube-mode'); await tick();
     assert.deepEqual(labels(), ['User 1 (1)', 'Account 1 (1)', 'Account 2 (1)']);
     document.documentElement.classList.remove('youtube-mode'); await tick();
-    assert.deepEqual(labels(), ['Alex (1)', 'Main · 62ab595a5643ca0b (1)', 'Account ID 0000000000000abc (1)']);
+    assert.deepEqual(labels(), ['Alex (1)', 'Main · 1234567890abcdef (1)', 'Account ID 0000000000000abc (1)']);
     assert.ok(labels().every(label => !label.startsWith('Other owner')));
     assert.equal(errors.length, 0);
   } finally { dom.window.close(); }
@@ -332,14 +332,14 @@ test('Prepare Upload keeps the open Download list and offers the users the PS5 j
     await discoverConsole(document);
     document.querySelector('[data-page="download"]').click();
     document.getElementById('downloadBtn').click(); await tick(); await tick();
-    const newUser = { id: '1d79dda6', name: 'Sam' };
+    const newUser = { id: '1a2b3c4d', name: 'Sam' };
     window.cmpFixture.emit({ type: 'entries', entries: window.cmpFixture.entries, users: [...window.cmpFixture.users, newUser] }); await tick();
     let cancelled = 0;
     window.saveTransfer.cancel = async () => { cancelled++; };
     document.querySelector('[data-page="upload"]').click();
     document.getElementById('uploadBtn').click(); await tick(); await tick();
     assert.equal(cancelled, 0, 'preparing an upload does not end the Download session');
-    assert.ok([...document.getElementById('userSelect').options].some(option => option.value === '1d79dda6'));
+    assert.ok([...document.getElementById('userSelect').options].some(option => option.value === '1a2b3c4d'));
     assert.ok(!document.getElementById('refreshUploadUsersBtn').hidden);
     document.querySelector('[data-page="download"]').click(); await tick();
     assert.ok(document.getElementById('cmpRemoteTree')?.textContent.includes('Racing Game')
@@ -716,10 +716,10 @@ test('other content stays available in tree mode', async () => {
 
 test('a Library save re-signed for another account asks before it goes to a PS5 user', async () => {
   const { dom, window, document, errors } = await app(window => {
-    window.cmpFixture.users[0].accountId = '136217b182100f2c';
+    window.cmpFixture.users[0].accountId = '0fedcba987654321';
     window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
-      { id: 'a1', owner: '136217b182100f2c', accountId: '136217b182100f2c', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
-      { id: 'b1', owner: '62ab595a5643ca0b', accountId: '62ab595a5643ca0b', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
+      { id: 'a1', owner: '0fedcba987654321', accountId: '0fedcba987654321', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
+      { id: 'b1', owner: '1234567890abcdef', accountId: '1234567890abcdef', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
     ] });
   });
   try {
@@ -736,14 +736,14 @@ test('a Library save re-signed for another account asks before it goes to a PS5 
     document.querySelector('[data-page="upload"]').click();
     document.getElementById('uploadBtn').click(); await tick(); await tick();
     const users = document.getElementById('userSelect');
-    users.value = [...users.options].find(option => option.dataset.accountId === '136217b182100f2c').value;
+    users.value = [...users.options].find(option => option.dataset.accountId === '0fedcba987654321').value;
     const pick = id => { for (const option of document.getElementById('uploadSaveSelect').options) option.selected = option.value === id; };
     pick('b1');
     document.getElementById('confirmUploadBtn').click(); await tick(); await tick();
     assert.equal(asked.length, 1);
     assert.equal(asked[0][1], 'Save for another account');
     assert.equal(asked[0][2].join(), 'resign,send');
-    assert.match(asked[0][0], /Racing Game \(PPSA54321\) is re-signed for Account ID 62ab595a5643ca0b, not for Alex \(Account ID 136217b182100f2c\)/);
+    assert.match(asked[0][0], /Racing Game \(PPSA54321\) is re-signed for Account ID 1234567890abcdef, not for Alex \(Account ID 0fedcba987654321\)/);
     assert.deepEqual(uploads, [], 'nothing is sent without a yes');
     assert.match(document.getElementById('status').textContent, /Re-sign the save for the Account ID of this PS5 user/);
     pick('a1');
@@ -759,7 +759,7 @@ for (const answer of ['refresh', 'send']) test(`an old user list without Account
   const { dom, window, document, errors } = await app(window => {
     for (const user of window.cmpFixture.users) delete user.accountId;
     window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
-      { id: 'b1', owner: '62ab595a5643ca0b', accountId: '62ab595a5643ca0b', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
+      { id: 'b1', owner: '1234567890abcdef', accountId: '1234567890abcdef', title: 'PPSA54321', name: 'Racing Game', kind: 'save', downloaded: true },
     ] });
   });
   try {
@@ -796,9 +796,9 @@ for (const answer of ['refresh', 'send']) test(`an old user list without Account
 
 test('a current user list shows no old-list notice', async () => {
   const { dom, document } = await app(window => {
-    for (const user of window.cmpFixture.users) user.accountId = '136217b182100f2c';
+    for (const user of window.cmpFixture.users) user.accountId = '0fedcba987654321';
     window.saveTransfer.inventory = async () => ({ users: window.cmpFixture.users, entries: [
-      { id: 'a1', owner: '136217b182100f2c', accountId: '136217b182100f2c', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
+      { id: 'a1', owner: '0fedcba987654321', accountId: '0fedcba987654321', title: 'PPSA12345', name: 'Adventure Game', kind: 'save', downloaded: true },
     ] });
   });
   try {

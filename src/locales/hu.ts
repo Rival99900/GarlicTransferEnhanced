@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "Hexadecimális eltolás",
     "Save file editor": "Mentésfájl-szerkesztő",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b vagy 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef vagy 1311768467294899695",
     "Account name": "Fiók neve",
     "{0}, Account ID {1}": "{0}, fiókazonosító: {1}",
     "This account is already saved.": "Ez a fiók már mentve van.",

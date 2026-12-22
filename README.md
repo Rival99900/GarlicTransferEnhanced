@@ -207,9 +207,8 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   ReRegion.
 - **Save Editor** page: Dark Souls I, II and III, Elden Ring, Nightreign and
   Lies of P, PS4 and PS5 saves. Attributes, every item (one, many, or a whole
-  category), upgrades and infusions, bonfires, bosses, relic effects; and for
-  Dark Souls II max HP, ring effects and spell uses. A save of the Library is
-  decrypted for you. Based on the editors of [@alfizari](https://github.com/alfizari),
+  category), upgrades and infusions, bonfires, bosses, relic effects. A save of the
+  Library is decrypted for you. Based on the editors of [@alfizari](https://github.com/alfizari),
   except Lies of P, which is ours: see [save-editors](src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](docs/SKINS.md).
@@ -240,12 +239,13 @@ Get the latest build from the [releases page](https://github.com/Rival99900/Garl
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (upload needs root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, ad-hoc signed: install it with SideStore, AltStore, Sideloadly or iloader) |
 
-The iOS app is built from [`ios/`](ios/README.md). Its author, jxz4y, was banned
-from GitHub and the GarlicTransfer-iOS repository is gone with the account, so
-GarlicTransfer Enhanced now maintains the iOS app itself: `ios/` follows the iOS
+The iOS app is built from [`ios/`](ios/README.md). Its author
+(formerly jxz4y) is back on GitHub as [@jxzvyy](https://github.com/jxzvyy) and continues the
+standalone app in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS).
+GarlicTransfer Enhanced still builds its own version here: `ios/` follows the iOS
 code of [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (release 0.4.30; the commit is
 in [`ios/UPSTREAM.json`](ios/UPSTREAM.json)) with our changes. Its default icon is the
-Enhanced icon from `build/ios-overrides/` (in place of GarlicTransfer's seasonal
+Enhanced icon from `build/ios/overrides/` (in place of GarlicTransfer's seasonal
 icon); Angel Garlic and Enhanced Garlic stay available as alternate icons in the
 app's settings.
 
@@ -385,7 +385,7 @@ Project layout:
 | `src-tauri/`, `src/` | Desktop app; `src/enhanced/` holds everything GarlicTransfer Enhanced adds |
 | `poc/` | Python backend (Data Transfer protocol, library, save editor) |
 | `android/`, `ios/` | Mobile ports |
-| `build/` | Packaging resources (icons, Linux, macOS, `build/windows/`) |
+| `build/` | Packaging: icons and logo, the Python bundled with the app (`build/python/`), and what is specific to `windows/`, `macos/`, `linux/` and `ios/` |
 | `scripts/` | Checks, translation tools, test runners |
 | `tests/node/`, `tests/python/`, `tests/powershell/` | Tests; `tests/TESTING-COMMUNITY.md` is the sheet for testers |
 | `readme/` | This README in the 24 other languages of the app |
@@ -425,10 +425,11 @@ Every release lists them too.
   layout, the save editor and much more upstream, plus
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) in Enhanced
   (Pair / Re-Pair / Forget, save editor files out of AppData).
-- **jxz4y**: started the iOS app ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copied into `ios/` with
+- **[@jxzvyy](https://github.com/jxzvyy)** (formerly jxz4y): started the iOS app ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copied into `ios/` with
   its local JB worker, updater, save tools and app icons (Angel Garlic, Classic
-  and Enhanced). Their account and repository are gone; the iOS app is now
-  maintained here by [@Rival99900](https://github.com/Rival99900).
+  and Enhanced). Back on GitHub, they continue the app in
+  [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); the version
+  here is maintained by [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), used by the
   iOS app.
 - **nobunaga_ita** (Discord): tests the local worker on a jailbroken PS5.
@@ -437,7 +438,7 @@ Every release lists them too.
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911), and everyone who reported issues or sent logs on Discord.
 - Pull requests merged in Enhanced: [@ggrande](https://github.com/ggrande) ([#5](https://github.com/earthonion/GarlicTransfer/pull/5)), [@aaronepinto](https://github.com/aaronepinto) ([#31](https://github.com/earthonion/GarlicTransfer/pull/31)),
-  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), jxz4y ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
+  [@meek72911](https://github.com/meek72911) ([#65](https://github.com/earthonion/GarlicTransfer/pull/65)), [@XingChenwa](https://github.com/XingChenwa) ([#66](https://github.com/earthonion/GarlicTransfer/pull/66)), [@jxzvyy](https://github.com/jxzvyy) ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)),
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), the Wilds inventory reader from
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Monster Hunter Wilds item names: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) by [@kvasszn](https://github.com/kvasszn).

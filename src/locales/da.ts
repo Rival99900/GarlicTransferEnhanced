@@ -646,7 +646,7 @@
     "Offset in hexadecimal": "Hexadecimal forskydning",
     "Save file editor": "Editor til gemmefiler",
     "PPSA12345": "PPSA12345",
-    "62ab595a5643ca0b or 7110289404124461579": "62ab595a5643ca0b eller 7110289404124461579",
+    "1234567890abcdef or 1311768467294899695": "1234567890abcdef eller 1311768467294899695",
     "Account name": "Kontonavn",
     "{0}, Account ID {1}": "{0}, konto-id {1}",
     "This account is already saved.": "Kontoen er allerede gemt.",

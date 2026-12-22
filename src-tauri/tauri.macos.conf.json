@@ -7,7 +7,7 @@
     "macOS": {
       "minimumSystemVersion": "12.0",
       "signingIdentity": "-",
-      "entitlements": "../build/entitlements.mac.plist"
+      "entitlements": "../build/macos/entitlements.plist"
     }
   }
 }
