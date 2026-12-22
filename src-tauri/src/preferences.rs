@@ -15,7 +15,7 @@ const ORIGIN: &[u8] = b"_file://\0";
 fn text(raw: &[u8]) -> Option<String> {
     match raw.split_first()? {
         (1, latin) => Some(latin.iter().map(|byte| char::from(*byte)).collect()),
-        (0, wide) => String::from_utf16(&wide.chunks_exact(2).map(|unit| u16::from_le_bytes([unit[0], unit[1]])).collect::<Vec<_>>()).ok(),
+        (0, wide) => String::from_utf16(&wide.as_chunks().0.iter().map(|unit| u16::from_le_bytes(*unit)).collect::<Vec<_>>()).ok(),
         _ => None,
     }
 }

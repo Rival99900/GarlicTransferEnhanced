@@ -78,7 +78,7 @@ pub fn is_link(stat: &Metadata) -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
-        return stat.file_type().is_symlink() || stat.file_attributes() & 0x400 != 0 && stat.is_dir();
+        stat.file_type().is_symlink() || stat.file_attributes() & 0x400 != 0 && stat.is_dir()
     }
     #[cfg(not(windows))]
     stat.file_type().is_symlink()

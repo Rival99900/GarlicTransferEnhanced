@@ -49,6 +49,22 @@ sys.stdin.read()
 
 struct Fixture { root: PathBuf, app: Arc<App>, host: Arc<TestHost> }
 
+/// Linux asks for the password with pkexec: here a program that runs the rest
+/// of its command line, as after the right password.
+#[cfg(target_os = "linux")]
+fn without_password() {
+    use std::os::unix::fs::PermissionsExt;
+    static DONE: std::sync::Once = std::sync::Once::new();
+    DONE.call_once(|| {
+        let folder = files::temporary_folder(&std::env::temp_dir(), "gte-pkexec-").unwrap();
+        let program = folder.join("pkexec");
+        std::fs::write(&program, "#!/bin/sh\nexec \"$@\"\n").unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = std::env::var("PATH").unwrap_or_default();
+        std::env::set_var("PATH", format!("{}:{path}", folder.display()));
+    });
+}
+
 impl Drop for Fixture {
     fn drop(&mut self) {
         self.app.close();
@@ -58,6 +74,8 @@ impl Drop for Fixture {
 
 impl Fixture {
     fn new() -> Self {
+        #[cfg(target_os = "linux")]
+        without_password();
         let root = files::real_path(files::temporary_folder(&std::env::temp_dir(), "gte-transfer-").unwrap()).unwrap();
         let poc = root.join("app/poc");
         std::fs::create_dir_all(&poc).unwrap();

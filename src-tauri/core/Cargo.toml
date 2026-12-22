@@ -13,7 +13,6 @@ name = "gte-cli"
 path = "src/bin/cli.rs"
 
 [dependencies]
-aes = "0.8"
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 flate2 = "1"

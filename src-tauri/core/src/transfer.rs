@@ -1,7 +1,7 @@
 //! Pairing, downloads and uploads: the Python backend does the exchange with
 //! the PS5, this module starts it, follows it and always ends it.
 use crate::app::{name_titles, path_of, unknown, App};
-use crate::error::{Error, Result};
+use crate::error::{At, Error, Result};
 use crate::files;
 use crate::host::Pick;
 use crate::i18n::t;
@@ -208,7 +208,8 @@ impl App {
     /// Starts a program of the session and sends its lines to `line`; returns
     /// its exit code at the end.
     fn follow(&self, session: &Arc<Session>, mut command: Command, input: &Value, prefix: &'static str, mut line: impl FnMut(&str)) -> Result<i32> {
-        let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+        let program = PathBuf::from(command.get_program());
+        let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().at("start", &program)?;
         *session.stdin.lock().unwrap() = child.stdin.take();
         let stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();

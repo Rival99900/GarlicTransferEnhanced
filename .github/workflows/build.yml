@@ -375,6 +375,7 @@ jobs:
   smoke-windows:
     if: ${{ github.server_url == 'https://github.com' }}
     runs-on: windows-latest
+    timeout-minutes: 20
     needs: build-windows
     steps:
       - uses: actions/download-artifact@v7
@@ -386,7 +387,13 @@ jobs:
         run: |
           $old = "$env:RUNNER_TEMP\old.exe"
           Invoke-WebRequest -Uri 'https://github.com/Rival99900/GarlicTransferEnhanced/releases/download/v0.5.6/GarlicTransferEnhanced-0.5.6-win-x64.exe' -OutFile $old
-          Start-Process -FilePath $old -ArgumentList '/S' -Wait
+          # Not -Wait: it also waits for the app that a setup opens at the end.
+          function Install($file, $options) {
+              $setup = Start-Process -FilePath $file -ArgumentList $options -PassThru
+              if (-not $setup.WaitForExit(5 * 60 * 1000)) { throw "$file did not end within 5 minutes" }
+              Write-Host "$(Split-Path $file -Leaf): exit code $($setup.ExitCode)"
+          }
+          Install $old @('/S')
           $before = "$env:LOCALAPPDATA\Programs\GarlicTransferEnhanced"
           $deadline = [DateTime]::UtcNow.AddMinutes(5)
           while (-not (Test-Path "$before\Uninstall GarlicTransferEnhanced.exe")) {
@@ -398,8 +405,7 @@ jobs:
           if ($installers.Count -ne 1) { throw "Expected one installer exe, found $($installers.Count)" }
           # As the automatic update of 0.5.6 starts it.
           $env:GTE_DATA = "$env:RUNNER_TEMP\data-setup"
-          $setup = Start-Process -FilePath $installers[0].FullName -ArgumentList '/S', '--updated', '--force-run' -PassThru -Wait
-          Write-Host "Installer exit code $($setup.ExitCode)"
+          Install $installers[0].FullName @('/S', '--updated', '--force-run')
           if (Test-Path "$before\GarlicTransferEnhanced.exe") { throw 'The version made with Electron is still installed' }
       - name: Test the installed app
         shell: pwsh
