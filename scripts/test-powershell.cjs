@@ -2,7 +2,7 @@
 // Run tests/powershell with a real PowerShell: Windows PowerShell on Windows,
 // pwsh (PowerShell 7) elsewhere. Without PowerShell the suite cannot run; it
 // says so instead of reporting skipped tests. CI (identity-check.yml) runs it
-// on Windows, macOS and Linux, which all have PowerShell.
+// on Windows, the only system that uses these scripts.
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 

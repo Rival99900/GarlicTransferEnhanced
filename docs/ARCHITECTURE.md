@@ -216,15 +216,28 @@ text or a placeholder: after adding an English text, run
 `node scripts/i18n-build.cjs --missing <code>` for each language.
 
 CI (`.github/workflows`): a commit to `main` starts nothing. A `v*` tag (or a
-manual run) starts `identity-check.yml`, which runs `npm run verify` on
-Windows, macOS and Linux plus the Android core tests (pull requests run it
-too), and `build.yml`, which builds every package (Windows installer and
+manual run) starts `identity-check.yml` (pull requests run it too): lint, types,
+interface tests and Clippy once, on Linux, the Rust and Python tests on Linux,
+Windows and macOS. It also starts `build.yml`, which builds every package (Windows installer and
 portable exe, macOS dmg, Linux AppImage and deb, Android apk, ad-hoc signed
 iOS IPA and its AltStore/SideStore source), installs and opens the
 builds on Windows, macOS, Debian 12 and Ubuntu, then publishes the release with
 `.github/release-notes/<tag>.md` (it must have a `### In short` section).
 `ios.yml` runs `swift test` and builds the IPA when `build.yml` calls it or by
 hand.
+
+What keeps them quick:
+
+- **Macs**: GitHub needs 5 to 15 minutes to find one, or gives up. The dmg is
+  checked by the job that built it, and `retry.yml` asks again when no Mac was
+  found (never after a real failure).
+- **Compiled dependencies**: a tag can only read the cache of `main`, which a
+  manual run of `build.yml` on `main` fills. GitHub drops it after 7 days
+  without use; the builds then take about twice as long.
+- **Rust version**: fixed in `rust-toolchain.toml`. Before raising it, run
+  `npm run verify` with the new one.
+- **The setup and the portable exe** are compiled at the same time, with thin
+  link-time optimization.
 
 ## Packages
 

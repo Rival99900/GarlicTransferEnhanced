@@ -6,6 +6,16 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## Unreleased
+
+### Modifications
+- Releases take less time: the dmg is checked by the job that built it, the
+  setup and the portable exe are compiled at the same time, lint and interface
+  tests run once, Rust is fixed (rust-toolchain.toml), and a job for which
+  GitHub found no Mac starts again by itself (retry.yml).
+- A release only holds our downloads, no longer the files of the iOS helper
+  (garlic-local-worker*).
+
 ## 0.6.0 (based on GarlicTransfer 0.4.30)
 
 ### Additions

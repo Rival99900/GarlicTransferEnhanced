@@ -29,7 +29,8 @@ url = "2"
 
 [profile.release]
 codegen-units = 1
-lto = "fat"
+# "fat": 0.15 MB less for each package, and a third more time to build the app.
+lto = "thin"
 opt-level = "s"
 panic = "unwind"
 strip = true

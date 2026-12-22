@@ -29,7 +29,7 @@ function changedTestFiles() {
   const out = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' });
   const changed = out.split('\n').map(line => line.slice(3).trim()).filter(Boolean)
     .map(file => file.includes(' -> ') ? file.split(' -> ')[1] : file);
-  const stems = changed.filter(file => /\.(c?js|py|html|css)$/.test(file))
+  const stems = changed.filter(file => /\.([cm]?[jt]s|py|html|css)$/.test(file))
     .map(file => path.basename(file).replace(/\.[^.]+$/, '').replace(/\.test$/, ''));
   return allTestFiles().filter(test => {
     if (changed.includes(test.split(path.sep).join('/'))) return true;

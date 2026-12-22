@@ -113,10 +113,13 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24.15.0'
-      - uses: dtolnay/rust-toolchain@stable
+      # The version of rust-toolchain.toml.
+      - uses: dtolnay/rust-toolchain@1.100.0
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # Only a run on main can be used by the next tags: a tag saves nothing.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - run: npx tauri build
       - run: node scripts/shrink-packages.mjs
@@ -173,7 +176,12 @@ jobs:
 
   build-windows:
     needs: check-version
+    # The app is compiled twice, once for each file: at the same time.
+    strategy:
+      matrix:
+        package: [setup, portable]
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -193,26 +201,33 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'The bundled Python cannot load cryptography' }
           & build/windows-python/python.exe -c "import poc.dt_backend, poc.dt_source, poc.dt_pair, poc.dt_discovery, poc.dt_save_editor; print('backend import ok')"
           if ($LASTEXITCODE -ne 0) { throw 'The bundled Python cannot load the backend' }
+      - run: rustup toolchain install && rustup target add x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
         with:
+          key: ${{ matrix.package }}
           workspaces: src-tauri
+          # Only a run on main can be used by the next tags: a tag saves nothing.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
-      - run: npx tauri build --target x86_64-pc-windows-msvc
+      - if: ${{ matrix.package == 'setup' }}
+        run: npx tauri build --target x86_64-pc-windows-msvc
       # One file that unpacks once for each version.
-      - run: node scripts/build-portable.mjs
+      - if: ${{ matrix.package == 'portable' }}
+        run: node scripts/build-portable.mjs
       - run: node scripts/release-files.mjs src-tauri/target/x86_64-pc-windows-msvc/release
       - uses: actions/upload-artifact@v6
         if: ${{ github.server_url == 'https://github.com' }}
         with:
-          name: windows
-          path: dist/release/*
+          name: windows-${{ matrix.package }}
+          # latest.yml names both files: the release job writes it.
+          path: dist/release/*.exe
           if-no-files-found: error
       - name: Publish Forgejo release assets
         if: ${{ startsWith(github.ref, 'refs/tags/') && github.server_url != 'https://github.com' }}
         shell: bash
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash .github/scripts/publish-forgejo.sh dist/release/*
+        run: bash .github/scripts/publish-forgejo.sh dist/release/*.exe
 
   build-macos:
     needs: check-version
@@ -230,18 +245,43 @@ jobs:
           python-version: '3.12'
       - name: Bundle portable macOS Python and dependencies
         run: python build/python/bundle_macos_python.py
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - run: rustup toolchain install && rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # Only a run on main can be used by the next tags: a tag saves nothing.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       # Signed ad hoc (tauri.macos.conf.json): macOS links the Local Network
       # permission to the signature of the app.
       - run: npx tauri build --target universal-apple-darwin
       - run: node scripts/shrink-packages.mjs src-tauri/target/universal-apple-darwin/release
       - run: node scripts/release-files.mjs src-tauri/target/universal-apple-darwin/release
+      # Here and not in a job of its own: GitHub can take 15 minutes to find an
+      # Intel Mac, or give up. There is no arm64 run for the same reason; the
+      # check looks at both Pythons and both architectures of the app.
+      - name: Open the app of the dmg from another folder
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/garlic-dmg"
+          relocated="$RUNNER_TEMP/Relocated GarlicTransferEnhanced"
+          mkdir -p "$mount" "$relocated"
+          hdiutil attach dist/release/*.dmg -mountpoint "$mount" -nobrowse -readonly < /dev/null
+          trap 'hdiutil detach "$mount" || true' EXIT
+          ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
+          python build/python/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch x64
+          lipo -archs "$relocated/GarlicTransferEnhanced.app/Contents/MacOS/GarlicTransferEnhanced" | grep -q 'x86_64 arm64'
+          # The app opens and stays open.
+          export GTE_DATA="$RUNNER_TEMP/data"
+          "$relocated/GarlicTransferEnhanced.app/Contents/MacOS/GarlicTransferEnhanced" &
+          app=$!
+          sleep 20
+          kill -0 "$app"
+          cat "$GTE_DATA"/logs/session-*.log
+          grep -q 'session started' "$GTE_DATA"/logs/session-*.log
+          kill "$app"
       - uses: actions/upload-artifact@v6
         if: ${{ github.server_url == 'https://github.com' }}
         with:
@@ -254,50 +294,6 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish-forgejo.sh dist/release/*
-
-  smoke-macos:
-    if: ${{ github.server_url == 'https://github.com' }}
-    needs: build-macos
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15-intel
-            arch: x64
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v7
-        with:
-          name: macos
-          path: installer
-      - name: Verify relocated DMG application on ${{ matrix.arch }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mount="$RUNNER_TEMP/garlic-dmg"
-          relocated="$RUNNER_TEMP/Relocated GarlicTransferEnhanced"
-          mkdir -p "$mount" "$relocated"
-          dmg=$(find installer -name '*.dmg' -type f -print -quit)
-          test -n "$dmg"
-          hdiutil attach "$dmg" -mountpoint "$mount" -nobrowse -readonly
-          trap 'hdiutil detach "$mount" || true' EXIT
-          ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
-          python build/python/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch '${{ matrix.arch }}'
-          lipo -archs "$relocated/GarlicTransferEnhanced.app/Contents/MacOS/GarlicTransferEnhanced" | grep -q 'x86_64 arm64'
-          # The app opens and stays open.
-          export GTE_DATA="$RUNNER_TEMP/data"
-          "$relocated/GarlicTransferEnhanced.app/Contents/MacOS/GarlicTransferEnhanced" &
-          app=$!
-          sleep 20
-          kill -0 "$app"
-          cat "$GTE_DATA"/logs/session-*.log
-          grep -q 'session started' "$GTE_DATA"/logs/session-*.log
-          kill "$app"
 
   build-ios:
     needs: check-version
@@ -380,7 +376,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: windows
+          pattern: windows-*
+          merge-multiple: true
           path: installer
       - name: Update the last version made with Electron
         shell: pwsh
@@ -449,27 +446,29 @@ jobs:
           Write-Host "Portable OK: $($exe.Name) $([math]::Round($exe.Length / 1MB)) MB, version $($info.ProductVersion)"
 
   release:
-    # Every build (iOS included) and the Linux, Windows and Intel macOS checks must pass.
-    # There is no arm64 macOS run: GitHub's arm64 runners stayed queued for hours.
-    # The Intel check still verifies that the universal app carries both Pythons.
+    # Every build (iOS included) and the Linux and Windows checks must pass.
     if: >-
       ${{ !cancelled() && github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '')
       && needs.build-linux.result == 'success' && needs.build-windows.result == 'success'
       && needs.build-macos.result == 'success' && needs.build-android.result == 'success'
       && needs.build-ios.result == 'success'
-      && needs.smoke-linux.result == 'success' && needs.smoke-windows.result == 'success' && needs.smoke-macos.result == 'success' }}
-    needs: [build-linux, build-windows, build-macos, build-android, build-ios, smoke-linux, smoke-windows, smoke-macos]
+      && needs.smoke-linux.result == 'success' && needs.smoke-windows.result == 'success' }}
+    needs: [build-linux, build-windows, build-macos, build-android, build-ios, smoke-linux, smoke-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github/release-notes
+          sparse-checkout: |
+            .github/release-notes
+            scripts
       - uses: actions/download-artifact@v7
         with:
           merge-multiple: true
           path: artifacts
+      # The checksums that the versions before 0.6.0 read for their update.
+      - run: node scripts/release-files.mjs --lists artifacts
       - run: ls -lh artifacts/
       - name: Check release files
         shell: bash
@@ -499,5 +498,9 @@ jobs:
           tag_name: ${{ env.RELEASE_TAG }}
           name: ${{ env.RELEASE_TAG }}
           overwrite_files: true
-          files: artifacts/*
+          # Not what a job leaves for another one (the iOS helper).
+          files: |
+            artifacts/GarlicTransferEnhanced-*
+            artifacts/latest*.yml
+            artifacts/altstore-source.json
           body_path: ${{ steps.notes.outputs.path }}
