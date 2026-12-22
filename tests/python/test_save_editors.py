@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,7 +73,67 @@ class CatalogueTests(unittest.TestCase):
         self.assertFalse(answer["ok"])
 
 
+def ds2_game_data():
+    """userdata0021 with the four tables the editor reads, filled with small numbers."""
+    def param(rows, size):
+        table = bytearray(0x40 + 24 * len(rows))
+        struct.pack_into("<H", table, 0x0A, len(rows))
+        for index, (row, data) in enumerate(rows):
+            struct.pack_into("<QQ", table, 0x40 + 24 * index, row, len(table))
+            table += data.ljust(size, b"\0")
+        return bytes(table)
+
+    level = bytearray(0x94)
+    struct.pack_into("<HHf", level, 4, 800, 1000, 50.0)
+    struct.pack_into("<H", level, 0x8A, 7)
+    ring = bytearray(0x80 + 48 + 32 + 16)
+    struct.pack_into("<QQ", ring, 0x10, 1, 0x80)
+    struct.pack_into("<Q", ring, 0x28, 0x80 + 48)
+    struct.pack_into("<Q", ring, 0x78, 0x80 + 48 + 32)
+    struct.pack_into("<QQQ", ring, 0x80, 40010000, 1, 0)
+    struct.pack_into("<IIQQ", ring, 0x80 + 48, 100090, 4, 0, 0)
+    held = bytearray(0x60)
+    struct.pack_into("<H", held, 0x4A, 99)
+    files = {
+        "PhysicalStatsPerLevelStatValuesParam.param": param([(number, bytes(level)) for number in range(1, 100)], len(level)),
+        "SpellParam.param": param([(2000, b"\1" * 0x100)], 0x100),
+        "ItemParam.param": param([(60355000, bytes(held))], len(held)),
+        "SpEffectRing.emevd": bytes(ring),
+    }
+    archive = bytearray(0x40 + 0x18 * len(files))
+    archive[:4] = b"BND4"
+    struct.pack_into("<I", archive, 0x0C, len(files))
+    archive[0x18:0x20] = b"02000200"
+    for index, (name, data) in enumerate(files.items()):
+        struct.pack_into("<II", archive, 0x40 + index * 0x18 + 16, len(archive), len(archive) + len(data))
+        archive += data + name.encode() + b"\0"
+    packed = zlib.compress(bytes(archive), 1)
+    return struct.pack("<II", len(packed), len(archive)) + packed + bytes(4096)
+
+
 class DarkSouls2Tests(unittest.TestCase):
+    def test_game_data_takes_any_number_and_becomes_newer_than_the_one_of_the_console(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            ds2_save(folder)
+            (folder / "userdata0021").write_bytes(ds2_game_data())
+            most = 999999999
+            wanted = {"MaxHP": most, "MaxStamina": most, "EquipLoad": 5000, "Defense": 5000, "Poise": 5000}
+            code, answer = run("apply", "dark-souls-2", str(folder), changes={
+                "character": "userdata0001", "fields": wanted, "quantities": {str(0x1E2C): most},
+                "panels": {"rings": {"40010000:0": most}, "limits": {"held": most}}})
+            self.assertEqual(code, 0, answer)
+            self.assertIn("Max HP = 65535 (the most this save can hold)", answer["result"]["changes"])
+            shown = character(folder, "dark-souls-2")
+            fields = {entry["key"]: entry["value"] for entry in shown["fields"]}
+            self.assertEqual({key: fields[key] for key in wanted}, {**wanted, "MaxHP": 65535, "MaxStamina": 6553})
+            self.assertEqual([item["quantity"] for item in shown["inventory"]][0], most)
+            panels = {panel["id"]: panel["entries"][0]["value"] for panel in shown["panels"] if panel["entries"]}
+            self.assertEqual((panels["rings"], panels["limits"]), (32767, 65535))
+            blob = (folder / "userdata0021").read_bytes()
+            size = struct.unpack_from("<I", blob)[0]
+            self.assertEqual(zlib.decompress(blob[8:8 + size])[0x18:0x20], b"02000300")
+
     def test_attributes_level_backup_and_world_copy_change_together(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)

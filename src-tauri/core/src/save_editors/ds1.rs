@@ -215,7 +215,7 @@ impl Character {
         }
         fields.extend([
             level(self.before(LEVEL)?, 713, LEVEL_BASE),
-            field("Humanity", self.before(HUMANITY)?, "Character", 0, 99),
+            field("Humanity", self.before(HUMANITY)?, "Character", 0, MOST),
             field("Souls", self.before(SOULS)?, "Character", 0, 999_999_999),
             noted(field("HP", self.before(HP - 4)?, "Character", 1, 999_999_999), "Maximum HP."),
             noted(field("Stamina", self.before(STAMINA - 4)?, "Character", 1, 999_999_999), "Maximum stamina."),
@@ -263,7 +263,7 @@ impl Character {
         let Some((kind, known)) = kind_of(category).and_then(|(_, kind)| Some((kind, items().get(&(kind, base))?))) else { bail!("Unknown item {base}.") };
         let goods = kind == GOOD;
         let quantity = if goods { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")? } else { 1 };
-        let copies = clamp_or(item.key("copies"), 1, 1, 99, "Copies")?;
+        let copies = clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
         let gear = kind == WEAPON || kind == ARMOR;
         let id = if gear { join(kind, base, item.key("level"), item.key("infusion"))? } else { base };
         let slots: Vec<usize> = self.slots(0..SLOTS).map(|(_, at)| at).filter(|at| !self.empty(*at)).collect();
@@ -355,7 +355,7 @@ impl Character {
                     done.push(format!("Name = {name}"));
                 }
                 "Souls" | "Humanity" => {
-                    let (at, highest) = if key == "Souls" { (SOULS, 999_999_999) } else { (HUMANITY, 99) };
+                    let (at, highest) = if key == "Souls" { (SOULS, 999_999_999) } else { (HUMANITY, MOST) };
                     let number = clamp(value, 0, highest, key)?;
                     self.put_before(at, number)?;
                     done.push(format!("{key} = {number}"));

@@ -28,7 +28,7 @@ Only Dark Souls II writes several files: the character (`userdata0001`), its wor
 
 ## What the game data of a save allows
 
-Dark Souls II keeps a copy of its game tables in the save (`userdata0021`: zlib, not encrypted). `game_data.rs` edits the HP, stamina and equip load of each attribute level, the spell uses, the ring effects and the carry limit there. They apply to every character of the save, and only offline makes sense. Dark Souls III, Elden Ring and Nightreign encrypt theirs: not edited.
+Dark Souls II keeps a copy of its game tables in the save (`userdata0021`: zlib, not encrypted). `game_data.rs` edits the HP, stamina, equip load, physical defense and poise of each attribute level, the spell uses, the ring effects and the carry limit there. The archive says its version (`02000200`), the same as the game's own copy, and the editor writes `02000300`: the console should then prefer the tables of the save to its own. That still has to be confirmed on a console. They apply to every character of the save, and only offline makes sense. Dark Souls III, Elden Ring and Nightreign encrypt theirs: not edited.
 
 ## What was fixed against the original editors
 
@@ -37,7 +37,7 @@ Dark Souls II keeps a copy of its game tables in the save (`userdata0021`: zlib,
 - **Elden Ring**: the item list starts at 0x10 in older saves, not 0x20. The editor picks the right start and checks each character with `level = attributes - 79` before it changes anything.
 - **Dark Souls: Remastered**: the item list was read up to its first empty slot, so a part of the inventory was missing.
 - **Nightreign**: the size of a record depends on the game version (weapon 80 or 88, relic 72 or 80), and the editor picks the layout whose number of items is right.
-- **All**: values outside the game's range are refused, not written. Each file is written in one step (temporary file, then rename). Before each change, the page copies the save files to `<app data>/save-editor/backups/<editor>/<time>/`.
+- **All**: numbers and quantities go up to 999999999. A value the save keeps on two bytes stops at the highest one it can hold, and the answer says so. Attributes stay between 1 and 99, because the game refuses more. Each file is written in one step (temporary file, then rename). Before each change, the page copies the save files to `<app data>/save-editor/backups/<editor>/<time>/`.
 
 ## Running an editor by hand
 

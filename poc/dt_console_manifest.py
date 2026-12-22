@@ -371,8 +371,9 @@ def save_folder_snapshot(folder):
         return None
     if not stat.S_ISDIR(details.st_mode) or stat.S_ISLNK(details.st_mode):
         raise ValueError("The save destination is not a normal folder.")
-    identity = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_size,
-                              value.st_mtime_ns, value.st_ctime_ns)
+    # Without the file number: exFAT and FAT32 give another one to a folder that
+    # is renamed, and the folder is renamed before the second look.
+    identity = lambda value: (value.st_mode, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
     files = {}
     for selected in folder.iterdir():
         info = selected.lstat()

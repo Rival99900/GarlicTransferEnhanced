@@ -317,6 +317,21 @@ class ConsoleManifestFlowTests(unittest.TestCase):
         self.assertEqual({path.name: path.read_bytes() for path in saved.iterdir()}, {
             **payloads, "LOCAL": b"local image", "LOCAL.bin": b"local key"})
 
+    def test_download_replaces_a_save_where_a_renamed_folder_changes_number(self):
+        # exFAT and FAT32: the number of a folder comes from its place in its parent.
+        self.download("PPSA12345", {"sdimg_DATA": b"first", "sdimg_KEPT": b"kept"})
+        real = Path.lstat
+
+        def lstat(path):
+            details = list(real(path))
+            details[1] = hash(str(path)) & 0xFFFFFF
+            return os.stat_result(details + [0] * 3, {"st_mtime_ns": real(path).st_mtime_ns, "st_ctime_ns": 0})
+
+        with patch.object(Path, "lstat", lstat):
+            self.download("PPSA12345", {"sdimg_DATA": b"second"}, entry_id=43)
+        saved = self.library / "Saves" / ACCOUNT / "PPSA12345"
+        self.assertEqual({path.name: path.read_bytes() for path in saved.iterdir()}, {"sdimg_DATA": b"second", "sdimg_KEPT": b"kept"})
+
     def test_ps4_download_preserves_optional_prefix_and_companion_names(self):
         pairs = [("DATA", "DATA.bin"), ("sdimg_DATA", "DATA.bin"),
                  ("sdimg_DATA", "sdimg_DATA.bin"), ("SDIMG_Data", "dAtA.BIN")]

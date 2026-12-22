@@ -167,6 +167,11 @@ impl Watch {
                 current.bytes += current.file_bytes.drain().map(|(_, size)| size).sum::<f64>();
                 self.host.progress(Progress::None);
             }
+            // An upload has no other sign of what was sent than this line.
+            "log" if current.kind == "upload" => {
+                let sent = detail.key("message").text().split_once("GFP5 file complete id=").and_then(|(_, end)| end.split_once("bytes="));
+                current.bytes += sent.and_then(|(_, bytes)| bytes.trim().parse::<f64>().ok()).unwrap_or(0.0);
+            }
             "ready" => self.host.progress(Progress::None),
             "done" if !detail.key("metadataOnly").truthy() || current.kind == "download" => {
                 current.bytes += current.file_bytes.drain().map(|(_, size)| size).sum::<f64>();
@@ -333,7 +338,12 @@ mod tests {
         watch.begin("download", &json!({}));
         assert_eq!(watch.event("status", &json!({ "message": STOPPED })), None);
         watch.begin("upload", &json!({ "count": 1, "entryIds": [4], "queue": { "id": "a", "index": 1, "size": 2 } }));
-        assert!(watch.end("error", &json!("no")).is_some());
+        for line in ["[data] GFP5 chunk id=65537 offset=5 bytes=5", "[data] GFP5 file complete id=65537 bytes=3145728", "[data] GFP5 file complete id=65538 bytes=1048576"] {
+            watch.event("log", &json!({ "message": line }));
+        }
+        let line = watch.end("error", &json!("no")).unwrap();
+        assert!(line.starts_with("[summary] upload error: 1 save(s)"), "{line}");
+        assert_eq!(watch.history.list()[0]["bytes"], json!(4_194_304));
         assert_eq!(watch.history.list()[0]["redo"], json!({ "entryIds": [4], "storage": false }));
         watch.history.clear().unwrap();
         assert!(watch.history.list().is_empty());

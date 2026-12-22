@@ -2842,6 +2842,11 @@ table td,
   width: 90px;
 }
 
+.se-qty.se-wide,
+.se-table .se-qty.se-wide {
+  width: 124px;
+}
+
 /* Item picker: a search field and its own list, scrollable, in the colors of
    the app. */
 .se-picker {

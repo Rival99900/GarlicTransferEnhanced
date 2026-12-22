@@ -60,6 +60,7 @@ pub struct App {
     pub(crate) editor: crate::editor::State,
     pub(crate) last_update: Mutex<Value>,
     pub(crate) last_network_check: Mutex<Value>,
+    pub(crate) names_error: Mutex<String>,
     pub(crate) watching_garlic: AtomicBool,
     busy: Mutex<Vec<&'static str>>,
     me: Weak<App>,
@@ -116,12 +117,13 @@ impl App {
             App {
                 accounts: Accounts::new(places.data.join("account-list.json")),
                 python: Python::new(places.resources.clone(), work, temp.clone()),
-                helper: Helper::new(places.resources.join("poc/local_worker/garlic-local-worker.elf"), helper_log),
+                helper: Helper::new(helper_log),
                 watch: Watch::new(host.clone(), History::new(places.data.join("transfer-history.json"))),
                 pairing: Mutex::new(Pairing { remember: *loaded.key("rememberPairing") != Value::Bool(false), pending: None, session: None }),
                 editor: crate::editor::State::new(temp.root.join("save-editor")),
                 garlic: garlic::Status::default(), active: Mutex::default(), storage: Mutex::default(), storage_count: AtomicUsize::new(0),
-                last_update: Mutex::default(), last_network_check: Mutex::default(), watching_garlic: AtomicBool::new(false),
+                last_update: Mutex::default(), last_network_check: Mutex::default(),
+            names_error: Mutex::default(), watching_garlic: AtomicBool::new(false),
                 busy: Mutex::default(), me: me.clone(), places, host, settings, temp, log,
             }
         });

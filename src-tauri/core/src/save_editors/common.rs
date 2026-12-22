@@ -12,7 +12,11 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-pub const QUANTITY_MAX: i64 = 9999;
+/// The most the interface lets type. A value the save keeps on fewer bytes is
+/// brought down to the highest one it can hold (see `held`).
+pub const MOST: i64 = 999_999_999;
+pub const QUANTITY_MAX: i64 = MOST;
+pub const COPIES_MAX: i64 = 999;
 
 /// Numbers of a save, low byte first; an error past the end.
 pub trait Raw {
@@ -123,6 +127,12 @@ pub fn on(value: &Value) -> bool {
 
 pub fn yes(on: bool) -> &'static str {
     if on { "yes" } else { "no" }
+}
+
+/// "65535 (the most this save can hold)" when less than what was typed was kept.
+pub fn held(kept: impl std::fmt::Display, typed: impl std::fmt::Display) -> String {
+    let (kept, typed) = (kept.to_string(), typed.to_string());
+    if kept == typed { kept } else { format!("{kept} (the most this save can hold)") }
 }
 
 /// The number of an item, sent by the interface.

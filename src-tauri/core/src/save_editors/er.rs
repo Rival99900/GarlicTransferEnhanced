@@ -407,7 +407,7 @@ impl Slot {
         let kind = kind_of(&known.category);
         let stack = kind == GOOD || known.category == AMMO;
         let quantity = if stack { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")? } else { 1 };
-        let copies = if stack { 1 } else { clamp_or(item.key("copies"), 1, 1, 99, "Copies")? };
+        let copies = if stack { 1 } else { clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")? };
         let id = join(base, item.key("level"), item.key("infusion"))?;
         if stack {
             for at in [INVENTORY, KEY_ITEMS].into_iter().flat_map(|(start, end)| (start..end).step_by(12)) {

@@ -48,7 +48,8 @@ const INFUSIONS: [&str; 10] = ["None", "Fire", "Magic", "Lightning", "Dark", "Po
 const RING_DURABILITY: f32 = 120.0;
 
 const GAME_DATA: &str = "userdata0021";
-const OFFLINE: &str = "ept in the game data of the save, for every character. Play offline with it: other players do not have it.";
+const OFFLINE: &str = "ept in the game data of the save, for every character. A change raises their version, so that the console should prefer them to its own. Play offline with it: other players do not have it.";
+const GAME_FIELDS: [(&str, &str); 5] = [("MaxHP", "Max HP"), ("MaxStamina", "Max stamina"), ("EquipLoad", "Equip load"), ("Defense", "Physical defense"), ("Poise", "Poise")];
 const BONFIRE_IDS: [u16; 4] = [2650, 4650, 10655, 10660];
 const BONFIRES: usize = 256; // IDs of two bytes, then the levels
 const BONFIRE_MAX: i64 = 99;
@@ -158,13 +159,13 @@ fn kept_in(mut panel: Value, file: &str) -> Value {
 
 fn game_panels(game: &GameData) -> Result<Vec<Value>> {
     let label = |entry: &Value, key: &str| entry[key].string();
-    let mut spells: Vec<Value> = game.spell_uses()?.into_iter().filter_map(|(id, uses)| Some(entry(id, &items().get(&id)?.name, uses, 1, 999))).collect();
+    let mut spells: Vec<Value> = game.spell_uses()?.into_iter().filter_map(|(id, uses)| Some(entry(id, &items().get(&id)?.name, uses, 1, MOST))).collect();
     spells.sort_by_key(|entry| label(entry, "label"));
     let mut rings = Vec::new();
     for effect in game.ring_effects()? {
         let ring = items().get(&effect.ring).map_or_else(|| format!("Ring {}", effect.ring), |ring| ring.name.clone());
         let ratio = effect.form == Form::Ratio;
-        let mut entry = entry(&effect.key, &effect.label, crate::js::num(game.effect(&effect)?), 0, if ratio { 1000 } else { 30000 });
+        let mut entry = entry(&effect.key, &effect.label, crate::js::num(game.effect(&effect)?.min(MOST as f64)), 0, MOST);
         if ratio {
             entry["step"] = 0.01.into();
         }
@@ -173,7 +174,7 @@ fn game_panels(game: &GameData) -> Result<Vec<Value>> {
     rings.sort_by_key(|entry| label(entry, "group"));
     Ok([
         panel("spellUses", "Spell uses after a rest", spells, &format!("What a bonfire gives back, whatever the Attunement. K{OFFLINE}")),
-        panel("rings", "Ring effects", rings, &format!("(x) multiplies, (+) adds: Max HP 1.05 is +5%, 2 doubles it. K{OFFLINE}")),
+        panel("rings", "Ring effects", rings, &format!("(x) multiplies, (+) adds: Max HP 1.05 is +5%, 2 doubles it. Where lower is better, 0 cancels the loss and 99 makes it 99 times worse. K{OFFLINE}")),
         panel("limits", "Carry limit", vec![entry("held", "Most of one item a character can carry", game.carry_limit()?, 99, QUANTITY_MAX)],
             &format!("The game brings larger quantities back to this number. K{OFFLINE}")),
     ].into_iter().map(|panel| kept_in(panel, GAME_DATA)).collect())
@@ -187,6 +188,11 @@ fn read_stats(data: &[u8]) -> Result<Vec<u16>> {
 
 fn game_stats(stats: &[u16]) -> Stats {
     Stats { vigor: stats[0], endurance: stats[1], vitality: stats[2], others: stats[1..].to_vec() }
+}
+
+/// 999999999 is kept as 1000000000 in four bytes.
+fn shown(value: f64) -> i64 {
+    (value.round_ties_even() as i64).min(MOST)
 }
 
 fn show(file: &Path, data: &[u8], game: Option<&GameData>) -> Result<Option<Value>> {
@@ -215,9 +221,11 @@ fn show(file: &Path, data: &[u8], game: Option<&GameData>) -> Result<Option<Valu
         if in_range {
             let stats = game_stats(&stats);
             fields.extend([
-                noted(labeled(field("MaxHP", game.max_hp(&stats)?, "Game data", 1, 60000), "Max HP"), "The game computes it from the attributes."),
-                labeled(field("MaxStamina", game.stamina(&stats)?.round_ties_even() as i64, "Game data", 1, 6000), "Max stamina"),
-                labeled(field("EquipLoad", game.equip_load(&stats)?.round_ties_even() as i64, "Game data", 1, 9999), "Equip load"),
+                noted(labeled(field("MaxHP", game.max_hp(&stats)?, "Game data", 1, MOST), "Max HP"), "The save holds 65535 at most."),
+                noted(labeled(field("MaxStamina", shown(game.stamina(&stats)?), "Game data", 1, MOST), "Max stamina"), "The save holds 6553 at most."),
+                labeled(field("EquipLoad", shown(game.equip_load(&stats)?), "Game data", 1, MOST), "Equip load"),
+                noted(labeled(field("Defense", shown(game.defense(&stats)?), "Game data", 1, MOST), "Physical defense"), "Strike, slash and thrust, without the armor."),
+                noted(field("Poise", shown(game.poise(&stats)?), "Game data", 1, MOST), "Without the armor."),
             ]);
             warnings.push(format!("Game data, spell uses and ring effects: k{OFFLINE}"));
         }
@@ -280,7 +288,7 @@ fn add(data: &mut [u8], item: &Value, done: &mut Vec<String>) -> Result<()> {
     let id = id(item.key("id"))?;
     let known = items().get(&id).ok_or_else(|| Error::new(format!("Unknown item {id}.")))?;
     let quantity = clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")?;
-    let copies = clamp_or(item.key("copies"), 1, 1, 99, "Copies")?;
+    let copies = clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
     let (start, end) = if known.category == "Key items" { KEYS } else { INVENTORY };
     let stack = stackable(&known.category);
     if stack && !(known.category == "Spells" && copies > 1) {
@@ -372,37 +380,36 @@ fn change_bonfires(file: &Path, panels: &Value, done: &mut Vec<String>) -> Resul
 
 fn change_game_data(game: &mut GameData, stats: &Stats, changes: &Value, done: &mut Vec<String>) -> Result<()> {
     let (fields, panels) = (changes.key("fields"), changes.key("panels"));
-    if let Some(value) = fields.get("MaxHP") {
-        game.set_max_hp(stats, clamp(value, 1, 60000, "Max HP")?)?;
-        done.push(format!("Max HP = {}", game.max_hp(stats)?));
-    }
-    if let Some(value) = fields.get("MaxStamina") {
-        let value = clamp(value, 1, 6000, "Max stamina")?;
-        game.set_stamina(stats, value)?;
-        done.push(format!("Max stamina = {value}"));
-    }
-    if let Some(value) = fields.get("EquipLoad") {
-        let value = clamp(value, 1, 9999, "Equip load")?;
-        game.set_equip_load(stats, value)?;
-        done.push(format!("Equip load = {value}"));
+    for (key, label) in GAME_FIELDS {
+        let Some(value) = fields.get(key) else { continue };
+        let value = clamp(value, 1, MOST, label)?;
+        let kept = match key {
+            "MaxHP" => game.set_max_hp(stats, value).and_then(|()| game.max_hp(stats))?,
+            "MaxStamina" => game.set_stamina(stats, value).and_then(|()| game.stamina(stats))? as i64,
+            "EquipLoad" => game.set_equip_load(stats, value).map(|()| value)?,
+            "Defense" => game.set_defense(stats, value).map(|()| value)?,
+            _ => game.set_poise(stats, value).map(|()| value)?,
+        };
+        done.push(format!("{label} = {}", held(kept, value)));
     }
     for (key, uses) in each(panels, "spellUses") {
-        let (spell, uses) = (id(&key.into())?, clamp(uses, 1, 999, "Spell uses")?);
+        let (spell, uses) = (id(&key.into())?, clamp(uses, 1, MOST, "Spell uses")?);
         game.set_spell_uses(spell.into(), uses)?;
-        done.push(format!("{}: {uses} uses after a rest", items().get(&spell).map_or(key, |spell| &spell.name)));
+        done.push(format!("{}: {} uses after a rest", items().get(&spell).map_or(key, |spell| &spell.name), held(uses.min(0xFFFF), uses)));
     }
     let effects = if touches(panels, &["rings"]) { game.ring_effects()? } else { Vec::new() };
     for (key, value) in each(panels, "rings") {
         let Some(effect) = effects.iter().find(|effect| effect.key == key) else { bail!("Unknown ring effect {key}.") };
         let name = items().get(&effect.ring).map_or_else(|| format!("Ring {}", effect.ring), |ring| ring.name.clone());
-        let number = if effect.form == Form::Ratio { decimal(value, 0.0, 1000.0, &name)? } else { clamp(value, 0, 30000, &name)? as f64 };
+        let number = if effect.form == Form::Ratio { decimal(value, 0.0, MOST as f64, &name)? } else { clamp(value, 0, MOST, &name)? as f64 };
         game.set_effect(effect, number)?;
-        done.push(format!("{name}: {} {}", effect.label, value.string()));
+        let kept = if effect.form == Form::Short { number.min(32767.0) } else { number };
+        done.push(format!("{name}: {} {}", effect.label, held(kept, number)));
     }
     if let Some(value) = panels.key("limits").get("held") {
         let limit = clamp(value, 99, QUANTITY_MAX, "Carry limit")?;
         game.set_carry_limit(limit)?;
-        done.push(format!("Carry limit = {limit}"));
+        done.push(format!("Carry limit = {}", held(game.carry_limit()?, limit)));
     }
     Ok(())
 }
@@ -455,7 +462,7 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
 
     // Everything is checked before the first file is written.
     let mut packed = None;
-    if ["MaxHP", "MaxStamina", "EquipLoad"].iter().any(|key| changes.key("fields").get(key).is_some()) || touches(panels, &["spellUses", "rings", "limits"]) {
+    if GAME_FIELDS.iter().any(|(key, _)| changes.key("fields").get(key).is_some()) || touches(panels, &["spellUses", "rings", "limits"]) {
         let Some(mut game) = game_data(&file) else { bail!("This save has no game data (userdata0021): max HP, spell uses and rings cannot be changed.") };
         let stats = game_stats(&stats);
         change_game_data(&mut game, &stats, changes, &mut done)?;

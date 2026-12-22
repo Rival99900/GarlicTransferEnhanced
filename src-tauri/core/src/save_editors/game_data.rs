@@ -25,7 +25,13 @@ const RING_EVENTS: &str = "SpEffectRing.emevd";
 const BASE_HP: usize = 4; // u16
 const BASE_STAMINA: usize = 6; // u16 (x10)
 const EQUIP_LOAD: usize = 8; // f32
+const DEFENSE: [usize; 3] = [0x68, 0x6C, 0x70]; // f32: strike, slash, thrust
 const OTHER_HP: usize = 0x8A; // u16: HP each other attribute adds
+const POISE: usize = 0x90; // f32
+/// The version of the tables, in the header of the archive. The console has its
+/// own copy in the game: the one of a save counts only when it is newer.
+const VERSION: usize = 0x18;
+const NEWER: &[u8; 8] = b"02000300"; // the last one of the game is 02000200
 // SpellParam: slots, then the uses for each Attunement tier (nine u8, one u16).
 const SPELL_USES: usize = 0xF1;
 const SPELL_TIERS: usize = 10;
@@ -119,7 +125,15 @@ impl GameData {
         self.put(at, &(value as u16).to_le_bytes())
     }
 
+    /// Tables from before the version was raised: the game keeps its own.
+    pub fn ignored(&self) -> bool {
+        self.raw.at::<8>(VERSION).is_ok_and(|version| version < *NEWER)
+    }
+
     pub fn pack(mut self) -> Result<Vec<u8>> {
+        if self.ignored() {
+            self.raw.set(VERSION, NEWER)?;
+        }
         let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
         encoder.write_all(&self.raw)?;
         let packed = encoder.finish()?;
@@ -150,10 +164,7 @@ impl GameData {
     pub fn set_max_hp(&mut self, stats: &Stats, wanted: i64) -> Result<()> {
         let at = self.base_hp(stats)?;
         let others = self.max_hp(stats)? - i64::from(self.raw.u16(at)?);
-        if !(1..=0xFFFF).contains(&(wanted - others)) {
-            bail!("With these attributes, the maximum HP must be between {} and {}.", others + 1, others + 0xFFFF);
-        }
-        self.put16(at, wanted - others)
+        self.put16(at, (wanted.min(0xFFFF) - others).max(1))
     }
 
     pub fn stamina(&self, stats: &Stats) -> Result<f64> {
@@ -161,7 +172,7 @@ impl GameData {
     }
 
     pub fn set_stamina(&mut self, stats: &Stats, wanted: i64) -> Result<()> {
-        self.put16(self.row(STATS_TABLE, stats.endurance.into())? + BASE_STAMINA, (wanted * 10).min(0xFFFF))
+        self.put16(self.row(STATS_TABLE, stats.endurance.into())? + BASE_STAMINA, (wanted * 10).min(0xFFFF - 0xFFFF % 10))
     }
 
     pub fn equip_load(&self, stats: &Stats) -> Result<f64> {
@@ -171,6 +182,35 @@ impl GameData {
     pub fn set_equip_load(&mut self, stats: &Stats, wanted: i64) -> Result<()> {
         self.put(self.row(STATS_TABLE, stats.vitality.into())? + EQUIP_LOAD, &(wanted as f32).to_le_bytes())
     }
+
+    /// The rows of the nine attributes: which one gives the defense is not known.
+    fn levels(&self, stats: &Stats) -> Result<Vec<usize>> {
+        [stats.vigor].iter().chain(&stats.others).map(|value| self.row(STATS_TABLE, (*value).into())).collect()
+    }
+
+    fn highest(&self, stats: &Stats, places: &[usize]) -> Result<f64> {
+        let mut highest = 0.0_f32;
+        for row in self.levels(stats)? {
+            for place in places {
+                highest = highest.max(self.raw.f32(row + place)?);
+            }
+        }
+        Ok(highest.into())
+    }
+
+    fn set_all(&mut self, stats: &Stats, places: &[usize], wanted: i64) -> Result<()> {
+        for row in self.levels(stats)? {
+            for place in places {
+                self.put(row + place, &(wanted as f32).to_le_bytes())?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn defense(&self, stats: &Stats) -> Result<f64> { self.highest(stats, &DEFENSE) }
+    pub fn set_defense(&mut self, stats: &Stats, wanted: i64) -> Result<()> { self.set_all(stats, &DEFENSE, wanted) }
+    pub fn poise(&self, stats: &Stats) -> Result<f64> { self.highest(stats, &[POISE]) }
+    pub fn set_poise(&mut self, stats: &Stats, wanted: i64) -> Result<()> { self.set_all(stats, &[POISE], wanted) }
 
     // ---- Spells ----
 
@@ -183,7 +223,7 @@ impl GameData {
     pub fn set_spell_uses(&mut self, spell: u64, uses: i64) -> Result<()> {
         let at = self.row(SPELL_TABLE, spell)? + SPELL_USES;
         self.put(at, &[uses.min(0xFF) as u8; SPELL_TIERS - 1])?;
-        self.put16(at + SPELL_TIERS - 1, uses)
+        self.put16(at + SPELL_TIERS - 1, uses.min(0xFFFF))
     }
 
     // ---- How many of an item a character can carry ----
@@ -198,7 +238,7 @@ impl GameData {
     }
 
     pub fn set_carry_limit(&mut self, limit: i64) -> Result<()> {
-        self.held()?.into_iter().try_for_each(|(at, _)| self.put16(at, limit))
+        self.held()?.into_iter().try_for_each(|(at, _)| self.put16(at, limit.min(0xFFFF)))
     }
 
     // ---- Rings ----
@@ -220,7 +260,11 @@ impl GameData {
                 }
                 let at = start + arguments + place as usize;
                 let (label, form, at) = match (bank, command) {
-                    (1000, 1) => (format!("{} (x)", multiplied(raw.i32(at)?)), Form::Ratio, at + 8),
+                    (1000, 1) => {
+                        let name = multiplied(raw.i32(at)?);
+                        let lower = ["taken", "loss", "lost", "time"].iter().any(|word| name.contains(word));
+                        (format!("{name} (x{})", if lower { ", lower is better" } else { "" }), Form::Ratio, at + 8)
+                    }
                     (1000, 0) => (format!("{} (+)", bonus(raw.i32(at)?)), Form::Whole, at + 8),
                     (100_090, 2 | 4) => (format!("{}, {} (+)", if command == 2 { "Attack" } else { "Defense" }, element(raw.u16(at + 4)? as i16)), Form::Short, at + 6),
                     (100_090, 1) => ("Stamina recovery (x)".into(), Form::Ratio, at + 4),
@@ -245,7 +289,7 @@ impl GameData {
         match effect.form {
             Form::Ratio => self.put(effect.at, &(value as f32).to_le_bytes()),
             Form::Whole => self.put(effect.at, &(value as i32).to_le_bytes()),
-            Form::Short => self.put(effect.at, &(value as i16).to_le_bytes()),
+            Form::Short => self.put(effect.at, &(value.min(32767.0) as i16).to_le_bytes()),
         }
     }
 }

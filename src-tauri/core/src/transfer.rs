@@ -794,7 +794,10 @@ impl App {
         }).collect();
         let root = if options.key("profileRoot").truthy() { options.key("profileRoot") } else { options.key("output") };
         let root = if root.text().trim().is_empty() { self.load().key("output").clone() } else { root.clone() };
-        if let Err(error) = console::record_names(&path_of(&root), &named) {
+        // Every 30 seconds with the automatic search: a missing drive is said once.
+        let error = console::record_names(&path_of(&root), &named).err().map(|error| error.to_string()).unwrap_or_default();
+        let known = std::mem::replace(&mut *self.names_error.lock().unwrap(), error.clone());
+        if !error.is_empty() && error != known {
             self.say(&format!("[discovery] Consoles found, but their names could not be saved: {error}"));
         }
         Ok(found.into())

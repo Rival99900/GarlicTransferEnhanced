@@ -31,7 +31,8 @@
 
   // Function = Number Input
   function numberInput(document, { value, min = 0, max, step = 1, label = '' }) {
-    const input = el(document, 'input', 'se-qty');
+    // 999999999 needs more room than 99.
+    const input = el(document, 'input', max > 9999 ? 'se-qty se-wide' : 'se-qty');
     input.type = 'number';
     input.min = String(min);
     if (max !== undefined) input.max = String(max);
@@ -322,7 +323,7 @@
       const removable = found.filter(item => item.removable && !form.remove[item.ref]);
       const parts = [el(document, 'span', 'se-muted', `For the ${found.length} listed:`)];
       if (stacks.length) {
-        const input = numberInput(document, { value: view.bulkQuantity, min: 1, max: 9999, label: 'Quantity for every listed item' });
+        const input = numberInput(document, { value: view.bulkQuantity, min: 1, max: 999999999, label: 'Quantity for every listed item' });
         input.addEventListener('input', () => { view.bulkQuantity = input.value; });
         parts.push(input, button(document, `Set the quantity (${stacks.length})`, () => {
           for (const item of stacks) form.quantities[item.ref] = String(Math.min(Number(input.value) || 1, item.max));
@@ -410,7 +411,7 @@
         parts.push(labelled(text, input));
       };
       if (separate()) field('addCopies', 'Copies', { min: 1, max: 99 });
-      else field('addQuantity', 'Quantity', { min: 1, max: 9999 });
+      else field('addQuantity', 'Quantity', { min: 1, max: 999999999 });
       if (some('levelMax')) field('addLevel', 'Upgrade', { min: 0, max: entry ? entry.levelMax : Math.max(...found.map(item => item.levelMax || 0)) });
       if (some('infusable') && character.infusions?.length) {
         const infusion = select(document, character.infusions.map((text, index) => [index, text]), view.addInfusion, character.infusionLabel || 'Infusion');

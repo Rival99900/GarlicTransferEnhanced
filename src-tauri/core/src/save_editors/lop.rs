@@ -24,12 +24,12 @@ const LEVEL_BASE: i64 = 10; // level = points spent + 10
 const NUMBERS: [(&str, &str, &str, i64, &str); 8] = [
     ("Ergo", "Ergo", "AcquisitionSoul", 999_999_999, ""),
     ("NG+", "New Game+", "NewGamePlus_Round", 99, ""),
-    ("Humanity", "Humanity", "AcquisitionHumanity", 999_999, ""),
-    ("GoldCoinTree", "Gold Coin Fruits on the tree", "GoldenTreeHarvestableCount", 999, ""),
+    ("Humanity", "Humanity", "AcquisitionHumanity", 999_999_999, ""),
+    ("GoldCoinTree", "Gold Coin Fruits on the tree", "GoldenTreeHarvestableCount", 999_999_999, ""),
     ("HP", "HP", "SecondStat_HeadthPoint", 999_999_999, "The current value: the game brings it back to the character's maximum."),
     ("Fable", "Fable", "SecondStat_FrenzyPoint", 999_999_999, "The current value, 4000 for one slot."),
     ("Legion", "Legion", "SecondStat_SlaveMagazinePoint", 999_999_999, "The current value."),
-    ("Deaths", "Deaths", "YouDieCount", 999_999, ""),
+    ("Deaths", "Deaths", "YouDieCount", 999_999_999, ""),
 ];
 const HANDLE: &str = "WP_PC_HND_";
 const BLADE: &str = "WP_PC_BLD_";
@@ -270,7 +270,7 @@ fn add(character: &mut Props, item: &Value, done: &mut Vec<String>) -> Result<()
     let Some(offered) = crate::js::list(catalog.key(category)).iter().find(|row| row["id"] == code) else { bail!("Unknown item {code}.") };
     let (stack, weapon, name) = (!single(category), category == "Weapons", nice(code));
     let quantity = if stack { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")? } else { 1 };
-    let copies = if stack { 1 } else { clamp_or(item.key("copies"), 1, 1, 99, "Copies")? };
+    let copies = if stack { 1 } else { clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")? };
     let level = clamp_or(item.key("level"), 0, 0, offered.key("levelMax").as_i64().unwrap_or(0), &format!("Upgrade of {name}"))?;
     if stack {
         let held = character.props_mut("CharacterItem").and_then(|items| items.structs_mut("PlayerItems").find(|entry| entry.text("FirstCodeName") == code));

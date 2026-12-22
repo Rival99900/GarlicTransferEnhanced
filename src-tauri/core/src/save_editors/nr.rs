@@ -300,7 +300,7 @@ fn add(slot: &mut Slot, item: &Value, done: &mut Vec<String>) -> Result<()> {
     }
     let is_relic = |state: &Vec<u8>| state.u32(0).is_ok_and(|handle| handle & 0xF000_0000 == RELIC);
     let model = slot.states.iter().find(|state| is_relic(state)).cloned().ok_or_else(|| Error::new("Get one relic in the game first: the editor copies its format."))?;
-    let copies = clamp_or(item.key("copies"), 1, 1, 99, "Copies")?;
+    let copies = clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
     for _ in 0..copies {
         let used: Vec<usize> = slot.states.iter().enumerate().filter(|(_, state)| is_relic(state)).map(|(index, _)| index).collect();
         let (first, last) = (used[0], used[used.len() - 1]);
