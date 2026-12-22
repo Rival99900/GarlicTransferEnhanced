@@ -130,7 +130,7 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   újraindítása után azonnal újra működik.
 - **Gyorsabban indul és kevesebb helyet foglal**: a 0.6.0 óta az alkalmazás
   Tauri, Rust és TypeScript alapú az Electron helyett. A hordozható Windows
-  exe 113 MB-ról 36 MB-ra csökkent.
+  exe 113 MB-ról 26 MB-ra csökkent.
 - **Nincs több elakadt feltöltés**: a mentések elküldése után a Data Transfert
   lezáró PS5 befejezi a feltöltést, ahelyett hogy „another transfer is already
   running” üzenettel blokkolná az alkalmazást. Az alkalmazás által átvitel közben

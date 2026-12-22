@@ -130,7 +130,7 @@ ensimmäinen on **0.4.30**.
   toimii taas heti PS5:n uudelleenkäynnistyksen jälkeen.
 - **Käynnistyy nopeammin ja vie vähemmän tilaa**: versiosta 0.6.0 alkaen
   sovellus on tehty Taurilla, Rustilla ja TypeScriptillä Electronin sijaan.
-  Kannettava Windows-exe pieneni 113 megatavusta 36 megatavuun.
+  Kannettava Windows-exe pieneni 113 megatavusta 26 megatavuun.
 - **Ei enää jumittuvia lähetyksiä**: kun tallennukset on lähetetty, Data
   Transferin sulkeva PS5 päättää lähetyksen sen sijaan, että sovellus jumittuisi
   viestiin ”another transfer is already running”. Konsoli, jota sovellus

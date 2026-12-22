@@ -124,7 +124,7 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   restartu PS5.
 - **Rychlejší start a menší instalace**: od verze 0.6.0 je aplikace postavená
   na Tauri, Rustu a TypeScriptu místo Electronu. Přenosný exe pro Windows se
-  zmenšil ze 113 MB na 36 MB.
+  zmenšil ze 113 MB na 26 MB.
 - **Žádné zaseknuté nahrávání**: po odeslání uložených her PS5, která ukončí Data
   Transfer, nahrávání dokončí, místo aby aplikaci zablokovala hláškou „another
   transfer is already running“. Konzole, kterou aplikace během přenosu emuluje,

@@ -235,6 +235,20 @@ hand.
 | macOS dmg (Intel and Apple silicon) | `tauri build --target universal-apple-darwin`, signed ad hoc | yes, once in Applications |
 | Linux AppImage, `.deb` | `tauri build`, on Ubuntu 22.04 so that older systems can run it | yes (`.deb`: asks for the password) |
 
+Keeping them small:
+
+- `build/slim_python.py` removes from the bundled Python (Windows, macOS) what
+  the backend never loads. A new import in `poc/` may need a part it removes:
+  `tests/python/test_slim_python.py` fails then.
+- `scripts/shrink-packages.mjs`, after `tauri build` on Linux and macOS, packs
+  the `.deb` (xz), the AppImage (zstd, 1 MB blocks) and the dmg (LZMA) again.
+- The portable exe holds one brotli file, unpacked at the first start.
+- `node scripts/compress-titles.cjs` writes `data/titles.tsv.gz`, the only list
+  of titles in the app, from the two `.tsv` files.
+
+The AppImage stays the largest (about 79 MB): it carries WebKitGTK, which the
+`.deb` (7 MB) takes from the system.
+
 `scripts/release-files.mjs` gives them the names of our releases and writes
 `latest.yml` and `latest-linux.yml`, which the versions before 0.6.0 read. The
 common settings are in `src-tauri/tauri.conf.json`, those of one system in

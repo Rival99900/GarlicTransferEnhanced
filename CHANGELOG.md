@@ -51,9 +51,13 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 ### Modifications
 - The desktop app is made with Tauri v2, Rust and TypeScript instead of
   Electron: src-tauri/ (window), src-tauri/core/ (gte-core), src/ (interface).
-  Windows portable exe: 113 to 36 MB. Same data folder; the preferences kept
+  Windows portable exe: 113 to 26 MB. Same data folder; the preferences kept
   by Electron are read once. The PS5 protocol is still the Python backend
   (poc/).
+- Smaller packages: the bundled Python (Windows, macOS) leaves out what the
+  backend never loads, one list of titles instead of four files, link-time
+  optimization, better compression. Windows setup 126 to 15 MB, .deb 104 to
+  7 MB, AppImage 103 to 79 MB (it carries WebKitGTK).
 - Windows setup made with NSIS by Tauri: it removes the version made with
   Electron, and opens the app again after an automatic update.
 - Linux packages built on Ubuntu 22.04 (Debian 12 and newer). Own skins on

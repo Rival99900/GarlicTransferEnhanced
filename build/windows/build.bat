@@ -34,7 +34,8 @@ echo [BUILD] npm ci
 call npm ci || goto :fail
 
 if not exist build\windows-python\python.exe (
-    call :python || goto :fail
+    echo [PYTHON] the private Python of the app
+    python build\bundle_windows_python.py || goto :fail
 )
 
 if "%RUNTESTS%"=="1" (
@@ -52,23 +53,6 @@ node scripts\release-files.mjs src-tauri\target\x86_64-pc-windows-msvc\release |
 echo.
 echo   BUILD OK: dist\release
 pause
-exit /b 0
-
-rem ---- The private Python of the app, in build\windows-python ----
-:python
-set "PYVER=3.12.10"
-echo [PYTHON] bundling Python %PYVER%
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;" ^
-  "Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/%PYVER%/python-%PYVER%-embed-amd64.zip' -OutFile build/python-embed.zip;" ^
-  "Expand-Archive -Path build/python-embed.zip -DestinationPath build/windows-python -Force" || exit /b 1
-python -m pip download --only-binary=:all: --python-version 312 --platform win_amd64 "cryptography==44.0.3" "psutil>=7.0.0,<8.0.0" --dest build/wheels || exit /b 1
-rem Python reads only what its ._pth file names: ".." is the folder of poc.
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem;" ^
-  "Get-ChildItem build/wheels/*.whl | ForEach-Object { Copy-Item $_ build/wheel.zip -Force; Expand-Archive -Path build/wheel.zip -DestinationPath build/windows-python -Force };" ^
-  "Remove-Item build/wheel.zip; Add-Content -Path build/windows-python/python312._pth -Value '..'" || exit /b 1
-build\windows-python\python.exe -c "import cffi, cryptography, psutil; print('  Python and its packages OK')" || exit /b 1
 exit /b 0
 
 :fail

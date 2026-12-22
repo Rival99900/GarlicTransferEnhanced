@@ -128,7 +128,7 @@ numrering och ligger över dess senaste version, därför är den första **0.4.
   parkopplingen fungerar igen direkt efter att PS5:an startats om.
 - **Startar snabbare och tar mindre plats**: sedan 0.6.0 är appen gjord med
   Tauri, Rust och TypeScript i stället för Electron. Den portabla
-  Windows-exe:n gick från 113 MB till 36 MB.
+  Windows-exe:n gick från 113 MB till 26 MB.
 - **Inga fler fastnade uppladdningar**: när sparfilerna är skickade avslutar en
   PS5 som stänger Data Transfer uppladdningen i stället för att låsa appen med
   ”another transfer is already running”. Konsolen som appen emulerar under en

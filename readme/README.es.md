@@ -135,7 +135,7 @@ primera es la **0.4.30**.
   emparejamiento vuelve a funcionar justo después de reiniciar la PS5.
 - **Arranca más rápido y ocupa menos**: desde la 0.6.0 la aplicación está
   hecha con Tauri, Rust y TypeScript en lugar de Electron. El exe portable de
-  Windows pasó de 113 MB a 36 MB.
+  Windows pasó de 113 MB a 26 MB.
 - **Se acabaron las subidas bloqueadas**: una vez enviadas las partidas, una PS5
   que cierra Data Transfer termina la subida en lugar de bloquear la aplicación
   con «another transfer is already running». La consola que la aplicación

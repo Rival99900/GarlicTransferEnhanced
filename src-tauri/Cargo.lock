@@ -1280,6 +1280,7 @@ dependencies = [
 name = "garlic-transfer-enhanced"
 version = "0.6.0"
 dependencies = [
+ "brotli",
  "gte-core",
  "rusty-leveldb",
  "serde_json",
@@ -1290,7 +1291,6 @@ dependencies = [
  "tauri-plugin-opener",
  "url",
  "windows-sys 0.59.0",
- "zip",
 ]
 
 [[package]]

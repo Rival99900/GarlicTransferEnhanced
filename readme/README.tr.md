@@ -129,7 +129,7 @@ sürüm **0.4.30**'dur.
   başladıktan hemen sonra eşleştirme yine çalışır.
 - **Daha hızlı açılır, daha az yer kaplar**: 0.6.0'dan beri uygulama Electron
   yerine Tauri, Rust ve TypeScript ile yapılıyor. Taşınabilir Windows exe 113
-  MB'tan 36 MB'a indi.
+  MB'tan 26 MB'a indi.
 - **Takılan yüklemelere son**: kayıtlar gönderildikten sonra Data Transfer'i
   kapatan bir PS5, uygulamayı "another transfer is already running" ile
   kilitlemek yerine yüklemeyi bitirir. Uygulamanın aktarım sırasında taklit ettiği

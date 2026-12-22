@@ -128,7 +128,7 @@ primeira é a **0.4.30**.
   volta a funcionar logo depois que a PS5 reinicia.
 - **Abre mais depressa e ocupa menos espaço**: desde a 0.6.0 a aplicação é
   feita com Tauri, Rust e TypeScript em vez de Electron. O exe portátil do
-  Windows passou de 113 MB para 36 MB.
+  Windows passou de 113 MB para 26 MB.
 - **Acabaram-se os envios bloqueados**: depois que os saves são enviados, uma PS5 que
   fecha o Data Transfer encerra o envio em vez de bloquear a aplicação com "another
   transfer is already running". O consola que a aplicação emula durante uma

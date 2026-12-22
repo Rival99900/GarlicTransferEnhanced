@@ -127,7 +127,7 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
   din nou imediat după repornirea PS5.
 - **Pornește mai repede și ocupă mai puțin**: din 0.6.0 aplicația este făcută
   cu Tauri, Rust și TypeScript în loc de Electron. Exe-ul portabil pentru
-  Windows a scăzut de la 113 MB la 36 MB.
+  Windows a scăzut de la 113 MB la 26 MB.
 - **Gata cu încărcările blocate**: după ce salvările sunt trimise, o PS5 care
   închide Data Transfer încheie încărcarea în loc să blocheze aplicația cu
   „another transfer is already running”. Consola emulată de aplicație în timpul

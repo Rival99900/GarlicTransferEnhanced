@@ -114,7 +114,7 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
   새 버전을 내려받아 체크섬을 확인하고 설치한 뒤 다시 시작합니다.
 - **PS5 상태 추적**: 전송이 끝날 때마다, 그리고 대기 중에는 30초마다 고른 PS5가
   응답하는지 확인하므로, PS5를 다시 시작한 직후에도 바로 페어링할 수 있습니다.
-- **더 빠른 시작, 더 작은 크기**: 0.6.0부터 Electron 대신 Tauri, Rust, TypeScript로 만들어집니다. Windows 휴대용 exe가 113MB에서 36MB로 줄었습니다.
+- **더 빠른 시작, 더 작은 크기**: 0.6.0부터 Electron 대신 Tauri, Rust, TypeScript로 만들어집니다. Windows 휴대용 exe가 113MB에서 26MB로 줄었습니다.
 - **멈추는 업로드는 이제 그만**: 세이브를 보낸 뒤 PS5가 데이터 전송을 닫으면
   "another transfer is already running"으로 앱이 막히지 않고 업로드가 끝납니다.
   전송 중 앱이 흉내 내는 콘솔도 더 이상 두 번째 PS5로 보이지 않습니다.

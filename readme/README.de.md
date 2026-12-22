@@ -134,7 +134,7 @@ erste **0.4.30**.
   nach einem PS5-Neustart wieder funktioniert.
 - **Startet schneller und ist kleiner**: seit 0.6.0 basiert die App auf Tauri,
   Rust und TypeScript statt auf Electron. Die portable Windows-exe schrumpfte
-  von 113 MB auf 36 MB.
+  von 113 MB auf 26 MB.
 - **Keine hängenden Uploads mehr**: sind die Spielstände gesendet, beendet eine
   PS5, die Data Transfer schließt, den Upload, statt die App mit „another
   transfer is already running“ zu blockieren. Die Konsole, die die App während

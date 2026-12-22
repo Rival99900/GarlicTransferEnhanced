@@ -1,28 +1,30 @@
 #!/usr/bin/env node
-// Writes data/PS4_Titles.tsv.gz and data/PS5_Titles.tsv.gz from the .tsv
-// lists. The installers carry only the .gz files (about 2 MB instead of
-// 6.6 MB); the .tsv files stay in the repository so upstream updates merge.
+// Writes data/titles.tsv.gz, the only list the app carries: one name for each
+// title ID, from data/PS5_Titles.tsv and data/PS4_Titles.tsv (which stay in
+// the repository so that upstream updates merge).
 // Run after a title list changes: node scripts/compress-titles.cjs
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
 const DATA = path.join(__dirname, '..', 'data');
-const LISTS = ['PS4_Titles.tsv', 'PS5_Titles.tsv'];
+const LIST = path.join(DATA, 'titles.tsv.gz');
 
-// Function = Compressed Copy
-// Node writes no file name and a zero date in the gzip header, so the same
-// list always gives the same bytes (tests/node/titles.test.cjs compares them).
-function compressedCopy(text) {
-  return zlib.gzipSync(text, { level: 9 });
+// Function = Names
+function names() {
+  const found = new Map();
+  for (const list of ['PS5_Titles.tsv', 'PS4_Titles.tsv']) {
+    for (const line of fs.readFileSync(path.join(DATA, list), 'utf8').split(/\r?\n/).slice(1)) {
+      const [id, , name] = line.split('\t');
+      if (id && name) found.set(id.split('_')[0].toUpperCase(), name);
+    }
+  }
+  return [...found].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, name]) => `${id}\t${name}\n`).join('');
 }
 
 if (require.main === module) {
-  for (const name of LISTS) {
-    const text = fs.readFileSync(path.join(DATA, name));
-    fs.writeFileSync(path.join(DATA, `${name}.gz`), compressedCopy(text));
-    console.log(`${name}.gz written`);
-  }
+  fs.writeFileSync(LIST, zlib.gzipSync(names(), { level: 9 }));
+  console.log(`titles.tsv.gz written, ${Math.round(fs.statSync(LIST).size / 1024)} KB`);
 }
 
-module.exports = { LISTS, DATA, compressedCopy };
+module.exports = { LIST, names };

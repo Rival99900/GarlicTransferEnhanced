@@ -1,10 +1,10 @@
 // Gathers the files the app reads next to its exe, in dist/resources:
 // the Python backend, the titles, the skins, the release notes, and Python
-// itself on Windows and macOS. `--zip` also packs them for the portable exe.
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+// itself on Windows and macOS. `--pack` also packs them for the portable exe.
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { brotliCompressSync, constants } from 'node:zlib';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const target = join(root, 'dist', 'resources');
@@ -16,7 +16,7 @@ function copy(from, to, keep = () => true) {
   cpSync(join(root, from), join(target, to), { recursive: true, dereference: true, filter: file => !/__pycache__|\.pyc$/.test(file) && (statSync(file).isDirectory() || keep(file.replaceAll('\\', '/'))) });
 }
 copy('poc', 'poc', file => /\/poc\/(?:dt_[^/]*\.py|templates\/single-save\.db|local_worker\/(?:BUILD-METADATA\.json|LICENSE|UPSTREAM\.md|README\.md))$/.test(file));
-copy('data', 'data', file => !file.endsWith('.tsv'));
+copy('data/PlayStation-Titles-LICENSE.txt', 'data/PlayStation-Titles-LICENSE.txt'); // the lists are in the app
 copy('skins', 'skins');
 copy('.github/release-notes', 'release-notes', file => /\/v[^/]*\.md$/.test(file));
 copy('requirements.txt', 'requirements.txt');
@@ -30,7 +30,7 @@ if (windows) {
 if (process.platform === 'darwin' && !windows && python) {
   for (const arch of ['arm64', 'x64']) {
     const site = `build/macos-python/${arch}/lib/python3.12/site-packages`;
-    for (const needed of [`build/macos-python/${arch}/bin/python3`, `${site}/cryptography`, `${site}/psutil`, `${site}/cffi`]) {
+    for (const needed of [`build/macos-python/${arch}/bin/python3`, `${site}/cryptography`, `${site}/psutil`]) {
       if (!existsSync(join(root, needed))) throw new Error(`${needed} is missing: run python3 build/bundle_macos_python.py first.`);
     }
   }
@@ -42,10 +42,17 @@ if (process.platform === 'darwin' && !windows && python) {
   if (!readdirSync(folder).length) rmSync(folder, { recursive: true });
 })(target);
 mkdirSync(target, { recursive: true });
-if (process.argv.includes('--zip')) {
-  const archive = join(root, 'dist', 'resources.zip');
-  rmSync(archive, { force: true });
-  if (process.platform === 'win32') execFileSync('tar', ['-a', '-c', '-f', archive, '*'], { cwd: target, shell: true });
-  else execFileSync('zip', ['-q', '-r', '-X', '-9', archive, '.'], { cwd: target });
+if (process.argv.includes('--pack')) {
+  // Size of the list, the list ([[path, size]...]), then every file: read by
+  // src-tauri/src/portable.rs. Compressed as one block, files of a kind together.
+  const files = readdirSync(target, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name).slice(target.length + 1).replaceAll('\\', '/'))
+    .sort((a, b) => extname(a).localeCompare(extname(b)) || a.localeCompare(b));
+  const parts = files.map(file => readFileSync(join(target, file)));
+  const list = Buffer.from(JSON.stringify(files.map((file, index) => [file, parts[index].length])));
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(list.length);
+  const { BROTLI_PARAM_QUALITY, BROTLI_PARAM_LGWIN } = constants;
+  writeFileSync(join(root, 'dist', 'resources.pack'), brotliCompressSync(Buffer.concat([size, list, ...parts]), { params: { [BROTLI_PARAM_QUALITY]: 11, [BROTLI_PARAM_LGWIN]: 24 } }));
 }
 console.log(`Files of the app ready in dist/resources${windows ? ', with Python for Windows' : ''}.`);

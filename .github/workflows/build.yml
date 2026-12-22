@@ -108,7 +108,7 @@ jobs:
         run: |
           apt-get update -q
           apt-get install -y -q --no-install-recommends build-essential ca-certificates curl file git pkg-config xdg-utils \
-            libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev
+            libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev squashfs-tools
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
@@ -119,6 +119,7 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: npx tauri build
+      - run: node scripts/shrink-packages.mjs
       - run: node scripts/release-files.mjs
       - uses: actions/upload-artifact@v6
         if: ${{ github.server_url == 'https://github.com' }}
@@ -178,18 +179,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24.15.0'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      # Without what the backend never uses (build/slim_python.py).
       - name: Bundle Windows Python
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip' -OutFile build/python-embed.zip
-          Expand-Archive -Path build/python-embed.zip -DestinationPath build/windows-python -Force
-          python -m pip download --only-binary=:all: --python-version 312 --platform win_amd64 'cryptography==44.0.3' 'psutil>=7.0.0,<8.0.0' --dest build/wheels
-          Get-ChildItem build/wheels/*.whl | ForEach-Object { Expand-Archive -Path $_.FullName -DestinationPath build/windows-python -Force }
-          Add-Content -Path build/windows-python/python312._pth -Value '..'
+          python build/bundle_windows_python.py
+          if ($LASTEXITCODE -ne 0) { throw 'The Python for Windows was not prepared' }
           Copy-Item -Recurse poc build/poc
-          & build/windows-python/python.exe -c "import cffi, cryptography; from cryptography.hazmat.primitives import cmac; print(cryptography.__version__)"
+          & build/windows-python/python.exe -c "import cryptography; from cryptography.hazmat.primitives import cmac; print(cryptography.__version__)"
           if ($LASTEXITCODE -ne 0) { throw 'The bundled Python cannot load cryptography' }
-          & build/windows-python/python.exe -c "import poc.dt_discovery; print('discovery import ok')"
+          & build/windows-python/python.exe -c "import poc.dt_backend, poc.dt_source, poc.dt_pair, poc.dt_discovery, poc.dt_save_editor; print('backend import ok')"
+          if ($LASTEXITCODE -ne 0) { throw 'The bundled Python cannot load the backend' }
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -237,6 +240,7 @@ jobs:
       # Signed ad hoc (tauri.macos.conf.json): macOS links the Local Network
       # permission to the signature of the app.
       - run: npx tauri build --target universal-apple-darwin
+      - run: node scripts/shrink-packages.mjs src-tauri/target/universal-apple-darwin/release
       - run: node scripts/release-files.mjs src-tauri/target/universal-apple-darwin/release
       - uses: actions/upload-artifact@v6
         if: ${{ github.server_url == 'https://github.com' }}
@@ -403,7 +407,7 @@ jobs:
           $target = "$env:LOCALAPPDATA\GarlicTransferEnhanced"
           $python = "$target\python\python.exe"
           $env:PYTHONPATH = $target
-          & $python -c "import cffi; from cryptography.hazmat.primitives import cmac; print('CFFI and CMAC OK')"
+          & $python -c "import _cffi_backend; from cryptography.hazmat.primitives import cmac; print('CFFI and CMAC OK')"
           if ($LASTEXITCODE -ne 0) { throw 'The installed Python does not work' }
           & $python -c "import poc.dt_discovery, poc.dt_pair, poc.dt_backend; print('Backend imports OK')"
           if ($LASTEXITCODE -ne 0) { throw 'The installed backend does not work' }
@@ -425,7 +429,7 @@ jobs:
           $portable = @(Get-ChildItem installer/*portable*.exe)
           if ($portable.Count -ne 1) { throw "Expected one portable exe, found $($portable.Count)" }
           $exe = $portable[0]
-          if ($exe.Length -lt 25MB) { throw "Portable exe looks truncated: $($exe.Length) bytes" }
+          if ($exe.Length -lt 18MB) { throw "Portable exe looks truncated: $($exe.Length) bytes" }
           $info = (Get-Item -LiteralPath $exe.FullName).VersionInfo
           if ($info.ProductName -notmatch '^GarlicTransfer ?Enhanced$') { throw "Unexpected product name: $($info.ProductName)" }
           $env:GTE_DATA = "$env:RUNNER_TEMP\data-portable"

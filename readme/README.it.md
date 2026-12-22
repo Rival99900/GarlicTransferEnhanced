@@ -129,7 +129,7 @@ di GarlicTransfer e restano sopra la sua ultima versione, quindi la prima è la
   nuovo subito dopo il riavvio della PS5.
 - **Si avvia prima e occupa meno spazio**: dalla 0.6.0 l'app è fatta con
   Tauri, Rust e TypeScript invece di Electron. L'exe portatile Windows è
-  passato da 113 MB a 36 MB.
+  passato da 113 MB a 26 MB.
 - **Niente più caricamenti bloccati**: una volta inviati i salvataggi, una PS5
   che chiude Data Transfer termina il caricamento invece di bloccare l'app con
   «another transfer is already running». La console che l'app emula durante un

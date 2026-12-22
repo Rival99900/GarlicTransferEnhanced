@@ -106,7 +106,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
   应用会下载新版本、校验其校验和、安装并重启。
 - **持续跟踪 PS5**：每次传输后以及空闲时每 30 秒，应用都会检查所选 PS5 是否
   仍有响应，因此 PS5 重启后马上就能再次配对。
-- **启动更快，体积更小**：自 0.6.0 起，应用改用 Tauri、Rust 和 TypeScript 制作，不再使用 Electron。Windows 便携版 exe 从 113 MB 减小到 36 MB。
+- **启动更快，体积更小**：自 0.6.0 起，应用改用 Tauri、Rust 和 TypeScript 制作，不再使用 Electron。Windows 便携版 exe 从 113 MB 减小到 26 MB。
 - **不再卡住的上传**：存档发送完成后，PS5 关闭数据传输即结束上传，不会再出现
   “another transfer is already running”而卡住应用。应用在传输期间模拟的主机
   也不会再显示为第二台 PS5。

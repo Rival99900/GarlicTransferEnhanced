@@ -129,7 +129,7 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   de PS5 weer werkt.
 - **Start sneller en is kleiner**: sinds 0.6.0 is de app gemaakt met Tauri,
   Rust en TypeScript in plaats van Electron. De draagbare Windows-exe ging van
-  113 MB naar 36 MB.
+  113 MB naar 26 MB.
 - **Geen vastgelopen uploads meer**: zodra de saves verzonden zijn, beëindigt een
   PS5 die Data Transfer sluit de upload in plaats van de app te blokkeren met
   "another transfer is already running". De console die de app tijdens een

@@ -10,7 +10,7 @@ const cross = process.platform !== 'win32';
 const run = (program, args, cwd = root) => execFileSync(program, args, { cwd, stdio: 'inherit' });
 
 run(process.execPath, ['scripts/build-ui.mjs']);
-run(process.execPath, ['scripts/build-resources.mjs', '--windows', '--zip']);
+run(process.execPath, ['scripts/build-resources.mjs', '--windows', '--pack']);
 const target = 'x86_64-pc-windows-msvc';
 run('cargo', [...(cross ? ['xwin'] : []), 'build', '--release', '--target', target, '--features', 'portable,tauri/custom-protocol'], join(root, 'src-tauri'));
 copyFileSync(join(root, 'src-tauri/target', target, 'release/garlic-transfer-enhanced.exe'), join(root, 'dist/portable.exe'));

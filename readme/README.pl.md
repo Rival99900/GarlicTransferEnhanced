@@ -127,7 +127,7 @@ GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
   restarcie PS5.
 - **Uruchamia się szybciej i zajmuje mniej miejsca**: od wersji 0.6.0
   aplikacja jest zbudowana na Tauri, Ruście i TypeScripcie zamiast na
-  Electronie. Przenośny exe dla Windows zmalał ze 113 MB do 36 MB.
+  Electronie. Przenośny exe dla Windows zmalał ze 113 MB do 26 MB.
 - **Koniec z zawieszonym wysyłaniem**: po wysłaniu zapisów PS5, która zamyka Data
   Transfer, kończy wysyłanie zamiast blokować aplikację komunikatem „another
   transfer is already running”. Konsola emulowana przez aplikację podczas

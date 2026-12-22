@@ -126,7 +126,7 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
   etter at PS5-en er startet på nytt.
 - **Starter raskere og tar mindre plass**: siden 0.6.0 er appen laget med
   Tauri, Rust og TypeScript i stedet for Electron. Den bærbare Windows-exe-en
-  gikk fra 113 MB til 36 MB.
+  gikk fra 113 MB til 26 MB.
 - **Ingen flere opplastinger som henger**: når lagringene er sendt, avslutter en
   PS5 som lukker Data Transfer opplastingen i stedet for å låse appen med
   «another transfer is already running». Konsollen appen etterligner under en

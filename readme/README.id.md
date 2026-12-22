@@ -130,7 +130,7 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   langsung berfungsi lagi setelah PS5 dinyalakan ulang.
 - **Lebih cepat dibuka dan lebih kecil**: sejak 0.6.0 aplikasi dibuat dengan
   Tauri, Rust, dan TypeScript, bukan Electron. Exe portabel Windows turun dari
-  113 MB menjadi 36 MB.
+  113 MB menjadi 26 MB.
 - **Tak ada lagi unggahan macet**: setelah save terkirim, PS5 yang menutup Data
   Transfer mengakhiri unggahan alih-alih memblokir aplikasi dengan "another
   transfer is already running". Konsol yang ditiru aplikasi selama transfer tidak
