@@ -44,6 +44,11 @@ const TABLE_ENTRIES: usize = 6144;
 const RECORD: usize = 60;
 const INVENTORY_SIZE: usize = 0x7800; // then the number of key items and 256 of them
 const KEY_ITEMS: (usize, usize) = (0x7804, 0x8804);
+const BOX_MOST: i64 = 600; // of the same good
+const STORAGE: &str = "Storage Box";
+/// Handles of the worn items, after the item table; their IDs are before them.
+const WORN: std::ops::Range<usize> = 0x2BC..0x310;
+const WORN_IDS: usize = 0x58;
 const TAIL_KEPT: usize = 0xD; // last bytes of the file, never moved
 /// What follows the handle and the item ID of a new record.
 const WEAPON_RECORD: [u8; 9] = [0x4B, 0, 0, 0, 0, 0, 0, 0, 1];
@@ -63,6 +68,25 @@ fn world() -> &'static Value {
 fn items() -> &'static Items {
     static ITEMS: OnceLock<Items> = OnceLock::new();
     ITEMS.get_or_init(|| table().rows().flat_map(|(category, rows)| rows.iter().map(move |row| (number(row, 0), row_item(category, row)))).collect())
+}
+
+/// What can become what: weapons, armor, rings, arrows, every good.
+fn group(kind: u32, category: &str) -> &'static str {
+    match kind { _ if category == AMMO => AMMO, WEAPON => "Weapons", ARMOR => "Armor", RING => "Rings", _ => "Goods" }
+}
+
+fn groups() -> Vec<Vec<&'static str>> {
+    let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
+    for category in table().categories() {
+        let name = group(kind_of(category), category);
+        match groups.iter_mut().find(|group| group.0 == name) { Some(group) => group.1.push(category), None => groups.push((name, vec![category])) }
+    }
+    groups.into_iter().map(|group| group.1).collect()
+}
+
+/// Head, body, hands or legs.
+fn piece(id: u32) -> u32 {
+    (id & 0x0FFF_FFFF) / 1000 % 10
 }
 
 fn kind_of(category: &str) -> u32 {
@@ -119,6 +143,12 @@ impl Layout {
         let gestures = storage + 0x8800 + 0xC + 0xA4;
         let ng = gestures + 4 + data.u32(gestures)? as usize * 4 + 0x92;
         Ok(Self { table, fixed, name: end + 120, inventory, storage, ng, flags: ng + 0xBCC })
+    }
+
+    /// Where a handle is among the worn items.
+    fn worn(&self, data: &[u8], handle: u32) -> Vec<usize> {
+        let start = self.fixed - 0x13F;
+        WORN.step_by(4).map(|at| start + at).filter(|at| data.u32(*at).is_ok_and(|worn| worn == handle)).collect()
     }
 
     /// End of the last part of the file the game reads.
@@ -180,8 +210,17 @@ fn show(file: &str, data: &[u8]) -> Result<Option<Value>> {
             let stack = kind == GOOD || known.category == AMMO;
             let mut item = json!({ "ref": at.to_string(), "id": id, "name": known.name, "category": known.category, "quantity": quantity,
                 "max": if stack { QUANTITY_MAX } else { 1 }, "editable": stack, "removable": place != "Key items" });
+            item["place"] = if place == "Storage box" { BOX } else { BAG }.into();
             if !place.is_empty() {
                 item["where"] = place.into();
+            }
+            let worn = place.is_empty() && !layout.worn(data, handle).is_empty();
+            item["replaceable"] = (place != "Key items" && items().contains_key(&base)).into();
+            item["movable"] = (place != "Key items" && !worn && !known.name.contains("Estus Flask")).into();
+            if worn {
+                item["worn"] = true.into();
+                item["note"] = "Worn".into();
+                item["removable"] = false.into();
             }
             if kind == WEAPON && known.highest > 0 {
                 item["level"] = level.into();
@@ -205,7 +244,8 @@ fn show(file: &str, data: &[u8]) -> Result<Option<Value>> {
         panels.push(panel(key, title, entries, note));
     }
     Ok(Some(json!({ "id": file, "file": file, "name": name, "fields": fields, "inventory": inventory, "canAdd": table().categories(), "infusions": INFUSIONS,
-        "separateCopies": ["Weapons", "Armor", "Rings"], "panels": panels, "warnings": [] })))
+        "separateCopies": ["Weapons", "Armor", "Rings"], "panels": panels, "warnings": [], "groups": groups(),
+        "places": [place(BAG, "Inventory", INVENTORY_SIZE / 16), place(BOX, STORAGE, INVENTORY_SIZE / 16)] })))
 }
 
 pub fn inspect(path: &Path) -> Result {
@@ -270,6 +310,23 @@ fn new_record(data: &mut Vec<u8>, kind: u32, id: u32) -> Result<u32> {
     Ok(handle)
 }
 
+/// Puts an item in the inventory or the storage box, on its own slot.
+fn put(data: &mut [u8], (handle, id): (u32, u32), quantity: i64, to_box: bool) -> Result<bool> {
+    let layout = Layout::read(data)?;
+    let free = free_slots(data, if to_box { layout.storage } else { layout.inventory });
+    if free.len() < 2 {
+        return Ok(false);
+    }
+    let sort = sort_index(data, &layout)?;
+    data.put_all(free[0], &[handle, id, quantity as u32, u32::from(sort) | 0x1FCF_0000])?;
+    count(data, &layout, 1, to_box)?;
+    Ok(true)
+}
+
+fn stack_of(data: &[u8], start: usize, id: u32) -> Option<usize> {
+    (start..start + INVENTORY_SIZE).step_by(16).find(|at| data.u32(*at).is_ok_and(|handle| handle != 0) && data.u32(at + 4).is_ok_and(|held| held == id))
+}
+
 fn add(data: &mut Vec<u8>, item: &Value, done: &mut Vec<String>) -> Result<()> {
     let base = id(item.key("id"))?;
     let known = items().get(&base).ok_or_else(|| Error::new(format!("Unknown item {base}.")))?;
@@ -278,34 +335,100 @@ fn add(data: &mut Vec<u8>, item: &Value, done: &mut Vec<String>) -> Result<()> {
     let quantity = if stack { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")? } else { 1 };
     let copies = if stack { 1 } else { clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")? };
     let id = join(base, item.key("level"), item.key("infusion"))?;
+    let to_box = item.key("to").text() == BOX;
+    let (quantity, place) = if to_box { (quantity.min(if stack { BOX_MOST } else { 1 }), " in the storage box") } else { (quantity, "") };
     if stack {
-        let start = Layout::read(data)?.inventory;
-        for at in (start..start + INVENTORY_SIZE).step_by(16) {
-            if data.u32(at)? != 0 && data.u32(at + 4)? == id {
-                let quantity = more(data.u32(at + 8)?.into(), quantity);
-                data.put32(at + 8, quantity)?;
-                done.push(format!("{} x{quantity}", known.name));
-                return Ok(());
-            }
+        let layout = Layout::read(data)?;
+        if let Some(at) = stack_of(data, if to_box { layout.storage } else { layout.inventory }, id) {
+            let held = i64::from(data.u32(at + 8)?);
+            let quantity = if to_box { held.max((held + quantity).min(BOX_MOST)) } else { more(held, quantity) };
+            data.put32(at + 8, quantity)?;
+            done.push(format!("{} x{quantity}{place}", known.name));
+            return Ok(());
         }
     }
     for _ in 0..copies {
         let handle = if kind == WEAPON || kind == ARMOR { new_record(data, kind, id)? } else { kind | (id & 0x00FF_FFFF) };
-        let layout = Layout::read(data)?;
-        let mut free = free_slots(data, layout.inventory);
-        let storage = free.len() < 2;
-        if storage {
-            free = free_slots(data, layout.storage);
-            if free.len() < 2 {
-                bail!("The inventory and the storage box are full.");
+        // A full inventory goes on in the storage box.
+        if !put(data, (handle, id), quantity, to_box)? && !put(data, (handle, id), quantity, true)? {
+            bail!("The inventory and the storage box are full.");
+        }
+    }
+    done.push(format!("{}{place}", added(&known.name, stack.then_some(quantity), copies)));
+    Ok(())
+}
+
+fn replace(data: &mut [u8], found: &Listed, new: &Value, done: &mut Vec<String>) -> Result<()> {
+    let base = id(new.key("id"))?;
+    let known = items().get(&base).ok_or_else(|| Error::new(format!("Unknown item {base}.")))?;
+    let (layout, old_kind, kind) = (Layout::read(data)?, found.handle & 0xF000_0000, kind_of(&known.category));
+    let same = group(old_kind, &found.item.category) == group(kind, &known.category);
+    let (id, old) = (join(base, new.key("level"), new.key("infusion"))?, data.u32(found.at + 4)?);
+    let worn = layout.worn(data, found.handle);
+    if !same || found.place == "Key items" || !worn.is_empty() && kind == ARMOR && piece(old) != piece(id) {
+        bail!("{} cannot become {}.", found.item.name, known.name);
+    }
+    let start = if found.place.is_empty() { layout.inventory } else { layout.storage };
+    let handle = if kind == WEAPON || kind == ARMOR { found.handle } else { kind | (id & 0x00FF_FFFF) };
+    if handle != found.handle && stack_of(data, start, id).is_some() {
+        bail!("{} is already there: change its quantity instead.", known.name);
+    }
+    if let Some(record) = layout.table.iter().rev().find(|record| record.handle == found.handle) {
+        data.put32(record.at + 4, id.into())?;
+    }
+    data.put_all(found.at, &[handle, id])?;
+    for at in worn {
+        data.put32(at, handle.into())?;
+        rename_worn(data, at, old, id)?;
+    }
+    done.push(replaced(&found.item.name, &known.name));
+    Ok(())
+}
+
+/// The ID of a worn item, with or without its kind.
+fn rename_worn(data: &mut [u8], at: usize, old: u32, new: u32) -> Result<()> {
+    let at = at - WORN_IDS;
+    let held = data.u32(at)?;
+    if held == old {
+        data.put32(at, new.into())?;
+    } else if held == old & 0x0FFF_FFFF {
+        data.put32(at, (new & 0x0FFF_FFFF).into())?;
+    }
+    Ok(())
+}
+
+fn move_item(data: &mut [u8], found: &Listed, to_box: bool, done: &mut Vec<String>) -> Result<()> {
+    let layout = Layout::read(data)?;
+    if found.place == "Key items" {
+        bail!("Key items cannot go in the storage box.");
+    }
+    if to_box != found.place.is_empty() {
+        return Ok(());
+    }
+    if !to_box || layout.worn(data, found.handle).is_empty() {
+        let (id, quantity) = (data.u32(found.at + 4)?, i64::from(data.u32(found.at + 8)?));
+        let stack = found.handle & 0xF000_0000 == GOOD || found.item.category == AMMO;
+        let other = stack_of(data, if to_box { layout.storage } else { layout.inventory }, id).filter(|_| stack);
+        let held = other.map_or(Ok(0), |at| data.u32(at + 8))?.into();
+        let Some(part) = fitting(&found.item.name, quantity, held, if to_box && stack { BOX_MOST } else { i64::MAX }, done) else { return Ok(()) };
+        match other {
+            Some(at) => data.put32(at + 8, held + part)?,
+            None => {
+                if !put(data, (found.handle, id), part, to_box)? {
+                    bail!("The {} is full.", if to_box { "storage box" } else { "inventory" });
+                }
             }
         }
-        let sort = sort_index(data, &layout)?;
-        data.put_all(free[0], &[handle, id, quantity as u32, u32::from(sort) | 0x1FCF_0000])?;
-        count(data, &layout, 1, storage)?;
+        if part < quantity {
+            data.put32(found.at + 8, quantity - part)?;
+        } else {
+            data.set(found.at, &[0; 16])?;
+            count(data, &layout, -1, !to_box)?;
+        }
+        done.push(moved(&found.item.name, to_box, "storage box"));
+        return Ok(());
     }
-    done.push(added(&known.name, stack.then_some(quantity), copies));
-    Ok(())
+    worn(&found.item.name)
 }
 
 struct Listed { at: usize, handle: u32, base: u32, level: u32, infusion: u32, item: Item, place: &'static str }
@@ -338,17 +461,31 @@ fn change_items(data: &mut Vec<u8>, changes: &Value, done: &mut Vec<String>) -> 
         let record = layout.table.iter().rev().find(|record| record.handle == found.handle);
         let Some(record) = record.filter(|_| items().contains_key(&found.base)) else { bail!("{} cannot be upgraded.", found.item.name) };
         let kept = |new: &Value, held: u32| if new.is_null() { held.into() } else { new.clone() };
-        let id = join(found.base, &kept(new_level, found.level), &kept(new_infusion, found.infusion))?;
+        let (id, old) = (join(found.base, &kept(new_level, found.level), &kept(new_infusion, found.infusion))?, data.u32(found.at + 4)?);
+        for at in layout.worn(data, found.handle) {
+            rename_worn(data, at, old, id)?;
+        }
         data.put32(found.at + 4, id.into())?;
         data.put32(record.at + 4, id.into())?;
         let (_, level, infusion) = split(WEAPON, id);
         done.push(upgraded(&found.item.name, level, if infusion > 0 { INFUSIONS[infusion as usize] } else { "" }));
+    }
+    for (reference, new) in each(changes, "replace") {
+        let found = listed(data, &layout, reference)?;
+        replace(data, &found, new, done)?;
+    }
+    for (reference, to_box) in moves(changes)? {
+        let found = listed(data, &layout, reference)?;
+        move_item(data, &found, to_box, done)?;
     }
     // The record of a removed weapon stays in the item table: the game cleans it.
     for reference in list(changes, "remove") {
         let found = listed(data, &layout, &reference.string())?;
         if found.place == "Key items" {
             bail!("Key items cannot be removed.");
+        }
+        if found.place.is_empty() && !layout.worn(data, found.handle).is_empty() {
+            return worn(&found.item.name);
         }
         data.set(found.at, &[0; 16])?;
         count(data, &layout, -1, !found.place.is_empty())?;

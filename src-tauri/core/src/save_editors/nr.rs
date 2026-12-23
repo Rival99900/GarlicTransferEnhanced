@@ -62,7 +62,7 @@ fn slot_range(index: usize) -> std::ops::Range<usize> {
 }
 
 /// One character slot: its item states and its body.
-struct Slot { head: Vec<u8>, states: Vec<Vec<u8>>, body: Vec<u8>, deep: bool, count: usize, name: String, index: HashMap<u32, usize> }
+struct Slot { head: Vec<u8>, states: Vec<Vec<u8>>, body: Vec<u8>, deep: bool, count: usize, name: String, index: HashMap<u32, usize>, worn: HashSet<u32> }
 
 impl Slot {
     fn new(data: &[u8]) -> Result<Self> {
@@ -79,9 +79,12 @@ impl Slot {
         }
         let body = data[at..].to_vec();
         let index = states.iter().enumerate().filter_map(|(index, state)| Some((state.u32(0).ok().filter(|handle| *handle != 0)?, index))).collect();
-        let slot = Self { head: data[..start].to_vec(), states, deep: relic == 80, count: NAME + count, name: name_at(&body, NAME)?, body, index };
+        let mut slot = Self { head: data[..start].to_vec(), states, deep: relic == 80, count: NAME + count, name: name_at(&body, NAME)?, body, index, worn: HashSet::new() };
         let handles = slot.entries().map(|at| slot.body.u32(at)).collect::<Result<Vec<_>>>()?;
         let used = handles.iter().filter(|handle| **handle != 0).count();
+        let mut seen = HashSet::new();
+        slot.worn = slot.body.windows(4).filter(|bytes| bytes[3] == (RELIC >> 24) as u8 && bytes[2] & 0x80 != 0).map(|bytes| u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+            .filter(|handle| slot.index.contains_key(handle) && !seen.insert(*handle)).collect();
         let valid = !slot.name.is_empty() && printable(&slot.name) && used > 0 && slot.body.u32(slot.count)? as usize == used;
         Ok(valid.then_some(slot))
     }
@@ -89,6 +92,11 @@ impl Slot {
     fn entries(&self) -> impl Iterator<Item = usize> {
         let first = self.count + 4;
         (0..ENTRIES).map(move |index| first + index * ENTRY)
+    }
+
+    /// The handles that are more than once in the body: the worn relics.
+    fn wears(&self, handle: u32) -> bool {
+        self.worn.contains(&handle)
     }
 
     fn write(&self) -> Vec<u8> {
@@ -231,14 +239,25 @@ fn inventory(slot: &Slot) -> Result<Vec<Value>> {
         match (handle & 0xF000_0000, state) {
             (GOODS, _) => {
                 let id = handle & 0xFF_FFFF;
-                inventory.push(json!({ "ref": at.to_string(), "id": handle, "category": "Items", "quantity": quantity, "max": quantity,
+                inventory.push(json!({ "ref": at.to_string(), "id": handle, "category": "Items", "quantity": quantity, "max": quantity, "place": BAG,
                     "name": goods().get(&id).cloned().unwrap_or_else(|| format!("Unknown item {id}")), "editable": false, "removable": false }));
             }
             (RELIC, Some(state)) => {
                 let id = relic_id(state)?;
                 let relic = relics.relics.get(&id);
                 let name = relic.map_or_else(|| format!("Unknown relic {id}"), |relic| if relic.color.is_empty() { relic.name.clone() } else { format!("{} ({})", relic.name, relic.color) });
-                let mut item = json!({ "ref": at.to_string(), "id": id, "category": "Relics", "name": name, "quantity": 1, "max": 1, "editable": false, "removable": true });
+                let mut item = json!({ "ref": at.to_string(), "id": id, "category": "Relics", "name": name, "quantity": 1, "max": 1, "editable": false, "removable": true, "place": BAG });
+                if let Some(relic) = relic {
+                    item["color"] = relic.color.clone().into();
+                    item["replaceable"] = true.into();
+                }
+                // A handle found anywhere else means that a character wears the relic.
+                if slot.wears(handle) {
+                    item["worn"] = true.into();
+                    item["note"] = "Worn".into();
+                    item["removable"] = false.into();
+                    item["replaceable"] = false.into();
+                }
                 let (effects, curses) = slot.effects(state)?;
                 let mut entries = Vec::new();
                 let unknown = effects == [NONE; 3] && relic.is_none();
@@ -253,7 +272,7 @@ fn inventory(slot: &Slot) -> Result<Vec<Value>> {
                 } else if unknown {
                     item["effects"] = json!([]);
                 } else {
-                    item["note"] = "Its effects are not ones the game gives on this relic: they are left as they are.".into();
+                    item["warning"] = "Its effects are not ones the game gives on this relic: they are left as they are.".into();
                 }
                 inventory.push(item);
             }
@@ -270,7 +289,7 @@ fn show(index: usize, data: &[u8]) -> Result {
     let inventory = inventory(&slot)?;
     let can_add: &[&str] = if inventory.iter().all(|item| item.get("effects").is_none()) { &[] } else if slot.deep { &["Relics", "Deep relics"] } else { &["Relics"] };
     Ok(json!({ "id": index.to_string(), "file": "memory.dat", "slot": index + 1, "name": slot.name, "fields": fields, "inventory": inventory,
-        "separateCopies": ["Relics"], "canAdd": can_add, "warnings": [] }))
+        "separateCopies": ["Relics", "Deep relics"], "canAdd": can_add, "places": [place(BAG, "Inventory", ENTRIES)], "groups": [["Relics", "Deep relics"]], "warnings": [] }))
 }
 
 pub fn inspect(path: &Path) -> Result {
@@ -348,10 +367,27 @@ fn change_relics(slot: &mut Slot, changes: &Value, done: &mut Vec<String>) -> Re
         let names: Vec<&str> = effects.iter().filter(|effect| **effect != NONE).map(|effect| relics.effects[effect].name.as_str()).collect();
         done.push(format!("{}: {}", relic.name, names.join(", ")));
     }
+    for (reference, new) in each(changes, "replace") {
+        let (_, handle) = entry(slot, reference)?;
+        let id = id(new.key("id"))?;
+        let Some(relic) = relics.relics.get(&id) else { bail!("Unknown relic {id}.") };
+        if slot.wears(handle) {
+            bail!("A character wears this relic: take it off in the game first.");
+        }
+        if relic.deep && !slot.deep {
+            bail!("This save comes from a game version without deep relics.");
+        }
+        let index = slot.index[&handle];
+        let mut state = slot.states[index].clone();
+        let old = relics.relics.get(&relic_id(&state)?).map_or("Relic", |relic| &relic.name);
+        state.put_all(4, &[0x8000_0000 | id, 0x8000_0000 | id])?;
+        slot.write_effects(&mut state, relics.standard(relic)?)?;
+        slot.states[index] = state;
+        done.push(replaced(old, &relic.name));
+    }
     for reference in list(changes, "remove") {
         let (at, handle) = entry(slot, &reference.string())?;
-        // A handle found anywhere else means that a character wears the relic.
-        if slot.body.windows(4).filter(|bytes| **bytes == handle.to_le_bytes()).count() > 1 {
+        if slot.wears(handle) {
             bail!("A character wears this relic: take it off in the game first.");
         }
         let index = slot.index.remove(&handle).unwrap();

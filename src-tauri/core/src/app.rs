@@ -168,7 +168,8 @@ impl App {
             }
             std::thread::sleep(std::time::Duration::from_secs(3));
             let swept = app.temp.sweep();
-            if swept["removed"] != 0 {
+            // Less than 0.1 MB is not worth a line of the log.
+            if swept["bytes"].number() >= 104_858.0 {
                 app.say(&format!("[storage] Removed {:.1} MB of temporary files left by an earlier session.", swept["bytes"].number() / 1048576.0));
             }
         });

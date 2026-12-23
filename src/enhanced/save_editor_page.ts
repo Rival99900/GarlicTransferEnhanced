@@ -1,10 +1,13 @@
-// GarlicTransfer Enhanced 0.6.0: the Save Editor page.
+// GarlicTransfer Enhanced: the Save Editor page (0.6.0, new interface in 0.6.1).
 //
-// Hub (games) → group (Dark Souls: I, II, III / Elden Ring: Elden Ring,
-// Nightreign) → source (a Library save of this game, decrypted here, or a
-// decrypted save already on the PC) → editor.
-// The hub, the groups and the source step follow the app language; the editor
-// itself stays in English, like the original editors (data-i18n-skip).
+// Hub (one card for each game) → source (a Library save of this game, decrypted
+// here, or a decrypted save already on the PC) → editor.
+// The hub and the source step follow the app language; the editor itself stays
+// in English, like the original editors (data-i18n-skip).
+//
+// The editor: the header (character, level), the tabs (save_editor_views and
+// save_editor_items) and the bar at the bottom, which lists the changes, undoes
+// them one by one and saves them. Nothing is written before Save.
 (function expose(root, build) {
   const api = build(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -17,21 +20,11 @@
       : source.reduce((text, part, index) => text + part + (index < values.length ? values[index] : ''), '');
   };
 
-  // Function = Element
-  function el(document, tag, className?, text?) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  // Function = Button
-  function button(document, text, onClick, className = '') {
-    const node = el(document, 'button', className, text);
-    node.type = 'button';
-    node.addEventListener('click', onClick);
-    return node;
-  }
+  const icons = root?.GarlicSaveEditorIcons || require('./save_editor_icons.js');
+  const items = root?.GarlicSaveEditorItems || require('./save_editor_items.js');
+  const views = root?.GarlicSaveEditorViews || require('./save_editor_views.js');
+  const { el, button } = items;
+  const HISTORY = 200;
 
   // Function = Title Of
   function titleOf(titleId) { return String(titleId || '').toUpperCase().slice(0, 9); }
@@ -58,7 +51,8 @@
   }
 
   // Function = Changes
-  // What the editor view changed, in the format of save-editors/run.py apply.
+  // What the editor view changed, in the format of the save editors
+  // (src-tauri/core/src/save_editors/common.rs).
   function collectChanges(character, form) {
     const fields: any = {};
     for (const entry of character.fields) {
@@ -67,11 +61,21 @@
       if (String(value) !== String(entry.value)) fields[entry.key] = entry.key === 'Name' ? String(value) : Number(value);
     }
     const removed = form.remove || {};
+    const replaced = form.replace || {};
     const kept = character.inventory.filter(item => !removed[item.ref]);
+    // A replaced item takes its upgrade with it.
+    const same = kept.filter(item => !replaced[item.ref]);
     const effects: any = {};
+    const move: any = {};
+    const replace: any = {};
     for (const item of kept) {
       const chosen = Object.entries(form.effects?.[item.ref] || {}).filter(([key, value]) => item.effects?.find(entry => entry.key === key)?.value !== value);
       if (chosen.length) effects[item.ref] = Object.fromEntries(chosen);
+      if (form.move?.[item.ref] && form.move[item.ref] !== (item.place || 'bag')) move[item.ref] = form.move[item.ref];
+      if (replaced[item.ref]) {
+        const { id, category, level, infusion } = replaced[item.ref];
+        replace[item.ref] = { id, category, ...(level ? { level: Number(level) } : {}), ...(infusion ? { infusion: Number(infusion) } : {}) };
+      }
     }
     const panels: any = {};
     for (const panel of character.panels || []) {
@@ -85,16 +89,20 @@
     const found = {
       fields,
       quantities: changedValues(kept.filter(item => item.editable), form.quantities || {}, item => item.quantity),
-      levels: changedValues(kept, form.levels || {}, item => item.level),
-      infusions: changedValues(kept, form.infusions || {}, item => item.infusion),
+      levels: changedValues(same, form.levels || {}, item => item.level),
+      infusions: changedValues(same, form.infusions || {}, item => item.infusion),
       effects,
+      replace,
+      move,
       panels,
     };
     const changes: any = { character: character.id };
     for (const [key, value] of Object.entries(found)) if (Object.keys(value).length) changes[key] = value;
+    const repair = same.filter(item => form.repair?.[item.ref]).map(item => item.ref);
+    if (repair.length) changes.repair = repair;
     const remove = character.inventory.filter(item => removed[item.ref]).map(item => item.ref);
     if (remove.length) changes.remove = remove;
-    if (form.add?.length) changes.add = form.add;
+    if (form.add?.length) changes.add = form.add.map(({ icon, ...item }) => item);
     return changes;
   }
 
@@ -106,71 +114,104 @@
   // Function = Kind Of File
   // What to call the file to open: every editor also opens its save folder.
   function fileKind(editor) {
-    if (editor.files === 'memory.dat') return 'memory.dat';
+    if (['memory.dat', 'USR-DATA'].includes(editor.files)) return editor.files;
     return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
   }
 
   // Function = Is Ours
   function isOurs(editor) { return editor.author === 'Rival99900'; }
 
+  // Function = Listed Changes
+  // One line for each change, with what undoes it.
+  function listChanges(character, form) {
+    const changes = collectChanges(character, form);
+    const lines = [];
+    for (const [key, value] of Object.entries(changes.fields || {})) {
+      const entry = character.fields.find(other => other.key === key);
+      const text = entry.options ? entry.options[Number(value)] : value;
+      lines.push({ text: `${entry.label}: ${entry.options ? entry.options[Number(entry.value)] ?? '?' : entry.value} → ${text}`, icon: 'soul', undo: now => { delete now.fields[key]; } });
+    }
+    for (const item of character.inventory) {
+      const now = items.current(item, form);
+      const what = [];
+      if (now.removed) what.push('removed');
+      else {
+        if (changes.replace?.[item.ref]) what.push(`replaced with ${now.name}${now.level ? ` +${now.level}` : ''}`);
+        if (changes.levels?.[item.ref] !== undefined) what.push(`+${item.level} → +${now.level}`);
+        if (changes.infusions?.[item.ref] !== undefined) what.push(items.infusionName(character, now) || 'no infusion');
+        if (changes.quantities?.[item.ref] !== undefined) what.push(`× ${item.quantity} → ${now.quantity}`);
+        if (changes.effects?.[item.ref]) what.push('effects');
+        if (changes.repair?.includes(item.ref)) what.push('repaired');
+        if (changes.move?.[item.ref]) what.push(now.place === 'box' ? 'stored' : 'taken out of the storage');
+      }
+      if (what.length) lines.push({ text: `${item.name}: ${what.join(', ')}`, icon: icons.iconOf(now), undo: next => items.forget(next, item.ref) });
+    }
+    (form.add || []).forEach((item, index) => lines.push({ text: `Add ${item.name}${item.level ? ` +${item.level}` : ''} × ${item.copies ?? item.quantity}`, icon: icons.iconOf(item), undo: now => { now.add.splice(index, 1); } }));
+    for (const [id, values] of Object.entries<any>(changes.panels || {})) {
+      const panel = character.panels.find(other => other.id === id);
+      for (const [key, value] of Object.entries<any>(values)) {
+        const entry = panel.entries.find(other => String(other.key) === key);
+        lines.push({ text: `${panel.title}: ${entry.label} → ${entry.toggle ? (value ? 'on' : 'off') : entry.options ? entry.options[value] : value}`, icon: 'gear', undo: now => { delete now.panels[id][key]; } });
+      }
+    }
+    return lines;
+  }
+
   // Function = Create Page
   function createPage({ document, api, actions, container, onBusy = (..._: any[]) => {} }) {
-    const items = root?.GarlicSaveEditorItems || require('./save_editor_items.js');
-    const state: any = { catalogue: null, group: null, editor: null, target: '', fromLibrary: false,
-      result: null, characterIndex: 0, form: null, catalog: null, view: 'hub', list: listState() };
-
-    // Filters and choices of the lists, kept while the page is drawn again.
-    function listState() {
-      return { filter: '', category: items.ALL, bulkQuantity: 99, addCategory: '', addQuantity: 1, addCopies: 1, addLevel: 0,
-        addInfusion: 0, open: new Set() };
-    }
+    const state: any = { catalogue: null, group: null, editor: null, target: '', fromLibrary: false, saves: null, counts: null,
+      result: null, message: '', characterIndex: 0, sheets: new Map(), catalog: null, view: 'hub', tab: 'character', review: false };
+    let parts: any = {}; // the parts of the editor that are drawn again on their own
 
     function render() {
       container.replaceChildren(...view());
+      // The editor needs the height: the title of the page makes room for it.
+      container.closest('.page')?.classList.toggle('se-editing', state.view === 'editor');
     }
 
     function view() {
       if (!state.catalogue) return [el(document, 'p', 'card-hint', t('Loading the editors…'))];
-      if (state.view === 'group') return groupView();
       if (state.view === 'source') return sourceView();
       if (state.view === 'editor') return editorView();
       return hubView();
+    }
+
+    function accent(node, id) {
+      const theme = icons.themeOf(id);
+      node.style.setProperty('--se-accent', theme.accent);
+      return icons.icon(document, theme.emblem, 'se-icon se-emblem');
     }
 
     // ── Hub ──
     function hubView() {
       const grid = el(document, 'div', 'se-grid');
       for (const group of state.catalogue.groups) {
-        // A group with one editor opens it at once.
-        const card = button(document, '', () => {
-          state.group = group;
-          if (group.editors.length === 1) { void openSource(group.editors[0]); return; }
-          state.view = 'group';
-          render();
-        }, 'se-tile');
-        card.dataset.group = group.id;
-        card.append(el(document, 'strong', 'se-tile-title', group.name),
-          el(document, 'span', 'se-tile-detail', group.editors.map(editor => editor.short).join(' · ')));
-        grid.append(card);
+        for (const editor of group.editors) {
+          const card = button(document, '', () => { state.group = group; void openSource(editor); }, 'se-tile');
+          card.dataset.group = group.id;
+          card.dataset.editor = editor.id;
+          const art = accent(card, editor.id);
+          const text = el(document, 'span', 'se-tile-text');
+          text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')),
+            el(document, 'span', 'se-tile-credit', isOurs(editor) ? t('Our own editor') : t`Editor by ${editor.author} (${editor.license})`));
+          card.append(art, text);
+          const count = state.counts?.[editor.id];
+          if (count) {
+            const badge = el(document, 'span', 'se-tile-count', String(count));
+            badge.title = t`${count} saves in your Library`;
+            card.append(badge);
+          }
+          grid.append(card);
+        }
       }
       return [grid];
     }
 
-    // ── Group ──
-    function groupView() {
-      const nodes = [back(() => { state.view = 'hub'; render(); }, t('All games'))];
-      nodes.push(el(document, 'h3', 'se-heading', state.group.name));
-      const grid = el(document, 'div', 'se-grid');
-      for (const editor of state.group.editors) {
-        const card = button(document, '', () => openSource(editor), 'se-tile');
-        card.dataset.editor = editor.id;
-        card.append(el(document, 'strong', 'se-tile-title', editor.short),
-          el(document, 'span', 'se-tile-detail', editor.platforms.join(' · ')),
-          el(document, 'span', 'se-tile-credit', isOurs(editor) ? t('Our own editor') : t`Editor by ${editor.author} (${editor.license})`));
-        grid.append(card);
-      }
-      nodes.push(grid);
-      return nodes;
+    // How many saves of each game the Library holds.
+    async function countSaves() {
+      const saves = await actions.run('save-editor-library') || [];
+      state.counts = Object.fromEntries(state.catalogue.groups.flatMap(group => group.editors).map(editor => [editor.id, matchingSaves(saves, editor).length]));
+      if (state.view === 'hub') render();
     }
 
     // ── Source ──
@@ -180,16 +221,19 @@
       state.saves = null;
       render();
       const saves = await actions.run('save-editor-library') || [];
-      if (state.editor !== editor) return;
+      if (state.editor !== editor || state.view !== 'source') return;
       state.saves = matchingSaves(saves, editor);
       render();
     }
 
     function sourceView() {
       const editor = state.editor;
-      const alone = state.group.editors.length === 1;
-      const nodes = [back(() => { state.view = alone ? 'hub' : 'group'; render(); }, alone ? t('All games') : state.group.name)];
-      nodes.push(el(document, 'h3', 'se-heading', editor.name));
+      const nodes = [back(() => { state.view = 'hub'; render(); }, t('All games'))];
+      const banner = el(document, 'header', 'se-banner');
+      const title = el(document, 'div', 'se-banner-text');
+      title.append(el(document, 'h3', 'se-heading', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')));
+      banner.append(accent(banner, editor.id), title);
+      nodes.push(banner);
       const library = el(document, 'section', 'card se-source');
       library.append(el(document, 'h4', '', t('From your Library')));
       if (!state.saves) library.append(el(document, 'p', 'card-hint', t('Looking for this game in the Library…')));
@@ -256,7 +300,6 @@
     async function openEditor(target) {
       state.target = target;
       state.result = null;
-      state.characterIndex = 0;
       state.message = '';
       try {
         state.data = await api.inspect({ editor: state.editor.id, target });
@@ -270,53 +313,223 @@
       const name = String(target).split(/[\\/]/).pop();
       state.characterIndex = Math.max(0, state.data.characters.findIndex(item => item.file === name));
       state.catalog = null;
-      state.list = listState();
-      resetForm();
+      state.sheets = new Map();
+      state.review = false;
+      state.tab = 'character';
       state.view = 'editor';
       render();
     }
 
-    function resetForm() {
-      state.form = items.emptyForm();
+    // ── Changes of each character, with their history ──
+    const characterNow = () => state.data.characters[state.characterIndex];
+
+    function sheetOf(character) {
+      if (!state.sheets.has(character.id)) state.sheets.set(character.id, { form: items.emptyForm(), past: [], future: [], typing: '', view: items.viewState() });
+      return state.sheets.get(character.id);
+    }
+
+    const copy = form => JSON.parse(JSON.stringify(form));
+
+    function remember(sheet, typing = '') {
+      if (typing && sheet.typing === typing) return;
+      sheet.typing = typing;
+      sheet.past.push(copy(sheet.form));
+      if (sheet.past.length > HISTORY) sheet.past.shift();
+      sheet.future = [];
+    }
+
+    // A change that draws the tab again.
+    function act(name, change) {
+      const sheet = sheetOf(characterNow());
+      remember(sheet);
+      change(sheet.form);
+      refresh();
+    }
+
+    // The same while typing: one step of the history for the whole number.
+    function typed(name, change) {
+      const sheet = sheetOf(characterNow());
+      remember(sheet, name);
+      change(sheet.form);
+      drawFrame();
+    }
+
+    function travel(from, to) {
+      const sheet = sheetOf(characterNow());
+      if (!sheet[from].length) return;
+      sheet[to].push(copy(sheet.form));
+      sheet.form = sheet[from].pop();
+      sheet.typing = '';
+      refresh();
+    }
+    const undo = () => travel('past', 'future');
+    const redo = () => travel('future', 'past');
+
+    function changedCharacters() {
+      return state.data.characters.filter(character => state.sheets.has(character.id) && hasChanges(collectChanges(character, state.sheets.get(character.id).form)));
     }
 
     // ── Editor (English, like the original editors) ──
+    function tabs(character) {
+      const list = [{ id: 'character', name: 'Character', icon: 'head' }];
+      if (character.inventory.length) list.push({ id: 'items', name: 'Items', icon: 'bag', count: character.inventory.length } as any);
+      if (character.canAdd?.length) list.push({ id: 'add', name: 'Add items', icon: 'chest' });
+      if (character.panels?.length) list.push({ id: 'world', name: character.panels.length === 1 ? character.panels[0].title : 'World', icon: 'key' });
+      return list;
+    }
+
     function editorView() {
-      const data = state.data;
-      const character = data.characters[state.characterIndex];
+      const character = characterNow();
       const wrap = el(document, 'div', 'se-editor');
       wrap.dataset.i18nSkip = '';
-      const head = el(document, 'div', 'se-editor-head');
-      head.append(back(() => { state.view = 'source'; render(); }, 'Back'),
-        el(document, 'strong', 'se-editor-title', state.editor.name));
-      const select = el(document, 'select', 'se-character');
-      select.setAttribute('aria-label', 'Character');
-      data.characters.forEach((item, index) => {
-        const option = el(document, 'option', '', `${item.slot ? `Slot ${item.slot}` : item.file} — ${item.name}`);
-        option.value = String(index);
-        option.dataset.youtubePrivate = '';
-        select.append(option);
-      });
-      select.value = String(state.characterIndex);
-      select.addEventListener('change', () => { state.characterIndex = Number(select.value); resetForm(); render(); });
-      head.append(select);
-      wrap.append(head);
-      if (character.otherExport) wrap.append(otherExportView(character.otherExport));
-      for (const warning of character.warnings || []) wrap.append(el(document, 'p', 'se-warning', warning));
-      wrap.append(fieldsView(character));
-      const parts = { character, data, form: state.form, view: state.list,
-        loadCatalog: async () => (state.catalog ||= await api.catalog({ editor: state.editor.id })) };
-      if (character.canAdd?.length) wrap.append(items.addView(document, parts));
-      if (character.inventory.length) wrap.append(items.inventoryView(document, parts));
-      for (const panel of character.panels || []) wrap.append(items.panelView(document, { panel, form: state.form, view: state.list }));
-      const actionsRow = el(document, 'div', 'se-actions se-save-bar');
-      const save = button(document, 'Save changes', () => saveChanges(character), 'btn-primary');
-      save.dataset.action = 'save';
-      actionsRow.append(save, button(document, 'Discard changes', () => { resetForm(); render(); }));
-      if (state.message) wrap.append(el(document, 'p', state.messageError ? 'se-error' : 'se-done', state.message));
-      if (state.result) wrap.append(resultView());
-      wrap.append(actionsRow);
+      parts = { wrap, hero: el(document, 'header', 'se-hero'), tabs: el(document, 'div', 'se-tabs'), notes: el(document, 'div', 'se-notes'), body: el(document, 'div', 'se-tab-body'), dock: el(document, 'footer', 'se-dock') };
+      accent(wrap, state.editor.id);
+      if (!tabs(character).some(tab => tab.id === state.tab)) state.tab = 'character';
+      parts.tabs.setAttribute('role', 'tablist');
+      if (character.otherExport) parts.notes.append(otherExportView(character.otherExport));
+      for (const warning of character.warnings || []) parts.notes.append(el(document, 'p', 'se-warning', warning));
+      if (state.message) parts.notes.append(el(document, 'p', state.messageError ? 'se-error' : 'se-done', state.message));
+      if (state.result) parts.notes.append(resultView());
+      wrap.append(parts.hero, parts.notes, parts.tabs, parts.body, parts.dock);
+      drawBody();
+      drawFrame();
       return [wrap];
+    }
+
+    async function leaveEditor() {
+      const changed = changedCharacters();
+      if (changed.length && root?.GarlicDialog?.confirm) {
+        const leave = await root.GarlicDialog.confirm(t('The changes you did not save will be lost.'), { title: t('Leave the editor?'), confirmLabel: t('Leave without saving'), cancelLabel: t('Stay'), danger: true });
+        if (!leave) return;
+      }
+      state.sheets = new Map();
+      state.view = 'source';
+      render();
+    }
+
+    function context() {
+      const character = characterNow();
+      const sheet = sheetOf(character);
+      return { character, data: state.data, view: sheet.view, act, typed, get form() { return sheet.form; },
+        loadCatalog: async () => (state.catalog ||= await api.catalog({ editor: state.editor.id })),
+        say: text => { state.message = text; state.messageError = false; render(); } };
+    }
+
+    function drawBody() {
+      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView }[state.tab];
+      parts.content = build(document, context());
+      parts.body.replaceChildren(parts.content);
+      parts.wrap.dataset.tab = state.tab;
+      parts.wrap.classList.toggle('se-compact', state.tab !== 'character');
+    }
+
+    function refresh() {
+      if (parts.content?.redraw) parts.content.redraw(); else drawBody();
+      drawFrame();
+    }
+
+    // The header, the tabs and the bar at the bottom.
+    function drawFrame() {
+      drawHero();
+      drawTabs();
+      drawDock();
+    }
+
+    function drawHero() {
+      const character = characterNow();
+      const { form } = sheetOf(character);
+      const text = el(document, 'div', 'se-hero-text');
+      const name = el(document, 'h3', 'se-hero-name', form.fields.Name ?? character.name);
+      name.dataset.youtubePrivate = '';
+      text.append(el(document, 'span', 'se-hero-game', state.editor.name), name);
+      const facts = el(document, 'dl', 'se-facts');
+      const money = character.fields.find(entry => ['Souls', 'Runes', 'Ergo', 'Murks', 'Sigs'].includes(entry.key));
+      const list = [...(money ? [[money.label, Number(form.fields[money.key] ?? money.value).toLocaleString('en-US')]] : []),
+        ...character.fields.filter(entry => entry.key === 'NG+' && Number(form.fields[entry.key] ?? entry.value)).map(entry => [entry.label, `+${form.fields[entry.key] ?? entry.value}`]),
+        ...(character.about || [])];
+      for (const [label, value] of list) {
+        const fact = el(document, 'div');
+        fact.append(el(document, 'dt', '', label), el(document, 'dd', '', String(value)));
+        facts.append(fact);
+      }
+      text.append(facts);
+      const level = views.levelOf(character, form);
+      const nodes = [accent(parts.wrap, state.editor.id), text, ...(level ? [views.levelRing(document, level)] : [])];
+      if (state.data.characters.length > 1) nodes.push(charactersView());
+      parts.hero.replaceChildren(...nodes);
+    }
+
+    function charactersView() {
+      const list = el(document, 'div', 'se-characters');
+      const changed = changedCharacters();
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', 'Characters');
+      state.data.characters.forEach((character, index) => {
+        const node = button(document, '', () => { if (index === state.characterIndex) return; state.characterIndex = index; state.review = false; render(); }, 'se-character');
+        const name = el(document, 'span', '', character.name);
+        name.dataset.youtubePrivate = '';
+        node.append(el(document, 'small', '', character.slot ? `Slot ${character.slot}` : character.file), name);
+        node.setAttribute('aria-pressed', String(index === state.characterIndex));
+        node.classList.toggle('se-changed', changed.includes(character));
+        list.append(node);
+      });
+      return list;
+    }
+
+    function drawTabs() {
+      const character = characterNow();
+      const { form } = sheetOf(character);
+      parts.tabs.replaceChildren(back(leaveEditor, 'Back'), ...tabs(character).map((tab: any) => {
+        const node = button(document, tab.name, () => { if (state.tab === tab.id) return; state.tab = tab.id; drawBody(); drawTabs(); }, 'se-tab', tab.icon);
+        const count = tab.id === 'add' ? form.add.length : tab.count;
+        if (count) node.append(el(document, 'span', tab.id === 'add' ? 'se-tab-count se-new' : 'se-tab-count', String(count)));
+        node.dataset.tab = tab.id;
+        node.setAttribute('role', 'tab');
+        node.setAttribute('aria-selected', String(tab.id === state.tab));
+        return node;
+      }));
+    }
+
+    function drawDock() {
+      const character = characterNow();
+      const sheet = sheetOf(character);
+      const lines = listChanges(character, sheet.form);
+      const others = changedCharacters().filter(other => other !== character).length;
+      const bar = el(document, 'div', 'se-dock-bar');
+      const step = (name, sign, run, on) => {
+        const node = button(document, sign, run, 'se-step');
+        node.title = name;
+        node.setAttribute('aria-label', name);
+        node.disabled = !on;
+        return node;
+      };
+      const review = button(document, lines.length ? `${lines.length} change${lines.length > 1 ? 's' : ''}` : 'No change yet', () => { state.review = !state.review; drawDock(); }, 'se-review');
+      review.disabled = !lines.length;
+      review.setAttribute('aria-expanded', String(state.review && lines.length > 0));
+      const save = button(document, 'Save changes', () => saveChanges(), 'btn-primary se-save-button');
+      save.dataset.action = 'save';
+      save.disabled = !lines.length && !others;
+      const reset = button(document, 'Undo all', () => { act('Undo all', form => { Object.assign(form, items.emptyForm()); }); });
+      reset.dataset.action = 'reset';
+      reset.disabled = !lines.length;
+      bar.append(step('Undo (Ctrl+Z)', '↶', undo, sheet.past.length), step('Redo (Ctrl+Y)', '↷', redo, sheet.future.length), review);
+      if (others) bar.append(el(document, 'span', 'se-muted', `and changes of ${others} other character${others > 1 ? 's' : ''}`));
+      bar.append(el(document, 'span', 'se-space'), reset, save);
+      const nodes = [bar];
+      if (state.review && lines.length) {
+        const list = el(document, 'ul', 'se-changes');
+        for (const line of lines.slice(0, 300)) {
+          const row = el(document, 'li');
+          row.append(icons.icon(document, line.icon), el(document, 'span', '', line.text), Object.assign(button(document, '×', () => act('Undo', line.undo), 'se-close'), { title: 'Undo this change' }));
+          list.append(row);
+        }
+        if (lines.length > 300) list.append(el(document, 'li', 'se-muted', `and ${lines.length - 300} more`));
+        nodes.unshift(list);
+      }
+      const scroll = parts.dock.querySelector('.se-changes')?.scrollTop || 0;
+      parts.dock.classList.toggle('se-ready', lines.length + others > 0);
+      parts.dock.replaceChildren(...nodes);
+      if (nodes.length > 1) nodes[0].scrollTop = scroll;
     }
 
     // Function = Other Export
@@ -341,66 +554,50 @@
       return box;
     }
 
-    function fieldsView(character) {
-      const box = el(document, 'section', 'card se-fields');
-      const groups = new Map();
-      for (const entry of character.fields) {
-        if (!groups.has(entry.group)) groups.set(entry.group, []);
-        groups.get(entry.group).push(entry);
-      }
-      for (const [group, entries] of groups) {
-        box.append(el(document, 'h4', '', group));
-        const grid = el(document, 'div', 'se-field-grid');
-        for (const entry of entries) {
-          const label = el(document, 'label', 'se-field');
-          label.append(el(document, 'span', 'se-field-label', entry.label));
-          const input = el(document, 'input');
-          input.name = entry.key;
-          if (entry.key === 'Name') {
-            input.type = 'text'; input.maxLength = entry.max; input.dataset.youtubePrivate = '';
-          } else {
-            input.type = 'number'; input.min = String(entry.min); input.max = String(entry.max); input.step = '1';
-          }
-          input.value = entry.key in state.form.fields ? state.form.fields[entry.key] : entry.value;
-          input.disabled = !entry.editable;
-          input.addEventListener('input', () => { state.form.fields[entry.key] = input.value; });
-          label.append(input);
-          if (entry.note) label.append(el(document, 'span', 'se-field-note', entry.note));
-          grid.append(label);
-        }
-        box.append(grid);
-      }
-      return box;
-    }
-
-    async function saveChanges(character) {
-      const changes = collectChanges(character, state.form);
-      if (!hasChanges(changes)) { state.message = 'Nothing to save: change a value first.'; state.messageError = true; render(); return; }
+    async function saveChanges() {
+      const changed = changedCharacters();
+      if (!changed.length) { state.message = 'Nothing to save: change a value first.'; state.messageError = true; render(); return; }
       onBusy(true, 'Saving…');
+      const done = { changes: [], written: [], putBack: [] };
       try {
-        const result = await api.apply({ editor: state.editor.id, target: state.target, changes });
-        state.result = result;
+        for (const character of changed) {
+          const result = await api.apply({ editor: state.editor.id, target: state.target, changes: collectChanges(character, sheetOf(character).form) });
+          done.changes.push(...result.changes.map(change => (changed.length > 1 ? `${character.name}: ${change}` : change)));
+          for (const key of ['written', 'putBack']) done[key] = [...new Set([...done[key], ...(result[key] || [])])];
+          Object.assign(sheetOf(character), { form: items.emptyForm(), past: [], future: [], typing: '' });
+          sheetOf(character).view.selected.clear();
+        }
         state.message = '';
-        if (state.fromLibrary) await actions.run('save-editor-modified');
-        const index = state.characterIndex;
-        state.data = await api.inspect({ editor: state.editor.id, target: state.target });
-        state.characterIndex = Math.min(index, state.data.characters.length - 1);
-        resetForm();
+      } catch (error) {
+        state.message = error.message; state.messageError = true;
+      }
+      try {
+        if (done.changes.length) {
+          state.result = done;
+          state.review = false;
+          if (state.fromLibrary) await actions.run('save-editor-modified');
+          state.data = await api.inspect({ editor: state.editor.id, target: state.target });
+          state.characterIndex = Math.min(state.characterIndex, state.data.characters.length - 1);
+        }
       } catch (error) {
         state.message = error.message; state.messageError = true;
       } finally {
         onBusy(false);
         render();
-        container.querySelector('.se-result, .se-error')?.scrollIntoView?.({ block: 'center' });
+        container.querySelector('.se-error, .se-result')?.scrollIntoView?.({ block: 'center' });
       }
     }
 
     function resultView() {
       const box = el(document, 'section', 'card se-result');
-      box.append(el(document, 'h4', '', 'Saved'));
+      const head = el(document, 'header', 'se-card-head');
+      const close = button(document, '×', () => { state.result = null; box.remove(); }, 'se-close');
+      close.title = 'Close';
+      close.setAttribute('aria-label', 'Close');
+      head.append(el(document, 'h4', '', `Saved: ${state.result.changes.length} change${state.result.changes.length > 1 ? 's' : ''}`), close);
       const list = el(document, 'ul');
       for (const change of state.result.changes) list.append(el(document, 'li', '', change));
-      box.append(list, el(document, 'p', 'card-hint', `Written: ${state.result.written.join(', ')}. The files before this change are kept in the Save Editor backups.`));
+      box.append(head, list, el(document, 'p', 'card-hint', `Written: ${state.result.written.join(', ')}. The files before this change are kept in the Save Editor backups.`));
       // From the Library, the whole save is encrypted again: nothing to sort.
       if (!state.fromLibrary && state.result.putBack?.length > 1) box.append(putBackView(state.result.putBack));
       const row = el(document, 'div', 'se-actions');
@@ -416,16 +613,27 @@
       return button(document, `← ${label}`, onClick, 'link-button se-back');
     }
 
+    // Ctrl+Z, Ctrl+Y and Ctrl+S while the editor is on the screen.
+    document.addEventListener('keydown', event => {
+      if (state.view !== 'editor' || !(event.ctrlKey || event.metaKey) || event.altKey || !container.isConnected || container.closest('[hidden]') || document.querySelector('dialog[open]')) return;
+      const key = event.key.toLowerCase();
+      const run = key === 's' ? () => saveChanges() : key === 'y' || (key === 'z' && event.shiftKey) ? redo : key === 'z' ? undo : null;
+      if (!run) return;
+      event.preventDefault();
+      void run();
+    });
+
     async function load() {
       try { state.catalogue = await api.list(); } catch (error) {
         container.replaceChildren(el(document, 'p', 'se-error', error.message));
         return;
       }
       render();
+      void countSaves();
     }
 
-    return { load, render, state, openEditor, openSource };
+    return { load, render, state, openEditor, openSource, undo, redo };
   }
 
-  return { createPage, collectChanges, hasChanges, matchingSaves, fileKind };
+  return { createPage, collectChanges, hasChanges, listChanges, matchingSaves, fileKind };
 });

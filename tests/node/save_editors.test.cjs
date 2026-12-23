@@ -1,8 +1,10 @@
-// Save Editor (0.6.0): the page logic.
+// Save Editor (0.6.0, new interface in 0.6.1): the page logic.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const page = require('../../dist/ui/enhanced/save_editor_page.js');
 const items = require('../../dist/ui/enhanced/save_editor_items.js');
+const views = require('../../dist/ui/enhanced/save_editor_views.js');
+const icons = require('../../dist/ui/enhanced/save_editor_icons.js');
 
 test('the page sends only what changed', () => {
   const character = {
@@ -62,49 +64,181 @@ test('the item picker filters its own list and works with the keyboard', () => {
   assert.equal(picker.list.hidden, true);
 });
 
+// A context like the one of the page, with one character.
+function context(document, character, catalog = {}) {
+  const ctx = { character: { places: [], groups: [], infusions: [], canAdd: [], inventory: [], fields: [], ...character }, data: {}, form: items.emptyForm(), view: items.viewState(),
+    loadCatalog: async () => catalog, box: null };
+  ctx.act = (name, change) => { change(ctx.form); ctx.box.redraw?.(); };
+  ctx.typed = (name, change) => change(ctx.form);
+  return ctx;
+}
+
+function show(document, ctx, view) {
+  ctx.box = view(document, ctx);
+  document.body.append(ctx.box);
+  return ctx.box;
+}
+
+const settled = () => new Promise(resolve => { setImmediate(resolve); });
+
+function type(input, value, event = 'input') {
+  input.value = value;
+  input.dispatchEvent(new input.ownerDocument.defaultView.Event(event));
+}
+
+const BOTH = [{ id: 'bag', name: 'Inventory', slots: 10 }, { id: 'box', name: 'Storage box', slots: 10 }];
+const LIST = [
+  { ref: '1', name: 'Soul', category: 'Goods', quantity: 2, max: 9999, editable: true, removable: true, movable: true, replaceable: true, place: 'bag' },
+  { ref: '2', name: 'Club', category: 'Weapons', quantity: 1, max: 1, level: 0, levelMax: 5, infusion: 0, removable: true, movable: true, replaceable: true, place: 'bag', durability: 3, durabilityMax: 90 },
+  { ref: '3', name: 'Bow', category: 'Weapons', quantity: 1, max: 1, level: 2, levelMax: 10, infusion: 0, worn: true, note: 'Worn', replaceable: true, place: 'bag' },
+  { ref: '4', name: 'Soul', category: 'Goods', quantity: 30, max: 99, editable: true, removable: true, movable: true, replaceable: true, place: 'box' }];
+
 test('a whole category is added with one quantity, levels stop at the highest of each item', async () => {
   const document = dom();
-  const form = items.emptyForm();
-  const view = { addCategory: '', addQuantity: 1, addCopies: 1, addLevel: 0, addInfusion: 0 };
-  const character = { canAdd: ['Goods', 'Weapons'], separateCopies: ['Weapons'], infusions: ['None', 'Fire'] };
   const catalog = { Goods: [{ id: 1, name: 'Soul' }, { id: 2, name: 'Herb' }], Weapons: [{ id: 3, name: 'Club', levelMax: 5, infusable: true }, { id: 4, name: 'Bow', levelMax: 10 }] };
-  const box = items.addView(document, { character, form, view, loadCatalog: async () => catalog });
-  document.body.append(box);
-  await new Promise(resolve => setImmediate(resolve));
-  const type = (label, value) => {
-    const input = box.querySelector(`input[aria-label="${label}"]`);
-    input.value = value;
-    input.dispatchEvent(new document.defaultView.Event('input'));
-  };
-  type('Quantity', '999');
+  const ctx = context(document, { canAdd: ['Goods', 'Weapons'], separateCopies: ['Weapons'], infusions: ['None', 'Fire'], places: BOTH }, catalog);
+  const box = show(document, ctx, items.addView);
+  await settled();
+  const field = label => box.querySelector(`[aria-label="${label}"]`);
+  type(field('Quantity'), '999');
   box.querySelector('[data-action="add-all"]').click();
-  assert.deepEqual(form.add.map(item => [item.id, item.quantity]), [[1, 999], [2, 999]]);
-  const category = box.querySelector('select[aria-label="Category"]');
-  category.value = 'Weapons';
-  category.dispatchEvent(new document.defaultView.Event('change'));
-  await new Promise(resolve => setImmediate(resolve));
-  type('Upgrade', '10');
+  assert.deepEqual(ctx.form.add.map(item => [item.id, item.quantity, item.to]), [[1, 999, undefined], [2, 999, undefined]]);
+  box.querySelector('[data-category="Weapons"]').click();
+  type(field('Upgrade'), '10');
+  type(field('Where'), 'box', 'change');
   box.querySelector('[data-action="add-all"]').click();
-  assert.deepEqual(form.add.slice(2).map(item => [item.name, item.copies, item.level]), [['Club', 1, 5], ['Bow', 1, 10]]);
+  assert.deepEqual(ctx.form.add.slice(2).map(item => [item.name, item.copies, item.level, item.to]), [['Club', 1, 5, 'box'], ['Bow', 1, 10, 'box']]);
+  // One click more adds one more copy.
+  box.querySelector('.se-catalogue .se-item').click();
+  assert.equal(ctx.form.add[2].copies, 2);
+  // The drawing of an item is not sent.
+  ctx.form.add[2].icon = 'sword';
+  assert.equal('icon' in page.collectChanges({ id: '0', ...ctx.character }, ctx.form).add[2], false);
 });
 
-test('the inventory edits every listed item at once and a panel its ticks', () => {
+test('several items are changed, stored and removed at once, a worn item stays', () => {
   const document = dom();
+  const ctx = context(document, { id: '0', inventory: LIST, infusions: ['None', 'Fire'], places: BOTH });
+  const box = show(document, ctx, items.itemsView);
+  assert.equal(box.querySelectorAll('.se-pane').length, 2);
+  box.querySelector('[data-place="bag"] [data-action="select-all"]').click();
+  assert.equal(box.querySelector('.se-inspector h4').textContent, '3 items selected');
+  const press = action => box.querySelector(`.se-inspector [data-action="${action}"]`).click();
+  press('store');
+  press('upgrade');
+  press('repair');
+  assert.deepEqual(page.collectChanges(ctx.character, ctx.form), { character: '0', levels: { 2: 5, 3: 10 }, move: { 1: 'box', 2: 'box' }, repair: ['2'] });
+  assert.equal(box.querySelectorAll('[data-place="box"] .se-item').length, 3);
+  press('remove');
+  assert.deepEqual(page.collectChanges(ctx.character, ctx.form), { character: '0', levels: { 3: 10 }, remove: ['1', '2'] });
+  assert.equal(box.querySelectorAll('.se-removed').length, 2);
+  press('keep');
+  assert.deepEqual(ctx.form.remove, {});
+});
+
+test('an item is replaced from the list of its group and keeps the upgrade it can have', async () => {
+  const document = dom();
+  const catalog = { Weapons: [{ id: 3, name: 'Club', levelMax: 5 }, { id: 9, name: 'Spear', levelMax: 1 }], Shields: [{ id: 7, name: 'Buckler', levelMax: 10 }], Goods: [{ id: 1, name: 'Soul' }] };
+  const ctx = context(document, { id: '0', inventory: LIST, places: BOTH, groups: [['Weapons', 'Shields'], ['Goods']] }, catalog);
+  const box = show(document, ctx, items.itemsView);
+  box.querySelector('[data-ref="3"]').click();
+  assert.equal(box.querySelector('[data-action="move"]'), null, 'a worn item cannot be stored');
+  box.querySelector('[data-action="replace"]').click();
+  await settled();
+  const dialog = box.querySelector('dialog');
+  assert.deepEqual([...dialog.querySelectorAll('.se-cat')].map(chip => chip.dataset.category), ['All', 'Weapons', 'Shields']);
+  [...dialog.querySelectorAll('.se-item')].find(item => item.textContent.startsWith('Spear')).click();
+  assert.equal(box.querySelector('dialog'), null);
+  assert.deepEqual(page.collectChanges(ctx.character, ctx.form), { character: '0', replace: { 3: { id: 9, category: 'Weapons', level: 1 } } });
+  assert.match(page.listChanges(ctx.character, ctx.form)[0].text, /^Bow: replaced with Spear \+1$/);
+  page.listChanges(ctx.character, ctx.form)[0].undo(ctx.form);
+  assert.equal(page.hasChanges(page.collectChanges(ctx.character, ctx.form)), false);
+});
+
+test('stacks of the same item in the same place are joined, up to the most of one stack', () => {
+  const list = [1, 2, 3].map(index => ({ ref: `g${index}`, name: 'Shard', category: 'Goods', quantity: 99, max: 200, editable: true, removable: true, place: 'bag' }));
+  const character = { id: '0', fields: [], inventory: [...list, { ...list[0], ref: 'box', place: 'box' }] };
   const form = items.emptyForm();
-  const list = [{ ref: '1', name: 'Soul', category: 'Goods', quantity: 2, max: 9999, editable: true },
-    { ref: '2', name: 'Club', category: 'Weapons', quantity: 1, max: 1, level: 0, levelMax: 5, infusion: 0, removable: true }];
-  const view = { filter: '', category: items.ALL, bulkQuantity: 999, open: new Set(['bosses']) };
-  const box = items.inventoryView(document, { character: { inventory: list, infusions: ['None', 'Fire'] }, data: {}, form, view });
-  const press = text => [...box.querySelectorAll('button')].find(button => button.textContent.startsWith(text)).click();
-  press('Set the quantity');
-  press('Highest upgrade');
-  press('Remove');
-  assert.deepEqual([form.quantities, form.levels, form.remove], [{ 1: '999' }, { 2: '5' }, { 2: true }]);
-  assert.ok(box.querySelector('tr.se-removed'));
-  const panel = { id: 'bosses', title: 'Bosses', entries: [{ key: 'a', label: 'A', value: 1, toggle: true }, { key: 'b', label: 'B', value: 0, toggle: true }] };
-  const details = items.panelView(document, { panel, form, view });
-  assert.match(details.querySelector('summary').textContent, /1 \/ 2/);
-  [...details.querySelectorAll('button')].find(button => button.textContent === 'Tick all listed').click();
-  assert.deepEqual(form.panels.bosses, { a: 1, b: 1 });
-  assert.match(details.querySelector('summary').textContent, /2 \/ 2/);
+  items.mergeStacks(character, form);
+  assert.deepEqual(page.collectChanges(character, form), { character: '0', quantities: { g1: 200 }, remove: ['g2', 'g3'] });
+  // Dark Souls II would cut a bigger stack again.
+  const limited = items.emptyForm();
+  items.mergeStacks({ ...character, stackLimit: 99 }, limited);
+  assert.deepEqual(page.collectChanges(character, limited), { character: '0', remove: ['g2', 'g3'] });
+});
+
+test('an infusion that stops early lowers the upgrade, never raises it', () => {
+  const character = { infusionLevels: [15, 5, null] };
+  assert.deepEqual([items.highestLevel(character, 10, 0), items.highestLevel(character, 15, 1), items.highestLevel(character, 10, 2)], [10, 5, 10]);
+});
+
+test('the world counts its lines, ticks what is listed and moves the tendency', () => {
+  const document = dom();
+  const panels = [{ id: 'bosses', title: 'Bosses', entries: [{ key: 'a', label: 'A', value: 1, toggle: true }, { key: 'b', label: 'B', value: 0, toggle: true }] },
+    { id: 'tendency', title: 'Tendency', entries: [{ key: 'W', label: 'World', value: 0, min: -200, max: 200, slider: ['Black', 'Neutral', 'White'] }] }];
+  const ctx = context(document, { id: '0', panels });
+  const box = show(document, ctx, views.worldView);
+  assert.equal(box.querySelector('[data-panel="bosses"] .se-world-count').textContent, '1 / 2');
+  [...box.querySelectorAll('button')].find(button => button.textContent === 'Tick all listed').click();
+  assert.equal(box.querySelector('[data-panel="bosses"] .se-world-count').textContent, '2 / 2');
+  box.querySelector('.se-world-item[data-panel="tendency"]').click();
+  [...box.querySelectorAll('.se-slider-names button')].at(-1).click();
+  assert.deepEqual(page.collectChanges(ctx.character, ctx.form).panels, { bosses: { b: 1 }, tendency: { W: 200 } });
+});
+
+test('the level follows the attributes on the character sheet', () => {
+  const document = dom();
+  const entry = (key, value, more = {}) => ({ key, label: key, value, group: 'Attributes', min: 1, max: 99, editable: true, ...more });
+  const ctx = context(document, { id: '0', fields: [entry('Vigor', 10), entry('Luck', 10), entry('Level', 5, { editable: false, base: 15 }),
+    { key: 'Class', label: 'Class', value: 1, group: 'Character', min: 0, max: 2, editable: true, options: ['Knight', 'Thief', 'Priest'] }] });
+  const box = show(document, ctx, views.characterView);
+  assert.equal(views.levelOf(ctx.character, ctx.form).value, 5);
+  type(box.querySelector('input[name="Vigor"]'), '40');
+  assert.deepEqual([views.levelOf(ctx.character, ctx.form).value, box.querySelector('input[type="range"]').value], [35, '40']);
+  type(box.querySelector('select[name="Class"]'), '2', 'change');
+  assert.deepEqual(page.collectChanges(ctx.character, ctx.form).fields, { Vigor: 40, Class: 2 });
+  assert.equal(page.listChanges(ctx.character, ctx.form)[1].text, 'Class: Thief → Priest');
+});
+
+test('the page undoes, saves every changed character and shows the files to put back', async () => {
+  const document = dom();
+  const applied = [];
+  const character = id => ({ id, file: id, name: id, fields: [{ key: 'Souls', label: 'Souls', value: 5, group: 'Character', min: 0, max: 99, editable: true }], inventory: [], panels: [] });
+  const api = { list: async () => ({ groups: [{ id: 'g', name: 'G', editors: [{ id: 'dark-souls-2', name: 'Dark Souls II', platforms: ['PS4'], titleIds: ['CUSA00001'], author: 'alfizari', license: 'MIT', files: 'userdata0001', upstream: 'x' }] }] }),
+    inspect: async () => ({ characters: [character('userdata0001'), character('userdata0002')] }), catalog: async () => ({}),
+    apply: async request => { applied.push(request.changes); return { changes: ['Souls'], written: [request.changes.character], putBack: [request.changes.character, 'userdata0011'] }; } };
+  const container = document.querySelector('main');
+  const view = page.createPage({ document, container, api, actions: { run: async () => [{ titleId: 'CUSA00001' }] } });
+  await view.load();
+  await settled();
+  assert.equal(container.querySelector('.se-tile-count').textContent, '1');
+  container.querySelector('[data-editor="dark-souls-2"]').click();
+  await settled();
+  await view.openEditor('/saves');
+  const souls = () => container.querySelector('input[name="Souls"]');
+  type(souls(), '6');
+  type(souls(), '66');
+  assert.equal(container.querySelector('.se-review').textContent, '1 change');
+  view.undo();
+  assert.equal(souls().value, '5', 'one number typed is one step');
+  view.redo();
+  assert.equal(souls().value, '66');
+  container.querySelectorAll('.se-character')[1].click();
+  type(souls(), '7');
+  assert.equal(container.querySelectorAll('.se-character.se-changed').length, 2);
+  container.querySelector('[data-action="save"]').click();
+  await settled();
+  await settled();
+  assert.deepEqual(applied, [{ character: 'userdata0001', fields: { Souls: 66 } }, { character: 'userdata0002', fields: { Souls: 7 } }]);
+  assert.equal(container.querySelectorAll('.se-put-back .se-chip').length, 3);
+  assert.equal(container.querySelector('[data-action="save"]').disabled, true);
+});
+
+test('every kind of item has its own drawing', () => {
+  const kind = (category, name) => icons.iconOf({ category, name });
+  assert.deepEqual([kind('Weapons', 'Bandit Axe'), kind('Weapons', 'Longbow'), kind('Weapons', 'Claymore'), kind('Weapons', 'Light Crossbow'), kind('Armor', 'Fluted Helm'), kind('Armor', 'Knight Gauntlets'),
+    kind('Key items', 'Master Key'), kind('Talismans', 'Erdtree'), kind('Consumables', 'Firebomb'), kind('Something new', 'X')],
+  ['axe', 'bow', 'sword', 'crossbow', 'head', 'arms', 'key', 'amulet', 'bomb', 'misc']);
+  const document = dom();
+  for (const name of icons.names) assert.ok(icons.icon(document, name).children.length, name);
 });

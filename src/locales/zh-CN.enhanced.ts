@@ -1026,5 +1026,11 @@
     "This save is too large for GarlicSaves": "此存档对 GarlicSaves 来说太大",
     "Your own jailbroken PS5 has no such limit: Settings → Oracle → Set up a jailbroken PS5.": "你自己的已越狱 PS5 没有此上限：设置 → 密钥服务 → 设置已越狱的 PS5。",
     "Or try again later: only GarlicSaves can raise its limit.": "或稍后再试：只有 GarlicSaves 能提高其上限。",
+    "Edit the saves of Demon's Souls, Dark Souls, Elden Ring and Lies of P: attributes, items, bonfires, bosses. Pick a game; a save of the Library is decrypted for you.": "编辑 Demon's Souls、Dark Souls、Elden Ring 和 Lies of P 的存档：属性、物品、篝火、Boss。选择游戏后，库中的存档会自动为你解密。",
+    "{0} saves in your Library": "库中有 {0} 个存档",
+    "The changes you did not save will be lost.": "未保存的更改将会丢失。",
+    "Leave the editor?": "要离开编辑器吗？",
+    "Leave without saving": "不保存并离开",
+    "Stay": "留下",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

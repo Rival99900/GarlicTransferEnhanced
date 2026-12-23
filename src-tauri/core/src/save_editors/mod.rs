@@ -5,6 +5,7 @@
 //! The editors read decrypted PS4/PS5 saves only (the files GarlicSaves or a
 //! jailbroken PS5 writes in a decrypted workspace), and never use the network.
 mod common;
+mod des;
 mod ds1;
 mod ds2;
 mod ds3;
@@ -28,7 +29,8 @@ const FIND_DEPTH: usize = 4;
 
 struct Editor { id: &'static str, inspect: fn(&Path) -> Result, apply: fn(&Path, &Value) -> Result, catalog: fn() -> Value }
 
-const EDITORS: [Editor; 6] = [
+const EDITORS: [Editor; 7] = [
+    Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
     Editor { id: "dark-souls-1", inspect: ds1::inspect, apply: ds1::apply, catalog: ds1::catalog },
     Editor { id: "dark-souls-2", inspect: ds2::inspect, apply: ds2::apply, catalog: ds2::catalog },
     Editor { id: "dark-souls-3", inspect: ds3::inspect, apply: ds3::apply, catalog: ds3::catalog },
@@ -64,10 +66,10 @@ pub fn catalog(id: &str) -> Result {
 }
 
 /// Dark Souls (userdata), Elden Ring and Nightreign (memory.dat), Lies of P
-/// (ue4savegame.ps4.sav, .dpx.sav).
+/// (ue4savegame.ps4.sav, .dpx.sav), Demon's Souls (USR-DATA).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || name == "memory.dat" || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {

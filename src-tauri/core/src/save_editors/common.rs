@@ -3,7 +3,9 @@
 //!
 //! `changes`, from the interface (everything is optional but "character"):
 //!     fields {key: value}, quantities / levels / infusions {ref: number},
-//!     remove [ref], add [{id, category, quantity, copies, level, infusion}],
+//!     remove [ref], repair [ref], move {ref: "bag" or "box"},
+//!     replace {ref: {id, category, level, infusion}},
+//!     add [{id, category, quantity, copies, level, infusion, to: "box"}],
 //!     panels {panel: {key: value}}, effects {ref: {key: effect}}
 use crate::error::{Error, Result};
 use crate::js::Js;
@@ -145,7 +147,62 @@ pub fn touches(changes: &Value, names: &[&str]) -> bool {
     })
 }
 
-pub const ITEM_CHANGES: [&str; 5] = ["quantities", "levels", "infusions", "remove", "add"];
+pub const ITEM_CHANGES: [&str; 8] = ["quantities", "levels", "infusions", "replace", "repair", "move", "remove", "add"];
+
+/// The two places of the items: what the character carries, and the storage
+/// box of the game (bottomless box, item box, chest, hotel storage...).
+pub const BAG: &str = "bag";
+pub const BOX: &str = "box";
+
+/// A place, as the interface shows it: its name and how many slots it has.
+pub fn place(id: &str, name: &str, slots: usize) -> Value {
+    json!({ "id": id, "name": name, "slots": slots })
+}
+
+/// (ref, to the box) of each item that changes place.
+pub fn moves(changes: &Value) -> Result<Vec<(&str, bool)>> {
+    each(changes, "move").map(|(at, to)| match to.text() {
+        BAG => Ok((at, false)),
+        BOX => Ok((at, true)),
+        other => bail!("Unknown place {other}."),
+    }).collect()
+}
+
+pub fn moved(name: &str, to_box: bool, storage: &str) -> String {
+    if to_box { format!("{name} put in the {storage}") } else { format!("{name} taken out of the {storage}") }
+}
+
+/// How much of a stack moves to a place that holds `held` of it already: the
+/// rest stays where it was, like in the game. Nothing when there is no room.
+pub fn fitting(name: &str, quantity: i64, held: i64, most: i64, done: &mut Vec<String>) -> Option<i64> {
+    let fitting = quantity.min(most - held);
+    if fitting < 1 {
+        done.push(format!("{name} stays where it is: {held} are already on the other side"));
+        return None;
+    }
+    Some(fitting)
+}
+
+/// An item can only become an item of the same group: a weapon another weapon.
+pub fn check_group(groups: &[&[&str]], old: (&str, &str), new: (&str, &str)) -> Result<()> {
+    if groups.iter().any(|group| group.contains(&old.1) && group.contains(&new.1)) {
+        return Ok(());
+    }
+    bail!("{} cannot become {}.", old.0, new.0)
+}
+
+pub fn replaced(old: &str, new: &str) -> String {
+    format!("{old} replaced by {new}")
+}
+
+/// The flask and the sign that every character keeps on him: never stored or replaced.
+pub fn kept(name: &str) -> bool {
+    name == "Darksign" || name.starts_with("Estus Flask") && !name.ends_with("Shard")
+}
+
+pub fn worn<T>(name: &str) -> Result<T> {
+    bail!("{name} is worn: take it off in the game first.")
+}
 
 /// (ref, level, infusion) of each item whose level or infusion changes.
 pub fn upgrades(changes: &Value) -> Vec<(&str, &Value, &Value)> {
@@ -192,7 +249,7 @@ pub const COMPUTED: &str = "The game can compute it again from the attributes.";
 
 /// The level is shown but follows the attributes.
 pub fn level(value: impl Into<Value>, highest: i64, base: i64) -> Value {
-    let level = crate::js::merge(&field("Level", value, "Attributes", 1, highest), json!({ "editable": false }));
+    let level = crate::js::merge(&field("Level", value, "Attributes", 1, highest), json!({ "editable": false, "base": base }));
     noted(level, &format!("Follows the attributes (sum - {base})."))
 }
 
@@ -211,6 +268,11 @@ pub fn entry(key: impl ToString, label: &str, value: impl Into<Value>, lowest: i
 
 pub fn toggle(key: impl ToString, label: &str, on: bool) -> Value {
     crate::js::merge(&entry(key, label, i64::from(on), 0, 1), json!({ "toggle": true }))
+}
+
+/// One value among a few names.
+pub fn choice(key: impl ToString, label: &str, value: Option<usize>, names: &[&str]) -> Value {
+    json!({ "key": key.to_string(), "label": label, "value": value.map_or(-1, |value| value as i64), "options": names })
 }
 
 // ---- The items of a game ----
@@ -299,7 +361,8 @@ pub fn backup_twin(path: &Path) -> Option<PathBuf> {
 /// backupNNNN twin (same size), so the game finds the edit whichever copy it
 /// loads. A change is copied only where the twin held exactly the same bytes
 /// as the original (with some bytes around): where the two copies differ, the
-/// same offset can hold something else, and it is left alone.
+/// same offset can hold something else, and it is left alone. Changes close to
+/// each other (one slot of the inventory) are copied together or not at all.
 pub fn mirror_to_backup(original: &[u8], edited: &[u8], target: &Path) -> Result<bool> {
     const CONTEXT: usize = 8;
     if !files::is_file(target) {
@@ -309,19 +372,19 @@ pub fn mirror_to_backup(original: &[u8], edited: &[u8], target: &Path) -> Result
     if twin.len() != original.len() {
         return Ok(false);
     }
-    let (mut changed, mut index) = (false, 0);
-    while index < original.len() {
-        if original[index] == edited[index] {
-            index += 1;
-            continue;
+    let before = twin.clone();
+    let mut parts: Vec<(usize, usize)> = Vec::new();
+    for index in (0..original.len()).filter(|index| original[*index] != edited[*index]) {
+        match parts.last_mut() {
+            Some((_, end)) if index <= *end + CONTEXT => *end = index + 1,
+            _ => parts.push((index, index + 1)),
         }
-        let start = index;
-        while index < original.len() && original[index] != edited[index] {
-            index += 1;
-        }
-        let around = start.saturating_sub(CONTEXT)..original.len().min(index + CONTEXT);
-        if twin[around.clone()] == original[around] {
-            twin[start..index].copy_from_slice(&edited[start..index]);
+    }
+    let mut changed = false;
+    for (start, end) in parts {
+        let around = start.saturating_sub(CONTEXT)..original.len().min(end + CONTEXT);
+        if before[around.clone()] == original[around] {
+            twin[start..end].copy_from_slice(&edited[start..end]);
             changed = true;
         }
     }

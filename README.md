@@ -205,10 +205,13 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - Local library with search, import, export and decrypted ZIP export.
 - Save editor: decrypt, edit files, encrypt, resign for another account,
   ReRegion.
-- **Save Editor** page: Dark Souls I, II and III, Elden Ring, Nightreign and
-  Lies of P, PS4 and PS5 saves. Attributes, every item (one, many, or a whole
-  category), upgrades and infusions, bonfires, bosses, relic effects. A save of the
-  Library is decrypted for you. Based on the editors of [@alfizari](https://github.com/alfizari),
+- **Save Editor** page: Demon's Souls (2020), Dark Souls I, II and III, Elden
+  Ring, Nightreign and Lies of P, PS4 and PS5 saves. Attributes, every item
+  (add, replace, upgrade, repair, remove), the storage box next to the
+  inventory with drag and drop, bonfires, bosses, tendency, relic effects.
+  Each change is listed, and can be undone, before anything is written. A save
+  of the Library is decrypted for you. Based on the editors of
+  [@sekhnat](https://github.com/sekhnat) and [@alfizari](https://github.com/alfizari),
   except Lies of P, which is ours: see [save-editors](src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](docs/SKINS.md).
@@ -442,7 +445,7 @@ Every release lists them too.
   [@SkillerCMP](https://github.com/SkillerCMP) ([#71](https://github.com/earthonion/GarlicTransfer/pull/71)), the Wilds inventory reader from
   [#73](https://github.com/earthonion/GarlicTransfer/pull/73).
 - Monster Hunter Wilds item names: [RE Engine Save Editor](https://github.com/kvasszn/ree-save-editor) by [@kvasszn](https://github.com/kvasszn).
-- Save editors: Dark Souls I, II and III, Elden Ring and Nightreign by [@alfizari](https://github.com/alfizari) (Apache-2.0 and MIT), rewritten in `src-tauri/core/src/save_editors/`;
+- Save editors: Demon's Souls by [@sekhnat](https://github.com/sekhnat) (MIT), with the learned spells and the storage box from the editor of [@alfizari](https://github.com/alfizari) (Apache-2.0); Dark Souls I, II and III, Elden Ring and Nightreign by [@alfizari](https://github.com/alfizari) (Apache-2.0 and MIT), rewritten in `src-tauri/core/src/save_editors/`;
   Dark Souls II game tables from [DS2S-META](https://github.com/pseudostripy/DS2S-META) by [@Nordgaren](https://github.com/Nordgaren) and [@pseudostripy](https://github.com/pseudostripy) (MIT),
   Dark Souls: Remastered items from [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by [@JKAnderson](https://github.com/JKAnderson) (GPL-3.0).
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).

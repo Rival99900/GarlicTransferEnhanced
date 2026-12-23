@@ -18,6 +18,10 @@
 //!     after a rest and what the rings do are not in the character: the game
 //!     computes them with its own tables. The copy in userdata0021 does not
 //!     count: changed there, even with a newer version, nothing moves in game.
+//!   - The item box: the same list as the inventory, with a mark (byte 5 of the
+//!     slot is 1). A stack stops at 99 there; the game itself cuts a bigger one
+//!     in stacks of 99 when it leaves the box.
+//!   - The worn items are named by their ID only.
 //!   - Bonfires: the world file keeps the sorted bonfire IDs, then one byte
 //!     for each: 0 (never lit) or 2 x intensity - 1.
 use super::common::*;
@@ -42,6 +46,14 @@ const WORLD_MAP: usize = 0x22;
 const INVENTORY: (usize, usize) = (0x1E2C, 0x10E1C);
 const KEYS: (usize, usize) = (0x10E30, 0x11DF0);
 const SLOT_SIZE: u64 = 111_292;
+const IN_BOX: usize = 5;
+const BOX_MOST: i64 = 99;
+const STORAGE: &str = "item box";
+/// IDs of the worn weapons, armor, arrows and rings, then of the quick items.
+const WORN: std::ops::Range<usize> = 0x18C..0x1DC;
+const QUICK: std::ops::Range<usize> = 0x1DC..0x204;
+const WORN_ARMOR: u32 = 10_000_000; // more in the inventory than among the worn items
+const GROUPS: [&[&str]; 5] = [&["Weapons"], &["Armor"], &["Rings"], &["Spells"], &["Goods", "Arrows and bolts", "Upgrade materials"]];
 const STACKABLE: [&str; 6] = ["Goods", "Arrows and bolts", "Spells", "Upgrade materials", "Key items", "Gestures"];
 const INFUSIONS: [&str; 10] = ["None", "Fire", "Magic", "Lightning", "Dark", "Poison", "Bleed", "Raw", "Enchanted", "Mundane"];
 const RING_DURABILITY: f32 = 120.0;
@@ -155,6 +167,23 @@ fn read_stats(data: &[u8]) -> Result<Vec<u16>> {
     (0..STAT_NAMES.len()).map(|index| data.u16(STATS + index * 2)).collect()
 }
 
+/// The first copy of each worn or quick item: (place, quick item).
+fn worn_items(data: &[u8]) -> Result<Vec<(usize, bool)>> {
+    let mut found: Vec<(usize, bool)> = Vec::new();
+    for (range, quick) in [(WORN, false), (QUICK, true)] {
+        for at in range.step_by(4) {
+            let id = data.u32(at)?;
+            let same = |slot: &usize| data.u32(*slot).is_ok_and(|held| held != 0 && (held == id || held == id.wrapping_add(WORN_ARMOR) && items().get(&held).is_some_and(|item| item.category == "Armor")));
+            if let Some(slot) = (INVENTORY.0..INVENTORY.1).step_by(16).filter(|slot| data[slot + IN_BOX] == 0).find(same) {
+                if !found.iter().any(|(at, _)| *at == slot) {
+                    found.push((slot, quick));
+                }
+            }
+        }
+    }
+    Ok(found)
+}
+
 fn show(file: &Path, data: &[u8]) -> Result<Option<Value>> {
     let name = name_at(data, NAME)?;
     if name.is_empty() || !printable(&name) {
@@ -177,6 +206,7 @@ fn show(file: &Path, data: &[u8]) -> Result<Option<Value>> {
         }
     }
     let mut inventory = Vec::new();
+    let worn = worn_items(data)?;
     for at in [INVENTORY, KEYS].into_iter().flat_map(|(start, end)| (start..end).step_by(16)) {
         let id = data.u32(at)?;
         if id == 0 {
@@ -186,7 +216,30 @@ fn show(file: &Path, data: &[u8]) -> Result<Option<Value>> {
         // Weapons, armor and rings keep their durability (a float) where goods keep a count.
         let stack = stackable(&known.category);
         let mut item = json!({ "ref": at.to_string(), "id": id, "name": known.name, "category": known.category, "quantity": if stack { data.u32(at + 8)? } else { 1 },
-            "max": if stack { QUANTITY_MAX } else { 1 }, "editable": stack, "removable": true });
+            "max": if stack { QUANTITY_MAX } else { 1 }, "editable": stack, "removable": true, "place": BAG,
+            "movable": at < INVENTORY.1, "replaceable": GROUPS.iter().any(|group| group.contains(&known.category.as_str())) });
+        if kept(&known.name) {
+            item["movable"] = false.into();
+            item["replaceable"] = false.into();
+        }
+        if data[at + IN_BOX] == 1 && at < INVENTORY.1 {
+            item["place"] = BOX.into();
+            item["where"] = "Item box".into();
+            if stack {
+                item["max"] = BOX_MOST.max(data.u32(at + 8)?.into()).into();
+            }
+        }
+        if let Some((_, quick)) = worn.iter().find(|(slot, _)| *slot == at) {
+            item["worn"] = true.into();
+            item["note"] = if *quick { "Quick item" } else { "Worn" }.into();
+            for action in ["removable", "movable", "replaceable"] {
+                item[action] = false.into();
+            }
+        }
+        if !stack && known.category != "Rings" {
+            item["durability"] = (data.f32(at + 8)?.max(0.0) as i64).into();
+            item["durabilityMax"] = (durability(id) as i64).into();
+        }
         if ["Weapons", "Armor"].contains(&known.category.as_str()) && known.highest > 0 {
             item["level"] = data.byte(at + 12)?.into();
             item["levelMax"] = known.highest.into();
@@ -198,8 +251,9 @@ fn show(file: &Path, data: &[u8]) -> Result<Option<Value>> {
     }
     let other_export = other_export(data, file);
     let file = files::name_of(file);
-    Ok(Some(json!({ "id": file, "file": file, "name": name, "fields": fields, "inventory": inventory, "warnings": warnings, "canAdd": table().categories(),
-        "infusions": INFUSIONS, "separateCopies": ["Weapons", "Armor", "Rings", "Spells", "Gestures"], "panels": panels, "otherExport": other_export })))
+    Ok(Some(json!({ "id": file, "file": file, "name": name, "fields": fields, "inventory": inventory, "warnings": warnings, "stackLimit": BOX_MOST, "canAdd": table().categories(),
+        "infusions": INFUSIONS, "separateCopies": ["Weapons", "Armor", "Rings", "Spells", "Gestures"], "panels": panels, "otherExport": other_export,
+        "places": [place(BAG, "Inventory", (INVENTORY.1 - INVENTORY.0) / 16), place(BOX, "Item box", 0)], "groups": GROUPS })))
 }
 
 pub fn inspect(path: &Path) -> Result {
@@ -229,26 +283,13 @@ fn stat_copies(world: &[u8], name: &str) -> Vec<usize> {
     found
 }
 
-fn add(data: &mut [u8], item: &Value, done: &mut Vec<String>) -> Result<()> {
+/// The 16 bytes of an item chosen in the catalog, and what it is.
+fn wanted(item: &Value, quantity: i64) -> Result<([u8; 16], &'static Item)> {
     let id = id(item.key("id"))?;
     let known = items().get(&id).ok_or_else(|| Error::new(format!("Unknown item {id}.")))?;
-    let quantity = clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")?;
-    let copies = clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
-    let (start, end) = if known.category == "Key items" { KEYS } else { INVENTORY };
-    let stack = stackable(&known.category);
-    if stack && !(known.category == "Spells" && copies > 1) {
-        for at in (start..end).step_by(16) {
-            if data.u32(at)? == id {
-                let quantity = more(data.u32(at + 8)?.into(), quantity);
-                data.put32(at + 8, quantity)?;
-                done.push(format!("{} x{quantity}", known.name));
-                return Ok(());
-            }
-        }
-    }
     let mut slot = [0u8; 16];
     slot.put32(0, id.into())?;
-    if stack {
+    if stackable(&known.category) {
         slot.put32(8, quantity)?;
     } else {
         slot.set(8, &durability(id).to_le_bytes())?;
@@ -257,11 +298,77 @@ fn add(data: &mut [u8], item: &Value, done: &mut Vec<String>) -> Result<()> {
             slot[13] = clamp_or(item.key("infusion"), 0, 0, INFUSIONS.len() as i64 - 1, "Infusion")? as u8;
         }
     }
+    Ok((slot, known))
+}
+
+/// The stack of an item in a place, if there is one.
+fn stack_of(data: &[u8], (start, end): (usize, usize), id: u32, in_box: bool) -> Option<usize> {
+    (start..end).step_by(16).find(|at| data.u32(*at).is_ok_and(|held| held == id) && (data[at + IN_BOX] == 1) == in_box)
+}
+
+fn free_slot(data: &[u8], (start, end): (usize, usize)) -> Result<usize> {
+    (start..end).step_by(16).find(|at| data.u32(*at).is_ok_and(|id| id == 0)).ok_or_else(|| Error::new("The inventory and the item box are full: they share the same slots."))
+}
+
+fn add(data: &mut [u8], item: &Value, done: &mut Vec<String>) -> Result<()> {
+    let quantity = clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")?;
+    let copies = clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
+    let (mut slot, known) = wanted(item, quantity)?;
+    let id = slot.u32(0)?;
+    let (list, stack) = (if known.category == "Key items" { KEYS } else { INVENTORY }, stackable(&known.category));
+    let to_box = item.key("to").text() == BOX && list == INVENTORY;
+    let quantity = if to_box && stack { quantity.min(BOX_MOST) } else { quantity };
+    let place = if to_box { " in the item box" } else { "" };
+    if let Some(at) = stack_of(data, list, id, to_box).filter(|_| stack && !(known.category == "Spells" && copies > 1)) {
+        let held = i64::from(data.u32(at + 8)?);
+        let quantity = if to_box { held.max((held + quantity).min(BOX_MOST)) } else { more(held, quantity) };
+        data.put32(at + 8, quantity)?;
+        done.push(format!("{} x{quantity}{place}", known.name));
+        return Ok(());
+    }
+    if stack {
+        slot.put32(8, quantity)?;
+    }
+    slot[IN_BOX] = u8::from(to_box);
     for _ in 0..copies {
-        let free = (start..end).step_by(16).find(|at| data.u32(*at).is_ok_and(|id| id == 0)).ok_or_else(|| Error::new("The inventory is full."))?;
+        let free = free_slot(data, list)?;
         data.set(free, &slot)?;
     }
-    done.push(added(&known.name, stack.then_some(quantity), copies));
+    done.push(format!("{}{place}", added(&known.name, stack.then_some(quantity), copies)));
+    Ok(())
+}
+
+/// The item box and the inventory share their slots: only the mark changes,
+/// and a stack joins the one that is already there.
+fn move_item(data: &mut [u8], at: usize, item: &Item, to_box: bool, done: &mut Vec<String>) -> Result<()> {
+    if at >= INVENTORY.1 {
+        bail!("{} cannot go in the item box.", item.name);
+    }
+    if (data[at + IN_BOX] == 1) == to_box {
+        return Ok(());
+    }
+    let stack = stackable(&item.category) && item.category != "Spells";
+    let id = data.u32(at)?;
+    let other = stack_of(data, INVENTORY, id, to_box).filter(|_| stack);
+    let quantity = i64::from(data.u32(at + 8)?);
+    let held = other.map_or(Ok(0), |at| data.u32(at + 8))?.into();
+    let Some(part) = fitting(&item.name, quantity, held, if to_box && stack { BOX_MOST } else { i64::MAX }, done) else { return Ok(()) };
+    match other {
+        Some(other) => {
+            data.put32(other + 8, held + part)?;
+            if part < quantity { data.put32(at + 8, quantity - part)? } else { data.set(at, &[0; 16])? }
+        }
+        None if part < quantity => {
+            let mut slot = data.at::<16>(at)?;
+            slot.put32(8, part)?;
+            slot[IN_BOX] = u8::from(to_box);
+            data.put32(at + 8, quantity - part)?;
+            let free = free_slot(data, INVENTORY)?;
+            data.set(free, &slot)?;
+        }
+        None => data[at + IN_BOX] = u8::from(to_box),
+    }
+    done.push(moved(&item.name, to_box, STORAGE));
     Ok(())
 }
 
@@ -280,7 +387,10 @@ fn change_items(data: &mut [u8], changes: &Value, done: &mut Vec<String>) -> Res
         if !stackable(&item.category) {
             bail!("This item has no quantity to change.");
         }
-        let quantity = clamp(quantity, 1, QUANTITY_MAX, "Quantity")?;
+        let mut quantity = clamp(quantity, 1, QUANTITY_MAX, "Quantity")?;
+        if data[at + IN_BOX] == 1 {
+            quantity = quantity.min(BOX_MOST);
+        }
         data.put32(at + 8, quantity)?;
         done.push(format!("{} x{quantity}", item.name));
     }
@@ -299,8 +409,41 @@ fn change_items(data: &mut [u8], changes: &Value, done: &mut Vec<String>) -> Res
         data.set(at + 13, &[infusion as u8])?;
         done.push(format!("{}: {} infusion", item.name, INFUSIONS[infusion as usize]));
     }
+    for (reference, new) in each(changes, "replace") {
+        let (at, item) = at(data, reference)?;
+        if worn_items(data)?.iter().any(|(slot, _)| *slot == at) {
+            return worn(&item.name);
+        }
+        let quantity = data.u32(at + 8)?.into();
+        let (mut slot, known) = wanted(new, quantity)?;
+        check_group(&GROUPS, (&item.name, &item.category), (&known.name, &known.category))?;
+        slot[IN_BOX] = data[at + IN_BOX];
+        data.set(at, &slot)?;
+        done.push(replaced(&item.name, &known.name));
+    }
+    for reference in list(changes, "repair") {
+        let (at, item) = at(data, &reference.string())?;
+        if !stackable(&item.category) {
+            let whole = durability(data.u32(at)?).max(data.f32(at + 8)?);
+            data.set(at + 8, &whole.to_le_bytes())?;
+            done.push(format!("{} repaired", item.name));
+        }
+    }
+    for (reference, to_box) in moves(changes)? {
+        let (at, item) = at(data, reference)?;
+        if to_box && kept(&item.name) {
+            bail!("{} stays with the character: the game never stores it.", item.name);
+        }
+        if worn_items(data)?.iter().any(|(slot, _)| *slot == at) {
+            return worn(&item.name);
+        }
+        move_item(data, at, &item, to_box, done)?;
+    }
     for reference in list(changes, "remove") {
         let (at, item) = at(data, &reference.string())?;
+        if worn_items(data)?.iter().any(|(slot, _)| *slot == at) {
+            return worn(&item.name);
+        }
         data.set(at, &[0; 16])?;
         done.push(format!("{} removed", item.name));
     }

@@ -11,6 +11,10 @@
 //! read from its real start to its real end: 2048 slots of 28 bytes, 64 for the
 //! key items, then the others; an empty slot can sit between two items. The
 //! game keeps the number of items before it and the last slot used after it.
+//!
+//! The bottomless box is a second list of 2048 slots, 32 bytes each (its format
+//! was described by MarkH221's DSSE-Web, https://github.com/MarkH221/DSSE-Web).
+//! The worn items are named by their slot, and once more by their ID.
 use super::common::*;
 use crate::error::{Error, Result};
 use crate::js::Js;
@@ -39,6 +43,16 @@ const SLOTS: usize = 2048;
 const KEY_SLOTS: usize = 64;
 const SLOT: usize = 28;
 const EMPTY: u32 = u32::MAX;
+const BOX_LIST: usize = 0xE28D; // then the last slot used
+const BOX_SLOT: usize = 32;
+const BOX_EMPTY: [u32; 8] = [EMPTY, EMPTY, 0, EMPTY, 0, 0, 0, 0];
+const BOX_MOST: i64 = 99; // of the same good
+const STORAGE: &str = "Bottomless Box";
+/// Slots of the worn items and quick items, then their IDs.
+const WORN: usize = 0x91;
+const WORN_IDS: usize = 0xFD;
+const WORN_COUNT: usize = 20;
+const GROUPS: [&[&str]; 4] = [&["Weapons", "Shields"], &["Armor"], &["Rings"], &["Consumables", "Spells", "Upgrade materials", "Key items"]];
 const WEAPON: u32 = 0;
 const ARMOR: u32 = 0x1000_0000;
 const RING: u32 = 0x2000_0000;
@@ -134,6 +148,9 @@ fn join(kind: u32, base: u32, level: &Value, infusion: &Value) -> Result<u32> {
     Ok(if known.pyro() { base + level * 100 } else { base + infusion * 100 + level })
 }
 
+/// An item of the inventory or of the box.
+struct Place { at: usize, stored: bool, kind: u32, id: u32, base: u32, level: u32, infusion: u32, name: String, category: &'static str }
+
 /// The bytes of a character, read from its marker.
 struct Character { data: Vec<u8>, marker: usize }
 
@@ -171,31 +188,80 @@ impl Character {
         Ok(())
     }
 
+    /// The slots of the bottomless box, when it looks like one.
+    fn stored(&self) -> Option<Vec<usize>> {
+        let start = self.marker + BOX_LIST;
+        let slots: Vec<usize> = (0..SLOTS).map(|index| start + index * BOX_SLOT).collect();
+        let valid = |at: &usize| {
+            let slot: Option<Vec<u32>> = (0..8).map(|part| self.data.u32(at + part * 4).ok()).collect();
+            slot.is_some_and(|slot| slot == BOX_EMPTY || [WEAPON, ARMOR, RING, GOOD].contains(&(slot[0] & 0xF000_0000)) && slot[5..] == [0, 0, 0])
+        };
+        slots.iter().all(valid).then_some(slots)
+    }
+
+    /// Where a slot is named among the worn items.
+    fn worn(&self, at: usize) -> Vec<usize> {
+        let index = (at - self.list()) / SLOT;
+        (0..WORN_COUNT).filter(|place| self.data.u32(self.marker + WORN + place * 4).is_ok_and(|worn| worn as usize == index)).collect()
+    }
+
+    fn shown(&self, reference: String, kind: u32, id: u32, quantity: u32) -> Option<Value> {
+        let (base, level, infusion) = split(kind, id);
+        if base == 900_000 {
+            return None; // "Fists": an empty hand, not an item
+        }
+        let known = items().get(&(kind, base));
+        let goods = kind == GOOD;
+        let mut item = json!({ "ref": reference, "id": id, "category": known.map_or("Other", |known| known.category),
+            "name": known.map_or_else(|| format!("Unknown item {id}"), |known| known.name.clone()), "quantity": if goods { quantity } else { 1 },
+            "max": if goods { QUANTITY_MAX } else { 1 }, "editable": goods, "removable": true, "movable": true, "replaceable": known.is_some(), "place": BAG });
+        if known.is_some_and(|known| kept(&known.name)) {
+            item["movable"] = false.into();
+            item["replaceable"] = false.into();
+        }
+        if let Some(known) = known {
+            let highest = highest(known.upgrade, infusion);
+            if highest > 0 {
+                item["level"] = level.into();
+                item["levelMax"] = highest.into();
+            }
+            if known.infusable() {
+                item["infusion"] = infusion.into();
+                if known.upgrade == RESTRICTED {
+                    item["infusions"] = (0..INFUSIONS.len() as u32).filter(|infusion| !NOT_FOR_RESTRICTED.contains(infusion)).collect::<Vec<_>>().into();
+                }
+            }
+        }
+        Some(item)
+    }
+
     fn inventory(&self) -> Result<Vec<Value>> {
         self.check_list()?;
         let mut inventory = Vec::new();
-        for (_, at) in self.slots(0..SLOTS).filter(|(_, at)| !self.empty(*at)) {
+        for (index, at) in self.slots(0..SLOTS).filter(|(_, at)| !self.empty(*at)) {
             let (kind, id, quantity) = (self.data.u32(at)? & 0xF000_0000, self.data.u32(at + 4)?, self.data.u32(at + 8)?);
-            let (base, level, infusion) = split(kind, id);
-            if base == 900_000 {
-                continue; // "Fists": an empty hand, not an item
-            }
-            let known = items().get(&(kind, base));
-            let goods = kind == GOOD;
-            let mut item = json!({ "ref": at.to_string(), "id": id, "category": known.map_or("Other", |known| known.category),
-                "name": known.map_or_else(|| format!("Unknown item {id}"), |known| known.name.clone()), "quantity": if goods { quantity } else { 1 },
-                "max": if goods { QUANTITY_MAX } else { 1 }, "editable": goods, "removable": true });
-            if let Some(known) = known {
-                let highest = highest(known.upgrade, infusion);
-                if highest > 0 {
-                    item["level"] = level.into();
-                    item["levelMax"] = highest.into();
-                }
-                if known.infusable() {
-                    item["infusion"] = infusion.into();
-                }
+            let Some(mut item) = self.shown(at.to_string(), kind, id, quantity) else { continue };
+            if let Some(place) = self.worn(at).first() {
+                item["worn"] = true.into();
+                item["note"] = if kind == GOOD && *place > 13 { "Quick item" } else { "Worn" }.into();
+                item["removable"] = false.into();
+                item["movable"] = false.into();
+            } else if index < KEY_SLOTS {
+                item["movable"] = false.into();
             }
             inventory.push(item);
+        }
+        for (index, at) in self.stored().into_iter().flatten().enumerate() {
+            let whole = self.data.u32(at)?;
+            if whole == EMPTY {
+                continue;
+            }
+            if let Some(mut item) = self.shown(format!("box:{index}"), whole & 0xF000_0000, whole & 0x0FFF_FFFF, self.data.u32(at + 8)? & 0xFFFF) {
+                item["place"] = BOX.into();
+                item["where"] = STORAGE.into();
+                item["max"] = if item["editable"] == true { BOX_MOST } else { 1 }.into();
+                inventory.push(item);
+            }
         }
         Ok(inventory)
     }
@@ -233,7 +299,11 @@ impl Character {
             toggle("warp", "Warp between bonfires (Lordvessel)", self.data.byte(self.marker + WARP)? != 0),
             toggle("warpAll", "Every warp destination", everywhere.iter().all(|on| *on)),
         ], "");
-        Ok(Some(json!({ "id": file, "file": file, "name": name, "fields": fields, "inventory": inventory, "warnings": warnings,
+        let mut places = vec![place(BAG, "Inventory", SLOTS - KEY_SLOTS)];
+        if self.stored().is_some() {
+            places.push(place(BOX, STORAGE, SLOTS));
+        }
+        Ok(Some(json!({ "id": file, "file": file, "name": name, "fields": fields, "inventory": inventory, "warnings": warnings, "places": places, "groups": GROUPS,
             "canAdd": KINDS.map(|kind| kind.0), "infusions": INFUSIONS, "infusionLevels": INFUSION_LEVELS,
             "separateCopies": ["Weapons", "Shields", "Armor", "Rings", "Spells"], "panels": [world] })))
     }
@@ -257,78 +327,177 @@ impl Character {
         self.data.put32(last, highest)
     }
 
-    fn add(&mut self, item: &Value, done: &mut Vec<String>) -> Result<()> {
-        let category = item.key("category").text();
+    /// (kind, ID, name, category) of an item chosen in the catalog.
+    fn wanted(item: &Value) -> Result<(u32, u32, &'static str, &'static str)> {
         let base = id(item.key("id"))?;
-        let Some((kind, known)) = kind_of(category).and_then(|(_, kind)| Some((kind, items().get(&(kind, base))?))) else { bail!("Unknown item {base}.") };
-        let goods = kind == GOOD;
-        let quantity = if goods { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")? } else { 1 };
-        let copies = clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
+        let found = kind_of(item.key("category").text()).and_then(|(_, kind)| Some((kind, items().get(&(kind, base))?)));
+        let Some((kind, known)) = found else { bail!("Unknown item {base}.") };
         let gear = kind == WEAPON || kind == ARMOR;
-        let id = if gear { join(kind, base, item.key("level"), item.key("infusion"))? } else { base };
-        let slots: Vec<usize> = self.slots(0..SLOTS).map(|(_, at)| at).filter(|at| !self.empty(*at)).collect();
-        if goods && !(category == "Spells" && copies > 1) {
-            for at in &slots {
-                if self.data.u32(*at)? & 0xF000_0000 == GOOD && self.data.u32(at + 4)? == id {
+        Ok((kind, if gear { join(kind, base, item.key("level"), item.key("infusion"))? } else { base }, &known.name, known.category))
+    }
+
+    /// Same durability as another copy, or a value every weapon and armor accepts.
+    fn durability(&self, kind: u32, id: u32) -> Result<u32> {
+        if kind != WEAPON && kind != ARMOR {
+            return Ok(0);
+        }
+        for (_, at) in self.slots(0..SLOTS).filter(|(_, at)| !self.empty(*at)) {
+            if self.data.u32(at)? == kind && self.data.u32(at + 4)? / 1000 == id / 1000 {
+                return self.data.u32(at + 20);
+            }
+        }
+        Ok(100)
+    }
+
+    /// Puts an item in the inventory or in the box; returns the quantity of its stack.
+    fn put(&mut self, to_box: bool, (kind, id): (u32, u32), quantity: i64, stack: bool, state: (u32, u32), keys: bool) -> Result<i64> {
+        if to_box {
+            let slots = self.stored().ok_or_else(|| Error::new("The Bottomless Box of this character was not found."))?;
+            if let Some(at) = slots.iter().find(|at| stack && self.data.u32(**at).is_ok_and(|held| held == kind | id)) {
+                let held = i64::from(self.data.u32(at + 8)? & 0xFFFF);
+                let quantity = held.max((held + quantity).min(BOX_MOST));
+                self.data.put32(at + 8, quantity | 0x1_0000)?;
+                return Ok(quantity);
+            }
+            let (index, at) = slots.iter().copied().enumerate().find(|(_, at)| self.data.u32(*at).is_ok_and(|held| held == EMPTY)).ok_or_else(|| Error::new("The Bottomless Box is full."))?;
+            let (quantity, sort) = (quantity.min(BOX_MOST), u32::from(u16::from_le_bytes(random())) << 12 | index as u32);
+            self.data.put_all(at, &[kind | id, sort, quantity as u32 | 0x1_0000, state.0, state.1, 0, 0, 0])?;
+            let last = slots[0] + SLOTS * BOX_SLOT;
+            let highest = self.data.u32(last)?.max(index as u32);
+            self.data.put32(last, highest.into())?;
+            return Ok(quantity);
+        }
+        if stack {
+            for (_, at) in self.slots(0..SLOTS).filter(|(_, at)| !self.empty(*at)).collect::<Vec<_>>() {
+                if self.data.u32(at)? & 0xF000_0000 == kind && self.data.u32(at + 4)? == id {
                     let quantity = more(self.data.u32(at + 8)?.into(), quantity);
                     self.data.put32(at + 8, quantity)?;
-                    done.push(format!("{} x{quantity}", known.name));
-                    return Ok(());
+                    return Ok(quantity);
                 }
             }
         }
-        let places = if category == "Key items" { 0..KEY_SLOTS } else { KEY_SLOTS..SLOTS };
-        // Same durability as another copy, or a value every weapon and armor accepts.
-        let mut durability = if gear { 100 } else { 0 };
-        for at in slots.iter().filter(|_| gear) {
-            if self.data.u32(*at)? == kind && self.data.u32(at + 4)? / 1000 == base / 1000 {
-                durability = self.data.u32(at + 20)?;
-                break;
-            }
+        let places = if keys { 0..KEY_SLOTS } else { KEY_SLOTS..SLOTS };
+        let (index, at) = self.slots(places).find(|(_, at)| self.empty(*at)).ok_or_else(|| Error::new("The inventory is full."))?;
+        let sort = u32::from(u16::from_le_bytes(random())) << 12 | index as u32;
+        self.data.put_all(at, &[kind, id, quantity as u32, sort, 1, state.0, state.1])?;
+        Ok(quantity)
+    }
+
+    fn held_in_box(&self, whole: u32) -> Result<i64> {
+        let slot = self.stored().into_iter().flatten().find(|at| self.data.u32(*at).is_ok_and(|held| held == whole));
+        slot.map_or(Ok(0), |at| self.data.u32(at + 8).map(|quantity| i64::from(quantity & 0xFFFF)))
+    }
+
+    fn clear(&mut self, place: &Place) -> Result<()> {
+        if place.stored {
+            return self.data.put_all(place.at, &BOX_EMPTY);
         }
-        for _ in 0..copies {
-            let (index, at) = self.slots(places.clone()).find(|(_, at)| self.empty(*at)).ok_or_else(|| Error::new("The inventory is full."))?;
-            let sort = u32::from(u16::from_le_bytes(random())) << 12 | index as u32;
-            self.data.put_all(at, &[kind, id, quantity as u32, sort, 1, durability, 0])?;
+        let index = (place.at - self.list()) / SLOT;
+        self.data.put_all(place.at, &[EMPTY, EMPTY, 0, index as u32, 0, EMPTY, 0])
+    }
+
+    fn add(&mut self, item: &Value, done: &mut Vec<String>) -> Result<()> {
+        let (kind, id, name, category) = Self::wanted(item)?;
+        let (goods, to_box) = (kind == GOOD, item.key("to").text() == BOX);
+        let mut quantity = if goods { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")? } else { 1 };
+        let copies = clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
+        let (stack, durability) = (goods && !(category == "Spells" && copies > 1), self.durability(kind, id)?);
+        for _ in 0..if stack { 1 } else { copies } {
+            quantity = self.put(to_box, (kind, id), quantity, stack, (durability, 0), category == "Key items")?;
         }
-        done.push(added(&known.name, goods.then_some(quantity), copies));
+        done.push(format!("{}{}", added(name, goods.then_some(quantity), copies), if to_box { " in the Bottomless Box" } else { "" }));
         Ok(())
     }
 
-    /// (place, kind, base ID, level, infusion, name) of a listed item.
-    fn item(&self, reference: &str) -> Result<(usize, u32, u32, u32, u32, String)> {
-        let Some(at) = reference.parse().ok().filter(|at| slot_in(*at, self.list(), self.list() + SLOTS * SLOT, SLOT) && !self.empty(*at)) else { return gone() };
-        let kind = self.data.u32(at)? & 0xF000_0000;
-        let (base, level, infusion) = split(kind, self.data.u32(at + 4)?);
-        let name = items().get(&(kind, base)).map_or_else(|| format!("Item {base}"), |known| known.name.clone());
-        Ok((at, kind, base, level, infusion, name))
+    fn item(&self, reference: &str) -> Result<Place> {
+        let (stored, at) = match reference.strip_prefix("box:") {
+            Some(index) => (true, index.parse::<usize>().ok().and_then(|index| self.stored()?.get(index).copied()).filter(|at| self.data.u32(*at).is_ok_and(|held| held != EMPTY))),
+            None => (false, reference.parse().ok().filter(|at| slot_in(*at, self.list(), self.list() + SLOTS * SLOT, SLOT) && !self.empty(*at))),
+        };
+        let Some(at) = at else { return gone() };
+        let (whole, id) = (self.data.u32(at)?, self.data.u32(at + 4)?);
+        let (kind, id) = (whole & 0xF000_0000, if stored { whole & 0x0FFF_FFFF } else { id });
+        let (base, level, infusion) = split(kind, id);
+        let known = items().get(&(kind, base));
+        Ok(Place { at, stored, kind, id, base, level, infusion, name: known.map_or_else(|| format!("Item {base}"), |known| known.name.clone()), category: known.map_or("Other", |known| known.category) })
+    }
+
+    /// Writes another ID in a slot, and among the worn items.
+    fn set_id(&mut self, place: &Place, kind: u32, id: u32) -> Result<()> {
+        if place.stored {
+            return self.data.put32(place.at, (kind | id).into());
+        }
+        self.data.put_all(place.at, &[kind, id])?;
+        for worn in self.worn(place.at) {
+            self.data.put32(self.marker + WORN_IDS + worn * 4, id.into())?;
+        }
+        Ok(())
     }
 
     fn change_items(&mut self, changes: &Value, done: &mut Vec<String>) -> Result<()> {
         let before = self.used();
         for (reference, quantity) in each(changes, "quantities") {
-            let (at, kind, .., name) = self.item(reference)?;
-            if kind != GOOD {
+            let place = self.item(reference)?;
+            if place.kind != GOOD {
                 bail!("Only the quantity of goods can be changed.");
             }
-            let quantity = clamp(quantity, 1, QUANTITY_MAX, "Quantity")?;
-            self.data.put32(at + 8, quantity)?;
-            done.push(format!("{name} x{quantity}"));
+            let mut quantity = clamp(quantity, 1, QUANTITY_MAX, "Quantity")?;
+            if place.stored {
+                quantity = quantity.min(BOX_MOST);
+            }
+            self.data.put32(place.at + 8, if place.stored { quantity | 0x1_0000 } else { quantity })?;
+            done.push(format!("{} x{quantity}", place.name));
         }
         for (reference, new_level, new_infusion) in upgrades(changes) {
-            let (at, kind, base, level, infusion, name) = self.item(reference)?;
-            let Some(known) = items().get(&(kind, base)) else { bail!("{name} cannot be upgraded.") };
-            let infusion = clamp_or(new_infusion, infusion.into(), 0, INFUSIONS.len() as i64 - 1, "Infusion")? as u32;
-            let level = if new_level.is_null() { level.min(highest(known.upgrade, infusion)).into() } else { new_level.clone() };
-            let id = join(kind, base, &level, &infusion.into())?;
-            self.data.put32(at + 4, id.into())?;
-            done.push(upgraded(&name, clamp(&level, 0, 99, "Upgrade")? as u32, if infusion > 0 { INFUSIONS[infusion as usize] } else { "" }));
+            let place = self.item(reference)?;
+            let Some(known) = items().get(&(place.kind, place.base)) else { bail!("{} cannot be upgraded.", place.name) };
+            let infusion = clamp_or(new_infusion, place.infusion.into(), 0, INFUSIONS.len() as i64 - 1, "Infusion")? as u32;
+            let level = if new_level.is_null() { place.level.min(highest(known.upgrade, infusion)).into() } else { new_level.clone() };
+            let id = join(place.kind, place.base, &level, &infusion.into())?;
+            self.set_id(&place, place.kind, id)?;
+            done.push(upgraded(&place.name, clamp(&level, 0, 99, "Upgrade")? as u32, if infusion > 0 { INFUSIONS[infusion as usize] } else { "" }));
+        }
+        for (reference, item) in each(changes, "replace") {
+            let place = self.item(reference)?;
+            let (kind, id, name, category) = Self::wanted(item)?;
+            check_group(&GROUPS, (&place.name, place.category), (name, category))?;
+            // Head, body, hands and legs: 1000 apart.
+            if kind == ARMOR && !place.stored && !self.worn(place.at).is_empty() && place.id / 1000 % 10 != id / 1000 % 10 {
+                bail!("{} cannot become {name}.", place.name);
+            }
+            let durability = self.durability(kind, id)?;
+            self.set_id(&place, kind, id)?;
+            self.data.put_all(place.at + if place.stored { 12 } else { 20 }, &[durability, 0])?;
+            done.push(replaced(&place.name, name));
+        }
+        for (reference, to_box) in moves(changes)? {
+            let place = self.item(reference)?;
+            if place.stored == to_box {
+                continue;
+            }
+            if to_box && kept(&place.name) {
+                bail!("{} stays with the character: the game never stores it.", place.name);
+            }
+            if !place.stored && !self.worn(place.at).is_empty() {
+                return worn(&place.name);
+            }
+            let quantity = i64::from(self.data.u32(place.at + 8)?) & if place.stored { 0xFFFF } else { 0xFFFF_FFFF };
+            let state = if place.stored { 12 } else { 20 };
+            let state = (self.data.u32(place.at + state)?, self.data.u32(place.at + state + 4)?);
+            let stack = place.kind == GOOD && place.category != "Spells";
+            let held = if to_box && stack { self.held_in_box(place.kind | place.id)? } else { 0 };
+            let Some(part) = fitting(&place.name, quantity, held, if to_box && stack { BOX_MOST } else { i64::MAX }, done) else { continue };
+            if part < quantity { self.data.put32(place.at + 8, quantity - part)? } else { self.clear(&place)? }
+            self.put(to_box, (place.kind, place.id), part, stack, state, place.category == "Key items")?;
+            done.push(moved(&place.name, to_box, STORAGE));
         }
         for reference in list(changes, "remove") {
-            let (at, .., name) = self.item(&reference.string())?;
-            let index = (at - self.list()) / SLOT;
-            self.data.put_all(at, &[EMPTY, EMPTY, 0, index as u32, 0, EMPTY, 0])?;
-            done.push(format!("{name} removed"));
+            let place = self.item(&reference.string())?;
+            if !place.stored && !self.worn(place.at).is_empty() {
+                return worn(&place.name);
+            }
+            self.clear(&place)?;
+            done.push(format!("{} removed", place.name));
         }
         for item in list(changes, "add") {
             self.add(item, done)?;

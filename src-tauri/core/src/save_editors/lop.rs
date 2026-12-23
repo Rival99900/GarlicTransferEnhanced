@@ -112,8 +112,14 @@ fn choice(value: &str) -> &str {
     value.rsplit("::").next().unwrap_or(value)
 }
 
-fn worn(entry: &Props) -> bool {
+fn is_worn(entry: &Props) -> bool {
     choice(entry.text("EquipItemSlotType")) != NOT_WORN
+}
+
+/// On the belt or in the bag of quick items.
+fn quick(entry: &Props) -> bool {
+    let slot = |name: &str| entry.get(name).is_some() && entry.number(name) >= 0.0;
+    slot("UseItemSlotIndexFirst") || slot("UseItemSlotIndexSecond") || !["", "None"].contains(&choice(entry.text("AssistUseItemSlotType")))
 }
 
 fn save_file(path: &Path) -> Result<PathBuf> {
@@ -162,15 +168,21 @@ fn inventory(character: &Props) -> Vec<Value> {
             if weapon && second.replace(BLADE, HANDLE) != code {
                 name = format!("{} (handle: {name})", nice(second));
             }
-            let (stack, worn, quantity) = (!single(category) && code != "Consume_giveup", worn(entry), entry.number("Count") as i64);
+            let (stack, worn, quantity) = (!single(category) && code != "Consume_giveup", is_worn(entry), entry.number("Count") as i64);
+            let held = worn || quick(entry);
             let mut item = json!({ "ref": format!("{}:{index}:{}", if place.is_empty() { "Bag" } else { place }, entry.number("UniqueId")), "id": code, "name": name,
                 "category": category, "quantity": quantity, "max": if stack { quantity.max(QUANTITY_MAX) } else { 1 }, "editable": stack,
                 "removable": !worn && category != "Gestures", "code": if weapon { format!("{code} + {second}") } else { code.into() } });
+            item["place"] = if place.is_empty() { BAG } else { BOX }.into();
             if !place.is_empty() {
                 item["where"] = place.into();
             }
-            if worn {
-                item["note"] = "Worn".into();
+            let kept = category == "Gestures" || code == "Consume_giveup" || code.starts_with("Consume_Rechargeable");
+            item["movable"] = (!held && !kept).into();
+            item["replaceable"] = (!held && !kept).into();
+            if held {
+                item["worn"] = true.into();
+                item["note"] = if worn { "Worn" } else { "Quick item" }.into();
             }
             if weapon || code.starts_with(BLADE) {
                 let level = entry.number(if weapon { "SecondReinforceLevel" } else { "ReinforceLevel" }) as u32;
@@ -215,7 +227,7 @@ pub fn inspect(path: &Path) -> Result {
         }
     }
     let level = character.number("PlayerLevel") as i64;
-    let shown = crate::js::merge(&field("Level", level, "Attributes", 0, 0xFFFF_FFFF), json!({ "editable": false }));
+    let shown = crate::js::merge(&field("Level", level, "Attributes", 0, 0xFFFF_FFFF), json!({ "editable": false, "base": -LEVEL_BASE }));
     fields.push(noted(shown, "Follows the points spent (sum + 10)."));
     for (key, label, name, highest, note) in NUMBERS {
         let value = character.number(name) as i64;
@@ -225,8 +237,10 @@ pub fn inspect(path: &Path) -> Result {
     let hours = (character.number("CharacterPlayTime") / 3600.0).floor();
     let catalog = catalog();
     Ok(json!({ "editor": "lies-of-p", "characters": [{ "id": "0", "file": files::name_of(&path),
-        "name": format!("{} (level {level}, {hours} h)", character.text("CharacterName")), "fields": fields, "inventory": inventory(character),
+        "name": character.text("CharacterName"), "fields": fields, "inventory": inventory(character),
         "canAdd": catalog.as_object().unwrap().keys().collect::<Vec<_>>(), "separateCopies": SINGLE, "panels": panels(&save.props),
+        "places": [place(BAG, "Inventory", 0), place(BOX, "Storage", 0)], "groups": catalog.as_object().unwrap().keys().map(|category| [category]).collect::<Vec<_>>(),
+        "about": [["Play time", format!("{hours} h")], ["Deaths", (character.number("YouDieCount") as i64).to_string()]],
         "warnings": ["The attributes are the points added to the starting combo: the game stops at 99 with them."] }] }))
 }
 
@@ -244,10 +258,14 @@ fn text(value: &str) -> Data {
     Data::Text(value.into())
 }
 
-fn new_entry(character: &mut Props, first: &str, second: &str, weapon: bool, level: i64, quantity: i64) -> Result<()> {
+fn no_storage() -> Error {
+    Error::new("This save has no storage yet: open it once in the game first.")
+}
+
+fn new_entry(character: &mut Props, list: &str, (first, second, weapon): (&str, &str, bool), level: i64, quantity: i64) -> Result<()> {
     let highest = all_items(character).map(|entry| entry.number("UniqueId") as i64).max().unwrap_or(0);
     let entries: Vec<&Props> = character.props("CharacterItem").map(|items| items.structs("PlayerItems").collect()).unwrap_or_default();
-    let model = entries.iter().find(|entry| !worn(entry)).or(entries.first()).ok_or_else(|| Error::new("This save has no item yet: play a little first."))?;
+    let model = entries.iter().find(|entry| !is_worn(entry)).or(entries.first()).ok_or_else(|| Error::new("This save has no item yet: play a little first."))?;
     let mut entry = Props::clone(model);
     for (name, value) in [("UniqueId", highest + 1), ("UniqueId_ComplexUnit", -1), ("UseItemSlotIndexFirst", -1), ("UseItemSlotIndexSecond", -1), ("Count", quantity),
         ("CurrentInfoNoticeCount", 0), ("SharpnessPoint", 10000), ("ReinforceLevel", if weapon { 0 } else { level }), ("SecondReinforceLevel", if weapon { level } else { 0 }),
@@ -260,7 +278,7 @@ fn new_entry(character: &mut Props, first: &str, second: &str, weapon: bool, lev
     }
     entry.set("bIsWeapon", Data::Bool(weapon));
     entry.set("bRechargedPulse", Data::Bool(false));
-    character.props_mut("CharacterItem").and_then(|items| items.list_mut("PlayerItems")).unwrap().push(Data::Props(entry));
+    character.props_mut("CharacterItem").and_then(|items| items.list_mut(list)).ok_or_else(no_storage)?.push(Data::Props(entry));
     Ok(())
 }
 
@@ -271,21 +289,23 @@ fn add(character: &mut Props, item: &Value, done: &mut Vec<String>) -> Result<()
     let (stack, weapon, name) = (!single(category), category == "Weapons", nice(code));
     let quantity = if stack { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")? } else { 1 };
     let copies = if stack { 1 } else { clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")? };
+    let to_box = item.key("to").text() == BOX;
+    let (list, place) = if to_box { ("LockerItems", " in the storage") } else { ("PlayerItems", "") };
     let level = clamp_or(item.key("level"), 0, 0, offered.key("levelMax").as_i64().unwrap_or(0), &format!("Upgrade of {name}"))?;
     if stack {
-        let held = character.props_mut("CharacterItem").and_then(|items| items.structs_mut("PlayerItems").find(|entry| entry.text("FirstCodeName") == code));
+        let held = character.props_mut("CharacterItem").and_then(|items| items.structs_mut(list).find(|entry| entry.text("FirstCodeName") == code));
         if let Some(entry) = held {
             let quantity = more(entry.number("Count") as i64, quantity);
             entry.set("Count", quantity.into());
-            done.push(format!("{name} x{quantity}"));
+            done.push(format!("{name} x{quantity}{place}"));
             return Ok(());
         }
     }
     let blade = if weapon { code.replace(HANDLE, BLADE) } else { "None".into() };
     for _ in 0..copies {
-        new_entry(character, code, &blade, weapon, level, quantity)?;
+        new_entry(character, list, (code, &blade, weapon), level, quantity)?;
     }
-    done.push(added(&name, stack.then_some(quantity), copies));
+    done.push(format!("{}{place}", added(&name, stack.then_some(quantity), copies)));
     Ok(())
 }
 
@@ -321,12 +341,54 @@ fn change_items(character: &mut Props, changes: &Value, done: &mut Vec<String>) 
         entry.set(if weapon { "SecondReinforceLevel" } else { "ReinforceLevel" }, level.into());
         done.push(format!("{} +{level}", nice(&blade)));
     }
+    for (reference, new) in each(changes, "replace") {
+        let (.., entry) = at(character, reference)?;
+        let (old, weapon) = (nice(entry.text("FirstCodeName")), entry.flag("bIsWeapon"));
+        let old_category = if weapon { "Weapons" } else { category(entry.text("FirstCodeName")) };
+        let (code, new_category) = (new.key("id").text(), new.key("category").text());
+        if is_worn(entry) || quick(entry) {
+            return worn(&old);
+        }
+        let catalog = catalog();
+        let Some(offered) = crate::js::list(catalog.key(new_category)).iter().find(|row| row["id"] == code) else { bail!("Unknown item {code}.") };
+        check_group(&[&[old_category]], (&old, old_category), (&nice(code), new_category))?;
+        let level = clamp_or(new.key("level"), 0, 0, offered.key("levelMax").as_i64().unwrap_or(0), &format!("Upgrade of {}", nice(code)))?;
+        entry.set("FirstCodeName", text(code));
+        if weapon {
+            entry.set("SecondCodeName", text(&code.replace(HANDLE, BLADE)));
+        }
+        entry.set(if weapon { "SecondReinforceLevel" } else { "ReinforceLevel" }, level.into());
+        done.push(replaced(&old, &nice(code)));
+    }
     let mut removed = Vec::new();
+    for (reference, to_box) in moves(changes)? {
+        let (list, index, entry) = at(character, reference)?;
+        let name = nice(entry.text("FirstCodeName"));
+        if (list == "LockerItems") == to_box {
+            continue;
+        }
+        if is_worn(entry) || quick(entry) {
+            return worn(&name);
+        }
+        let entry = entry.clone();
+        let stack = !entry.flag("bIsWeapon") && !single(category(entry.text("FirstCodeName")));
+        let target = character.props_mut("CharacterItem").ok_or_else(no_storage)?;
+        let other = if to_box { "LockerItems" } else { "PlayerItems" };
+        let held = target.structs_mut(other).find(|held| stack && held.text("FirstCodeName") == entry.text("FirstCodeName"));
+        if let Some(held) = held {
+            let quantity = more(held.number("Count") as i64, entry.number("Count") as i64);
+            held.set("Count", quantity.into());
+        } else {
+            target.list_mut(other).ok_or_else(no_storage)?.push(Data::Props(entry));
+        }
+        removed.push((list, index));
+        done.push(moved(&name, to_box, "storage"));
+    }
     for reference in list(changes, "remove") {
         let (list, index, entry) = at(character, &reference.string())?;
         let name = nice(entry.text("FirstCodeName"));
-        if worn(entry) {
-            bail!("{name} is worn: take it off in the game first.");
+        if is_worn(entry) {
+            return worn(&name);
         }
         if !removed.contains(&(list, index)) {
             removed.push((list, index));

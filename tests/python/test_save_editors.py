@@ -44,7 +44,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(code, 0)
         editors = [editor for group in answer["result"]["groups"] for editor in group["editors"]]
         self.assertEqual({editor["id"] for editor in editors},
-                         {"dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p"})
+                         {"demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p"})
         for editor in editors:
             folder = DATA / editor["id"]
             if editor["author"] != "Rival99900":  # ours is under the license of the app
@@ -54,7 +54,7 @@ class CatalogueTests(unittest.TestCase):
                 self.assertRegex(title, r"^(?:CUSA|PPSA)\d{5}$")
 
     def test_every_catalog_loads(self):
-        for editor in ("dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p"):
+        for editor in ("demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p"):
             code, answer = run("catalog", editor)
             self.assertEqual(code, 0, answer)
             for category, items in answer["result"].items():
@@ -72,7 +72,100 @@ class CatalogueTests(unittest.TestCase):
         self.assertFalse(answer["ok"])
 
 
+def fnv(data):
+    value = 0x811C9DC5
+    for byte in data:
+        value = (value ^ byte) * 0x01000193 & 0xFFFFFFFF
+    return value
+
+
+def des_save(folder, bag, box=()):
+    """USR-DATA with only the records the editor reads. bag: (reference, type, id, quantity, durability)."""
+    def number(name, value, kind=8):
+        data = bytes([value]) if kind == 2 else struct.pack("<i", value)
+        return struct.pack("<IB", fnv(name.encode()), kind) + data
+
+    records = [struct.pack("<IB", fnv(b"PLAYER_NAME"), 13) + bytes([6]) + b"Tester", number("PLAYER_ARCHETYPE", 1), number("PLAYER_SOULS", 100),
+               number("PLAYER_TOTALADDPARAM", 0), number("UNKNOWN_RECORD", 77)]
+    for stat in ("VITALITY", "INTELLIGENCE", "ENDURANCE", "STRENGTH", "DEXTERITY", "MAGIC", "FAITH", "LUCK"):
+        records += [number(f"PLAYER_{start}{stat}", 11) for start in ("BASE", "CURRENT")]
+    for index, (reference, kind, item, quantity, durability) in enumerate(bag):
+        names = zip(("INDEX", "TYPE", "EQUIPID", "QUANTITY", "VARIATIONID", "DISPLAYID", "DURABILITY_CURRENT", "DURABILITY_ACCUMULATEDHITS"),
+                    (reference, kind, item, quantity, 0, 0, durability, 0))
+        records += [number(f"EQUIPMENT_INVENTORY{index:02}_{name}", value, 4 if name == "QUANTITY" else 8) for name, value in names]
+    records.append(number("EQUIPMENT_INVENTORY_COUNT", len(bag)))
+    records.append(number("EQUIPMENT_STORAGEBOX_COUNT", 0))
+    records.append(number("EQUIPMENT_SLOT00_INVENTORYID", bag[0][0]))
+    records.append(number("EQUIPMENT_SLOT00_EQUIPMENTID", bag[0][2]))
+    body = b"".join(records)
+    (folder / "USR-DATA").write_bytes(struct.pack("<4I", 7, fnv(body), len(body), 1) + body)
+
+
+class DemonsSoulsTests(unittest.TestCase):
+    BAG = [(1, 0, 10000, 1, 50), (2, 0x40000000, 1000, 12, -1), (3, 0, 10000, 1, 200)]  # two Daggers, Crescent Moon Grass
+
+    def edit(self, folder, **changes):
+        code, answer = run("apply", "demons-souls", str(folder), changes={"character": "0", **changes})
+        self.assertEqual(code, 0, answer)
+        data = (folder / "USR-DATA").read_bytes()
+        self.assertEqual(struct.unpack_from("<4I", data), (7, fnv(data[16:]), len(data) - 16, 1))
+        self.assertIn(struct.pack("<IBi", fnv(b"UNKNOWN_RECORD"), 8, 77), data)  # what is not known stays
+        return character(folder, "demons-souls")
+
+    def test_attributes_items_storage_and_replacement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            des_save(folder, self.BAG)
+            before = character(folder, "demons-souls")
+            self.assertEqual((before["name"], [(item["name"], item["quantity"], item.get("worn", False)) for item in before["inventory"]]),
+                             ("Tester", [("Dagger", 1, True), ("Crescent Moon Grass", 12, False), ("Dagger", 1, False)]))
+            self.assertFalse(before["inventory"][0]["movable"] or before["inventory"][0]["removable"])
+            found = self.edit(folder, fields={"Vitality": 40}, move={"bag:2": "box"}, levels={"bag:3": 9}, repair=["bag:1"])
+            fields = {entry["key"]: entry["value"] for entry in found["fields"]}
+            self.assertEqual((fields["Vitality"], fields["Level"]), (40, 40 + 77 - 80))
+            self.assertEqual([(item["name"], item["place"], item["quantity"]) for item in found["inventory"]],
+                             [("Dagger", "bag", 1), ("Dagger", "bag", 1), ("Crescent Moon Grass", "box", 12)])
+            self.assertEqual([item.get("level") for item in found["inventory"]], [0, 9, None])
+            self.assertEqual(found["inventory"][0]["durability"], found["inventory"][0]["durabilityMax"])
+            stored = found["inventory"][2]["ref"]
+            sword = next(item for item in run("catalog", "demons-souls")[1]["result"]["Weapons"] if item["name"] == "Claymore")
+            found = self.edit(folder, move={stored: "bag"}, replace={"bag:1": {"id": sword["id"], "category": "Weapons"}},
+                              add=[{"id": 1001, "category": "Consumables", "quantity": 5, "to": "box"}])
+            self.assertEqual(sorted((item["name"], item["place"], item["quantity"], item.get("worn", False)) for item in found["inventory"]),
+                             [("Claymore", "bag", 1, True), ("Crescent Moon Grass", "bag", 12, False), ("Dagger", "bag", 1, False), ("Half Moon Grass", "box", 5, False)])
+
+    def test_a_change_of_nothing_writes_nothing_and_another_file_is_refused(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            des_save(folder, self.BAG)
+            data = (folder / "USR-DATA").read_bytes()
+            run("apply", "demons-souls", str(folder), changes={"character": "0"})
+            self.assertEqual((folder / "USR-DATA").read_bytes(), data)
+            (folder / "USR-DATA").write_bytes(bytes(64))
+            code, answer = run("inspect", "demons-souls", str(folder))
+            self.assertNotEqual(code, 0)
+            self.assertIn("not a decrypted Demon's Souls save", answer["error"])
+
+
 class DarkSouls2Tests(unittest.TestCase):
+    def test_items_go_to_the_item_box_and_back(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            ds2_save(folder)
+            ref = str(0x1E2C)
+            run("apply", "dark-souls-2", str(folder), changes={"character": "userdata0001", "quantities": {ref: 120}})
+            code, answer = run("apply", "dark-souls-2", str(folder), changes={"character": "userdata0001", "move": {ref: "box"}})
+            self.assertEqual(code, 0, answer)
+            # 99 in a stack of the box: the rest stays.
+            items = [(item["name"], item["place"], item["quantity"]) for item in character(folder, "dark-souls-2")["inventory"]]
+            self.assertEqual(sorted(items), [("Aged Feather", "bag", 21), ("Aged Feather", "box", 99)])
+            self.assertEqual((folder / "backup0001").read_bytes(), (folder / "userdata0001").read_bytes())
+            box = next(item["ref"] for item in character(folder, "dark-souls-2")["inventory"] if item["place"] == "box")
+            code, answer = run("apply", "dark-souls-2", str(folder), changes={"character": "userdata0001", "move": {box: "bag"}})
+            self.assertEqual(code, 0, answer)
+            self.assertEqual(sum(item["quantity"] for item in character(folder, "dark-souls-2")["inventory"]), 120)
+            self.assertEqual({item["place"] for item in character(folder, "dark-souls-2")["inventory"]}, {"bag"})
+
     def test_the_tables_of_the_game_are_left_alone(self):
         """The game does not read userdata0021 again: nothing may offer to change it."""
         with tempfile.TemporaryDirectory() as temp:
@@ -243,6 +336,15 @@ class DarkSouls3Tests(unittest.TestCase):
                 "levels": {found["inventory"][1]["ref"]: 3}})
             self.assertEqual(code, 0, answer)
             self.assertEqual([item["level"] for item in character(folder, "dark-souls-3")["inventory"]], [3, 10])
+            # To the storage box, and another sword in its place.
+            first, second = (item["ref"] for item in character(folder, "dark-souls-3")["inventory"])
+            club = next(item for item in run("catalog", "dark-souls-3")[1]["result"]["Weapons"] if item["name"] == "Club")
+            code, answer = run("apply", "dark-souls-3", str(folder), changes={
+                "character": "userdata0000", "move": {first: "box"}, "replace": {second: {"id": club["id"], "category": "Weapons", "level": 2}}})
+            self.assertEqual(code, 0, answer)
+            self.assertEqual(sorted((item["name"], item["place"], item["level"]) for item in character(folder, "dark-souls-3")["inventory"]),
+                             [("Club", "bag", 2), ("Long Sword", "box", 3)])
+            self.assertEqual((folder / "userdata0000").stat().st_size, 786432)
 
 
 class EldenRingTests(unittest.TestCase):
@@ -285,6 +387,14 @@ class EldenRingTests(unittest.TestCase):
                 self.assertEqual(len(found["inventory"]), 31)
                 self.assertEqual({entry["key"]: entry["value"] for entry in found["fields"]}["Level"], 51)
                 self.assertEqual([entry["key"] for entry in panel(found, "graces") if entry["value"]], ["76101"])
+                moved = [item for item in found["inventory"] if item["movable"]]
+                self.assertGreaterEqual(len(moved), 30)
+                code, answer = run("apply", "elden-ring", str(folder), changes={"character": "0", "move": {item["ref"]: "box" for item in moved}})
+                self.assertEqual(code, 0, answer)
+                self.assertEqual((folder / "memory.dat").stat().st_size, size)
+                again = character(folder, "elden-ring")["inventory"]
+                self.assertEqual(sorted(item["name"] for item in again if item["place"] == "box"), sorted(item["name"] for item in moved))
+                self.assertEqual(len(again), 31)
 
 
 class NightreignTests(unittest.TestCase):
@@ -399,6 +509,10 @@ class LiesOfPTests(unittest.TestCase):
             self.assertEqual([(item["name"], item["quantity"], item.get("level")) for item in found["inventory"]],
                              [("Throw Grenade Fire", 999, None), ("Rapier", 1, 10), ("Saber", 1, 5)])
             self.assertEqual([entry["value"] for entry in panel(found, "bosses")], [0])
+            refs = {item["name"]: item["ref"] for item in found["inventory"]}
+            code, answer = run("apply", "lies-of-p", str(file), changes={"character": "0", "replace": {refs["Saber"]: {"id": "WP_PC_HND_Rapier", "category": "Weapons"}}})
+            self.assertEqual(code, 0, answer)
+            self.assertEqual([item["name"] for item in character(file, "lies-of-p")["inventory"]], ["Throw Grenade Fire", "Rapier", "Rapier"])
             data = file.read_bytes()
             import gvas
             fighter = gvas.read(data)[2].get("SpotSaveData").get("NpcSpotList")[0]

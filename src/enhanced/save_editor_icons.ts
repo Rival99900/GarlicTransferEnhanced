@@ -1,0 +1,147 @@
+// GarlicTransfer Enhanced 0.6.1: the drawings of the Save Editor.
+//
+// Every drawing is our own: one for each kind of item, and one for each game.
+// No picture of a game is used. The kind comes from the save editor when it
+// knows it (item.icon), or from the category and the name of the item.
+(function expose(root, build) {
+  const api = build();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.GarlicSaveEditorIcons = api;
+})(typeof window !== 'undefined' ? window : null, function () {
+  const SVG = 'http://www.w3.org/2000/svg';
+
+  // Drawn on 24 x 24. A path that starts with "!" is filled lightly.
+  const SHAPES: Record<string, string[]> = {
+    sword: ['!M19.5 3.2 21 3l-.2 1.5-9.4 10.2-2.1-2.1z', 'M20.8 3.2 11 13.3M6.6 11.4l6 6M8.9 13.7 4.2 18.4M3.4 17.6l3 3'],
+    dagger: ['!M17.6 5.2 19 5l-.2 1.4-6.2 6.9-1.9-1.9z', 'M18.6 5.4 11.9 12M8.4 10.6l5 5M10.4 13.6l-4 4M5.6 16.8l1.6 1.6'],
+    thrust: ['M20.8 3.2 9.6 14.4M6.9 12.6a4.6 4.6 0 0 0 4.5 4.5M8.6 15.4 4 20M7.2 11.5l5.3 5.3'],
+    curved: ['!M20.6 3.4c.3 5.5-3.3 9.7-8.7 11.8l-1.7-1.7C15.2 11.6 18.9 8.7 20.6 3.4z', 'M20.6 3.4c.3 5.5-3.3 9.7-8.7 11.8M7.3 12.2l4.7 4.7M9.3 14.6 4.5 19.4M3.7 18.6l1.8 1.8'],
+    axe: ['!M12.7 3.8c3.9-.9 6.9 1.3 7.7 5.3-2.7.1-4.7 1-6.2 2.9l-3.3-3.3c1.5-1.4 2.1-3 1.8-4.9z', 'M12.7 3.8c3.9-.9 6.9 1.3 7.7 5.3-2.7.1-4.7 1-6.2 2.9l-3.3-3.3c1.5-1.4 2.1-3 1.8-4.9zM13 10.8 4 19.8'],
+    hammer: ['!M12.6 4.5l6.9 6.9-3.2 3.2-6.9-6.9z', 'M12.6 4.5l6.9 6.9-3.2 3.2-6.9-6.9zM12 10.6 4 20'],
+    fist: ['!M6 11.5V8.3a1.5 1.5 0 0 1 3 0V7a1.5 1.5 0 0 1 3 0v.6a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v5.2c0 3.3-2.4 5.7-5.6 5.7S6 17.6 6 14.2z', 'M6 11.5V8.3a1.5 1.5 0 0 1 3 0M9 11V7a1.5 1.5 0 0 1 3 0v4M12 7.6a1.5 1.5 0 0 1 3 0V11M15 8.6a1.5 1.5 0 0 1 3 0v5.2c0 3.3-2.4 5.7-5.6 5.7S6 17.6 6 14.2v-2.7h5'],
+    polearm: ['!M14.5 3.5c3 .2 5.3 2.3 6 6l-4.2-.5-1.3-1.3z', 'M14.5 3.5c3 .2 5.3 2.3 6 6l-4.2-.5-1.3-1.3zM16 8 3.5 20.5M12.8 8.2l3 3'],
+    spear: ['!M20.7 3.3l-1.2 5.2-4-4z', 'M20.7 3.3l-1.2 5.2-4-4zM17.4 6.6 3.5 20.5M12.2 9.2l2.6 2.6'],
+    bow: ['M7 3.5c7.2 1 12.5 6.3 13.5 13.5M7 3.5l13.5 13.5M4 20 15.5 8.5M4 20v-3.5M4 20h3.5'],
+    crossbow: ['M4 8.5c4-3.5 12-3.5 16 0M4 8.5l8 5.5 8-5.5M12 3.5V20M9.5 20h5'],
+    catalyst: ['!M17 3.5l3.5 3.5L17 10.5 13.5 7z', 'M17 3.5l3.5 3.5L17 10.5 13.5 7zM14.7 9.3 4 20M20.5 12.5v2M19.5 13.5h2M10 4v2M9 5h2'],
+    shield: ['!M12 3l7 2.5v5.2c0 4.7-2.8 8.3-7 10.3-4.2-2-7-5.6-7-10.3V5.5z', 'M12 3l7 2.5v5.2c0 4.7-2.8 8.3-7 10.3-4.2-2-7-5.6-7-10.3V5.5zM12 7v9.5M8.5 10.5h7'],
+    head: ['!M5.5 12.5C5.5 7.8 8.2 4 12 4s6.5 3.8 6.5 8.5V18l-3 2h-7l-3-2z', 'M5.5 12.5C5.5 7.8 8.2 4 12 4s6.5 3.8 6.5 8.5V18l-3 2h-7l-3-2zM8 12h8M12 12v8M12 4V2.5'],
+    body: ['!M8.5 4l3.5 2 3.5-2 4.5 3-1.7 4.2-1.8-.7V20h-9v-9.5l-1.8.7L4 7z', 'M8.5 4l3.5 2 3.5-2 4.5 3-1.7 4.2-1.8-.7V20h-9v-9.5l-1.8.7L4 7zM12 6v14M7.5 13.5h9'],
+    arms: ['!M8 3.5h8l-.8 8.5c1.8 1 2.3 2.3 2.3 4v4.5h-11V16c0-1.7.5-3 2.3-4z', 'M8 3.5h8l-.8 8.5c1.8 1 2.3 2.3 2.3 4v4.5h-11V16c0-1.7.5-3 2.3-4zM8.6 9h6.8M8.8 12h6.4M10 20.5V17M13.8 20.5V17'],
+    legs: ['!M7 3.5h10l-.5 9.5.5 4.5 1.5 3h-5l-1.5-9-1.5 9h-5l1.5-3L7.5 13z', 'M7 3.5h10l-.5 9.5.5 4.5 1.5 3h-5l-1.5-9-1.5 9h-5l1.5-3L7.5 13zM7.2 7h9.6'],
+    ring: ['!M12 4l2.8 2.8L12 9.6 9.2 6.8z', 'M12 4l2.8 2.8L12 9.6 9.2 6.8zM9.6 9.5a6 6 0 1 0 4.8 0'],
+    amulet: ['!M12 12l4 3.5-4 5-4-5z', 'M5 3.5c0 5 3 8 7 8.5 4-.5 7-3.5 7-8.5M12 12l4 3.5-4 5-4-5zM8 15.5h8'],
+    potion: ['!M7 14c2.5-1.5 7 1.5 10 0 1 3.5-1 6.5-5 6.5S6 17.5 7 14z', 'M9.5 3.5h5M10.5 3.5v5C8 9.8 6.5 12 6.5 15c0 3.5 2.3 5.5 5.5 5.5s5.5-2 5.5-5.5c0-3-1.5-5.2-4-6.5v-5M7 14c2.5-1.5 7 1.5 10 0'],
+    herb: ['!M11.5 20C5.5 17 5 10 9 4c4.5 4.5 5.5 10 2.5 16z', 'M11.5 20.5C5.5 17 5 10 9 4c4.5 4.5 5.5 10 2.5 16.5zM9.2 9c1 4 1.7 7.5 2.3 11.5M14.5 11c2-1.2 3.7-1.3 5.5-.8-.5 3.3-2.6 5.9-6.5 7.3'],
+    bomb: ['!M10.5 9a6 6 0 1 1 0 12 6 6 0 0 1 0-12z', 'M10.5 9a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM13.7 9.9l2-2.4M15.7 7.5c1-1.5 2-1.7 3-1M20.5 3.5v2M19.5 4.5h2M7.5 13.5c.5-1 1.2-1.6 2.2-1.9'],
+    ore: ['!M8 5.5l6-2 5 5.5-1 7.5-7 4-6-5z', 'M8 5.5l6-2 5 5.5-1 7.5-7 4-6-5zM8 5.5l3.5 5L19 9M11.5 10.5 11 20.5M11.5 10.5 5 15.5'],
+    soul: ['!M12 3c.8 3.5 5.5 5.5 5.5 11 0 3.7-2.4 6.5-5.5 6.5S6.5 17.7 6.5 14c0-2 1-3.5 2-4.5.2 1.3.8 2 1.5 2.3C10 8.5 10.5 5.5 12 3z', 'M12 3c.8 3.5 5.5 5.5 5.5 11 0 3.7-2.4 6.5-5.5 6.5S6.5 17.7 6.5 14c0-2 1-3.5 2-4.5.2 1.3.8 2 1.5 2.3C10 8.5 10.5 5.5 12 3zM12 14.5a2.2 2.2 0 0 1 2 3'],
+    key: ['!M8 4.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8z', 'M8 4.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM11 11.3l8.5 8.5M16 16.3l2-2M18.3 18.6l1.7-1.7'],
+    arrow: ['!M20.5 3.5l-1 5-4-4z', 'M20.5 3.5l-1 5-4-4zM17.5 6.5 5 19M5 19l-1.5-3M5 19l3 1.5M7.5 16.5 6 13.5M7.5 16.5l3 1.5'],
+    bolt: ['!M19.5 4.5l-1.5 5-3.5-3.5z', 'M19.5 4.5l-1.5 5-3.5-3.5zM16.3 7.7 6.5 17.5M4.5 16l3.5 3.5M6 19l-1.5 1'],
+    spell: ['!M6 4.5h9.5c1.5 0 2.5 1 2.5 2.5v12.5H8.5C7 19.5 6 18.5 6 17z', 'M6 4.5h9.5c1.5 0 2.5 1 2.5 2.5v12.5H8.5C7 19.5 6 18.5 6 17zM6 17c0-1.5 1-2 2.5-2H18M12 7l.9 1.9 2.1.3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L9 9.2l2.1-.3z'],
+    gem: ['!M8 4.5h8l4 5-8 10-8-10z', 'M8 4.5h8l4 5-8 10-8-10zM4 9.5h16M8 4.5l4 5 4-5M12 9.5v10'],
+    relic: ['!M12 3l5 4.5v7L12 21l-5-6.5v-7z', 'M12 3l5 4.5v7L12 21l-5-6.5v-7zM7 7.5l5 3 5-3M12 10.5V21M7 14.5l5-4 5 4'],
+    ash: ['!M12 20.5c-4 0-6.5-2-6.5-5 0-2.5 2-4 3-6.5.8 1.2 1.3 2 1.3 3C11.5 10 12 7 11 3.5c4.5 2 7.5 7 7.5 11.5 0 3.5-2.5 5.5-6.5 5.5z', 'M12 20.5c-4 0-6.5-2-6.5-5 0-2.5 2-4 3-6.5.8 1.2 1.3 2 1.3 3C11.5 10 12 7 11 3.5c4.5 2 7.5 7 7.5 11.5 0 3.5-2.5 5.5-6.5 5.5zM9 17c1.5 1 4.5 1 6 0'],
+    bell: ['!M7 16c0-6 .5-9.5 5-9.5S17 10 17 16z', 'M7 16c0-6 .5-9.5 5-9.5S17 10 17 16zM5 16h14M12 6.5v-3M10.3 18.5a1.7 1.7 0 0 0 3.4 0'],
+    gesture: ['!M12 4a2.3 2.3 0 1 1 0 4.6A2.3 2.3 0 0 1 12 4z', 'M12 4a2.3 2.3 0 1 1 0 4.6A2.3 2.3 0 0 1 12 4zM12 9v6M12 11 7 6.5M12 11l5-4.5M12 15l-3.5 5.5M12 15l3.5 5.5'],
+    gear: ['!M12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z', 'M12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM12 3.5v2.3M12 18.2v2.3M3.5 12h2.3M18.2 12h2.3M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18M12 10.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z'],
+    meat: ['!M13 4.5c4-1 7 2 6 6-1 3.7-5 5.5-9 4.5-1-4 .3-9.5 3-10.5z', 'M13 4.5c4-1 7 2 6 6-1 3.7-5 5.5-9 4.5-1-4 .3-9.5 3-10.5zM10 15l-3.5 3.5M6.5 18.5c-1.5-1-3 .5-2 1.5-.5 1.5 1.5 2 2 1 1.2.2 1.5-1.7 0-2.5z'],
+    chest: ['!M4 10.5h16v8.5H4z', 'M4 10.5h16v8.5H4zM4 10.5C4 7.5 5.8 5.5 8.5 5.5h7c2.7 0 4.5 2 4.5 5M10.5 10.5v3h3v-3'],
+    bag: ['!M7 9.5h10c2.5 3 3 6 2 8-.8 1.7-2.5 2.5-7 2.5s-6.2-.8-7-2.5c-1-2-.5-5 2-8z', 'M7 9.5h10c2.5 3 3 6 2 8-.8 1.7-2.5 2.5-7 2.5s-6.2-.8-7-2.5c-1-2-.5-5 2-8zM8 9.5 6.5 5l3 1L12 4l2.5 2 3-1L16 9.5'],
+    misc: ['!M12 3.5l8 4.5v8l-8 4.5L4 16V8z', 'M12 3.5l8 4.5v8l-8 4.5L4 16V8zM4 8l8 4.5L20 8M12 12.5v8'],
+    // The games.
+    'demons-souls': ['!M12 2.5c1 4 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-6 .3 1.5 1 2.3 1.7 2.6C10 7.5 10.7 5 12 2.5z', 'M12 2.5c1 4 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-6 .3 1.5 1 2.3 1.7 2.6C10 7.5 10.7 5 12 2.5zM9.8 15.5h.01M14.2 15.5h.01M12 17v1M3.5 21.5h17'],
+    'dark-souls': ['!M12 3c1 3 4.5 4.5 4.5 8a4.5 4.5 0 0 1-9 0c0-2 1-3 2-4.2.3 1 .7 1.5 1.3 1.8C10.8 6.5 11.2 4.8 12 3z', 'M12 3c1 3 4.5 4.5 4.5 8a4.5 4.5 0 0 1-9 0c0-2 1-3 2-4.2.3 1 .7 1.5 1.3 1.8C10.8 6.5 11.2 4.8 12 3zM4.5 14.5h15c-.5 2.5-2.5 4-5 4h-5c-2.5 0-4.5-1.5-5-4zM12 18.5v3M8.5 21.5h7'],
+    'elden-ring': ['!M4 8l4 4 4-6.5 4 6.5 4-4-1.5 10h-13z', 'M4 8l4 4 4-6.5 4 6.5 4-4-1.5 10h-13zM5.5 21h13M12 14.5h.01M8.5 15h.01M15.5 15h.01'],
+    nightreign: ['!M14.5 3.5a8.5 8.5 0 1 0 6 12.5c-6 1.5-10-5-6-12.5z', 'M14.5 3.5a8.5 8.5 0 1 0 6 12.5c-6 1.5-10-5-6-12.5zM18.5 5v3M17 6.5h3M20.5 10.5v1.5'],
+    'lies-of-p': ['!M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10z', 'M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M12 9.5V12l1.8 1.5'],
+  };
+
+  // What a word of a name says about an item.
+  const HEAD = /\b(helm|helmet|hat|hood|crown|mask|cap|veil|headgear|wrappings?|circlet|coif|tricorn|kasa|visage|head|glasses|sallet|skullcap|horn|horns|blindfold)\b/i;
+  const ARMS = /\b(gauntlets?|gloves?|manchettes?|bracelets?|bracers?|cuffs|handwraps|arms|fists of|hand guards?)\b/i;
+  const LEGS = /\b(leggings|greaves|trousers|boots|waistcloth|skirt|hose|shoes|pants|legwraps|loincloth|anklets?|breeches|gaiters|legs)\b/i;
+  const WEAPONS: [RegExp, string][] = [
+    [/\b(great)?shield|buckler|parma|targe|\bdoor\b/i, 'shield'],
+    [/\bcrossbow|arbalest|ballista|avelyn/i, 'crossbow'],
+    [/bow\b|pharis/i, 'bow'],
+    [/catalyst|staff|talisman|chime|\bseal\b|pyromancy|flame\b|sceptre|scepter|sunset staff|canvas/i, 'catalyst'],
+    [/halberd|glaive|scythe|partizan|lucerne|naginata|guandao|poleaxe|crescent moon/i, 'polearm'],
+    [/spear|lance|pike|trident|rogue|harpoon|partisan|winged/i, 'spear'],
+    [/rapier|estoc|needle|epee|stiletto/i, 'thrust'],
+    [/dagger|knife|kukri|dirk|sai\b|parrying|misericorde|corvian|cinquedea|reduvia|tanto/i, 'dagger'],
+    [/katana|uchigatana|scimitar|falchion|shotel|sabre|saber|curved|iaito|washing pole|nagakiba|moonveil|warblade|chikage|mandible/i, 'curved'],
+    [/axe|cleaver|tomahawk|pickaxe/i, 'axe'],
+    [/hammer|club|mace|maul|morning ?star|flail|whip|pick\b|smough|wrench|pipe/i, 'hammer'],
+    [/claw|fist|caestus|cestus|knuckle|manikin|hookclaws/i, 'fist'],
+  ];
+  const BY_CATEGORY: [RegExp, string][] = [
+    [/shield/i, 'shield'], [/arrow|bolts/i, 'arrow'], [/ring/i, 'ring'], [/talisman|amulet/i, 'amulet'], [/relic/i, 'relic'],
+    [/ashes of war|coals/i, 'ash'], [/spirit|ashes|bones/i, 'bell'], [/spell|sorcer|incantation|tome|scroll|cookbook/i, 'spell'],
+    [/bell bearing/i, 'bell'], [/boss soul|demon soul|^souls$|covenant/i, 'soul'], [/upgrade|stone|glovewort|inorganic|material/i, 'ore'],
+    [/gem|crystal tear/i, 'gem'], [/plant/i, 'herb'], [/animal|meat/i, 'meat'], [/throwable|pot/i, 'bomb'], [/perfume|grease|consumable|goods|items/i, 'potion'],
+    [/gesture/i, 'gesture'], [/legion|handle/i, 'fist'], [/blade/i, 'sword'], [/part/i, 'gear'], [/costume/i, 'body'],
+  ];
+
+  // Function = Icon Of
+  // The drawing of an item.
+  function iconOf(item) {
+    if (item.icon && SHAPES[item.icon]) return item.icon;
+    const [category, name] = [String(item.category || ''), String(item.name || '')];
+    if (/^(armor|costumes)$/i.test(category)) return HEAD.test(name) ? 'head' : ARMS.test(name) ? 'arms' : LEGS.test(name) ? 'legs' : 'body';
+    if (/^(weapons|bows|catalysts)$/i.test(category)) return WEAPONS.find(([word]) => word.test(name))?.[1] || 'sword';
+    if (/\bkey\b/i.test(category)) return 'key';
+    if (/consumable|goods|items|throwable/i.test(category)) {
+      if (/bomb|grenade|urn|knife|kukri|throw/i.test(name)) return 'bomb';
+      if (/soul|rune|ergo/i.test(name)) return 'soul';
+      if (/grass|moss|herb|leaf|branch|petal|flower|lotus/i.test(name)) return 'herb';
+      if (/shard|stone|ore|titanite/i.test(name)) return 'ore';
+    }
+    return BY_CATEGORY.find(([word]) => word.test(category))?.[1] || 'misc';
+  }
+
+  // Function = Icon
+  function icon(document, name, className = 'se-icon') {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', className);
+    svg.setAttribute('aria-hidden', 'true');
+    for (const shape of SHAPES[name] || SHAPES.misc) {
+      const path = document.createElementNS(SVG, 'path');
+      const light = shape.startsWith('!');
+      path.setAttribute('d', light ? shape.slice(1) : shape);
+      path.setAttribute('class', light ? 'se-icon-fill' : 'se-icon-line');
+      svg.append(path);
+    }
+    return svg;
+  }
+
+  // The colour of a kind of item, in degrees.
+  const HUES: Record<string, number> = { sword: 212, dagger: 200, thrust: 206, curved: 218, axe: 18, hammer: 28, fist: 12, polearm: 188, spear: 194, bow: 96, crossbow: 104,
+    arrow: 100, bolt: 108, catalyst: 268, spell: 262, shield: 226, head: 36, body: 34, arms: 38, legs: 32, ring: 48, amulet: 46, potion: 350, herb: 130, bomb: 14,
+    ore: 174, soul: 178, key: 52, gem: 300, relic: 286, ash: 10, bell: 58, gesture: 158, gear: 40, meat: 6, misc: 215 };
+
+  function hueOf(name) { return HUES[name] ?? HUES.misc; }
+
+  // Function = Hue Of Item
+  // A relic of Nightreign has a colour of its own, also written in its name.
+  const COLORS = { red: 4, blue: 214, yellow: 48, green: 130 };
+  function hueOfItem(item) {
+    const color = item.color || String(item.name || '').match(/\((Red|Blue|Yellow|Green)\)/)?.[1];
+    return COLORS[String(color).toLowerCase()] ?? hueOf(iconOf(item));
+  }
+
+  // Function = Theme Of
+  // The drawing and the colour of a game.
+  const THEMES: Record<string, [string, string]> = {
+    'demons-souls': ['demons-souls', '#8fa9dc'], 'dark-souls': ['dark-souls', '#e08a3c'], 'dark-souls-1': ['dark-souls', '#e08a3c'], 'dark-souls-2': ['dark-souls', '#5fb0a8'],
+    'dark-souls-3': ['dark-souls', '#d9604a'], 'elden-ring': ['elden-ring', '#dcb65c'], nightreign: ['nightreign', '#7f95f0'], 'lies-of-p': ['lies-of-p', '#4fb3c4'],
+  };
+  function themeOf(id) {
+    const [emblem, accent] = THEMES[id] || ['misc', '#cf963e'];
+    return { emblem, accent };
+  }
+
+  return { icon, iconOf, hueOf, hueOfItem, themeOf, names: Object.keys(SHAPES) };
+});

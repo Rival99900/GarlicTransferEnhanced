@@ -13,7 +13,7 @@
 //! for a weapon, 16 for an armor piece, 8 for the rest) and what follows, the
 //! body. A new weapon takes an empty entry, the body moves by a few bytes,
 //! taken from the unused end of the slot. Every offset below is in the body.
-use super::common::*;
+use super::common::{place as place_of, *};
 use crate::error::{Error, Result};
 use crate::js::Js;
 use crate::{bail, files};
@@ -51,6 +51,11 @@ const KEY_ITEMS: (usize, usize) = (MAGIC + 32765, MAGIC + 32765 + 384 * 12);
 const COUNTERS: [usize; 3] = [MAGIC + 501, MAGIC + 37373, MAGIC + 37377]; // items, next equipment index, next sort index
 const STORAGE_ITEMS: usize = 1920;
 
+const BOX_MOST: i64 = 600; // of the same good
+/// Handles of the worn items; their IDs are before them.
+const WORN: std::ops::Range<usize> = 0x34C..0x3A4;
+const WORN_IDS: usize = 0x58;
+
 /// Unarmed, then "no helm" to "no leggings".
 const NOTHING: [u32; 5] = [110_000, 0x1000_0000 + 10000, 0x1000_0000 + 10100, 0x1000_0000 + 10200, 0x1000_0000 + 10300];
 const AFFINITIES: [&str; 13] = ["Standard", "Heavy", "Keen", "Quality", "Fire", "Flame Art", "Lightning", "Sacred", "Magic", "Cold", "Poison", "Blood", "Occult"];
@@ -83,6 +88,30 @@ fn kind_of(category: &str) -> u32 {
         "Ashes of War" => ASH,
         _ => GOOD,
     }
+}
+
+/// What can become what: weapons, armor, talismans, ashes, arrows, every good.
+fn group(kind: u32, category: &str) -> &'static str {
+    match kind { _ if category == AMMO => AMMO, WEAPON => "Weapons", ARMOR => "Armor", TALISMAN => "Talismans", ASH => "Ashes of War", _ => "Goods" }
+}
+
+fn groups() -> Vec<Vec<&'static str>> {
+    let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
+    for category in table().categories().into_iter().filter(|category| *category != NAMES_ONLY) {
+        let name = group(kind_of(category), category);
+        match groups.iter_mut().find(|group| group.0 == name) { Some(group) => group.1.push(category), None => groups.push((name, vec![category])) }
+    }
+    groups.into_iter().map(|group| group.1).collect()
+}
+
+/// Head, body, hands or legs.
+fn piece(id: u32) -> u32 {
+    (id & 0x0FFF_FFFF) / 100 % 10
+}
+
+/// The flasks, the horn... of the character: the game never stores them.
+fn fixed_item(name: &str) -> bool {
+    ["Flask of ", "Memory of Grace", "Spectral Steed Whistle", "Phantom Bloody Finger", "Tarnished's ", "Small Golden Effigy", "Small Red Effigy", "Furled Finger", "Duelist's "].iter().any(|start| name.starts_with(start))
 }
 
 fn category_of(kind: u32) -> Option<&'static str> {
@@ -237,6 +266,32 @@ impl Slot {
         [("", INVENTORY.0, INVENTORY.1), ("Key items", KEY_ITEMS.0, KEY_ITEMS.1), ("Storage box", self.storage + 4, self.storage + 4 + STORAGE_ITEMS * 12)]
     }
 
+    /// Where a handle is among the worn items.
+    fn worn(&self, handle: u32) -> Vec<usize> {
+        WORN.step_by(4).filter(|at| self.body.u32(*at).is_ok_and(|worn| worn == handle)).collect()
+    }
+
+    /// The ID of a worn item, with or without its kind.
+    fn rename_worn(&mut self, handle: u32, old: u32, new: u32) -> Result<()> {
+        for at in self.worn(handle) {
+            let held = self.body.u32(at - WORN_IDS)?;
+            if held == old {
+                self.body.put32(at - WORN_IDS, new.into())?;
+            } else if held == old & 0x0FFF_FFFF {
+                self.body.put32(at - WORN_IDS, (new & 0x0FFF_FFFF).into())?;
+            }
+        }
+        Ok(())
+    }
+
+    fn stack_of(&self, (start, end): (usize, usize), kind: u32, id: u32) -> Option<usize> {
+        (start..end).step_by(12).find(|at| self.body.u32(*at).is_ok_and(|handle| handle != 0 && handle & 0xF000_0000 == kind && self.item_id(handle) == id))
+    }
+
+    fn stored(&self) -> (usize, usize) {
+        (self.storage + 4, self.storage + 4 + STORAGE_ITEMS * 12)
+    }
+
     fn flag(&self, row: &Value) -> (usize, u8) {
         (self.flags + number(row, 2) as usize, 1 << number(row, 3))
     }
@@ -261,8 +316,17 @@ impl Slot {
                 let stack = kind == GOOD || known.category == AMMO;
                 let mut item = json!({ "ref": at.to_string(), "id": id, "name": known.name, "category": known.category, "quantity": quantity,
                     "max": if stack { quantity.max(QUANTITY_MAX) } else { 1 }, "editable": stack, "removable": region != "Key items" });
+                item["place"] = if region == "Storage box" { BOX } else { BAG }.into();
                 if !region.is_empty() {
                     item["where"] = region.into();
+                }
+                let worn = region.is_empty() && !self.worn(handle).is_empty();
+                item["replaceable"] = (region != "Key items" && items().contains_key(&base) && !fixed_item(&known.name)).into();
+                item["movable"] = (region != "Key items" && !worn && !fixed_item(&known.name)).into();
+                if worn {
+                    item["worn"] = true.into();
+                    item["note"] = "Worn".into();
+                    item["removable"] = false.into();
                 }
                 if known.highest > 0 {
                     item["level"] = level.into();
@@ -305,7 +369,8 @@ impl Slot {
         }
         Ok(Some(json!({ "id": index.to_string(), "file": "memory.dat", "slot": index + 1, "name": name, "fields": fields, "inventory": self.inventory()?,
             "canAdd": table().categories().into_iter().filter(|category| *category != NAMES_ONLY).collect::<Vec<_>>(), "infusions": AFFINITIES,
-            "infusionLabel": "Affinity", "separateCopies": ["Weapons", "Armor", "Talismans", "Ashes of War"], "panels": panels,
+            "infusionLabel": "Affinity", "groups": groups(), "places": [place_of(BAG, "Inventory", 2688), place_of(BOX, "Storage box", STORAGE_ITEMS)],
+            "separateCopies": ["Weapons", "Armor", "Talismans", "Ashes of War"], "panels": panels,
             "warnings": ["The load screen keeps the old level until the game saves again."] })))
     }
 
@@ -380,9 +445,10 @@ impl Slot {
         Ok(())
     }
 
-    /// Puts an item in the inventory, or in the storage box once it is full.
-    fn place(&mut self, handle: u32, quantity: i64) -> Result<()> {
-        for (region, start, end) in self.regions().into_iter().filter(|region| region.0 != "Key items") {
+    /// Puts an item in the inventory (then in the storage box once it is full),
+    /// or in the storage box.
+    fn place(&mut self, handle: u32, quantity: i64, to_box: bool, or_box: bool) -> Result<()> {
+        for (region, start, end) in self.regions().into_iter().filter(|region| region.0 != "Key items" && (region.0.is_empty() != to_box || or_box && !to_box)) {
             let highest = |start: usize, end: usize| -> Result<u32> {
                 let used = (start..end).step_by(12).filter(|at| self.body.u32(*at).is_ok_and(|handle| handle != 0));
                 Ok(used.map(|at| self.body.u32(at + 8)).collect::<Result<Vec<_>>>()?.into_iter().max().unwrap_or(0))
@@ -398,7 +464,7 @@ impl Slot {
             self.body.put_all(free[0], &[handle, quantity as u32, sort + 2])?;
             return if region.is_empty() { self.count(1) } else { self.count_storage(1) };
         }
-        bail!("The inventory and the storage box are full.")
+        bail!("There is no room left in the {}.", if to_box { "storage box" } else { "inventory" })
     }
 
     fn add(&mut self, item: &Value, done: &mut Vec<String>) -> Result<()> {
@@ -409,22 +475,81 @@ impl Slot {
         let quantity = if stack { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")? } else { 1 };
         let copies = if stack { 1 } else { clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")? };
         let id = join(base, item.key("level"), item.key("infusion"))?;
+        let to_box = item.key("to").text() == BOX;
+        let (quantity, place) = if to_box { (quantity.min(if stack { BOX_MOST } else { 1 }), " in the storage box") } else { (quantity, "") };
         if stack {
-            for at in [INVENTORY, KEY_ITEMS].into_iter().flat_map(|(start, end)| (start..end).step_by(12)) {
-                let handle = self.body.u32(at)?;
-                if handle != 0 && handle & 0xF000_0000 == kind && self.item_id(handle) == id {
-                    let quantity = more(self.body.u32(at + 4)?.into(), quantity);
-                    self.body.put32(at + 4, quantity)?;
-                    done.push(format!("{} x{quantity}", known.name));
-                    return Ok(());
-                }
+            let lists = if to_box { vec![self.stored()] } else { vec![INVENTORY, KEY_ITEMS] };
+            if let Some(at) = lists.into_iter().find_map(|list| self.stack_of(list, kind, id)) {
+                let held = i64::from(self.body.u32(at + 4)?);
+                let quantity = if to_box { held.max((held + quantity).min(BOX_MOST)) } else { more(held, quantity) };
+                self.body.put32(at + 4, quantity)?;
+                done.push(format!("{} x{quantity}{place}", known.name));
+                return Ok(());
             }
         }
         for _ in 0..copies {
             let handle = if by_handle(kind) { id } else { self.new_entry(kind, id)? };
-            self.place(handle, quantity)?;
+            self.place(handle, quantity, to_box, true)?;
         }
-        done.push(added(&known.name, stack.then_some(quantity), copies));
+        done.push(format!("{}{place}", added(&known.name, stack.then_some(quantity), copies)));
+        Ok(())
+    }
+
+    fn replace(&mut self, found: &Listed, new: &Value, done: &mut Vec<String>) -> Result<()> {
+        let base = id(new.key("id"))?;
+        let known = items().get(&base).ok_or_else(|| Error::new(format!("Unknown item {base}.")))?;
+        let (old_kind, kind) = (found.handle & 0xF000_0000, kind_of(&known.category));
+        let (id, old, worn) = (join(base, new.key("level"), new.key("infusion"))?, self.item_id(found.handle), self.worn(found.handle));
+        let same = group(old_kind, &found.item.category) == group(kind, &known.category);
+        if !same || found.region == "Key items" || !worn.is_empty() && kind == ARMOR && piece(old) != piece(id) {
+            bail!("{} cannot become {}.", found.item.name, known.name);
+        }
+        let handle = if by_handle(kind) { id } else { found.handle };
+        if handle != found.handle && self.stack_of(if found.region.is_empty() { INVENTORY } else { self.stored() }, kind, id).is_some() {
+            bail!("{} is already there: change its quantity instead.", known.name);
+        }
+        self.rename_worn(found.handle, old, id)?;
+        if by_handle(kind) {
+            self.body.put32(found.at, handle.into())?;
+            for at in worn {
+                self.body.put32(at, handle.into())?;
+            }
+        } else if let Some(entry) = self.handles.get(&found.handle).copied() {
+            self.entries[entry].put32(4, id.into())?;
+        }
+        done.push(replaced(&found.item.name, &known.name));
+        Ok(())
+    }
+
+    fn move_item(&mut self, found: &Listed, to_box: bool, done: &mut Vec<String>) -> Result<()> {
+        if found.region == "Key items" || fixed_item(&found.item.name) {
+            bail!("{} cannot go in the storage box.", found.item.name);
+        }
+        if to_box != found.region.is_empty() {
+            return Ok(());
+        }
+        if to_box && !self.worn(found.handle).is_empty() {
+            return worn(&found.item.name);
+        }
+        let (kind, quantity) = (found.handle & 0xF000_0000, i64::from(self.body.u32(found.at + 4)?));
+        let stack = kind == GOOD || found.item.category == AMMO;
+        let other = self.stack_of(if to_box { self.stored() } else { INVENTORY }, kind, self.item_id(found.handle)).filter(|_| stack);
+        let held = other.map_or(Ok(0), |at| self.body.u32(at + 4))?.into();
+        let Some(part) = fitting(&found.item.name, quantity, held, if to_box && stack { BOX_MOST } else { i64::MAX }, done) else { return Ok(()) };
+        match other {
+            Some(at) => self.body.put32(at + 4, held + part)?,
+            None => {
+                let handle = if part < quantity && !by_handle(kind) { self.new_entry(kind, self.item_id(found.handle))? } else { found.handle };
+                self.place(handle, part, to_box, false)?;
+            }
+        }
+        if part < quantity {
+            self.body.put32(found.at + 4, quantity - part)?;
+        } else {
+            self.body.set(found.at, &[0; 12])?;
+            if to_box { self.count(-1)? } else { self.count_storage(-1)? }
+        }
+        done.push(moved(&found.item.name, to_box, "storage box"));
         Ok(())
     }
 
@@ -456,15 +581,28 @@ impl Slot {
             let Some(entry) = self.handles.get(&found.handle).copied().filter(|_| items().contains_key(&found.base)) else { bail!("{} cannot be upgraded.", found.item.name) };
             let kept = |new: &Value, held: u32| if new.is_null() { held.into() } else { new.clone() };
             let id = join(found.base, &kept(new_level, found.level), &kept(new_affinity, found.affinity))?;
+            let old = self.item_id(found.handle);
+            self.rename_worn(found.handle, old, id)?;
             self.entries[entry].put32(4, id.into())?;
             let (_, level, affinity) = split(WEAPON, id);
             done.push(upgraded(&found.item.name, level, if affinity > 0 { AFFINITIES[affinity as usize] } else { "" }));
+        }
+        for (reference, new) in each(changes, "replace") {
+            let found = self.listed(reference)?;
+            self.replace(&found, new, done)?;
+        }
+        for (reference, to_box) in moves(changes)? {
+            let found = self.listed(reference)?;
+            self.move_item(&found, to_box, done)?;
         }
         // The entry of a removed weapon stays in the item table: the game cleans it.
         for reference in list(changes, "remove") {
             let found = self.listed(&reference.string())?;
             if found.region == "Key items" {
                 bail!("Key items cannot be removed.");
+            }
+            if found.region.is_empty() && !self.worn(found.handle).is_empty() {
+                return worn(&found.item.name);
             }
             self.body.set(found.at, &[0; 12])?;
             if found.region.is_empty() { self.count(-1)? } else { self.count_storage(-1)? }

@@ -9,6 +9,22 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 ## Unreleased
 
 ### Additions
+- Save Editor, Demon's Souls (2020, PS5): attributes, class, souls, HP, MP,
+  stamina, every weapon with its path, armor, rings and goods, the storage box
+  of Stockpile Thomas, spells and miracles, tendency of each world, demons
+  defeated, people, items picked up on the maps. Built on the format published
+  by sekhnat (MIT) and alfizari (Apache-2.0). To be tested in the game.
+- Save Editor, storage box in every game that has one (Demon's Souls, Dark
+  Souls I, II, III, Elden Ring, Lies of P): the inventory and the storage side
+  by side, move items with the mouse or several at once, add items straight to
+  the storage, remove them.
+- Save Editor: replace an item with another one of the same kind, repair, add
+  another copy, join the stacks of the same item, upgrade everything. A worn
+  item can be replaced (not in Dark Souls II), and is no longer moved or
+  removed by mistake.
+- Save Editor: every change is listed before it is saved, with an undo for
+  each, undo and redo (Ctrl+Z, Ctrl+Y) and Ctrl+S. The changes of several
+  characters are saved together, and leaving with unsaved changes asks first.
 - Large saves (Kingdom Come: Deliverance II, Final Fantasy VII Rebirth: 500 MB
   to 1 GB) decrypt and resign again. GarlicSaves refuses a file above 64 MB
   sent as it is, but takes the same save in a ZIP: the app makes that ZIP by
@@ -17,6 +33,10 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   hundreds of MB gets more than an hour (2 h for 500 MB, 5 h for 1 GB).
 
 ### Modifications
+- Save Editor, new interface: one card for each game, the character with its
+  level and attributes drawn as a shape, items as slots with a drawing for
+  each kind, filters, sorting, a list view, and the progress of the bonfires,
+  graces and bosses. Every drawing is ours, none comes from the games.
 - Releases take less time: the dmg is checked by the job that built it, the
   setup and the portable exe are compiled at the same time, lint and interface
   tests run once, Rust is fixed (rust-toolchain.toml), and a job for which
@@ -28,6 +48,12 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   app again to rename an installation made before.
 
 ### Fixes
+- Save Editor, Dark Souls II: two changes close to each other could reach only
+  a part of the backup file (backupNNNN). They are now copied together.
+- Save Editor, Dark Souls II: a huge quantity made the game cut the stack in
+  hundreds of stacks of 99. The editor says so, and can join them again.
+- A page opens at its own position, no longer at the one of the page before.
+- The log no longer says that 0.0 MB of temporary files were removed.
 - iOS: a decrypted save above 512 MB is accepted, up to 1 GB like the rest.
 - A save that GarlicSaves still finds too large is explained: its size, the
   limit, and that your own jailbroken PS5 has no such limit. It was "HTTP 400" and "Unexpected answer from the PS5,

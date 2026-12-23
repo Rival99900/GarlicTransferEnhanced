@@ -1981,7 +1981,12 @@ async function flushWorkerMode({ retry = false }: any = {}) {
 controls.useRemoteOracle.addEventListener('change', () => { void saveWorkerMode(controls.useRemoteOracle.checked); });
 updateOracleMode();
 
+// The pages share one scroll area: each one keeps its own position.
+const pageScroll = new Map();
 function showPage(name) {
+  const scroller = document.querySelector('.page-scroll');
+  if (scroller && currentPage !== name) pageScroll.set(currentPage, scroller.scrollTop);
+  const moved = currentPage !== name;
   currentPage = name;
   document.body.dataset.uiPage = name;
   updateConsoleDirection();
@@ -1992,6 +1997,7 @@ function showPage(name) {
   for (const btn of document.querySelectorAll('.nav-item')) {
     btn.classList.toggle('active', btn.dataset.page === name);
   }
+  if (scroller && moved) scroller.scrollTop = pageScroll.get(name) || 0;
 }
 for (const btn of document.querySelectorAll('.nav-item')) {
   btn.addEventListener('click', () => showPage(btn.dataset.page));

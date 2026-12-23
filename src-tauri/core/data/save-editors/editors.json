@@ -2,6 +2,25 @@
   "schema": 1,
   "groups": [
     {
+      "id": "demons-souls",
+      "name": "Demon's Souls",
+      "editors": [
+        {
+          "id": "demons-souls",
+          "name": "Demon's Souls",
+          "short": "Demon's Souls",
+          "platforms": ["PS5"],
+          "titleIds": ["PPSA01341", "PPSA01342"],
+          "titleName": "Demon's Souls",
+          "files": "USR-DATA",
+          "upstream": "https://github.com/sekhnat/des-save-editor",
+          "author": "sekhnat",
+          "license": "MIT",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "dark-souls",
       "name": "Dark Souls",
       "editors": [
