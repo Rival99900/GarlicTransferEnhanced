@@ -4,21 +4,132 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  # Nobody debugs these builds: quicker to compile, and a smaller cache.
+  CARGO_PROFILE_DEV_DEBUG: '0'
+
 jobs:
-  test:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  # What does not depend on the system runs once, on Linux: the interface is
+  # tested in jsdom, and Clippy reads the same code everywhere but for a few
+  # lines (`cargo xwin clippy` reads those of Windows from Linux).
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
-      - uses: actions/setup-python@v5
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci --include=dev --ignore-scripts
+      - run: npx eslint .
+      - name: Types
+        if: ${{ !cancelled() }}
+        run: npm run types
+      - name: Interface tests
+        if: ${{ !cancelled() }}
+        run: npm run test:node
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - name: Window libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          # Only a run on main can be used by the next tags: a tag saves nothing.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci --include=dev --ignore-scripts
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+          cache: pip
       - run: python -m pip install -r requirements.txt
-      - run: npm run check
-      - run: node --test tests/*.test.cjs
-      - run: python -m unittest discover -s tests -p 'test_*.py'
+      # The app carries the interface and names the files next to it.
+      - run: npm run build:ui -- --dev
+      - run: npm run build:resources -- --no-python
+      - name: Clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+      - name: Rust tests
+        if: ${{ !cancelled() }}
+        run: npm run test:rust
+      - name: Python tests
+        if: ${{ !cancelled() }}
+        run: npm run test:python
+      - name: Native local worker tests
+        if: ${{ !cancelled() }}
+        run: npm run test:worker
+
+  # Windows and macOS: the part of the app without a window (garlic-core), which
+  # holds nearly all of what differs there. build.yml compiles and opens the
+  # whole app on both.
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS on Intel: GitHub's arm64 macOS runners are often out of capacity.
+        os: [windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.15.0'
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml -p garlic-core
+      - name: PowerShell tests
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: node scripts/test-powershell.cjs
+      - name: Python tests
+        if: ${{ !cancelled() }}
+        run: node scripts/test-python.cjs
+      - name: Native local worker tests
+        if: ${{ !cancelled() }}
+        run: node scripts/test-python.cjs --worker
+
+  android-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Android JVM protocol tests
+        shell: bash
+        run: |
+          # Only dependency download errors (Maven Central 429, timeouts) are tried again.
+          set -uo pipefail
+          cd android
+          for attempt in 1 2 3; do
+            ./gradlew :core:test --no-daemon --max-workers=2 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+            status=${PIPESTATUS[0]}
+            [ "$status" -eq 0 ] && exit 0
+            if ! grep -qE 'Could not (resolve|GET|HEAD|download)|status code (429|5[0-9][0-9])|Read timed out|Connection reset' "$RUNNER_TEMP/gradle.log"; then exit "$status"; fi
+            [ "$attempt" -lt 3 ] || break
+            echo "::warning::Dependency download failed (attempt $attempt of 3), trying again in $((attempt * 60)) s"
+            sleep $((attempt * 60))
+          done
+          exit 1
