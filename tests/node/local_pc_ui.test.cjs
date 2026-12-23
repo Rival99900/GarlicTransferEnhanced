@@ -68,7 +68,7 @@ async function app({ profiles = true, active = true, folder = '/pc/Saves', profi
       const savedProfiles = window.saveTransfer.localProfiles;
       window.saveTransfer.localProfiles = async root => ({ profiles: (await savedProfiles(root)).profiles.map(profile => ({ ...profile, path: profile.path.replace('/profiles', '/pc') })) });
       const loader = require('./support/skins.cjs');
-      const bundled = path.join(sourceRoot, 'skins');
+      const bundled = path.join(sourceRoot, 'data/skins');
       window.saveTransfer.getSkins = async () => loader.loadSkins(bundled, '/nonexistent');
       window.saveTransfer.getSkinMascot = async (id) => loader.getSkinMascot(bundled, '/nonexistent', id);
       window.saveTransfer.openSkinsFolder = async () => '/Skins';

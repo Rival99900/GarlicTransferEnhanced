@@ -76,7 +76,7 @@ editing, click Reload. Existing source filters/selections stay in place.
 If a selected folder disappears or becomes invalid, Garlic Classic appears;
 the preference remains saved so restoring the folder restores it on restart.
 
-Bundled skin definitions are in `skins`. Copy any of them
+Bundled skin definitions are in `data/skins`. Copy any of them
 into the opened add-in folder under a new folder name and edit its display
 name. The shared layout and backend operations remain controlled by the app.
 

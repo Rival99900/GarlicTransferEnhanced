@@ -9,7 +9,8 @@ import { brotliCompressSync, constants } from 'node:zlib';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const target = join(root, 'dist', 'resources');
 const python = !process.argv.includes('--no-python');
-const windows = process.argv.includes('--windows') || process.platform === 'win32' && python;
+// Tauri says for which system it builds: it can be Windows from Linux.
+const windows = process.argv.includes('--windows') || process.env.TAURI_ENV_PLATFORM === 'windows' || process.platform === 'win32' && python;
 
 rmSync(target, { recursive: true, force: true });
 function copy(from, to, keep = () => true) {
@@ -17,7 +18,7 @@ function copy(from, to, keep = () => true) {
 }
 copy('poc', 'poc', file => /\/poc\/(?:dt_[^/]*\.py|templates\/single-save\.db|local_worker\/(?:BUILD-METADATA\.json|LICENSE|UPSTREAM\.md|README\.md))$/.test(file));
 copy('data/PlayStation-Titles-LICENSE.txt', 'data/PlayStation-Titles-LICENSE.txt'); // the lists are in the app
-copy('skins', 'skins');
+copy('data/skins', 'data/skins');
 copy('.github/release-notes', 'release-notes', file => /\/v[^/]*\.md$/.test(file));
 copy('requirements.txt', 'requirements.txt');
 copy('LICENSE', 'LICENSE');

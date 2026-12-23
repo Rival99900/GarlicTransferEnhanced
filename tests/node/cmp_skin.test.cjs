@@ -26,7 +26,7 @@ async function app(configure = () => {}) {
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
       const loader = require('./support/skins.cjs');
-      const bundled = path.join(sourceRoot, 'skins');
+      const bundled = path.join(sourceRoot, 'data/skins');
       window.saveTransfer.getSkins = async () => loader.loadSkins(bundled, '/nonexistent');
       window.saveTransfer.getSkinMascot = async (id) => loader.getSkinMascot(bundled, '/nonexistent', id);
       window.saveTransfer.openSkinsFolder = async () => '/Skins';

@@ -36,7 +36,7 @@ async function app(t, configure = () => {}) {
     url: `file://${path.join(root, 'dist/ui/index.html')}`, runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
-      const skins = require('./support/skins.cjs'), bundled = path.join(root, 'skins');
+      const skins = require('./support/skins.cjs'), bundled = path.join(root, 'data/skins');
       Object.assign(window.saveTransfer, {
         getSkins: async () => skins.loadSkins(bundled, '/nonexistent'),
         getSkinMascot: async id => skins.getSkinMascot(bundled, '/nonexistent', id),

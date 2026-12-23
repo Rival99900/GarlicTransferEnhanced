@@ -45,7 +45,7 @@ async function fixture(t, { layout = 'cmp', unknown = false, empty = false, batc
     beforeParse(window) {
       window.TextEncoder = TextEncoder; window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
-      const skins = require('./support/skins.cjs'), bundled = path.join(root, 'skins');
+      const skins = require('./support/skins.cjs'), bundled = path.join(root, 'data/skins');
       window.saveTransfer.getSkins = async () => skins.loadSkins(bundled, '/not-present');
       window.saveTransfer.getSkinMascot = async id => skins.getSkinMascot(bundled, '/not-present', id);
       window.saveTransfer.checkForUpdates = async () => ({ updateAvailable: false });

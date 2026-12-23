@@ -1021,5 +1021,10 @@
     "Put these {0} files back on the console together, or a part of the changes will be missing in the game:": "请把这 {0} 个文件一起放回主机，否则部分更改不会出现在游戏中：",
     "Choose the decrypted save folder": "选择已解密存档的文件夹",
     "Choose the decrypted {0} file": "选择已解密的 {0} 文件",
+    "GarlicSaves does not take {0}: it is {1} MB, and its limit is {2} MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).": "GarlicSaves 不接受 {0}：文件大小为 {1} MB，而目前每个文件的上限为 {2} MB。未作任何更改。你自己的已越狱 PS5 没有此上限（设置 → 密钥服务）。",
+    "Uploading the save: {0} of {1} MB": "正在上传存档：{0} / {1} MB",
+    "This save is too large for GarlicSaves": "此存档对 GarlicSaves 来说太大",
+    "Your own jailbroken PS5 has no such limit: Settings → Oracle → Set up a jailbroken PS5.": "你自己的已越狱 PS5 没有此上限：设置 → 密钥服务 → 设置已越狱的 PS5。",
+    "Or try again later: only GarlicSaves can raise its limit.": "或稍后再试：只有 GarlicSaves 能提高其上限。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

@@ -49,6 +49,9 @@ test('backend texts are translated, with their values, and IPC wrappers are remo
   const wrapped = "Impossible de lancer l’envoi : Error invoking remote method 'transfer:upload': Error: another transfer is already running";
   assert.equal(backend.clean(wrapped), 'Impossible de lancer l’envoi : Un autre transfert est encore en cours. Attendez qu’il se termine ou cliquez sur Annuler.');
   assert.equal(backend.clean('Nothing to change.'), 'Nothing to change.');
+  // The errors of Tauri come without a wrapper.
+  assert.match(backend.clean('GarlicSaves does not take sdimg_playline0: it is 507 MB, and its limit is 64 MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).'),
+    /^GarlicSaves n’accepte pas sdimg_playline0 : cette save fait 507 Mo, et sa limite est de 64 Mo/);
 });
 
 test('the in-app dialog answers like the native one and opens one at a time', async () => {

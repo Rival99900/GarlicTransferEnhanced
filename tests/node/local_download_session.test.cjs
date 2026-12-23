@@ -31,7 +31,7 @@ async function fixture(t, layout = 'cmp') {
         const result = await inventory();
         return { ...result, users: [...result.users, { id: 'localfolder', name: 'LocalFolder' }] };
       };
-      const skins = require('./support/skins.cjs'), bundled = path.join(root, 'skins');
+      const skins = require('./support/skins.cjs'), bundled = path.join(root, 'data/skins');
       window.saveTransfer.getSkins = async () => skins.loadSkins(bundled, '/not-present');
       window.saveTransfer.getSkinMascot = async id => skins.getSkinMascot(bundled, '/not-present', id);
       window.saveTransfer.checkForUpdates = async () => ({ updateAvailable: false });

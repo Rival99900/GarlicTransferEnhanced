@@ -831,6 +831,7 @@
     "Could not refresh Save storage: {0}": "저장소를 새로 고칠 수 없습니다: {0}",
     "Preparing {0}…": "{0} 준비 중…",
     "Uploading {0}…": "{0} 업로드 중…",
+    "Uploading the save: {0} of {1} MB": "세이브 업로드 중: {0} / {1} MB",
     "{0}: waiting for a GarlicSaves worker, place {1} of {2}": "{0}: GarlicSaves 워커 대기 중, {2}개 중 {1}번째",
     "{0}: waiting for a GarlicSaves worker for {1} min": "{0}: {1}분째 GarlicSaves 워커 대기 중",
     "{0}: GarlicSaves is working on it ({1} min)": "{0}: GarlicSaves가 처리 중 ({1}분)",
@@ -1136,6 +1137,9 @@
     "Your free GarlicSaves jobs for today are used": "오늘의 GarlicSaves 무료 작업을 모두 사용했습니다",
     "The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).": "GarlicSaves 무료 대기열은 사용자당 하루 50개 작업을 허용합니다. 전송 한 번에 작업 1개를 쓰고, 암호화·복호화·재서명할 세이브마다 1개씩 더 씁니다.",
     "Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.": "내일 다시 시도하거나, Priority Queue(설정 → GarlicSaves Priority Queue)를 이용하거나, 탈옥한 PS5를 로컬 오라클로 사용하세요.",
+    "This save is too large for GarlicSaves": "이 세이브는 GarlicSaves에 너무 큽니다",
+    "Your own jailbroken PS5 has no such limit: Settings → Oracle → Set up a jailbroken PS5.": "직접 가진 탈옥한 PS5에는 이 한도가 없습니다: 설정 → 오라클 → 탈옥한 PS5 설정.",
+    "Or try again later: only GarlicSaves can raise its limit.": "또는 나중에 다시 시도하세요: 한도는 GarlicSaves만 올릴 수 있습니다.",
     "GarlicSaves is overloaded": "GarlicSaves 과부하",
     "Its free queue is full or closed: nothing is wrong with your PS5 or your PC.": "무료 대기열이 가득 찼거나 닫혀 있습니다: PS5와 PC에는 문제가 없습니다.",
     "Retry later, or set a longer wait in Settings → Oracle. The GarlicSaves statistics can notify you when it takes jobs again.": "나중에 다시 시도하거나 설정 → Oracle에서 대기 시간을 늘리세요. GarlicSaves 통계에서 다시 작업을 받을 때 알림을 받을 수 있습니다.",
@@ -1783,5 +1787,6 @@
     "Pairing stopped (status {0}). Return the PS5 to its home screen and try again.": "페어링 중지(상태 {0}). PS5 홈 화면으로 돌아가 다시 시도하세요.",
     "GarlicSaves has been working on this save for {0} min. Large saves can take a while; Cancel stops waiting.": "GarlicSaves가 이 세이브를 {0}분째 처리하고 있습니다. 큰 세이브는 시간이 걸릴 수 있으며, 취소하면 기다리기를 멈춥니다.",
     "GarlicSaves stopped answering about this job ({0}). Nothing was changed on this PC; try again in a few minutes.": "GarlicSaves가 이 작업에 대해 응답하지 않습니다 ({0}). 이 PC에서는 아무것도 바뀌지 않았습니다. 몇 분 뒤에 다시 시도하세요.",
+    "GarlicSaves does not take {0}: it is {1} MB, and its limit is {2} MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).": "GarlicSaves가 {0} 파일을 받지 않습니다: 크기는 {1} MB이고, 현재 한도는 파일당 {2} MB입니다. 변경된 것은 없습니다. 직접 가진 탈옥한 PS5에는 이 한도가 없습니다(설정 → 오라클).",
   }));
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

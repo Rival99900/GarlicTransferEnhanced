@@ -15,7 +15,7 @@ src-tauri/           Desktop app: the window (Tauri v2, Rust)
 src/                 The interface (TypeScript), index.html
   enhanced/          Pages and parts added by GarlicTransfer Enhanced
   locales/           The 25 interface languages (generated, see its README)
-skins/               Bundled skins (skin.json + WebP mascot)
+data/skins/          Bundled skins (skin.json + WebP mascot)
 poc/                 Python backend (Data Transfer protocol, library, editor)
   local_worker/      Native PPR worker for a jailbroken PS5 (C, vendored)
 data/                PS4/PS5 title names (andshrew/PlayStation-Titles)

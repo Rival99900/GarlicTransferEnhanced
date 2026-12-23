@@ -831,6 +831,7 @@
     "Could not refresh Save storage: {0}": "Não foi possível atualizar o armazenamento: {0}",
     "Preparing {0}…": "Preparando {0}…",
     "Uploading {0}…": "Enviando {0}…",
+    "Uploading the save: {0} of {1} MB": "Enviando o save: {0} de {1} MB",
     "{0}: waiting for a GarlicSaves worker, place {1} of {2}": "{0}: aguardando um worker do GarlicSaves, posição {1} de {2}",
     "{0}: waiting for a GarlicSaves worker for {1} min": "{0}: aguardando um worker do GarlicSaves há {1} min",
     "{0}: GarlicSaves is working on it ({1} min)": "{0}: o GarlicSaves está trabalhando nisso ({1} min)",
@@ -1136,6 +1137,9 @@
     "Your free GarlicSaves jobs for today are used": "Seus trabalhos grátis do GarlicSaves de hoje acabaram",
     "The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).": "A fila gratuita do GarlicSaves permite 50 trabalhos por dia por usuário. Uma transferência usa um trabalho (mais um para cada save a criptografar, descriptografar ou reassinar).",
     "Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.": "Tente de novo amanhã, assine uma Priority Queue (Configurações → GarlicSaves Priority Queue) ou use um PS5 desbloqueado como oráculo local.",
+    "This save is too large for GarlicSaves": "Este save é grande demais para o GarlicSaves",
+    "Your own jailbroken PS5 has no such limit: Settings → Oracle → Set up a jailbroken PS5.": "O seu próprio PS5 desbloqueado não tem esse limite: Configurações → Oráculo → Configurar um PS5 desbloqueado.",
+    "Or try again later: only GarlicSaves can raise its limit.": "Ou tente mais tarde: só o GarlicSaves pode aumentar o limite dele.",
     "GarlicSaves is overloaded": "O GarlicSaves está sobrecarregado",
     "Its free queue is full or closed: nothing is wrong with your PS5 or your PC.": "A fila gratuita está cheia ou fechada: seu PS5 e seu PC não têm nenhum problema.",
     "Retry later, or set a longer wait in Settings → Oracle. The GarlicSaves statistics can notify you when it takes jobs again.": "Tente de novo mais tarde ou escolha uma espera maior em Configurações → Oracle. As estatísticas do GarlicSaves podem avisar quando ele voltar a aceitar trabalhos.",
@@ -1783,5 +1787,6 @@
     "Pairing stopped (status {0}). Return the PS5 to its home screen and try again.": "Pareamento parado (status {0}). Volte à tela inicial do PS5 e tente de novo.",
     "GarlicSaves has been working on this save for {0} min. Large saves can take a while; Cancel stops waiting.": "O GarlicSaves está trabalhando neste save há {0} min. Saves grandes podem demorar; Cancelar para de esperar.",
     "GarlicSaves stopped answering about this job ({0}). Nothing was changed on this PC; try again in a few minutes.": "O GarlicSaves parou de responder sobre esta tarefa ({0}). Nada foi alterado neste PC; tente de novo em alguns minutos.",
+    "GarlicSaves does not take {0}: it is {1} MB, and its limit is {2} MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).": "O GarlicSaves não aceita {0}: tem {1} MB, e o limite dele é de {2} MB por arquivo por enquanto. Nada foi alterado. O seu próprio PS5 desbloqueado não tem esse limite (Configurações → Oráculo).",
   }));
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

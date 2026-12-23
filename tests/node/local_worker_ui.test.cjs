@@ -33,7 +33,7 @@ async function app() {
       window.TextEncoder = TextEncoder;
       window.TextDecoder = TextDecoder;
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
-      const loader = require('./support/skins.cjs'), skins = path.join(sourceRoot, 'skins');
+      const loader = require('./support/skins.cjs'), skins = path.join(sourceRoot, 'data/skins');
       window.saveTransfer.getSkins = async () => loader.loadSkins(skins, '/nonexistent');
       window.saveTransfer.getSkinMascot = async id => loader.getSkinMascot(skins, '/nonexistent', id);
       window.saveTransfer.openSkinsFolder = async () => '/Skins';

@@ -148,6 +148,14 @@ fn read(folder: &Path, id: &str, warnings: &mut Vec<String>, with_theme: bool) -
     Ok(Skin { public, image, theme })
 }
 
+/// The setup of 0.6.0 put the skins of the app in "skins", which is the folder
+/// "Skins" of the person on Windows: those copies stay there after an update.
+fn copy_of_ours(folder: &Path, ours: &Path) -> bool {
+    files::entries(folder).is_ok_and(|entries| !entries.is_empty() && entries.iter().all(|entry| {
+        !entry.folder && files::read(&entry.path).is_ok_and(|data| files::read(ours.join(&entry.name)).is_ok_and(|other| other == data))
+    }))
+}
+
 pub fn list(bundled: &Path, external: &Path) -> Value {
     let (mut found, mut warnings) = (Vec::new(), Vec::new());
     for (root, prefix) in [(bundled, ""), (external, "ext-")] {
@@ -161,6 +169,9 @@ pub fn list(bundled: &Path, external: &Path) -> Value {
             }
         };
         for entry in entries.iter().filter(|entry| entry.folder && folder_name(&entry.name)) {
+            if !prefix.is_empty() && copy_of_ours(&entry.path, &bundled.join(&entry.name)) {
+                continue;
+            }
             match read(&entry.path, &format!("{prefix}{}", entry.name), &mut warnings, true) {
                 Ok(skin) => found.push(skin),
                 Err(error) => warnings.push(format!("{}: {error}", entry.name)),
@@ -343,7 +354,7 @@ mod tests {
 
     #[test]
     fn reads_the_skins_of_the_app_and_of_the_person() {
-        let bundled = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skins");
+        let bundled = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/skins");
         let external = files::temporary_folder(&std::env::temp_dir(), "gte-skins-").unwrap();
         let mine = external.join("mine");
         std::fs::create_dir_all(mine.join("art")).unwrap();
@@ -351,8 +362,18 @@ mod tests {
             "colors": { "text": "#0a1117" }, "brand": { "name": "Me" } }).to_string()).unwrap();
         std::fs::write(mine.join("a.html"), "<main></main>").unwrap();
         std::fs::write(mine.join("art/a b.css"), "body{}").unwrap();
+        // Left by the setup of 0.6.0: one as it was, one changed since.
+        for name in ["halo", "evil"] {
+            std::fs::create_dir(external.join(name)).unwrap();
+            for entry in files::entries(bundled.join(name)).unwrap() {
+                std::fs::copy(&entry.path, external.join(name).join(&entry.name)).unwrap();
+            }
+        }
+        let changed = external.join("evil/skin.json");
+        std::fs::write(&changed, files::read_text(&changed).unwrap() + " ").unwrap();
         let listed = list(&bundled, &external);
-        assert_eq!(listed["skins"].as_array().unwrap().len(), 6);
+        assert_eq!(listed["skins"].as_array().unwrap().len(), 7);
+        assert!(!listed.to_string().contains("ext-halo") && listed.to_string().contains("ext-evil"));
         assert_eq!(listed["warnings"], json!(["Mine: low-contrast colors replaced with readable dark defaults."]));
         let theme = theme(&bundled, &external, "ext-mine");
         assert_eq!((&theme["brandName"], &theme["layout"]), (&json!("Me"), &json!("<main></main>")));

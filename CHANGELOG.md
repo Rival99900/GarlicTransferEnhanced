@@ -8,6 +8,10 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
 ## Unreleased
 
+### Additions
+- Large saves: the upload to GarlicSaves shows how much is sent, and a save of
+  hundreds of MB gets more than an hour (2 h for 500 MB, 5 h for 1 GB).
+
 ### Modifications
 - Releases take less time: the dmg is checked by the job that built it, the
   setup and the portable exe are compiled at the same time, lint and interface
@@ -15,6 +19,18 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   GitHub found no Mac starts again by itself (retry.yml).
 - A release only holds our downloads, no longer the files of the iOS helper
   (garlic-local-worker*).
+
+### Fixes
+- A save above the size that GarlicSaves takes (64 MB per file since
+  22/12/2026) is explained: its size, the limit, and that your own jailbroken
+  PS5 has no such limit. It was "HTTP 400" and "Unexpected answer from the PS5,
+  or a bug in the app".
+- Encrypt several saves: a batch that GarlicSaves finds too large is sent again
+  in smaller ones, and one save alone is no longer limited to 1 GiB by the app.
+- Errors of Encrypt / Decrypt are translated again.
+- Windows setup: the skins of the app were listed twice ("skins" and "Skins"
+  are the same folder there), and updating from 0.5.6 or older no longer
+  removes your own skins.
 
 ## 0.6.0 (based on GarlicTransfer 0.4.30)
 

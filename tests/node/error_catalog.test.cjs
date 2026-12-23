@@ -36,6 +36,7 @@ test('real backend and main messages get the right code', () => {
   // 15/12/2026: the free queue is back, 50 jobs a day per user.
   assert.equal(code(DAILY_LIMIT), 'GTE-GS-06');
   assert.equal(code('GarlicSaves returned HTTP 429: Daily limit reached (50 jobs per day).'), 'GTE-GS-06');
+  assert.equal(code('GarlicSaves does not take sdimg_playline0: it is 507 MB, and its limit is 64 MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).'), 'GTE-GS-07');
   assert.equal(code("ModuleNotFoundError: No module named 'cryptography'"), 'GTE-APP-02');
   assert.equal(code('unexpected GUR5 record: 3 bytes'), 'GTE-APP-01');
   assert.equal(code('Select at least one completed save to upload.'), null, 'already says what to do: no code');

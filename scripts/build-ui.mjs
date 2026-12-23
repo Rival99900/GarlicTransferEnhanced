@@ -29,4 +29,7 @@ await Promise.all(files.map(async file => {
     cpSync(join(source, file), output);
   }
 }));
+// Shown when a skin has no mascot of its own.
+mkdirSync(join(target, 'skins/cmp'), { recursive: true });
+cpSync(join(root, 'data/skins/cmp/mascot.webp'), join(target, 'skins/cmp/mascot.webp'));
 console.log(`Interface built in dist/ui (${files.length} files${minify ? '' : ', readable'}).`);

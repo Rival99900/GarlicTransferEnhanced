@@ -831,6 +831,7 @@
     "Could not refresh Save storage: {0}": "Stocarea nu a putut fi reîmprospătată: {0}",
     "Preparing {0}…": "Se pregătește {0}…",
     "Uploading {0}…": "Se încarcă {0}…",
+    "Uploading the save: {0} of {1} MB": "Se încarcă salvarea: {0} din {1} MB",
     "{0}: waiting for a GarlicSaves worker, place {1} of {2}": "{0}: așteaptă un lucrător GarlicSaves, locul {1} din {2}",
     "{0}: waiting for a GarlicSaves worker for {1} min": "{0}: așteaptă un lucrător GarlicSaves de {1} min",
     "{0}: GarlicSaves is working on it ({1} min)": "{0}: GarlicSaves lucrează la ea ({1} min)",
@@ -1136,6 +1137,9 @@
     "Your free GarlicSaves jobs for today are used": "Lucrările tale GarlicSaves gratuite de azi s-au terminat",
     "The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).": "Coada gratuită GarlicSaves permite 50 de lucrări pe zi pentru fiecare utilizator. Un transfer folosește o lucrare (încă una pentru fiecare salvare de criptat, decriptat sau resemnat).",
     "Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.": "Încearcă din nou mâine, ia o Priority Queue (Setări → GarlicSaves Priority Queue) sau folosește un PS5 cu jailbreak ca oracol local.",
+    "This save is too large for GarlicSaves": "Această salvare este prea mare pentru GarlicSaves",
+    "Your own jailbroken PS5 has no such limit: Settings → Oracle → Set up a jailbroken PS5.": "Propriul tău PS5 cu jailbreak nu are această limită: Setări → Oracol → Configurează un PS5 cu jailbreak.",
+    "Or try again later: only GarlicSaves can raise its limit.": "Sau încearcă mai târziu: doar GarlicSaves își poate mări limita.",
     "GarlicSaves is overloaded": "GarlicSaves este supraîncărcat",
     "Its free queue is full or closed: nothing is wrong with your PS5 or your PC.": "Coada gratuită e plină sau închisă: PS5-ul și PC-ul tău nu au nicio problemă.",
     "Retry later, or set a longer wait in Settings → Oracle. The GarlicSaves statistics can notify you when it takes jobs again.": "Reîncearcă mai târziu sau alege o așteptare mai lungă în Setări → Oracle. Statisticile GarlicSaves te pot anunța când acceptă din nou lucrări.",
@@ -1783,5 +1787,6 @@
     "Pairing stopped (status {0}). Return the PS5 to its home screen and try again.": "Asociere oprită (stare {0}). Revino la ecranul principal al PS5 și încearcă din nou.",
     "GarlicSaves has been working on this save for {0} min. Large saves can take a while; Cancel stops waiting.": "GarlicSaves lucrează la această salvare de {0} min. Salvările mari pot dura; Anulează oprește așteptarea.",
     "GarlicSaves stopped answering about this job ({0}). Nothing was changed on this PC; try again in a few minutes.": "GarlicSaves a încetat să răspundă despre această sarcină ({0}). Nimic nu s-a schimbat pe acest PC; încearcă din nou peste câteva minute.",
+    "GarlicSaves does not take {0}: it is {1} MB, and its limit is {2} MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).": "GarlicSaves nu acceptă {0}: are {1} MB, iar limita lui este deocamdată de {2} MB pe fișier. Nu s-a modificat nimic. Propriul tău PS5 cu jailbreak nu are această limită (Setări → Oracol).",
   }));
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

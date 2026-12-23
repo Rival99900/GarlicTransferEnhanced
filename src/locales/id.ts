@@ -831,6 +831,7 @@
     "Could not refresh Save storage: {0}": "Tidak dapat menyegarkan penyimpanan: {0}",
     "Preparing {0}…": "Menyiapkan {0}…",
     "Uploading {0}…": "Mengunggah {0}…",
+    "Uploading the save: {0} of {1} MB": "Mengunggah save: {0} dari {1} MB",
     "{0}: waiting for a GarlicSaves worker, place {1} of {2}": "{0}: menunggu pekerja GarlicSaves, posisi {1} dari {2}",
     "{0}: waiting for a GarlicSaves worker for {1} min": "{0}: menunggu pekerja GarlicSaves selama {1} menit",
     "{0}: GarlicSaves is working on it ({1} min)": "{0}: GarlicSaves sedang mengerjakannya ({1} menit)",
@@ -1136,6 +1137,9 @@
     "Your free GarlicSaves jobs for today are used": "Pekerjaan GarlicSaves gratis Anda untuk hari ini sudah habis",
     "The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).": "Antrean gratis GarlicSaves mengizinkan 50 pekerjaan per hari per pengguna. Satu transfer memakai satu pekerjaan (satu lagi untuk setiap save yang dienkripsi, didekripsi, atau ditandatangani ulang).",
     "Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.": "Coba lagi besok, ambil Priority Queue (Pengaturan → GarlicSaves Priority Queue), atau gunakan PS5 yang sudah di-jailbreak sebagai oracle lokal.",
+    "This save is too large for GarlicSaves": "Save ini terlalu besar untuk GarlicSaves",
+    "Your own jailbroken PS5 has no such limit: Settings → Oracle → Set up a jailbroken PS5.": "PS5 Anda sendiri yang di-jailbreak tidak punya batas ini: Pengaturan → Oracle → Siapkan PS5 yang di-jailbreak.",
+    "Or try again later: only GarlicSaves can raise its limit.": "Atau coba lagi nanti: hanya GarlicSaves yang bisa menaikkan batasnya.",
     "GarlicSaves is overloaded": "GarlicSaves kelebihan beban",
     "Its free queue is full or closed: nothing is wrong with your PS5 or your PC.": "Antrean gratisnya penuh atau ditutup: PS5 dan PC Anda tidak bermasalah.",
     "Retry later, or set a longer wait in Settings → Oracle. The GarlicSaves statistics can notify you when it takes jobs again.": "Coba lagi nanti, atau pilih waktu tunggu lebih lama di Pengaturan → Oracle. Statistik GarlicSaves dapat memberi tahu saat ia menerima pekerjaan lagi.",
@@ -1783,5 +1787,6 @@
     "Pairing stopped (status {0}). Return the PS5 to its home screen and try again.": "Pemasangan dihentikan (status {0}). Kembali ke layar beranda PS5 lalu coba lagi.",
     "GarlicSaves has been working on this save for {0} min. Large saves can take a while; Cancel stops waiting.": "GarlicSaves sudah mengerjakan save ini selama {0} menit. Save besar bisa memakan waktu; Batal menghentikan penantian.",
     "GarlicSaves stopped answering about this job ({0}). Nothing was changed on this PC; try again in a few minutes.": "GarlicSaves berhenti menjawab tentang pekerjaan ini ({0}). Tidak ada yang diubah di PC ini; coba lagi beberapa menit lagi.",
+    "GarlicSaves does not take {0}: it is {1} MB, and its limit is {2} MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).": "GarlicSaves tidak menerima {0}: ukurannya {1} MB, dan batasnya untuk saat ini {2} MB per file. Tidak ada yang diubah. PS5 Anda sendiri yang di-jailbreak tidak punya batas ini (Pengaturan → Oracle).",
   }));
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

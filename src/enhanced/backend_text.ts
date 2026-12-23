@@ -93,6 +93,8 @@
       'GarlicSaves has been working on this save for {0} min. Large saves can take a while; Cancel stops waiting.'],
     [/^GarlicSaves stopped answering about this job \((HTTP \d+|timeout|network error)\)\. Nothing was changed on this PC; try again in a few minutes\.$/,
       'GarlicSaves stopped answering about this job ({0}). Nothing was changed on this PC; try again in a few minutes.'],
+    [/^GarlicSaves does not take (.+): it is (\d+) MB, and its limit is (\d+) MB per file for now\. Nothing was changed\. Your own jailbroken PS5 has no such limit \(Settings → Oracle\)\.$/,
+      'GarlicSaves does not take {0}: it is {1} MB, and its limit is {2} MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).'],
   ]);
 
   // "Error invoking remote method 'transfer:upload': Error: …" is Electron's
@@ -116,9 +118,12 @@
   }
 
   // Function = Clean Text
-  // Rewrites the IPC errors inside an already composed sentence.
+  // Rewrites the IPC errors inside an already composed sentence, or the
+  // message itself: the errors of Tauri have no wrapper.
   function clean(message) {
-    return String(message ?? '').replace(IPC_INLINE, (_match, inner) => text(inner));
+    const value = String(message ?? '');
+    const cleaned = value.replace(IPC_INLINE, (_match, inner) => text(inner));
+    return cleaned === value ? text(value) : cleaned;
   }
 
   return { KEYS, PATTERNS, templates: () => PATTERNS.map(([, template]) => template), text, clean };

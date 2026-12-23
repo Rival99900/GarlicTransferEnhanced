@@ -312,7 +312,7 @@ async function app(t, checkForUpdates) {
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
       const { loadSkins, getSkinMascot } = require('./support/skins.cjs');
-      const bundled = path.join(root, 'skins');
+      const bundled = path.join(root, 'data/skins');
       window.saveTransfer.getSkins = async () => loadSkins(bundled, '/missing');
       window.saveTransfer.getSkinMascot = async id => getSkinMascot(bundled, '/missing', id);
       window.saveTransfer.checkForUpdates = checkForUpdates;

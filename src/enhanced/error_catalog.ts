@@ -46,6 +46,12 @@
       title: t('Your free GarlicSaves jobs for today are used'),
       steps: [t('The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).'),
         t('Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.')] },
+    // One file above what GarlicSaves takes: only another worker can do it.
+    { code: 'GTE-GS-07', family: 'garlicsaves',
+      match: /GarlicSaves does not take .+ MB per file|File too large: /i,
+      title: t('This save is too large for GarlicSaves'),
+      steps: [t('Your own jailbroken PS5 has no such limit: Settings → Oracle → Set up a jailbroken PS5.'),
+        t('Or try again later: only GarlicSaves can raise its limit.')] },
     { code: 'GTE-GS-04', family: 'garlicsaves',
       match: /GarlicSaves did not take the job|not taking free jobs|Free submissions are closed|queue is closed|operation was aborted due to timeout|GarlicSaves: .*(?:HTTP 429|HTTP 503|timeout)/i,
       title: t('GarlicSaves is overloaded'),

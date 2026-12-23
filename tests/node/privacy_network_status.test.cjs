@@ -29,7 +29,7 @@ async function fixture(t) {
     runScripts: 'dangerously', resources: cachedResources(), virtualConsole,
     beforeParse(window) {
       window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/cmp_bridge.js'), 'utf8'));
-      const loader = require('./support/skins.cjs'), bundled = path.join(root, 'skins');
+      const loader = require('./support/skins.cjs'), bundled = path.join(root, 'data/skins');
       const getSettings = window.saveTransfer.getSettings;
       Object.assign(window.saveTransfer, {
         getSettings: async () => ({ ...await getSettings(), uiLayout: 'classic', oracleHost: '' }),

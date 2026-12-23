@@ -35,7 +35,7 @@ async function fixture(t, stored = { useRemoteOracle: true }, save) {
         stored.useRemoteOracle = enabled;
         return enabled;
       };
-      const loader = require('./support/skins.cjs'), skins = path.join(root, 'skins');
+      const loader = require('./support/skins.cjs'), skins = path.join(root, 'data/skins');
       window.saveTransfer.getSkins = async () => loader.loadSkins(skins, '/nonexistent');
       window.saveTransfer.getSkinMascot = async id => loader.getSkinMascot(skins, '/nonexistent', id);
       window.saveTransfer.checkForUpdates = async () => ({ updateAvailable: false });

@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const root = path.join(__dirname, '..', 'dist', 'ui');
-const skinsRoot = path.join(__dirname, '..', 'skins');
+const skinsRoot = path.join(__dirname, '..', 'data/skins');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const port = Number(process.argv[2] ?? 4173);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {

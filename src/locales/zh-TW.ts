@@ -831,6 +831,7 @@
     "Could not refresh Save storage: {0}": "無法重新整理存檔儲存位置：{0}",
     "Preparing {0}…": "正在準備{0}…",
     "Uploading {0}…": "正在上傳{0}…",
+    "Uploading the save: {0} of {1} MB": "正在上傳存檔：{0} / {1} MB",
     "{0}: waiting for a GarlicSaves worker, place {1} of {2}": "{0}：正在等待 GarlicSaves 工作者，第 {1} 位，共 {2} 位",
     "{0}: waiting for a GarlicSaves worker for {1} min": "{0}：已等待 GarlicSaves 工作者 {1} 分鐘",
     "{0}: GarlicSaves is working on it ({1} min)": "{0}：GarlicSaves 正在處理（{1} 分鐘）",
@@ -1136,6 +1137,9 @@
     "Your free GarlicSaves jobs for today are used": "你今天的 GarlicSaves 免費任務已用完",
     "The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).": "GarlicSaves 免費佇列每位使用者每天允許 50 個任務。一次傳輸使用一個任務（每個要加密、解密或重新簽名的存檔再加一個）。",
     "Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.": "請明天再試，或购买 Priority Queue（設定 → GarlicSaves Priority Queue），或使用已越獄的 PS5 作為本地 oracle。",
+    "This save is too large for GarlicSaves": "此存檔對 GarlicSaves 來說太大",
+    "Your own jailbroken PS5 has no such limit: Settings → Oracle → Set up a jailbroken PS5.": "你自己的已越獄 PS5 沒有此上限：設定 → 金鑰服務 → 設定已越獄的 PS5。",
+    "Or try again later: only GarlicSaves can raise its limit.": "或稍後再試：只有 GarlicSaves 能提高其上限。",
     "GarlicSaves is overloaded": "GarlicSaves 過載",
     "Its free queue is full or closed: nothing is wrong with your PS5 or your PC.": "它的免費佇列已满或已關閉：你的 PS5 和電腦都沒有問題。",
     "Retry later, or set a longer wait in Settings → Oracle. The GarlicSaves statistics can notify you when it takes jobs again.": "稍後重試，或在 設定 → 預言機 中設定更長的等待時間。GarlicSaves 統計可以在它重新接受任務時通知你。",
@@ -1783,5 +1787,6 @@
     "Pairing stopped (status {0}). Return the PS5 to its home screen and try again.": "配對已停止（狀態 {0}）。請返回 PS5 主畫面後重試。",
     "GarlicSaves has been working on this save for {0} min. Large saves can take a while; Cancel stops waiting.": "GarlicSaves 已處理此存檔 {0} 分鐘。大型存檔可能需要一些時間；點擊「取消」可停止等待。",
     "GarlicSaves stopped answering about this job ({0}). Nothing was changed on this PC; try again in a few minutes.": "GarlicSaves 不再回應此任務（{0}）。這台電腦上沒有任何變更；請幾分鐘後重試。",
+    "GarlicSaves does not take {0}: it is {1} MB, and its limit is {2} MB per file for now. Nothing was changed. Your own jailbroken PS5 has no such limit (Settings → Oracle).": "GarlicSaves 不接受 {0}：檔案大小為 {1} MB，而目前每個檔案的上限為 {2} MB。未作任何更改。你自己的已越獄 PS5 沒有此上限（設定 → 金鑰服務）。",
   }));
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

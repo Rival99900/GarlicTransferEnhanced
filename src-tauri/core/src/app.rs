@@ -27,7 +27,8 @@ pub struct Places {
     pub documents: PathBuf,
     pub downloads: PathBuf,
     pub temp: PathBuf,
-    /// poc/, python/, skins/, release-notes/
+    /// poc/, python/, release-notes/, data/skins/ (not "skins/": on Windows that
+    /// is the same folder as "Skins", the one of the person)
     pub resources: PathBuf,
     /// "Skins", next to the app
     pub skins: PathBuf,
@@ -416,7 +417,7 @@ impl App {
             "save-editors" => self.save_editors_command(name, first),
             "enhanced" | "updates" | "windows" | "device" => self.extra_command(command, args),
             "skins" => {
-                let bundled = self.places.resources.join("skins");
+                let bundled = self.places.resources.join("data/skins");
                 Ok(match name {
                     "list" => crate::skins::list(&bundled, &self.places.skins),
                     "mascot" => crate::skins::mascot(&bundled, &self.places.skins, first.text()),

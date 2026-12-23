@@ -2537,6 +2537,8 @@ function saveOperationStatus(message) {
   if (match) return uiText`Preparing ${uiText(match[2])}…`;
   match = /^Uploading (encrypted save|save files)…$/.exec(message);
   if (match) return uiText`Uploading ${uiText(match[1])}…`;
+  match = /^Uploading the save: (\d+) of (\d+) MB$/.exec(message);
+  if (match) return uiText`Uploading the save: ${match[1]} of ${match[2]} MB`;
   // GarlicTransfer Enhanced: GarlicSaves queue place and time in a state.
   match = /^(decrypt|encrypt|resign): queued at position (\d+) of (\d+)$/.exec(message);
   if (match) return uiText`${uiText(match[1])}: waiting for a GarlicSaves worker, place ${match[2]} of ${match[3]}`;

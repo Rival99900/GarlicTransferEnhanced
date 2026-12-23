@@ -266,7 +266,7 @@ fn wait_closed(window: &WebviewWindow) -> Result<()> {
 
 /// A file of a skin: garlic-skin://localhost/<skin>/<file>
 pub fn skin_file(app: &App, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
-    let found = skins::theme_file(&app.places.resources.join("skins"), &app.places.skins, request.uri().path());
+    let found = skins::theme_file(&app.places.resources.join("data/skins"), &app.places.skins, request.uri().path());
     let (status, kind, data) = match found {
         Ok((kind, data)) => (StatusCode::OK, kind, data),
         Err(_) => (StatusCode::NOT_FOUND, "text/plain", b"Skin asset unavailable".to_vec()),
