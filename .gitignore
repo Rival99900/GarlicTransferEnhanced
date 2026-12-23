@@ -34,6 +34,9 @@ venv/
 # --- Python ------------------------------------------------------------------
 __pycache__/
 *.py[cod]
+# Packages of a "pip download"
+*.whl
+*.tar.gz
 
 # --- Personal data: never commit ----------------------------------------------
 # Settings, GarlicSaves credential, accounts, pairings, history and logs
