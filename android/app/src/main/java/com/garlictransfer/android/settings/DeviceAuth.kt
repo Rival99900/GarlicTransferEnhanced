@@ -40,7 +40,7 @@ object DeviceAuth {
         }
     }
 
-    fun start(serverUrl: String, name: String = "GarlicTransfer Android", now: Long = System.currentTimeMillis()): Pending {
+    fun start(serverUrl: String, name: String = "GarlicTransferEnhanced Android", now: Long = System.currentTimeMillis()): Pending {
         val (code, created) = post("${origin(serverUrl)}/api/v1/device/code", JSONObject().put("name", name.take(64)))
         if (code !in 200..299) throw IllegalStateException(created.optString("error").ifBlank { "Could not start the authorization" })
         val deviceCode = created.optString("device_code")

@@ -19,6 +19,15 @@ fn note_link(address: &str) -> Result<String> {
         .map(String::from).ok_or_else(|| Error::new("Unknown link"))
 }
 
+/// The name in the installations of the GarlicSaves account: it tells this app
+/// from the official one on the same PC, which has the same default name.
+fn installation_name(shown: &str) -> String {
+    match shown.trim() {
+        "" | "GarlicTransfer" | project::PRODUCT | project::DISPLAY => project::PRODUCT.into(),
+        shown => format!("{} ({shown})", project::PRODUCT),
+    }
+}
+
 impl App {
     pub(crate) fn extra_command(self: &Arc<Self>, command: &str, args: &[Value]) -> Result {
         let arg = |index: usize| args.get(index).unwrap_or(&Value::Null);
@@ -154,8 +163,8 @@ impl App {
         let settings = self.settings.load()?;
         let given = |name: &str| if options.key(name).is_null() { settings[name].string() } else { options[name].string() };
         let (server, proxy) = (given("serverUrl"), crate::http::proxy_address(&given("proxyUrl"))?);
-        let name = match settings["uploadDisplayName"].text() { "" => "GarlicTransfer installation", name => name };
-        let result = garlic::authorize(&server, &proxy, name, |pending| {
+        let name = installation_name(settings["uploadDisplayName"].text());
+        let result = garlic::authorize(&server, &proxy, &name, |pending| {
             let event = |kind: &str| self.host.emit("device:event", merge(&json!({ "type": kind }), pending.clone()));
             event("pending");
             if self.host.open_link(pending["verificationUri"].text()).is_err() {
@@ -266,5 +275,16 @@ impl App {
         std::fs::write(&target, &data)?;
         self.host.show_in_folder(&target);
         Ok(json!({ "name": files::name_of(&target), "bytes": data.len() }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn names_the_installation_after_this_app() {
+        for shown in ["", "GarlicTransfer", "GarlicTransfer Enhanced"] {
+            assert_eq!(super::installation_name(shown), "GarlicTransferEnhanced");
+        }
+        assert_eq!(super::installation_name(" PC salon "), "GarlicTransferEnhanced (PC salon)");
     }
 }
