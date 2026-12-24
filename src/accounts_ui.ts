@@ -173,7 +173,7 @@
         let failure;
         for (;;) {
           const item = [...accountRows.values()].find(row => row.dirty && !row.composing && !row.failure);
-          if (!item) return failure ? { warning: failure.message || 'Could not save an account name.' } : state;
+          if (!item) return failure ? { warning: failure.message || uiText('Could not save an account name.') } : state;
           const value = item.input.value;
           item.saving = true;
           try {
@@ -196,7 +196,7 @@
             report(errorValue.message || uiText('Could not save the account name.'), true);
           }
         }
-      }, 'Account name saved.', true, false);
+      }, uiText('Account name saved.'), true, false);
       nameRun = saving;
       const clear = () => { if (nameRun === saving) nameRun = null; };
       saving.then(clear, clear);
@@ -376,9 +376,9 @@
       const { id, select } = naming;
       const value = nameInput.value;
       try {
-        await mutate(() => bridge.add(id, value), 'Account name saved.');
+        await mutate(() => bridge.add(id, value), uiText('Account name saved.'));
         // From the Library target list: use the new account right away.
-        if (select && !state.useCurrent) await mutate(() => bridge.select(id), 'Target account selected.');
+        if (select && !state.useCurrent) await mutate(() => bridge.select(id), uiText('Target account selected.'));
         closeNameDialog('saved');
       } catch (error) {
         if (nameError) nameError.textContent = uiText(error?.message || 'Could not save the account name.');
@@ -415,11 +415,11 @@
         return;
       }
       const selected = target.value;
-      mutate(() => bridge.select(selected), selected ? 'Target account selected.' : 'Enter the target account ID in the save action.');
+      mutate(() => bridge.select(selected), selected ? uiText('Target account selected.') : uiText('Enter the target account ID in the save action.'));
     });
     useCurrent?.addEventListener('change', () => {
       const enabled = useCurrent.checked;
-      mutate(() => bridge.setUseCurrent(enabled), enabled ? 'Using each save’s current account.' : 'Choose the target account.');
+      mutate(() => bridge.setUseCurrent(enabled), enabled ? uiText('Using each save’s current account.') : uiText('Choose the target account.'));
     });
     addManual?.addEventListener('click', () => openNameDialog('', addManual, { manual: true }));
     // Function Add Account
@@ -451,7 +451,7 @@
     add?.addEventListener('click', () => addCurrentAccount());
     display?.addEventListener('change', () => {
       const mode = display.value;
-      mutate(() => bridge.setDisplayMode(mode), 'Account display updated.');
+      mutate(() => bridge.setDisplayMode(mode), uiText('Account display updated.'));
     });
     render();
     const ready = available ? Promise.resolve().then(() => bridge.getState()).then(value => {

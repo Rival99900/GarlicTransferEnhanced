@@ -4,6 +4,7 @@ const { t: uiText } = window.GarlicI18n;
 window.GarlicI18n.setLanguage(new URLSearchParams(location.search).get('language'));
 window.GarlicI18n.localizeDocument(document);
 const byId = (id) => document.getElementById(id);
+let guidedMode = null;
 const controls: any = {};
 for (const id of [
   'uiLayout', 'uiLanguage', 'proxyUrl', 'proxyTestBtn', 'proxyTestStatus', 'oracleHost', 'interface', 'hardware', 'output', 'metadata', 'assets',
@@ -673,6 +674,7 @@ async function refreshLocatorPairing() {
     console.pairing = ['paired', 'previous', 'unpaired', 'unknown'].includes(state) ? state : 'unknown';
     consoleLocator?.updatePairing(console.host, console.pairing);
   }
+  guidedMode?.render();
 }
 
 // Function = Console Roles
@@ -1282,16 +1284,16 @@ function offerDownloadedAccounts() {
   if (accounts.length) document.dispatchEvent(new CustomEvent('download-accounts-ready', { detail: accounts }));
 }
 
-async function browseSaves(forUpload = false) {
-  if (transferStartLocked()) return;
+async function browseSaves(forUpload = false, guidedOptions = null) {
+  if (transferStartLocked()) return false;
   if (!forUpload && browseSessionActive) {
     showStatus(uiText('The download session is already open. Select saves from the browser.'));
-    return;
+    return false;
   }
-  const current = options();
+  const current = guidedOptions || options();
   if (!current.clientHost) {
     showStatus(uiText('Discover and select a console first.'));
-    return;
+    return false;
   }
   downloadedAccountOffers.clear();
   clearDownloadBrowser();
@@ -1313,24 +1315,26 @@ async function browseSaves(forUpload = false) {
       waitForSelection: !forUpload,
       entryIds: [],
     });
+    return true;
   } catch (error) {
     showStatus(uiText`Could not browse saves: ${error.message}`);
     activeTransfer = null;
     clearDownloadBrowser();
     busy(false);
+    return false;
   }
 }
 
 // Function = Download Selection
 async function startDownload(entryIds) {
-  if (transferStartLocked() || activeTransfer) return;
+  if (transferStartLocked() || activeTransfer) return false;
   if (!entryIds.length) {
     showStatus(uiText('Select at least one save to download.'));
-    return;
+    return false;
   }
   if (!browseSessionActive) {
     showStatus(uiText('The download session is not open. Browse the console again first.'));
-    return;
+    return false;
   }
   const version = browseSessionVersion;
   entryIds = [...new Set(entryIds)];
@@ -1346,7 +1350,7 @@ async function startDownload(entryIds) {
       downloadConfirmationPending = false;
       busy(Boolean(activeTransfer), { keepDialogs: true });
     }
-    if (!confirmed || transferStartLocked() || activeTransfer || !browseSessionActive || version !== browseSessionVersion) return;
+    if (!confirmed || transferStartLocked() || activeTransfer || !browseSessionActive || version !== browseSessionVersion) return false;
   }
   endFileProgress();
   requestedDownloadIds = entryIds;
@@ -1357,6 +1361,7 @@ async function startDownload(entryIds) {
   showStatus(uiText`Downloading ${entryIds.length} selected save(s) on the open Data Transfer session.`);
   try {
     await window.saveTransfer.select(entryIds);
+    return true;
   } catch (error) {
     showStatus(uiText`Could not start download: ${error.message}`);
     activeTransfer = null;
@@ -1364,6 +1369,7 @@ async function startDownload(entryIds) {
     browseSessionVersion++;
     clearDownloadBrowser();
     busy(false);
+    return false;
   }
 }
 
@@ -1379,7 +1385,7 @@ function consoleSaveKey(current = options()) {
 }
 function rememberConsoleSaves(entries = [], current = options()) {
   const key = consoleSaveKey(current);
-  if (!key) return;
+  if (!key) return false;
   const saves = entries.filter(entry => entry.kind === 'save');
   consoleSaveLists.set(key, {
     keys: new Set(saves.map(entry => `${String(entry.owner).toLowerCase()}|${String(entry.title).toUpperCase()}`)),
@@ -1984,6 +1990,10 @@ updateOracleMode();
 // The pages share one scroll area: each one keeps its own position.
 const pageScroll = new Map();
 function showPage(name) {
+  if (name !== 'guided' && guidedMode?.ownsTransfer()) {
+    showStatus(uiText('Finish or cancel the guided save session first.'));
+    return;
+  }
   const scroller = document.querySelector('.page-scroll');
   if (scroller && currentPage !== name) pageScroll.set(currentPage, scroller.scrollTop);
   const moved = currentPage !== name;
@@ -1998,6 +2008,7 @@ function showPage(name) {
     btn.classList.toggle('active', btn.dataset.page === name);
   }
   if (scroller && moved) scroller.scrollTop = pageScroll.get(name) || 0;
+  if (name === 'guided') guidedMode?.render();
 }
 for (const btn of document.querySelectorAll('.nav-item')) {
   btn.addEventListener('click', () => showPage(btn.dataset.page));
@@ -2057,7 +2068,8 @@ controls.discoverBtn.addEventListener('click', async () => {
     const consoles = labelConsoles(consoleInfo.normalizeConsoles(await window.saveTransfer.discover(options())));
     if (request !== consoleScanVersion || consoleSelectionLocked()) return;
     const notice = showLocatedConsoles(consoles);
-    consoleLocatorStatus((consoles.length
+    if (currentPage === 'guided' && consoles.some(console => console.type === 'PS5')) consoleLocatorStatus(uiText('Choose your PS5 to continue.'));
+    else consoleLocatorStatus((consoles.length
       ? uiText`Found ${consoles.length} console(s). Choose JB for a helper or OFW for transfers.`
       : `${uiText('No consoles found. Check the network and firewall.')} ${uiText('Help → “The PS5 is not found?” checks this PC\'s network.')}`) + (notice ? ` ${notice}` : ''));
   } catch (error) {
@@ -2066,6 +2078,7 @@ controls.discoverBtn.addEventListener('click', async () => {
     discoveryPending = false;
     controls.discoverBtn.disabled = accountClosing || Boolean(activeTransfer) || browseSessionActive;
     updateConsoleLocatorBusy();
+    guidedMode?.render();
   }
 });
 
@@ -2120,7 +2133,7 @@ controls.authorizationNowBtn.addEventListener('click', () => {
   controls.authorizationDescription.textContent = uiText('Authorize in your browser. Keep this window open while you approve the request.');
   controls.authorizationNowBtn.disabled = true;
   controls.authorizationNowBtn.textContent = uiText('Waiting for approval…');
-  showPage('settings');
+  if (currentPage !== 'guided') showPage('settings');
   controls.authorizeDeviceBtn.click();
 });
 async function copyAuthorizationLink(input, button) {
@@ -2174,6 +2187,7 @@ controls.authorizeDeviceBtn.addEventListener('click', async () => {
     await loadSettings();
     controls.deviceAuthStatus.textContent = uiText`Authorized${result.authorizedUser ? uiText` as ${result.authorizedUser}` : ''}. This installation has its own credential.`;
     controls.authorizationModal.close();
+    guidedMode?.render();
   } catch (error) {
     const message = uiText(String(error.message || error).replace(/^Error invoking remote method ['"]device:authorize['"]: (?:Error: )?/, ''));
     controls.deviceAuthStatus.textContent = uiText`Authorization failed: ${message}`;
@@ -2181,6 +2195,7 @@ controls.authorizeDeviceBtn.addEventListener('click', async () => {
   } finally {
     deviceAuthorizationPending = false;
     controls.authorizeDeviceBtn.disabled = false;
+    guidedMode?.render();
     controls.settingsSave.disabled = accountClosing;
     hideDeviceAuthFallback();
     if (controls.authorizationModal.open) {
@@ -2470,12 +2485,12 @@ function pairingActionAllowed(console) {
 }
 
 // Function = Pair Console
-async function pairLocatedConsole(console) {
+async function pairLocatedConsole(console, forceRemote = false) {
   const current = currentPairingConsole(console);
   if (!pairingActionAllowed(current) || !['unpaired', 'previous'].includes(current.pairing)) return;
   selectTransferConsole(current);
   const request = ++pairingActionVersion;
-  const selected = options();
+  const selected = { ...options(), ...(forceRemote ? { useRemoteOracle: true } : {}) };
   activeTransfer = 'pair';
   showPairingModal();
   busy(true);
@@ -2982,7 +2997,7 @@ window.saveTransfer.onEvent((event) => {
   }
   if (event.type === 'downloaded') {
     endFileProgress();
-    if (activeTransfer === 'download' || browseSessionActive) captureDownloadedAccounts(event);
+    if ((activeTransfer === 'download' || browseSessionActive) && !guidedMode?.ownsTransfer()) captureDownloadedAccounts(event);
     for (const id of event.entryIds || requestedDownloadIds) downloadedEntryIds.add(id);
     controls.metadata.value = transferMetadata();
     renderEntries();
@@ -3022,7 +3037,7 @@ window.saveTransfer.onEvent((event) => {
   }
   if (event.type === 'done') {
     const mode = activeTransfer;
-    if (mode === 'download') captureDownloadedAccounts(event);
+    if (mode === 'download' && !guidedMode?.ownsTransfer()) captureDownloadedAccounts(event);
     const host = browserHost;
     browseSessionActive = false;
     browseSessionVersion++;
@@ -3255,3 +3270,62 @@ async function exportSelectedZip() {
   }
 }
 controls.exportZipBtn.addEventListener('click', () => exportSelectedZip());
+
+// Guided Save uses the transfer session of the app, and its own folder for the backup.
+if (window.GarlicGuidedMode && window.saveTransfer.guidedBegin) {
+  guidedMode = window.GarlicGuidedMode.create({
+    document, api: window.saveTransfer,
+    actions: {
+      authorized: () => Boolean(controls.workerKey.value.trim() && controls.installationId.value),
+      busy: () => Boolean(activeTransfer || transferStartLocked() || discoveryPending || deviceAuthorizationPending),
+      sessionOpen: () => browseSessionActive,
+      consoles: () => locatedConsoles,
+      target: () => locatedConsoles.find(console => console.host === options().clientHost),
+      select: console => { selectTransferConsole(console); guidedMode.render(); },
+      discover: () => controls.discoverBtn.click(),
+      signIn: () => showAuthorizationRequired(),
+      pair: console => pairLocatedConsole(console, true),
+      browse: session => browseSaves(false, {
+        ...options(), useRemoteOracle: true, consoleManifest: true, profileRoot: session.root, libraryRoot: session.root,
+        output: session.output, metadata: session.metadata, assets: session.assets,
+      }),
+      download: ids => startDownload(ids),
+      chooseImport: () => window.saveEditor.chooseInput(),
+      finish: async () => {
+        if (!browseSessionActive || activeTransfer) throw new Error('The PS5 download session is not ready.');
+        activeTransfer = 'finish';
+        logSection('finish');
+        busy(true);
+        await window.saveTransfer.finish();
+      },
+      upload: async id => {
+        if (activeTransfer || transferStartLocked()) throw new Error('Another transfer is running.');
+        activeTransfer = 'upload';
+        logSection('upload');
+        showUploadModal();
+        busy(true);
+        try {
+          await window.saveTransfer.guidedUpload(id, options());
+        } catch (error) {
+          activeTransfer = null;
+          busy(false);
+          throw error;
+        }
+      },
+      confirm: confirmAction,
+      cancel: async () => {
+        await window.saveTransfer.cancel();
+        activeTransfer = null;
+        browseSessionActive = false;
+        browseSessionVersion++;
+        clearDownloadBrowser();
+        busy(false);
+      },
+      cancelPrepare: () => window.saveEditor.cancel(),
+      openBackup: folder => window.saveEditor.show(folder),
+    },
+  });
+  window.saveTransfer.onEvent(event => guidedMode.handle(event));
+  window.saveTransfer.onGuidedEvent(event => guidedMode.status(event));
+  document.addEventListener('transfer-state-changed', () => guidedMode.render());
+}

@@ -297,11 +297,32 @@ test('every picture an item can have is in the app, and the added ones come firs
     }
   }
   assert.deepEqual(missing, []);
-  assert.ok(without['resident-evil-4'].length < 12, `Resident Evil 4 items without a picture: ${without['resident-evil-4']}`);
+  assert.deepEqual(without, {}, 'Every Resident Evil item has a picture');
   pictures.useGame('elden-ring', { moonveil: 'data:image/webp;base64,AA==' });
   assert.equal(pictures.pictureOf({ name: 'Moonveil', category: 'Weapons' }), 'data:image/webp;base64,AA==');
-  assert.equal(pictures.pictureOf({ name: 'Uchigatana', category: 'Weapons' }), '');
+  assert.equal(pictures.pictureOf({ name: 'Uchigatana', category: 'Weapons' }), 'enhanced/items/m_katana.webp');
   assert.equal(pictures.slug("Marais Executioner's Sword (Épée)"), 'marais_executioner_s_sword_epee');
+  pictures.useGame('');
+});
+
+test('any item of any game shows one of our 3D pictures, whatever its name and its category', () => {
+  const words = new Set();
+  const collect = value => {
+    if (typeof value === 'string') { if (value.length < 80) words.add(value); return; }
+    if (value && typeof value === 'object') for (const [key, inner] of Object.entries(value)) { collect(key); collect(inner); }
+  };
+  const games = fs.readdirSync(DATA, { withFileTypes: true }).filter(entry => entry.isDirectory() && entry.name !== 'resident-evil');
+  for (const { name } of games) for (const file of fs.readdirSync(path.join(DATA, name))) {
+    if (file.endsWith('.json')) collect(JSON.parse(fs.readFileSync(path.join(DATA, name, file), 'utf8')));
+  }
+  assert.ok(words.size > 5000, `${words.size} names`);
+  const there = new Set(fs.readdirSync(path.join(UI, 'enhanced/items')).map(file => file.replace('.webp', '')));
+  const missing = new Set();
+  pictures.useGame('elden-ring');
+  for (const category of ['Weapons', 'Armour', 'Head', 'Legs', 'Arrows', 'Rings', 'Talismans', 'Curios', 'Accessories', 'Spells', 'Incantations', 'Spirit Ashes', 'Spirits', 'Souls', 'Gems', 'Drinks', 'Gourds', 'Goods', 'Key Items', 'Phantom Edges', 'Defense Parts', 'Legion Arms', 'Relics', 'Books and Records', 'Upgrade Materials', '']) {
+    for (const name of words) { const picture = pictures.bundled({ name, category }); if (!there.has(picture)) missing.add(`${picture} (${name})`); }
+  }
+  assert.deepEqual([...missing], []);
   pictures.useGame('');
 });
 

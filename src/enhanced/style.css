@@ -4408,3 +4408,12 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   .console-locator-table th:nth-last-child(-n+2), .console-locator-table td:nth-last-child(-n+2) { width: 46px; }
   .console-locator-name { white-space: normal; }
 }
+
+/* 0.6.1: one page more in the sidebar. The skin list never touches the last button. */
+body[data-layout="cmp"] .sidebar > .nav {
+  padding-bottom: 12px;
+}
+/* Its hidden parts stay inside it: they made the whole window scroll. */
+.sidebar {
+  position: relative;
+}

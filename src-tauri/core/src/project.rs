@@ -5,7 +5,7 @@ pub const PRODUCT: &str = "GarlicTransferEnhanced";
 pub const DISPLAY: &str = "GarlicTransfer Enhanced";
 pub const REPOSITORY: &str = "Rival99900/GarlicTransferEnhanced";
 pub const UPSTREAM_REPOSITORY: &str = "earthonion/GarlicTransfer";
-pub const UPSTREAM_VERSION: &str = "0.4.30";
+pub const UPSTREAM_VERSION: &str = "0.4.31";
 /// Data folders of the official app, for the import of the first launch.
 pub const UPSTREAM_DATA: [&str; 2] = ["garlic-transfer", "GarlicTransfer"];
 

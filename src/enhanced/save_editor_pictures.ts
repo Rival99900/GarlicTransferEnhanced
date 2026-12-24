@@ -1,16 +1,18 @@
 // GarlicTransfer Enhanced 0.6.1: the pictures of the items in the Save Editor.
 //
-// Two sources, then the drawing of save_editor_icons when neither has one:
+// Three sources, then the drawing of save_editor_icons when a file is missing:
 //  1. the pictures the player added on this computer (one for each item name);
 //  2. for Resident Evil, the 3D pictures of RE4-Remake-Save-Editor by distrix11
 //     (MIT): original models, no file of a game. They were made for Resident
-//     Evil 4; the other games use the ones that show the same thing.
+//     Evil 4; the other games use the ones that show the same thing;
+//  3. for the other games, our own 3D pictures (see save_editor_models).
 (function expose(root, build) {
   const api = build(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.GarlicSaveEditorPictures = api;
 })(typeof window !== 'undefined' ? window : null, function (root) {
   const icons = root?.GarlicSaveEditorIcons || require('./save_editor_icons.js');
+  const models = root?.GarlicSaveEditorModels || require('./save_editor_models.js');
   const FOLDER = 'enhanced/items/';
   let game = '';
   let own = new Map<string, string>();
@@ -26,7 +28,7 @@
     [/rocket.*special|anti-tank/, 'rocket_special'], [/infinite.*rocket|rocket.*infinite/, 'rocket_infinite'], [/rocket launcher|rpg/, 'rocket'],
     [/sg-09|^handgun|handgun|albert|m19\b|jmb|m1911|lemi|v61/, 'sg09r'],
     [/fighting knife|survival knife/, 'knife_fighting'], [/kitchen|makeshift/, 'knife_kitchen'], [/boot knife/, 'knife_boot'], [/tactical knife|r\.i\.p/, 'knife_tactical'], [/primal/, 'knife_primal'], [/knife|mortal edge/, 'knife_combat'],
-    [/flash ?grenade|flashbang|stun grenade/, 'grenade_flash'], [/heavy grenade|neuro grenade/, 'grenade_heavy'], [/grenade launcher/, ''], [/grenade/, 'grenade_hand'], [/^mine|attachable mine/, 'mine'], [/pipe bomb/, 'dynamite'],
+    [/flash ?grenade|flashbang|stun grenade/, 'grenade_flash'], [/heavy grenade|neuro grenade/, 'grenade_heavy'], [/grenade launcher/, 'm_launcher'], [/grenade/, 'grenade_hand'], [/^mine|attachable mine/, 'mine'], [/pipe bomb/, 'dynamite'],
   ];
   const GOODS: [RegExp, string][] = [
     [/recipe/, 'recipe'], [/handgun ammo/, 'ammo_handgun'], [/magnum ammo|mag ammo|12\.7x55|high-powered/, 'ammo_magnum'], [/shotgun (ammo|shells)/, 'ammo_shotgun'], [/(submachine|machine) gun ammo/, 'ammo_smg'], [/rifle ammo/, 'ammo_rifle'],
@@ -58,7 +60,7 @@
 
   // Function = Bundled Picture
   function bundled(item, id = game) {
-    if (!id.startsWith('resident-evil')) return '';
+    if (!id.startsWith('resident-evil')) return id ? models.modelOf(item) : '';
     const name = String(item.name || '').toLowerCase();
     if (item.category === 'Charms') {
       // Each figure keeps the same charm.
@@ -68,7 +70,7 @@
     }
     const weapon = /^(weapons|throwables)$/i.test(item.category || '') || (item.category === 'Shadows of Rose' && !/ammo/.test(name));
     const find = list => list.find(([words]) => words.test(name));
-    return (weapon ? find(WEAPONS) || find(GOODS) : find(GOODS))?.[1] || '';
+    return (weapon ? find(WEAPONS) || find(GOODS) : find(GOODS))?.[1] || models.modernOf(item);
   }
 
   // Function = Picture Of

@@ -13,8 +13,12 @@ mod er;
 mod gvas;
 mod lop;
 mod nr;
+mod pbzs;
+mod phantom_blade;
 mod presets;
+mod proto;
 mod resident_evil;
+mod wukong;
 
 use crate::app::{path_of, unknown, App};
 use crate::error::{Error, Result};
@@ -42,7 +46,7 @@ macro_rules! resident_evil {
     };
 }
 
-const EDITORS: [Editor; 13] = [
+const EDITORS: [Editor; 15] = [
     Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
     Editor { id: "dark-souls-1", inspect: ds1::inspect, apply: ds1::apply, catalog: ds1::catalog },
     Editor { id: "dark-souls-2", inspect: ds2::inspect, apply: ds2::apply, catalog: ds2::catalog },
@@ -50,6 +54,8 @@ const EDITORS: [Editor; 13] = [
     Editor { id: "elden-ring", inspect: er::inspect, apply: er::apply, catalog: er::catalog },
     Editor { id: "nightreign", inspect: nr::inspect, apply: nr::apply, catalog: nr::catalog },
     Editor { id: "lies-of-p", inspect: lop::inspect, apply: lop::apply, catalog: lop::catalog },
+    Editor { id: "black-myth-wukong", inspect: wukong::inspect, apply: wukong::apply, catalog: wukong::catalog },
+    Editor { id: "phantom-blade-zero", inspect: phantom_blade::inspect, apply: phantom_blade::apply, catalog: phantom_blade::catalog },
     resident_evil!(RE2),
     resident_evil!(RE3),
     resident_evil!(RE4),

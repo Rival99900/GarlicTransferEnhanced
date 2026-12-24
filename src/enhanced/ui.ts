@@ -804,10 +804,10 @@
         return;
       }
       // GarlicTransfer Enhanced 0.5.0: Alt+1 to Alt+7 open the sidebar pages
-      // (0.6.0: Alt+8 the Save Editor, so the other numbers stay the same).
-      const PAGE_KEYS = ['console', 'download', 'upload', 'library', 'history', 'settings', 'help', 'saveEditor'];
+      // (0.6.0: Alt+8 the Save Editor, 0.6.1: Alt+9 Guided Save, so the other numbers stay the same).
+      const PAGE_KEYS = ['console', 'download', 'upload', 'library', 'history', 'settings', 'help', 'saveEditor', 'guided'];
       // The physical key, so AZERTY and other layouts work the same.
-      const digit = /^Digit([1-8])$/.exec(event.code || '')?.[1] || (/^[1-8]$/.test(key) ? key : '');
+      const digit = /^Digit([1-9])$/.exec(event.code || '')?.[1] || (/^[1-9]$/.test(key) ? key : '');
       if (event.altKey && !command && !event.shiftKey && digit) {
         const button = document.querySelector(`.nav-item[data-page="${PAGE_KEYS[Number(digit) - 1]}"]`);
         if (visible(button)) {

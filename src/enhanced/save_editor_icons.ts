@@ -58,6 +58,9 @@
     med: ['!M4.5 7.5h15v12h-15z', 'M4.5 7.5h15v12h-15zM9 7.5V5h6v2.5M12 10.5v6M9 13.5h6'],
     map: ['!M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2z', 'M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.5v13M15 6.5v13'],
     check: ['M4.5 12.5l5 5 10-11'],
+    clock: ['!M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z', 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 7.5V12l3.2 2'],
+    star: ['!M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z', 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'],
+    level: ['!M12 4l7 7.5h-3.5V20h-7v-8.5H5z', 'M12 4l7 7.5h-3.5V20h-7v-8.5H5z'],
     misc: ['!M12 3.5l8 4.5v8l-8 4.5L4 16V8z', 'M12 3.5l8 4.5v8l-8 4.5L4 16V8zM4 8l8 4.5L20 8M12 12.5v8'],
     // The games.
     'demons-souls': ['!M12 2.5c1 4 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-6 .3 1.5 1 2.3 1.7 2.6C10 7.5 10.7 5 12 2.5z', 'M12 2.5c1 4 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-6 .3 1.5 1 2.3 1.7 2.6C10 7.5 10.7 5 12 2.5zM9.8 15.5h.01M14.2 15.5h.01M12 17v1M3.5 21.5h17'],
@@ -65,13 +68,16 @@
     'elden-ring': ['!M4 8l4 4 4-6.5 4 6.5 4-4-1.5 10h-13z', 'M4 8l4 4 4-6.5 4 6.5 4-4-1.5 10h-13zM5.5 21h13M12 14.5h.01M8.5 15h.01M15.5 15h.01'],
     nightreign: ['!M14.5 3.5a8.5 8.5 0 1 0 6 12.5c-6 1.5-10-5-6-12.5z', 'M14.5 3.5a8.5 8.5 0 1 0 6 12.5c-6 1.5-10-5-6-12.5zM18.5 5v3M17 6.5h3M20.5 10.5v1.5'],
     'lies-of-p': ['!M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10z', 'M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M12 9.5V12l1.8 1.5'],
+    // A staff over a cloud, and a blade under a wide hat.
+    'black-myth-wukong': ['!M6.5 19.5a3.5 3.5 0 0 1 .3-7A5 5 0 0 1 16 11a4.3 4.3 0 0 1 1.5 8.5z', 'M6.5 19.5a3.5 3.5 0 0 1 .3-7A5 5 0 0 1 16 11a4.3 4.3 0 0 1 1.5 8.5zM3.5 6.5 20.5 3M3 4.5l1 4M20 1l1 4M9.5 16.5c.5-1.6 3-1.6 3.2 0'],
+    'phantom-blade-zero': ['!M2.5 10.5 12 4l9.5 6.5z', 'M2.5 10.5 12 4l9.5 6.5zM12 4V2.5M12 13v8.5M10 13h4M10.5 13v5.5L12 21.5l1.5-3V13'],
     'resident-evil': ['!M12 13.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z', 'M12 9.8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM8.7 9.5a4.2 4.2 0 1 1 6.6 0M7.6 8.6C4.6 9.3 3 12 3.7 14.8M16.4 8.6c3 .7 4.6 3.4 3.9 6.2M9 13.6a4.3 4.3 0 1 0 2.6 5.4M15 13.6a4.3 4.3 0 1 1-2.6 5.4M10 4.6C8.6 5.3 7.8 6.8 7.9 8.6M14 4.6c1.4.7 2.2 2.2 2.1 4'],
   };
 
   // What a word of a name says about an item.
-  const HEAD = /\b(helm|helmet|hat|hood|crown|mask|cap|veil|headgear|wrappings?|circlet|coif|tricorn|kasa|visage|head|glasses|sallet|skullcap|horn|horns|blindfold)\b/i;
+  const HEAD = /\b(helm|helmet|hat|hood|cowl|crown|mask|cap|veil|headgear|wrappings?|circlet|coif|tricorn|kasa|visage|head|glasses|sallet|skullcap|horn|horns|blindfold)\b/i;
   const ARMS = /\b(gauntlets?|gloves?|manchettes?|bracelets?|bracers?|cuffs|handwraps|arms|fists of|hand guards?)\b/i;
-  const LEGS = /\b(leggings|greaves|trousers|boots|waistcloth|skirt|hose|shoes|pants|legwraps|loincloth|anklets?|breeches|gaiters|legs)\b/i;
+  const LEGS = /\b(leggings|greaves|cuissardes|waistwraps?|trousers|boots|waistcloth|skirt|hose|shoes|pants|legwraps|loincloth|anklets?|breeches|gaiters|legs)\b/i;
   const WEAPONS: [RegExp, string][] = [
     [/grenade(?! launcher)|\bmine\b|bomb|\begg|molotov|bottle/i, 'bomb'], [/launcher|rifle|shotgun|w-?870|m1897|minigun|flamethrower|burner$|sweeper|striker|gal$|assault|machine gun|m1903|stingray|cqbr|wcx|dragoon|syg|tac$|marksman|carbine|classic 70|gm 79|rpg|atm-4|rai-den|spark shot|msbg/i, 'rifle'],
     [/handgun|punisher|red9|blacktail|matilda|sentinel|butterfly|killer7|handcannon|tmp\b|le 5|mup|jmb|sls 60|broom|mq 11|lightning hawk|magnum|44 mag|albert|samurai edge|m19\b|m1911|lemi|v61|wolfsbane|usm-ai|s\.t\.a\.k\.e|quickdraw|silencer|s&s|b934|redemption|ghost grudge|alligator|^requiem|stiri|rocket pistol/i, 'pistol'],
@@ -89,6 +95,7 @@
     [/claw|fist|caestus|cestus|knuckle|manikin|hookclaws/i, 'fist'],
   ];
   const BY_CATEGORY: [RegExp, string][] = [
+    [/^(headgear)$/i, 'head'], [/^armour$/i, 'body'], [/^bracers$/i, 'arms'], [/^leg armour$/i, 'legs'], [/^(gourds|drinks|medicines|soaks)$/i, 'potion'], [/^curios$|^accessories$|^vessels$/i, 'amulet'], [/^spirits$/i, 'soul'], [/^(ingredients|seeds)$/i, 'herb'], [/^phantom edges$/i, 'sword'], [/^(quest items|books and records)$/i, 'map'],
     [/^ammo/i, 'ammo'], [/^healing/i, 'med'], [/^maps/i, 'map'], [/^recipes/i, 'spell'], [/^treasures/i, 'gem'], [/^charms/i, 'amulet'], [/weapon parts|attachments/i, 'gear'], [/^crafting/i, 'ore'], [/^food/i, 'meat'], [/body armor/i, 'body'], [/bonus items|special items/i, 'relic'],
     [/shield/i, 'shield'], [/arrow|bolts/i, 'arrow'], [/ring/i, 'ring'], [/talisman|amulet/i, 'amulet'], [/relic/i, 'relic'],
     [/ashes of war|coals/i, 'ash'], [/spirit|ashes|bones/i, 'bell'], [/spell|sorcer|incantation|tome|scroll|cookbook/i, 'spell'],
@@ -133,7 +140,7 @@
   // The colour of a kind of item, in degrees.
   const HUES: Record<string, number> = { sword: 212, dagger: 200, thrust: 206, curved: 218, axe: 18, hammer: 28, fist: 12, polearm: 188, spear: 194, bow: 96, crossbow: 104,
     arrow: 100, bolt: 108, catalyst: 268, spell: 262, shield: 226, head: 36, body: 34, arms: 38, legs: 32, ring: 48, amulet: 46, potion: 350, herb: 130, bomb: 14,
-    ore: 174, soul: 178, key: 52, gem: 300, relic: 286, ash: 10, bell: 58, pistol: 212, rifle: 204, ammo: 44, heart: 352, trophy: 46, med: 140, map: 32, check: 140, gesture: 158, gear: 40, meat: 6, misc: 215 };
+    ore: 174, soul: 178, key: 52, gem: 300, relic: 286, ash: 10, bell: 58, pistol: 212, rifle: 204, ammo: 44, heart: 352, trophy: 46, med: 140, map: 32, check: 140, clock: 200, star: 46, level: 130, gesture: 158, gear: 40, meat: 6, misc: 215 };
 
   function hueOf(name) { return HUES[name] ?? HUES.misc; }
 
@@ -150,6 +157,7 @@
   const THEMES: Record<string, [string, string]> = {
     'demons-souls': ['demons-souls', '#8fa9dc'], 'dark-souls': ['dark-souls', '#e08a3c'], 'dark-souls-1': ['dark-souls', '#e08a3c'], 'dark-souls-2': ['dark-souls', '#5fb0a8'],
     'dark-souls-3': ['dark-souls', '#d9604a'], 'elden-ring': ['elden-ring', '#dcb65c'], nightreign: ['nightreign', '#7f95f0'], 'lies-of-p': ['lies-of-p', '#4fb3c4'],
+    'black-myth-wukong': ['black-myth-wukong', '#d8a13c'], 'phantom-blade-zero': ['phantom-blade-zero', '#8fa3b5'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
     'resident-evil-7': ['resident-evil', '#8fae5a'], 'resident-evil-village': ['resident-evil', '#b79a6a'], 'resident-evil-requiem': ['resident-evil', '#d2563f'],
   };

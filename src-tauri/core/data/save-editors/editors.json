@@ -112,6 +112,44 @@
       ]
     },
     {
+      "id": "black-myth-wukong",
+      "name": "Black Myth: Wukong",
+      "editors": [
+        {
+          "id": "black-myth-wukong",
+          "name": "Black Myth: Wukong",
+          "short": "Black Myth: Wukong",
+          "platforms": ["PS5"],
+          "titleIds": ["PPSA23226"],
+          "titleName": "Black Myth: Wukong",
+          "files": "ue4savegame.dpx.sav",
+          "upstream": "https://github.com/ltkien0105/black-myth-wukong-save-editor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "phantom-blade-zero",
+      "name": "Phantom Blade Zero",
+      "editors": [
+        {
+          "id": "phantom-blade-zero",
+          "name": "Phantom Blade Zero",
+          "short": "Phantom Blade Zero",
+          "platforms": ["PS5"],
+          "titleIds": ["PPSA34579"],
+          "titleName": "Phantom Blade Zero",
+          "files": "ue4savegame.dpx.sav",
+          "upstream": "https://github.com/gundamff/SaveSmith",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "resident-evil",
       "name": "Resident Evil",
       "editors": [

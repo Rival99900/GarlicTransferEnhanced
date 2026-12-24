@@ -546,7 +546,7 @@ async function cancelMySaveOperation() {
     if (!canceled) {
       if (myCancelOperation === operation) myCancelOperation = 0;
       if (mySaveOperation) {
-        const message = 'Close any open file dialog or wait for this step to finish.';
+        const message = uiText('Close any open file dialog or wait for this step to finish.');
         myStatus(message);
         showStatus(message);
       }
@@ -605,8 +605,8 @@ async function releaseSaveTemporary(id) {
 function emptyLocalMessage() {
   // GarlicTransfer Enhanced: say what to do next in plain words.
   return storageInventory.root
-    ? 'No saves here yet. Download saves from your PS5 on the Download page, or drop an encrypted save ZIP on this window. Saves copied into Saves\\LocalFolder appear after Refresh.'
-    : 'Choose Save storage to get started.';
+    ? uiText('No saves here yet. Download saves from your PS5 on the Download page, or drop an encrypted save ZIP on this window. Saves copied into Saves\\LocalFolder appear after Refresh.')
+    : uiText('Choose Save storage to get started.');
 }
 
 // Function = Source Users
@@ -786,8 +786,8 @@ function localGameActions(saves) {
 async function decryptGame(snapshot, exporting) {
   return runMyOperation(async () => {
     if (decryptedWorkspace && !await confirmSaveAction(workspaceModified || editorDirty
-      ? 'Discard changes that have not been encrypted and decrypt this game’s saves?'
-      : 'Close the current decrypted files and decrypt this game’s saves?')) return;
+      ? uiText('Discard changes that have not been encrypted and decrypt this game’s saves?')
+      : uiText('Close the current decrypted files and decrypt this game’s saves?'))) return;
     const selection = gameSelection(snapshot);
     myStatus(uiText('Decrypting the game’s saves…'));
     const result = await openSaveWorkspace(window.saveEditor.decryptSelection({ ...selection, ...saveJobOptions() }));
@@ -920,8 +920,8 @@ async function loadSaveStorage({ background = false }: any = {}) {
   const switching = loadedLocalPath !== inventory.root;
   if (background && switching && decryptedWorkspace) return false;
   if (switching && decryptedWorkspace && !await confirmSaveAction(workspaceModified || editorDirty
-    ? 'Change save storage and discard changes that have not been encrypted?'
-    : 'Change save storage and close the current decrypted files?')) return false;
+    ? uiText('Change save storage and discard changes that have not been encrypted?')
+    : uiText('Change save storage and close the current decrypted files?'))) return false;
   if (request !== storageRequest || accountClosing || (background && mySaveOperation)) return false;
   ++cmpInventoryRequest;
   if (switching) {
@@ -1434,7 +1434,7 @@ async function replaceWorkspaceFile(file, droppedPath = '') {
   const path = current.path;
   const replacingEditor = selectedWorkspaceFile?.path === path;
   if (replacingEditor && editorDirty
-    && !await confirmSaveAction('Discard unsaved changes to this file and replace it?')) return;
+    && !await confirmSaveAction(uiText('Discard unsaved changes to this file and replace it?'))) return;
   // Ask here, in the app's own dialog, instead of a native message box
   // in the main process (GarlicTransfer Enhanced).
   if (droppedPath && !await confirmSaveAction(uiText`Do you want to replace ${path.split('/').pop()}?`)) return;
@@ -1637,8 +1637,8 @@ async function chooseSaveStorage(rootOverride?) {
     const root = typeof rootOverride === 'string' && rootOverride ? rootOverride : await window.saveTransfer.chooseOutput();
     if (!root || accountClosing) return;
     if (decryptedWorkspace && !await confirmSaveAction(workspaceModified || editorDirty
-      ? 'Change save storage and discard changes that have not been encrypted?'
-      : 'Change save storage and close the current decrypted save?')) return;
+      ? uiText('Change save storage and discard changes that have not been encrypted?')
+      : uiText('Change save storage and close the current decrypted files?'))) return;
     const settings = await window.saveTransfer.getSettings();
     if (accountClosing) return;
     await window.saveTransfer.saveSettings({ ...settings, output: root, assets: root, metadata: '' });
@@ -1850,8 +1850,25 @@ async function uploadCurrentSave() {
   }
   if (accountClosing) return;
   document.querySelector('[data-page="upload"]').click();
+  offerCloseAfterUpload();
   await startUpload(selection);
 }
+
+// Once this save is on the PS5, offer to close its decrypted files.
+let closeAfterUpload = null;
+function offerCloseAfterUpload() {
+  closeAfterUpload = decryptedWorkspace ? { temporaryId: decryptedTemporaryId, uploading: false } : null;
+}
+window.saveTransfer.onEvent(async event => {
+  const pending = closeAfterUpload;
+  if (!pending) return;
+  if (activeTransfer === 'upload') pending.uploading = true;
+  if (['error', 'canceled'].includes(event.type) || event.type === 'status' && event.message === 'Transfer stopped.') closeAfterUpload = null;
+  if (event.type !== 'done' || event.metadataOnly) return;
+  closeAfterUpload = null;
+  if (!pending.uploading || !decryptedWorkspace || decryptedTemporaryId !== pending.temporaryId) return;
+  if (await confirmSaveAction(uiText('The save is on your PS5. Close the decrypted files?'))) await closeMyWorkspace();
+});
 
 myControls.uploadSaveBtn.addEventListener('click', uploadCurrentSave);
 myControls.uploadEncryptedBtn.addEventListener('click', uploadCurrentSave);

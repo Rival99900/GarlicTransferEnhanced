@@ -13,6 +13,26 @@
 
   // Backend and main-process texts shown as they are.
   const KEYS = Object.freeze([
+    // guided.rs and guided_mode.ts: what stops a guided save
+    'Choose a valid PS4 or PS5 game.',
+    'Sign in to GarlicSaves first.',
+    'Each save slot needs its own sce_sys/param.sfo.',
+    'The save metadata does not match the selected game.',
+    'The downloaded backup does not match the chosen game and PS5 user.',
+    'The original save backup is missing.',
+    'The original backup has changed. Back up the game again before uploading.',
+    'Finish the PS5 download session first.',
+    'Choose the ZIP by itself.',
+    'Choose one encrypted save for the selected PS4 or PS5 game.',
+    'GarlicSaves returned a different save slot.',
+    'The receiving PS5 changed. Start again.',
+    'Save DB is unavailable on this server or the save was removed.',
+    'Authorize GarlicTransfer with your GarlicSaves account again.',
+    'Could not open the PS5 download session.',
+    'Could not start the original save backup.',
+    'A complete original save backup could not be verified.',
+    'The PS5 download session is not ready.',
+    'The save job failed',
     // poc/dt_pair.py
     'Pairing listener ready. Select GarlicTransfer Pairing on the PS5.',
     'PS5 connected; reading its Data Transfer request.',

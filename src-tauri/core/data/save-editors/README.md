@@ -1,6 +1,6 @@
 # Save editors
 
-The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for the other FromSoftware games. Lies of P and the six Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
+The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for the other FromSoftware games. Lies of P, Black Myth: Wukong, Phantom Blade Zero and the six Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
 
 | Game | Module | Based on | License | Platforms |
 | --- | --- | --- | --- | --- |
@@ -11,6 +11,8 @@ The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decr
 | Elden Ring | `er.rs` | [alfizari/Elden-Ring-Save-Editor](https://github.com/alfizari/Elden-Ring-Save-Editor) (bbb03b8) | MIT | PS4, PS5 |
 | Elden Ring Nightreign | `nr.rs` | [alfizari/Elden-Ring-Nightreign-Save-Editor](https://github.com/alfizari/Elden-Ring-Nightreign-Save-Editor) (0d2ad14) | MIT | PS4, PS5 |
 | Lies of P | `lop.rs`, `gvas.rs` | ours | GPL-3.0 | PS4, PS5 |
+| Black Myth: Wukong | `wukong.rs`, `proto.rs` | ours, from the format of [ltkien0105](https://github.com/ltkien0105/black-myth-wukong-save-editor) (a24bb6a) | GPL-3.0 (format and names: MIT) | PS5 |
+| Phantom Blade Zero | `phantom_blade.rs`, `pbzs.rs` | ours, from the format of [SaveSmith](https://github.com/gundamff/SaveSmith) (25bcc23) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) (a65a91d) | GPL-3.0 (format and names: MIT) | PS5 |
 | Resident Evil 2, 3, 4 (Separate Ways), 7 (Not a Hero, End of Zoe), Village (The Mercenaries, Shadows of Rose) | `resident_evil/` | ours | GPL-3.0 | PS4, PS5 |
 | Resident Evil Requiem | `resident_evil/requiem.rs` | ours | GPL-3.0 | PS5 |
 
@@ -21,6 +23,30 @@ Each folder here keeps the license of its editor (`LICENSE`), and the top of its
 - Dark Souls: Remastered: items and upgrade types of [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by JKAnderson (GPL-3.0).
 
 **Lies of P** was written from the saves themselves (`gvas.rs` reads any Unreal Engine 4 save with tagged properties). No code or data of [the other editor](https://github.com/xcier/Lies-of-P-Save-Editor) was used, since it has no license. The game only stores code names; `items.json` lists the ones found in real saves, so an item nobody met yet is missing.
+
+## Black Myth: Wukong
+
+The save (`ue4savegame.dpx.sav`) is a Protocol Buffers message: a header with a checksum, and the archive, mixed with a fixed key of eight bytes. `proto.rs` reads it without losing anything: a field nobody knows is written back as it was.
+
+Where the knowledge comes from:
+
+- the format, the limits of the game, the levels, the relics, the spirits and most names: [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by ltkien0105 (MIT, `wukong/LICENSE`);
+- the kind of some items: [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by CH4M0D (GPL-3.0);
+- the carry limit and the place of each piece of gear were compared with tables of the game published in heishenhua_jiebao by STDquantum, which has no license: none of its code is used.
+
+**A save that crashes the game.** The editor compares the values with what the game itself can reach, and names the ones that are out of it: a level above 342, a negative total of experience, thousands of pills where the game counts a few, stacks above what can be carried, the same piece of gear twice, a weapon left by the developers (19998). *Repair the save* brings them back to the limits of the game and removes that weapon. It was written for a real save that crashes when chapter 6 begins. These values are the likely cause: the repaired save still has to be tried in the game.
+
+A few items and spirits (8095 to 8099) are in no table. They are left alone.
+
+## Phantom Blade Zero
+
+One file holds every slot of the player, each one a JSON text sealed with AES-256-GCM, plain or packed with Oodle. The key is the one of the game, published by SaveSmith. The slots are unpacked with [oozextract](https://crates.io/crates/oozextract) (MIT); the slots that change are written back without compression, in blocks the same format allows, and the others are copied as they were.
+
+Where the knowledge comes from:
+
+- the container and what each value is for: [SaveSmith](https://github.com/gundamff/SaveSmith) by gundamff (MIT, `phantom-blade-zero/LICENSE`) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by qry6868 (MIT, `phantom-blade-zero/LICENSE-PBZ-Editor`);
+- the English names the game gives to the goods and to the bells were compared with pbz-companion by dysasm, which has no license: none of its code is used;
+- eleven objects have no English name in any table: we translated the Chinese one.
 
 ## Resident Evil
 
@@ -48,7 +74,12 @@ These editors were checked on real PS4 and PS5 saves, by editing copies and read
 
 ## Pictures of the items
 
-The Resident Evil items use the 3D pictures of distrix11 (MIT, `src/enhanced/items/`): original models, made for Resident Evil 4. The other games keep our drawings, since the pictures of their items belong to their publishers. Anyone can add their own ("Add pictures…" on the page of a game): images named after the items are made smaller, converted to WebP and kept in `<app data>/save-editor/pictures/<editor>/`.
+Two sets, both in `src/enhanced/items/`:
+
+- Resident Evil: the 3D pictures of distrix11 (MIT), original models made for Resident Evil 4;
+- every other game, and what distrix11 did not draw: our own 3D pictures (`m_*.webp`, GPL-3.0 like the app). Each one is a small model described in `tools/item-pictures/models.cpp` and drawn by our own renderer (`python3 tools/item-pictures/make.py`). They show what an object is: a katana, a gourd, a ring with a red stone. They are not the pictures of the games, which belong to their publishers, and one picture can stand for several objects. `src/enhanced/save_editor_models.ts` picks the picture from the name.
+
+Anyone can add their own ("Add pictures…" on the page of a game): images named after the items are made smaller, converted to WebP and kept in `<app data>/save-editor/pictures/<editor>/`.
 
 ## Storage
 

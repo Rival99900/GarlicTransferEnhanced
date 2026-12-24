@@ -34,6 +34,8 @@
     const level = character.fields.find(entry => entry.key === 'Level');
     if (!level) return null;
     const attributes = attributesOf(character);
+    // Some games keep a level of its own, that can be typed.
+    if (level.editable) return { value: Number(valueOf(level, form)), changed: Number(valueOf(level, form)) !== Number(level.value), max: level.max, note: level.note };
     const changed = attributes.some(entry => Number(valueOf(entry, form)) !== Number(entry.value));
     const sum = key => attributes.reduce((total, entry) => total + (Number(key(entry)) || 0), 0);
     const known = level.base !== undefined && attributes.length > 0;
@@ -127,7 +129,7 @@
 
     const groups = new Map();
     for (const entry of character.fields) {
-      if (attributes.includes(entry) || entry.key === 'Level') continue;
+      if (attributes.includes(entry) || (entry.key === 'Level' && !entry.editable)) continue;
       if (!groups.has(entry.group)) groups.set(entry.group, []);
       groups.get(entry.group).push(entry);
     }
