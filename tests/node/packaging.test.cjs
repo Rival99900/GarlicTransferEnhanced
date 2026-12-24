@@ -18,3 +18,12 @@ test('the workflows use the Rust of rust-toolchain.toml', () => {
   const used = [...file('.github/workflows/build.yml').matchAll(/dtolnay\/rust-toolchain@(\S+)/g)].map(match => match[1]);
   assert.deepEqual([...new Set(used)], [channel]);
 });
+
+test('each platform is published alone, once built and checked', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '../../.github/workflows/build.yml'), 'utf8');
+  const needs = Object.fromEntries([...workflow.matchAll(/^  publish-(\w+):\n    needs: \[([^\]]+)\]/gm)].map(match => [match[1], match[2].split(', ')]));
+  assert.deepEqual(needs, {
+    windows: ['build-windows', 'smoke-windows'], linux: ['build-linux', 'smoke-linux'],
+    macos: ['build-macos'], android: ['build-android'], ios: ['build-ios'],
+  });
+});

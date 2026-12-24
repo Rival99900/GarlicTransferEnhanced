@@ -225,16 +225,18 @@ interface tests and Clippy once, on Linux, the Rust and Python tests on Linux,
 Windows and macOS. It also starts `build.yml`, which builds every package (Windows installer and
 portable exe, macOS dmg, Linux AppImage and deb, Android apk, ad-hoc signed
 iOS IPA and its AltStore/SideStore source), installs and opens the
-builds on Windows, macOS, Debian 12 and Ubuntu, then publishes the release with
-`.github/release-notes/<tag>.md` (it must have a `### In short` section).
+builds on Windows, macOS, Debian 12 and Ubuntu. `publish.yml` adds the files of
+each platform to the release as soon as they are ready, without waiting for the
+others, with `.github/release-notes/<tag>.md` (it must have a `### In short`
+section) and a line that names the platforms still being built.
 `ios.yml` runs `swift test` and builds the IPA when `build.yml` calls it or by
 hand.
 
 What keeps them quick:
 
 - **Macs**: GitHub needs 5 to 15 minutes to find one, or gives up. The dmg is
-  checked by the job that built it, and `retry.yml` asks again when no Mac was
-  found (never after a real failure).
+  checked by the job that built it, and `retry.yml` asks again, for about ten
+  hours, when no Mac was found (never after a real failure).
 - **Compiled dependencies**: a tag can only read the cache of `main`, which a
   manual run of `build.yml` on `main` fills. GitHub drops it after 7 days
   without use; the builds then take about twice as long.

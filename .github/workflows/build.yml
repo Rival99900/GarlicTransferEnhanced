@@ -219,7 +219,7 @@ jobs:
         if: ${{ github.server_url == 'https://github.com' }}
         with:
           name: windows-${{ matrix.package }}
-          # latest.yml names both files: the release job writes it.
+          # latest.yml names both files: publish.yml writes it.
           path: dist/release/*.exe
           if-no-files-found: error
       - name: Publish Forgejo release assets
@@ -445,62 +445,55 @@ jobs:
           Stop-Process -Id $app.Id -Force
           Write-Host "Portable OK: $($exe.Name) $([math]::Round($exe.Length / 1MB)) MB, version $($info.ProductVersion)"
 
-  release:
-    # Every build (iOS included) and the Linux and Windows checks must pass.
-    if: >-
-      ${{ !cancelled() && github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '')
-      && needs.build-linux.result == 'success' && needs.build-windows.result == 'success'
-      && needs.build-macos.result == 'success' && needs.build-android.result == 'success'
-      && needs.build-ios.result == 'success'
-      && needs.smoke-linux.result == 'success' && needs.smoke-windows.result == 'success' }}
-    needs: [build-linux, build-windows, build-macos, build-android, build-ios, smoke-linux, smoke-windows]
-    runs-on: ubuntu-latest
+  # Each platform is published as soon as it is ready and checked: one that waits
+  # for a machine, or fails, does not hold the others back. The first one that
+  # ends opens the release, the next ones add their files to it.
+  publish-windows:
+    needs: [build-windows, smoke-windows]
+    if: ${{ github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: |
-            .github/release-notes
-            scripts
-      - uses: actions/download-artifact@v7
-        with:
-          merge-multiple: true
-          path: artifacts
-      # The checksums that the versions before 0.6.0 read for their update.
-      - run: node scripts/release-files.mjs --lists artifacts
-      - run: ls -lh artifacts/
-      - name: Check release files
-        shell: bash
-        run: |
-          # Every download: Windows setup and portable, Linux, macOS, Android, iOS, and the update metadata.
-          set -euo pipefail
-          for pattern in '*-win-x64.exe' '*-win-x64-portable.exe' 'latest.yml' '*.AppImage' 'latest-linux.yml' '*.deb' '*.dmg' '*.apk' '*-ios-unsigned.ipa' 'altstore-source.json'; do
-            compgen -G "artifacts/$pattern" > /dev/null || { echo "::error::Missing release file: $pattern"; exit 1; }
-          done
-      - name: Write release notes
-        id: notes
-        shell: bash
-        run: |
-          # Release notes of this tag, then the credits of the original authors.
-          notes=".github/release-notes/${RELEASE_TAG}.md"
-          body="$RUNNER_TEMP/release-body.md"
-          # The app shows the "### In short" section in its update window.
-          [ -f "$notes" ] || { echo "::error::Missing $notes"; exit 1; }
-          grep -q '^### In short' "$notes" || { echo "::error::$notes has no '### In short' section"; exit 1; }
-          cat "$notes" > "$body"
-          printf '\n\n' >> "$body"
-          cat .github/release-notes/credits.md >> "$body"
-          echo "path=$body" >> "$GITHUB_OUTPUT"
-      - uses: softprops/action-gh-release@v2
-        with:
-          # A manual run with release_tag updates that release and replaces its files.
-          tag_name: ${{ env.RELEASE_TAG }}
-          name: ${{ env.RELEASE_TAG }}
-          overwrite_files: true
-          # Not what a job leaves for another one (the iOS helper).
-          files: |
-            artifacts/GarlicTransferEnhanced-*
-            artifacts/latest*.yml
-            artifacts/altstore-source.json
-          body_path: ${{ steps.notes.outputs.path }}
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifacts: 'windows-*'
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
+
+  publish-linux:
+    needs: [build-linux, smoke-linux]
+    if: ${{ github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifacts: 'linux'
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
+
+  publish-macos:
+    needs: [build-macos]
+    if: ${{ github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifacts: 'macos'
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
+
+  publish-android:
+    needs: [build-android]
+    if: ${{ github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifacts: 'android'
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
+
+  publish-ios:
+    needs: [build-ios]
+    if: ${{ github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifacts: 'ios'
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
