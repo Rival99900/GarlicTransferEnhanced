@@ -6,9 +6,29 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## Unreleased
+## 0.6.1 (based on GarlicTransfer 0.4.31)
 
 ### Additions
+- Guided Save page (sidebar, Alt+9), from GarlicTransfer 0.4.31: sign in to
+  GarlicSaves, choose the PS5, read its games, then replace a save with one of
+  the community (Save DB) or with your own file. The original is downloaded and
+  checked first; the replacement is signed for the PS5 user, then sent. The
+  catalog, the checks and the preparation are in Rust (core/src/guided.rs).
+- Status strip on every page (GarlicTransfer #117, by Moolynx): the running
+  transfer or save job, with its progress, speed and time left. After an upload,
+  it offers to close the decrypted files.
+- Save Editor, Black Myth: Wukong (PS5): level and Sparks, Will, weapons, armor,
+  curios, gourds and vessels, soaks and drinks, spirits, relics, pills, every
+  item, New Game+, quick changes, what the trophies ask for. It names the values
+  the game cannot reach, which can crash a save when a chapter loads, and
+  repairs them. To be tested in the game.
+- Save Editor, Phantom Blade Zero (PS5): every slot of the save, Dust, days left,
+  weapons and Phantom Edges with their level and tempering, accessories,
+  skills, bells, medicines, every item, difficulty, New Game+, quick changes,
+  what the trophies ask for. To be tested in the game.
+- Save Editor: a 3D picture for every item of every game, more than 300 models
+  made for the app and drawn by our own renderer (tools/item-pictures). The
+  Resident Evil games keep the ones of distrix11.
 - Save Editor, six Resident Evil games, PS4 and PS5: Resident Evil 2, 3, 4 with
   Separate Ways, 7 with Not a Hero and End of Zoe, Village with The Mercenaries
   and Shadows of Rose, Requiem (PS5). Our own editor: health, difficulty, money,
@@ -20,8 +40,7 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   Resident Evil. They fill the form: each change can still be undone.
 - Save Editor: the play time can be changed in Resident Evil, Lies of P and
   Demon's Souls.
-- Save Editor: pictures of the items in Resident Evil (3D pictures by distrix11,
-  MIT), and "Add pictures…" to use your own images in every game.
+- Save Editor: "Add pictures…" to use your own images in every game.
 - Save Editor, Demon's Souls (2020, PS5): attributes, class, souls, HP, MP,
   stamina, every weapon with its path, armor, rings and goods, the storage box
   of Stockpile Thomas, spells and miracles, tendency of each world, demons
@@ -49,7 +68,8 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - Save Editor, new interface: one card with its image for each game, the character
   with its level and attributes drawn as a shape, items as slots with a drawing
   for each kind, filters, sorting, a list view, and the progress of the bonfires,
-  graces and bosses. The drawings of the items are ours.
+  graces and bosses.
+- README: a sharp icon, and the translations up to date with the Save Editor.
 - Releases take less time: the dmg is checked by the job that built it, the
   setup and the portable exe are compiled at the same time, lint and interface
   tests run once, Rust is fixed (rust-toolchain.toml), and a job for which
@@ -61,6 +81,11 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   app again to rename an installation made before.
 
 ### Fixes
+- Upload: the B0 and 93 messages the PS5 sends before the saves are no longer
+  taken for a restart, and an upload the PS5 has acknowledged ends when it closes
+  both connections (GarlicTransfer 0.4.31).
+- PS4 saves sent to GarlicSaves: the account is given in the byte order of
+  param.sfo (GarlicTransfer 0.4.31).
 - Save Editor, Dark Souls II: two changes close to each other could reach only
   a part of the backup file (backupNNNN). They are now copied together.
 - Save Editor, Dark Souls II: a huge quantity made the game cut the stack in
@@ -73,7 +98,10 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   or a bug in the app".
 - Encrypt several saves: a batch that GarlicSaves finds too large is sent again
   in smaller ones, and one save alone is no longer limited to 1 GiB by the app.
-- Errors of Encrypt / Decrypt are translated again.
+- Errors of Encrypt / Decrypt are translated again, and so are the empty
+  Library, the saved accounts and the questions before the storage changes.
+- Spicy and the other tree skins: the whole window could scroll by itself and
+  hide the top of the app.
 - Windows setup: the skins of the app were listed twice ("skins" and "Skins"
   are the same folder there), and updating from 0.5.6 or older no longer
   removes your own skins.

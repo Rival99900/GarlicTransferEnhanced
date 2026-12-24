@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -57,6 +57,10 @@ GarlicSaves nebo z vaší vlastní PS5 s jailbreakem.
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Co přidává Enhanced
@@ -217,10 +221,17 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   ZIPu.
 - Editor uložených her: dešifrování, úprava souborů, šifrování, nové podepsání
   pro jiný účet, ReRegion.
-- Stránka **Save Editor**: Dark Souls I, II a III, Elden Ring a Nightreign
-  (verze pro PS4, hrané i na PS5): atributy, úroveň, životy, duše nebo runy,
-  předměty. Pozice z Knihovny se dešifruje za vás. Založeno na editorech
-  [@alfizari](https://github.com/alfizari), viz [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Stránka **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Resident Evil 2, 3, 4, 7, Village, Requiem (uložené hry PS4 a PS5).
+  Atributy, všechny předměty s 3D obrázkem, truhla, bossové, dovednosti a
+  rychlé změny: režim boha, nekonečná munice, co vyžaduje trofej. Každá změna
+  je v seznamu a lze ji před zápisem vrátit. Podle editorů od
+  [@sekhnat](https://github.com/sekhnat) a
+  [@alfizari](https://github.com/alfizari); ostatní jsou naše, viz
+  [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Stránka **Uložená hra s průvodcem**: nahraďte uloženou hru z PS5 hrou od
+  komunity (Save DB na GarlicSaves) nebo vlastní, po záloze originálu.
 - Vzhledy (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) a
   doplňky komunity, viz [SKINS.md](../docs/SKINS.md).
 - Rozhraní ve 25 jazycích: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -250,7 +261,7 @@ Nejnovější verzi najdete na [stránce vydání](https://github.com/Rival99900
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (nahrávání vyžaduje root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, podepsáno ad hoc: nainstalujte přes SideStore, AltStore, Sideloadly nebo iloader) |
 
-Aplikace pro iOS se sestavuje z [`ios/`](../ios/README.md). Její autor (dříve jxz4y) je zpět na GitHubu jako [@jxzvyy](https://github.com/jxzvyy) a samostatnou aplikaci dál vyvíjí v [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced zde nadále sestavuje vlastní verzi: `ios/` sleduje kód iOS z [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (verze 0.4.30; commit je v [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) s našimi úpravami. Výchozí ikona je ikona Enhanced z `build/ios/overrides/` (místo sezónní ikony GarlicTransfer); Angel Garlic a Enhanced Garlic zůstávají dostupné jako alternativní ikony v nastavení aplikace.
+Aplikace pro iOS se sestavuje z [`ios/`](../ios/README.md). Její autor (dříve jxz4y) je zpět na GitHubu jako [@jxzvyy](https://github.com/jxzvyy) a samostatnou aplikaci dál vyvíjí v [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced zde nadále sestavuje vlastní verzi: `ios/` sleduje kód iOS z [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (verze 0.4.31; commit je v [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) s našimi úpravami. Výchozí ikona je ikona Enhanced z `build/ios/overrides/` (místo sezónní ikony GarlicTransfer); Angel Garlic a Enhanced Garlic zůstávají dostupné jako alternativní ikony v nastavení aplikace.
 
 Chcete-li dostávat aktualizace na iPhonu, otevřete na něm jedno z těchto
 tlačítek a přidejte zdroj do své podepisovací aplikace:

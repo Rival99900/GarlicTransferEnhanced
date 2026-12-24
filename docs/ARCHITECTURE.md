@@ -26,6 +26,7 @@ scripts/             Developer tools: checks, i18n, Python test runner
 src-tauri/core/tests/  Rust tests of whole jobs (fake GarlicSaves, fake backend)
 tests/node/          Interface tests (node --test, jsdom)
 tests/python/        Python backend tests (unittest)
+tools/item-pictures/ Draws the 3D pictures of the Save Editor (C++, run by hand)
 examples/            Skin examples and the skin template
 docs/                Guides, skin format, field reports, upstream history
 ```
@@ -167,7 +168,10 @@ The scripts are classic scripts that share globals, so their order in
 | `cmp_skin.ts`, `skin_appearance.ts`, `theme_layout.ts` | Skins, tree layout and layout themes. |
 | `workspace_tree.ts`, `paged_editor.ts`, `editor_*.ts` | Editor tree and text/byte editors. |
 | `enhanced/activity_log.ts`, `backend_text.ts`, `error_catalog.ts`, `ps5_errors.ts` | Plain sentences for log lines and errors. |
-| `enhanced/save_editor_page.ts`, `save_editor_items.ts` | Save Editor page. |
+| `guided_mode.ts` | Guided Save page; its checks are in Rust (`core/src/guided.rs`). |
+| `status_strip.ts` | The strip at the top: running transfer or job, progress, time left. |
+| `enhanced/save_editor_page.ts`, `save_editor_items.ts`, `save_editor_views.ts` | Save Editor page. |
+| `enhanced/save_editor_models.ts`, `save_editor_pictures.ts`, `save_editor_icons.ts` | Picture of each item, themes of the games. |
 | `enhanced/ui.ts`, `guide.ts`, `app_dialog.ts`, `release_notes.ts`, `private_text.ts`, … | Support card, guides, dialogs, What's new, privacy mode. |
 
 ### `poc/` Python backend

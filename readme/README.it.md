@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -57,6 +57,10 @@ volontari di GarlicSaves o dalla tua PS5 con jailbreak.
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Cosa aggiunge Enhanced
@@ -227,10 +231,18 @@ di GarlicTransfer e restano sopra la sua ultima versione, quindi la prima è la
   decifrata.
 - Editor dei salvataggi: decifra, modifica i file, cifra, ri-firma per un altro
   account, ReRegion.
-- Pagina **Save Editor**: Dark Souls I, II e III, Elden Ring e Nightreign
-  (versioni PS4, giocate anche su PS5): attributi, livello, PS, anime o rune,
-  oggetti. Un salvataggio della Libreria viene decifrato per te. Basato sugli
-  editor di [@alfizari](https://github.com/alfizari), vedi [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Pagina **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Resident Evil 2, 3, 4, 7, Village, Requiem (salvataggi PS4 e PS5).
+  Attributi, tutti gli oggetti con un'immagine 3D, deposito, boss, abilità e
+  modifiche rapide: modalità dio, munizioni infinite, ciò che chiede un
+  trofeo. Ogni modifica è elencata e si può annullare prima della scrittura.
+  Dagli editor di [@sekhnat](https://github.com/sekhnat) e
+  [@alfizari](https://github.com/alfizari); gli altri sono nostri, vedi
+  [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Pagina **Salvataggio guidato**: sostituisci un salvataggio della PS5 con uno
+  della community (Save DB di GarlicSaves) o con il tuo, dopo un backup
+  dell'originale.
 - Skin (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) e
   componenti aggiuntivi della community, vedi [SKINS.md](../docs/SKINS.md).
 - Interfaccia in 25 lingue: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -261,7 +273,7 @@ Scarica l'ultima versione dalla [pagina delle release](https://github.com/Rival9
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (il caricamento richiede il root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, firmato ad hoc: installalo con SideStore, AltStore, Sideloadly o iloader) |
 
-L'app iOS viene compilata da [`ios/`](../ios/README.md). Il suo autore (prima jxz4y) è tornato su GitHub come [@jxzvyy](https://github.com/jxzvyy) e continua l'app autonoma in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced continua a compilare qui la propria versione: `ios/` segue il codice iOS di [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versione 0.4.30; il commit è in [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) con le nostre modifiche. L'icona predefinita è l'icona Enhanced di `build/ios/overrides/` (al posto dell'icona stagionale di GarlicTransfer); Angel Garlic ed Enhanced Garlic restano disponibili come icone alternative nelle impostazioni dell'app.
+L'app iOS viene compilata da [`ios/`](../ios/README.md). Il suo autore (prima jxz4y) è tornato su GitHub come [@jxzvyy](https://github.com/jxzvyy) e continua l'app autonoma in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced continua a compilare qui la propria versione: `ios/` segue il codice iOS di [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versione 0.4.31; il commit è in [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) con le nostre modifiche. L'icona predefinita è l'icona Enhanced di `build/ios/overrides/` (al posto dell'icona stagionale di GarlicTransfer); Angel Garlic ed Enhanced Garlic restano disponibili come icone alternative nelle impostazioni dell'app.
 
 Per ricevere gli aggiornamenti sull'iPhone, apri sull'iPhone uno di questi
 pulsanti per aggiungere la sorgente alla tua app di firma:

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -54,6 +54,10 @@ PPR 키는 GarlicSaves 자원봉사 워커나 직접 가진 탈옥 PS5에서 받
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Enhanced가 더한 것
@@ -194,10 +198,8 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - 고른 사용자에게 여러 세이브를 한꺼번에 업로드.
 - 검색, 가져오기, 내보내기, 복호화된 ZIP 내보내기가 되는 로컬 라이브러리.
 - 세이브 편집기: 복호화, 파일 편집, 암호화, 다른 계정용 재서명, ReRegion.
-- **Save Editor** 페이지: Dark Souls I, II, III, Elden Ring, Nightreign
-  (PS4 버전, PS5에서 플레이한 것 포함)의 능력치, 레벨, HP, 소울 또는 룬, 아이템.
-  라이브러리의 세이브는 자동으로 복호화됩니다. [@alfizari](https://github.com/alfizari)의 편집기를 바탕으로
-  합니다. [save-editors](../src-tauri/core/data/save-editors/README.md) 참고.
+- **Save Editor** 페이지: Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4·PS5 세이브). 능력치, 3D 그림이 있는 모든 아이템, 보관함, 보스, 스킬, 그리고 무적·무한 탄약·트로피 조건 같은 빠른 변경. 모든 변경은 목록에 표시되고 쓰기 전에 되돌릴 수 있습니다. [@sekhnat](https://github.com/sekhnat)와 [@alfizari](https://github.com/alfizari)의 에디터를 바탕으로 했고 나머지는 직접 만들었습니다. [save-editors](../src-tauri/core/data/save-editors/README.md) 참고.
+- **안내형 세이브** 페이지: PS5 세이브를 커뮤니티 세이브(GarlicSaves의 Save DB)나 내 세이브로 바꿉니다. 먼저 원본을 백업합니다.
 - 스킨(Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)과
   커뮤니티 애드인, [SKINS.md](../docs/SKINS.md) 참고.
 - 25개 언어 인터페이스: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -226,7 +228,7 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 | Android | `GarlicTransferEnhanced-<version>-android.apk`(업로드에는 root 필요) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`(알파, ad-hoc 서명: SideStore, AltStore, Sideloadly, iloader로 설치) |
 
-iOS 앱은 [`ios/`](../ios/README.md)에서 빌드됩니다. 원작자(이전 jxz4y)는 [@jxzvyy](https://github.com/jxzvyy)(으)로 GitHub에 돌아와 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS)에서 독립 앱을 계속 개발하고 있습니다. GarlicTransfer Enhanced는 여기에서 자체 버전을 계속 빌드합니다. `ios/`는 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)의 iOS 코드(릴리스 0.4.30, 커밋은 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)에 기록)에 저희 변경 사항을 더한 것입니다. 기본 아이콘은 `build/ios/overrides/`의 Enhanced 아이콘입니다(GarlicTransfer의 시즌 아이콘 대신). Angel Garlic과 Enhanced Garlic은 앱 설정에서 대체 아이콘으로 계속 선택할 수 있습니다.
+iOS 앱은 [`ios/`](../ios/README.md)에서 빌드됩니다. 원작자(이전 jxz4y)는 [@jxzvyy](https://github.com/jxzvyy)(으)로 GitHub에 돌아와 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS)에서 독립 앱을 계속 개발하고 있습니다. GarlicTransfer Enhanced는 여기에서 자체 버전을 계속 빌드합니다. `ios/`는 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)의 iOS 코드(릴리스 0.4.31, 커밋은 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)에 기록)에 저희 변경 사항을 더한 것입니다. 기본 아이콘은 `build/ios/overrides/`의 Enhanced 아이콘입니다(GarlicTransfer의 시즌 아이콘 대신). Angel Garlic과 Enhanced Garlic은 앱 설정에서 대체 아이콘으로 계속 선택할 수 있습니다.
 
 iPhone에서 업데이트를 받으려면 iPhone에서 아래 버튼 중 하나를 열어 서명 앱에
 소스를 추가하세요:

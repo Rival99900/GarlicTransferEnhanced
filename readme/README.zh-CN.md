@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -53,6 +53,10 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Enhanced 新增的内容
@@ -176,7 +180,8 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - 一次把多个存档上传给你选择的用户。
 - 本地存档库，支持搜索、导入、导出和解密后的 ZIP 导出。
 - 存档编辑器：解密、编辑文件、加密、为其他账号重新签名、ReRegion。
-- **Save Editor** 页面：Dark Souls I、II、III，Elden Ring 和 Nightreign（PS4 版，也包括在 PS5 上游玩）的属性、等级、HP、魂或卢恩、物品。库中的存档会自动为你解密。基于 [@alfizari](https://github.com/alfizari) 的编辑器，见 [save-editors](../src-tauri/core/data/save-editors/README.md)。
+- **Save Editor** 页面：Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem（PS4 和 PS5 存档）。属性、带 3D 图片的全部物品、储物箱、首领、技能，以及快速更改：无敌、无限弹药、奖杯所需条件。每项更改都会列出，写入前可以撤销。基于 [@sekhnat](https://github.com/sekhnat) 和 [@alfizari](https://github.com/alfizari) 的编辑器；其余为我们自制，见 [save-editors](../src-tauri/core/data/save-editors/README.md)。
+- **引导式存档** 页面：用社区存档（GarlicSaves 的 Save DB）或自己的存档替换 PS5 存档，并先备份原存档。
 - 皮肤（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）
   和社区插件，见 [SKINS.md](../docs/SKINS.md)。
 - 界面支持 25 种语言：English、Čeština、Dansk、Deutsch、Ελληνικά、Español、
@@ -205,7 +210,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 | Android | `GarlicTransferEnhanced-<version>-android.apk`（上传需要 root） |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（alpha，ad-hoc 签名：用 SideStore、AltStore、Sideloadly 或 iloader 安装） |
 
-iOS 应用由 [`ios/`](../ios/README.md) 构建。其作者（原 jxz4y）已以 [@jxzvyy](https://github.com/jxzvyy) 的身份回到 GitHub，并在 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 继续开发独立应用。GarlicTransfer Enhanced 仍在此构建自己的版本：`ios/` 跟随 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) 的 iOS 代码（版本 0.4.30，提交记录在 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)）并加入我们的修改。默认图标是 `build/ios/overrides/` 中的 Enhanced 图标（取代 GarlicTransfer 的节日图标）；Angel Garlic 和 Enhanced Garlic 仍可在应用设置中作为备用图标使用。
+iOS 应用由 [`ios/`](../ios/README.md) 构建。其作者（原 jxz4y）已以 [@jxzvyy](https://github.com/jxzvyy) 的身份回到 GitHub，并在 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 继续开发独立应用。GarlicTransfer Enhanced 仍在此构建自己的版本：`ios/` 跟随 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) 的 iOS 代码（版本 0.4.31，提交记录在 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)）并加入我们的修改。默认图标是 `build/ios/overrides/` 中的 Enhanced 图标（取代 GarlicTransfer 的节日图标）；Angel Garlic 和 Enhanced Garlic 仍可在应用设置中作为备用图标使用。
 
 要在 iPhone 上获取更新，请在 iPhone 上打开以下任一按钮，把源添加到你的签名
 应用：

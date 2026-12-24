@@ -284,24 +284,25 @@ records an edited GTA VI story slot sent back to the console, and the save layou
 
 ## Save Editor
 
-The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Dark Souls:
-Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden Ring Nightreign
-and Lies of P. The editors are based on the open-source ones of alfizari,
-except Lies of P, which is ours: see [save-editors](../src-tauri/core/data/save-editors/README.md).
+The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Demon's Souls
+(2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
+Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero and six
+Resident Evil games. Where each editor comes from:
+[save-editors](../src-tauri/core/data/save-editors/README.md).
 
-1. Pick a game, then an editor.
+1. Pick a game.
 2. **From your Library** lists the saves of that game. **Decrypt and edit**
    decrypts one, as the Decrypt button of the Library does, and opens it.
    **Already decrypted** opens a decrypted file (`userdata0001`, `memory.dat`,
    `ue4savegame.ps4.sav`) or the folder that holds it.
-3. Change what you want, then **Save changes**:
-   - the fields at the top: attributes, souls or runes, New Game+;
-   - **Add items**: pick a category, search, set the quantity (or the number
-     of copies, the upgrade, the infusion), then **Add to the list**. **Add
-     the whole category** takes every item of the list with the same values;
-   - **Inventory**: quantity, upgrade and infusion of each item, **Remove**,
-     and one value for every item the filter shows;
-   - the folded lists: bonfires, Sites of Grace, bosses...
+3. Change what you want, then **Save changes** (Ctrl+S):
+   - the character: attributes, souls or money, New Game+, play time;
+   - **Inventory** and **Storage**: quantity, upgrade, replace, repair, move,
+     remove, one by one or several at once;
+   - **Add items**: pick a category, search, set the quantity;
+   - the world: bonfires, bosses, relics, skills, bells...
+   - **Quick changes**: god mode, full stacks, what a trophy asks for. They fill
+     the form, and the list of changes shows each one with its **Undo**.
 4. **Encrypt it in the Library** takes you back to the Library to encrypt the
    save and send it to the PS5.
 
@@ -314,6 +315,26 @@ and attune them; a larger number of uses lasts until the next bonfire.
 Before each change, the save files are copied to
 `<app data>/save-editor/backups/`. The Save Editor keeps its own log, which
 **Help → Report a problem** adds with the activity log.
+
+### Black Myth: Wukong: a save that crashes
+
+When a save holds values that the game cannot reach (a level above 342, too many
+pills, the same piece of gear twice, a weapon left by the developers), the page says
+which ones. **Repair the save** puts them back within the limits of the game. Keep the
+original save until you have seen the repaired one work.
+
+## Guided Save
+
+The **Guided Save** page (Alt+9) replaces a save of the PS5 in four steps:
+
+1. sign in to GarlicSaves;
+2. choose your PS5, and pair it if needed;
+3. read its games, then choose a save of the community (Save DB) or your own;
+4. **Back up & prepare replacement**: the original is downloaded to its own
+   folder and checked, the replacement is signed for your PS5 user, then sent.
+
+The PS5 can ask you to delete its copy of the save first. The backup of the original
+stays in its folder: **Open original backup** shows it.
 
 ## Android port
 

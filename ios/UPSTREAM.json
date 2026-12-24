@@ -1,11 +1,11 @@
 {
   "repository": "https://github.com/earthonion/GarlicTransfer",
   "folder": "ios",
-  "commit": "ab556fbe055e9b1534b08b475fdc4279939406bd",
-  "date": "2026-12-17T16:28:21-05:00",
-  "version": "0.4.30",
-  "release": "0.4.30",
-  "build": "531",
+  "commit": "862ce6740520e319e2414f4bd60d872024d9d35d",
+  "date": "2026-12-23T22:59:36-05:00",
+  "version": "0.4.31",
+  "release": "0.4.31",
+  "build": "532",
   "overrides": [
     "Branding/ChristmasGarlic.png"
   ],

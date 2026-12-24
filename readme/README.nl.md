@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -57,6 +57,10 @@ vrijwillige workers van GarlicSaves of van je eigen gejailbreakte PS5.
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Wat Enhanced toevoegt
@@ -224,10 +228,19 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   ZIP-export.
 - Save-editor: ontsleutelen, bestanden bewerken, versleutelen, opnieuw
   ondertekenen voor een ander account, ReRegion.
-- Pagina **Save Editor**: Dark Souls I, II en III, Elden Ring en Nightreign
-  (PS4-versies, ook gespeeld op PS5): attributen, level, HP, souls of runes,
-  voorwerpen. Een save uit de Bibliotheek wordt voor je ontsleuteld.
-  Gebaseerd op de editors van [@alfizari](https://github.com/alfizari), zie [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Pagina **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- en PS5-saves). Attributen,
+  alle voorwerpen met een 3D-afbeelding, opslagkist, bazen, vaardigheden en
+  snelle wijzigingen: godmodus, oneindige munitie, wat een trofee vraagt. Elke
+  wijziging staat in een lijst en is ongedaan te maken voordat er wordt
+  geschreven. Op basis van de editors van
+  [@sekhnat](https://github.com/sekhnat) en
+  [@alfizari](https://github.com/alfizari); de andere zijn van ons, zie
+  [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Pagina **Begeleide save**: vervang een PS5-save door een van de community
+  (Save DB van GarlicSaves) of door je eigen save, met eerst een back-up van
+  het origineel.
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) en
   community-add-ins, zie [SKINS.md](../docs/SKINS.md).
 - Interface in 25 talen: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -257,7 +270,7 @@ Haal de nieuwste versie op de [releasepagina](https://github.com/Rival99900/Garl
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (uploaden vereist root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad-hoc ondertekend: installeer met SideStore, AltStore, Sideloadly of iloader) |
 
-De iOS-app wordt gebouwd vanuit [`ios/`](../ios/README.md). De maker (voorheen jxz4y) is terug op GitHub als [@jxzvyy](https://github.com/jxzvyy) en ontwikkelt de losse app verder in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced bouwt hier nog steeds zijn eigen versie: `ios/` volgt de iOS-code van [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versie 0.4.30; de commit staat in [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) met onze wijzigingen. Het standaardpictogram is het Enhanced-pictogram uit `build/ios/overrides/` (in plaats van het seizoenspictogram van GarlicTransfer); Angel Garlic en Enhanced Garlic blijven beschikbaar als alternatieve pictogrammen in de instellingen van de app.
+De iOS-app wordt gebouwd vanuit [`ios/`](../ios/README.md). De maker (voorheen jxz4y) is terug op GitHub als [@jxzvyy](https://github.com/jxzvyy) en ontwikkelt de losse app verder in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced bouwt hier nog steeds zijn eigen versie: `ios/` volgt de iOS-code van [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versie 0.4.31; de commit staat in [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) met onze wijzigingen. Het standaardpictogram is het Enhanced-pictogram uit `build/ios/overrides/` (in plaats van het seizoenspictogram van GarlicTransfer); Angel Garlic en Enhanced Garlic blijven beschikbaar als alternatieve pictogrammen in de instellingen van de app.
 
 Om de updates op de iPhone te krijgen, open je op de iPhone een van deze knoppen
 om de bron aan je ondertekeningsapp toe te voegen:

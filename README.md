@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -55,9 +55,14 @@ from your own jailbroken PS5.
   <img src="docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
 </p>
 
+<p align="center">
+  <img src="docs/images/save-editor-items.webp" alt="Save Editor: the items of a Phantom Blade Zero save with their 3D pictures" width="49%">
+  <img src="docs/images/guided-save.webp" alt="Guided Save: the games of the PS5 and the community saves of the chosen game" width="49%">
+</p>
+
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.30. Enhanced versions follow GarlicTransfer's
+Compared with GarlicTransfer 0.4.31. Enhanced versions follow GarlicTransfer's
 numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
@@ -205,17 +210,24 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - Local library with search, import, export and decrypted ZIP export.
 - Save editor: decrypt, edit files, encrypt, resign for another account,
   ReRegion.
+- **Guided Save** page: replace a save of the PS5 with one of the community
+  (the Save DB of GarlicSaves) or with your own file, step by step. The original
+  is backed up and checked first. From GarlicTransfer 0.4.31.
+- A **status strip** on every page: the transfer or the save job that runs, its
+  progress, its speed and the time left.
 - **Save Editor** page: Demon's Souls (2020), Dark Souls I, II and III, Elden
-  Ring, Nightreign, Lies of P, and Resident Evil 2, 3, 4, 7, Village and Requiem
-  with their DLC, PS4 and PS5 saves. Attributes, every item (add, replace,
-  upgrade, repair, remove), the storage box next to the inventory with drag and
-  drop, bonfires, bosses, tendency, relic effects. Quick changes fill many
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, and
+  Resident Evil 2, 3, 4, 7, Village and Requiem with their DLC, PS4 and PS5
+  saves. Attributes, every item with a 3D picture (add, replace, upgrade,
+  repair, remove), the storage box next to the inventory with drag and drop,
+  bonfires, bosses, tendency, relics, skills. Quick changes fill many
   values at once: god mode, infinite ammo without reloading, difficulty, play
-  time, bonuses, what a trophy asks for.
+  time, bonuses, what a trophy asks for, and a repair for the Black Myth:
+  Wukong saves whose values are out of the limits of the game.
   Each change is listed, and can be undone, before anything is written. A save
   of the Library is decrypted for you. Based on the editors of
-  [@sekhnat](https://github.com/sekhnat) and [@alfizari](https://github.com/alfizari),
-  except Lies of P and Resident Evil, which are ours: see [save-editors](src-tauri/core/data/save-editors/README.md).
+  [@sekhnat](https://github.com/sekhnat) and [@alfizari](https://github.com/alfizari);
+  the others are ours: see [save-editors](src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](docs/SKINS.md).
 - Interface in 25 languages: English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -249,7 +261,7 @@ The iOS app is built from [`ios/`](ios/README.md). Its author
 (formerly jxz4y) is back on GitHub as [@jxzvyy](https://github.com/jxzvyy) and continues the
 standalone app in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS).
 GarlicTransfer Enhanced still builds its own version here: `ios/` follows the iOS
-code of [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (release 0.4.30; the commit is
+code of [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (release 0.4.31; the commit is
 in [`ios/UPSTREAM.json`](ios/UPSTREAM.json)) with our changes. Its default icon is the
 Enhanced icon from `build/ios/overrides/` (in place of GarlicTransfer's seasonal
 icon); Angel Garlic and Enhanced Garlic stay available as alternate icons in the
@@ -440,6 +452,7 @@ Every release lists them too.
   iOS app.
 - **nobunaga_ita** (Discord): tests the local worker on a jailbroken PS5.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).
+- [@Moolynx](https://github.com/Moolynx): the status strip ([#117](https://github.com/earthonion/GarlicTransfer/pull/117)).
 - Upstream contributors: [@XingChenwa](https://github.com/XingChenwa), [@tangestani](https://github.com/tangestani), [@YonghaoZhao722](https://github.com/YonghaoZhao722),
   [@alfizari](https://github.com/alfizari), [@ggrande](https://github.com/ggrande), [@aaronepinto](https://github.com/aaronepinto), BawsDeep, [@CarlosMouraJR](https://github.com/CarlosMouraJR), [@Kimi-Arthur](https://github.com/Kimi-Arthur),
   [@owendswang](https://github.com/owendswang), [@meek72911](https://github.com/meek72911), and everyone who reported issues or sent logs on Discord.
@@ -453,7 +466,10 @@ Every release lists them too.
   Dark Souls: Remastered items from [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by [@JKAnderson](https://github.com/JKAnderson) (GPL-3.0).
 - Resident Evil save editors: the save format from [ree-save-editor](https://github.com/kvasszn/ree-save-editor) by [@kvasszn](https://github.com/kvasszn) and the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0); items, upgrades and the 3D pictures of the items from [RE4-Remake-Save-Editor](https://github.com/distrix11/RE4-Remake-Save-Editor) by [@distrix11](https://github.com/distrix11) (MIT);
   [RE4R-SaveForge](https://github.com/pptt0778-boop/RE4R-SaveForge) by [@pptt0778-boop](https://github.com/pptt0778-boop) (MIT), [BioRand](https://github.com/biorand) by [@IntelOrca](https://github.com/IntelOrca) (MIT), [MultiPresence](https://github.com/Dekirai/MultiPresence) by [@Dekirai](https://github.com/Dekirai) (MIT) and [save-editor-resident-evil-7](https://github.com/unknownv2/save-editor-resident-evil-7) by [@unknownv2](https://github.com/unknownv2) (GPL-3.0).
-- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom). This project is not affiliated with them.
+- Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
+- Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
+- The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

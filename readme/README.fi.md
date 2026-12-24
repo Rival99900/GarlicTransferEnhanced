@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -58,6 +58,10 @@ vapaaehtoisilta workereilta tai omalta jailbreakatulta PS5:ltäsi.
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Mitä Enhanced lisää
@@ -223,10 +227,18 @@ ensimmäinen on **0.4.30**.
   purettuna ZIP-vientinä.
 - Tallennuseditori: pura salaus, muokkaa tiedostoja, salaa, allekirjoita
   uudelleen toiselle tilille, ReRegion.
-- **Save Editor** -sivu: Dark Souls I, II ja III, Elden Ring ja Nightreign
-  (PS4-versiot, myös PS5:llä pelattuina): ominaisuudet, taso, HP, sielut tai
-  riimut, esineet. Kirjaston tallennus puretaan puolestasi. Pohjautuu
-  tekijän [@alfizari](https://github.com/alfizari) editoreihin, katso [save-editors](../src-tauri/core/data/save-editors/README.md).
+- **Save Editor** -sivu: Demon's Souls (2020), Dark Souls I, II, III, Elden
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- ja PS5-tallennukset).
+  Ominaisuudet, kaikki esineet 3D-kuvineen, varasto, pomot, taidot ja
+  pikamuutokset: jumalatila, loputtomat ammukset, trofeen vaatimukset.
+  Jokainen muutos näkyy luettelossa ja sen voi kumota ennen kirjoittamista.
+  Perustuu [@sekhnat](https://github.com/sekhnat)n ja
+  [@alfizari](https://github.com/alfizari)n editoreihin; muut ovat omiamme,
+  katso [save-editors](../src-tauri/core/data/save-editors/README.md).
+- **Ohjattu tallennus** -sivu: korvaa PS5-tallennus yhteisön tallennuksella
+  (GarlicSavesin Save DB) tai omallasi, kun alkuperäisestä on ensin tehty
+  varmuuskopio.
 - Teemat (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) ja
   yhteisön lisäosat, katso [SKINS.md](../docs/SKINS.md).
 - Käyttöliittymä 25 kielellä: English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -257,7 +269,7 @@ Hae uusin versio [julkaisusivulta](https://github.com/Rival99900/GarlicTransferE
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (lähetys vaatii rootin) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc -allekirjoitettu: asenna SideStorella, AltStorella, Sideloadlyllä tai iloaderilla) |
 
-iOS-sovellus käännetään kansiosta [`ios/`](../ios/README.md). Sen tekijä (aiemmin jxz4y) on palannut GitHubiin nimellä [@jxzvyy](https://github.com/jxzvyy) ja jatkaa erillistä sovellusta tietovarastossa [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced kääntää täällä edelleen oman versionsa: `ios/` seuraa [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)-projektin iOS-koodia (versio 0.4.30; commit on tiedostossa [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) meidän muutoksillamme. Oletuskuvake on Enhanced-kuvake kansiosta `build/ios/overrides/` (GarlicTransferin kausikuvakkeen sijaan); Angel Garlic ja Enhanced Garlic ovat yhä valittavissa vaihtoehtoisina kuvakkeina sovelluksen asetuksissa.
+iOS-sovellus käännetään kansiosta [`ios/`](../ios/README.md). Sen tekijä (aiemmin jxz4y) on palannut GitHubiin nimellä [@jxzvyy](https://github.com/jxzvyy) ja jatkaa erillistä sovellusta tietovarastossa [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced kääntää täällä edelleen oman versionsa: `ios/` seuraa [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)-projektin iOS-koodia (versio 0.4.31; commit on tiedostossa [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) meidän muutoksillamme. Oletuskuvake on Enhanced-kuvake kansiosta `build/ios/overrides/` (GarlicTransferin kausikuvakkeen sijaan); Angel Garlic ja Enhanced Garlic ovat yhä valittavissa vaihtoehtoisina kuvakkeina sovelluksen asetuksissa.
 
 Saadaksesi päivitykset iPhoneen avaa iPhonella jokin näistä painikkeista ja lisää
 lähde allekirjoitussovellukseesi:

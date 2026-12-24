@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -57,6 +57,10 @@ worker'larından ya da kendi jailbreak'li PS5'inizden gelir.
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Enhanced'in ekledikleri
@@ -219,10 +223,19 @@ sürüm **0.4.30**'dur.
   yerel kitaplık.
 - Kayıt düzenleyici: şifre çözme, dosyaları düzenleme, şifreleme, başka bir hesap
   için yeniden imzalama, ReRegion.
-- **Save Editor** sayfası: Dark Souls I, II ve III, Elden Ring ve Nightreign
-  (PS4 sürümleri, PS5'te oynananlar da): nitelikler, seviye, HP, ruhlar veya
-  rünler, eşyalar. Kitaplık'taki kayıt sizin için çözülür. [@alfizari](https://github.com/alfizari)
-  düzenleyicilerine dayanır, bkz. [save-editors](../src-tauri/core/data/save-editors/README.md).
+- **Save Editor** sayfası: Demon's Souls (2020), Dark Souls I, II, III, Elden
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4 ve PS5 kayıtları).
+  Özellikler, 3D resimleriyle tüm eşyalar, depo sandığı, boss'lar, yetenekler
+  ve hızlı değişiklikler: tanrı modu, sınırsız mermi, bir kupanın istedikleri.
+  Her değişiklik listelenir ve yazılmadan önce geri alınabilir.
+  [@sekhnat](https://github.com/sekhnat) ve
+  [@alfizari](https://github.com/alfizari) editörlerine dayanır; diğerleri
+  bize aittir, bkz.
+  [save-editors](../src-tauri/core/data/save-editors/README.md).
+- **Rehberli kayıt** sayfası: bir PS5 kaydını topluluktan bir kayıtla
+  (GarlicSaves Save DB) veya kendi kaydınla değiştir; önce orijinalin yedeği
+  alınır.
 - Temalar (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) ve
   topluluk eklentileri, bkz. [SKINS.md](../docs/SKINS.md).
 - 25 dilde arayüz: English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi,
@@ -252,7 +265,7 @@ En son sürümü [sürümler sayfasından](https://github.com/Rival99900/GarlicT
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (yükleme root gerektirir) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc imzalı: SideStore, AltStore, Sideloadly veya iloader ile kurun) |
 
-iOS uygulaması [`ios/`](../ios/README.md) klasöründen derlenir. Yazarı (eski adıyla jxz4y) [@jxzvyy](https://github.com/jxzvyy) olarak GitHub'a döndü ve bağımsız uygulamayı [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) deposunda sürdürüyor. GarlicTransfer Enhanced burada kendi sürümünü derlemeye devam ediyor: `ios/`, [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS kodunu (sürüm 0.4.30; commit [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) içinde) bizim değişikliklerimizle izler. Varsayılan simge, `build/ios/overrides/` içindeki Enhanced simgesidir (GarlicTransfer'ın mevsimlik simgesi yerine); Angel Garlic ve Enhanced Garlic, uygulama ayarlarında alternatif simgeler olarak kalır.
+iOS uygulaması [`ios/`](../ios/README.md) klasöründen derlenir. Yazarı (eski adıyla jxz4y) [@jxzvyy](https://github.com/jxzvyy) olarak GitHub'a döndü ve bağımsız uygulamayı [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) deposunda sürdürüyor. GarlicTransfer Enhanced burada kendi sürümünü derlemeye devam ediyor: `ios/`, [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS kodunu (sürüm 0.4.31; commit [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) içinde) bizim değişikliklerimizle izler. Varsayılan simge, `build/ios/overrides/` içindeki Enhanced simgesidir (GarlicTransfer'ın mevsimlik simgesi yerine); Angel Garlic ve Enhanced Garlic, uygulama ayarlarında alternatif simgeler olarak kalır.
 
 Güncellemeleri iPhone'da almak için iPhone'da bu düğmelerden birini açın ve
 kaynağı imzalama uygulamanıza ekleyin:

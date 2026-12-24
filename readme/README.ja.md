@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -57,6 +57,10 @@ GarlicTransfer Enhanced は、earthonion による [GarlicTransfer](https://gith
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Enhanced で追加されたもの
@@ -210,7 +214,8 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
   ローカルライブラリ。
 - セーブエディター：復号、ファイル編集、暗号化、別アカウント用の再署名、
   ReRegion。
-- **Save Editor** ページ：Dark Souls I・II・III、Elden Ring、Nightreign（PS4 版、PS5 でのプレイも含む）の能力値、レベル、HP、ソウルまたはルーン、アイテムを編集。ライブラリーのセーブデータは自動で復号されます。[@alfizari](https://github.com/alfizari) のエディターがベースです（[save-editors](../src-tauri/core/data/save-editors/README.md)）。
+- **Save Editor** ページ：Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
+- **ガイド付きセーブ** ページ：PS5のセーブデータを、コミュニティのもの（GarlicSavesのSave DB）や自分のものに置き換えます。先に元のデータをバックアップします。
 - スキン（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）と
   コミュニティのアドイン。[SKINS.md](../docs/SKINS.md) を参照。
 - 25 言語のインターフェース：English、Čeština、Dansk、Deutsch、Ελληνικά、
@@ -240,7 +245,7 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk`（アップロードには root が必要） |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（アルファ、ad-hoc 署名：SideStore、AltStore、Sideloadly、iloader でインストール） |
 
-iOS アプリは [`ios/`](../ios/README.md) からビルドされます。作者（旧 jxz4y）は [@jxzvyy](https://github.com/jxzvyy) として GitHub に復帰し、単体のアプリを [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) で開発し続けています。GarlicTransfer Enhanced は引き続きここで独自のバージョンをビルドしています：`ios/` は [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) の iOS コード（リリース 0.4.30、コミットは [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) に記録）に私たちの変更を加えたものです。既定のアイコンは `build/ios/overrides/` の Enhanced アイコンです（GarlicTransfer の季節アイコンの代わり）。Angel Garlic と Enhanced Garlic もアプリの設定で別アイコンとして選べます。
+iOS アプリは [`ios/`](../ios/README.md) からビルドされます。作者（旧 jxz4y）は [@jxzvyy](https://github.com/jxzvyy) として GitHub に復帰し、単体のアプリを [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) で開発し続けています。GarlicTransfer Enhanced は引き続きここで独自のバージョンをビルドしています：`ios/` は [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) の iOS コード（リリース 0.4.31、コミットは [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) に記録）に私たちの変更を加えたものです。既定のアイコンは `build/ios/overrides/` の Enhanced アイコンです（GarlicTransfer の季節アイコンの代わり）。Angel Garlic と Enhanced Garlic もアプリの設定で別アイコンとして選べます。
 
 iPhone でアップデートを受け取るには、iPhone で次のいずれかのボタンを開き、
 署名アプリにソースを追加してください：

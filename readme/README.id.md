@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -57,6 +57,10 @@ GarlicSaves atau dari PS5 Anda sendiri yang sudah di-jailbreak.
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Yang ditambahkan Enhanced
@@ -223,10 +227,17 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   didekripsi.
 - Editor save: dekripsi, edit file, enkripsi, tanda tangan ulang untuk akun lain,
   ReRegion.
-- Halaman **Save Editor**: Dark Souls I, II dan III, Elden Ring dan Nightreign
-  (versi PS4, juga dimainkan di PS5): atribut, level, HP, souls atau rune,
-  item. Save dari Pustaka didekripsi untukmu. Berdasarkan editor buatan
-  [@alfizari](https://github.com/alfizari), lihat [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Halaman **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Resident Evil 2, 3, 4, 7, Village, Requiem (save PS4 dan PS5). Atribut,
+  semua item dengan gambar 3D, kotak penyimpanan, bos, keterampilan, dan
+  perubahan cepat: mode dewa, amunisi tak terbatas, syarat sebuah trofi.
+  Setiap perubahan dicantumkan dan bisa dibatalkan sebelum ditulis.
+  Berdasarkan editor [@sekhnat](https://github.com/sekhnat) dan
+  [@alfizari](https://github.com/alfizari); yang lain buatan kami, lihat
+  [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Halaman **Save terpandu**: ganti save PS5 dengan save komunitas (Save DB di
+  GarlicSaves) atau milik Anda, setelah yang asli dicadangkan.
 - Skin (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) dan
   add-in komunitas, lihat [SKINS.md](../docs/SKINS.md).
 - Antarmuka dalam 25 bahasa: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -256,7 +267,7 @@ Dapatkan versi terbaru di [halaman rilis](https://github.com/Rival99900/GarlicTr
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (unggah memerlukan root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ditandatangani ad hoc: pasang dengan SideStore, AltStore, Sideloadly, atau iloader) |
 
-Aplikasi iOS dibangun dari [`ios/`](../ios/README.md). Pembuatnya (dahulu jxz4y) kembali ke GitHub sebagai [@jxzvyy](https://github.com/jxzvyy) dan melanjutkan aplikasi mandirinya di [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced tetap membangun versinya sendiri di sini: `ios/` mengikuti kode iOS dari [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (rilis 0.4.30; commit-nya ada di [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) dengan perubahan kami. Ikon bawaannya adalah ikon Enhanced dari `build/ios/overrides/` (menggantikan ikon musiman GarlicTransfer); Angel Garlic dan Enhanced Garlic tetap tersedia sebagai ikon alternatif di pengaturan aplikasi.
+Aplikasi iOS dibangun dari [`ios/`](../ios/README.md). Pembuatnya (dahulu jxz4y) kembali ke GitHub sebagai [@jxzvyy](https://github.com/jxzvyy) dan melanjutkan aplikasi mandirinya di [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced tetap membangun versinya sendiri di sini: `ios/` mengikuti kode iOS dari [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (rilis 0.4.31; commit-nya ada di [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) dengan perubahan kami. Ikon bawaannya adalah ikon Enhanced dari `build/ios/overrides/` (menggantikan ikon musiman GarlicTransfer); Angel Garlic dan Enhanced Garlic tetap tersedia sebagai ikon alternatif di pengaturan aplikasi.
 
 Untuk menerima pembaruan di iPhone, buka salah satu tombol ini di iPhone untuk
 menambahkan sumber ke aplikasi penanda tangan Anda:

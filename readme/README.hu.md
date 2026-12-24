@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -58,6 +58,10 @@ GarlicSaves önkéntes workereitől vagy a saját jailbreakelt PS5-jéről érke
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Amit az Enhanced hozzáad
@@ -223,10 +227,19 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   exportálásával.
 - Mentésszerkesztő: visszafejtés, fájlok szerkesztése, titkosítás, újraaláírás
   másik fiókhoz, ReRegion.
-- **Save Editor** oldal: Dark Souls I, II és III, Elden Ring és Nightreign
-  (PS4-verziók, PS5-ön is játszva): tulajdonságok, szint, HP, lelkek vagy
-  rúnák, tárgyak. A Könyvtár mentését visszafejtjük helyetted. [@alfizari](https://github.com/alfizari)
-  szerkesztőin alapul, lásd: [save-editors](../src-tauri/core/data/save-editors/README.md).
+- **Save Editor** oldal: Demon's Souls (2020), Dark Souls I, II, III, Elden
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- és PS5-mentések).
+  Tulajdonságok, minden tárgy 3D-képpel, tároló, főellenségek, képességek és
+  gyors módosítások: istenmód, végtelen lőszer, amit egy trófea kér. Minden
+  módosítás listában látszik, és írás előtt visszavonható.
+  [@sekhnat](https://github.com/sekhnat) és
+  [@alfizari](https://github.com/alfizari) szerkesztői alapján; a többi a
+  sajátunk, lásd:
+  [save-editors](../src-tauri/core/data/save-editors/README.md).
+- **Vezetett mentés** oldal: cserélj le egy PS5-mentést egy közösségire (a
+  GarlicSaves Save DB-jéből) vagy a sajátodra, miután elkészült az eredeti
+  másolata.
 - Témák (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) és a
   közösség bővítményei, lásd: [SKINS.md](../docs/SKINS.md).
 - Felület 25 nyelven: English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi,
@@ -257,7 +270,7 @@ A legújabb verziót a [kiadások oldalán](https://github.com/Rival99900/Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (a feltöltéshez root kell) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc aláírással: telepítse SideStore, AltStore, Sideloadly vagy iloader segítségével) |
 
-Az iOS-alkalmazás a(z) [`ios/`](../ios/README.md) mappából készül. Szerzője (korábban jxz4y) [@jxzvyy](https://github.com/jxzvyy) néven visszatért a GitHubra, és a [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) tárhelyen folytatja az önálló alkalmazást. A GarlicTransfer Enhanced itt továbbra is a saját változatát készíti: `ios/` a(z) [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS-kódját követi (0.4.30-as kiadás; a commit a(z) [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) fájlban van) a mi módosításainkkal. Az alapértelmezett ikon az Enhanced ikon a(z) `build/ios/overrides/` mappából (a GarlicTransfer szezonális ikonja helyett); az Angel Garlic és az Enhanced Garlic alternatív ikonként továbbra is elérhető az alkalmazás beállításaiban.
+Az iOS-alkalmazás a(z) [`ios/`](../ios/README.md) mappából készül. Szerzője (korábban jxz4y) [@jxzvyy](https://github.com/jxzvyy) néven visszatért a GitHubra, és a [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) tárhelyen folytatja az önálló alkalmazást. A GarlicTransfer Enhanced itt továbbra is a saját változatát készíti: `ios/` a(z) [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS-kódját követi (0.4.31-as kiadás; a commit a(z) [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) fájlban van) a mi módosításainkkal. Az alapértelmezett ikon az Enhanced ikon a(z) `build/ios/overrides/` mappából (a GarlicTransfer szezonális ikonja helyett); az Angel Garlic és az Enhanced Garlic alternatív ikonként továbbra is elérhető az alkalmazás beállításaiban.
 
 A frissítések iPhone-on való megkapásához nyissa meg az iPhone-on az alábbi gombok
 egyikét, és adja hozzá a forrást az aláíró alkalmazásához:

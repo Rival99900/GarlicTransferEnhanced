@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../src/icon.png" alt="GarlicTransfer Enhanced" width="128" height="128">
+<img src="../docs/images/icon.svg" alt="GarlicTransfer Enhanced" width="128" height="128">
 
 # GarlicTransfer Enhanced
 
@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.30-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -56,6 +56,10 @@ GarlicSaves sau de la propria dumneavoastră PS5 cu jailbreak.
 <p align="center">
   <img src="../docs/images/help-classic.webp" alt="Help page with search and questions grouped by topic" width="49%">
   <img src="../docs/images/console-chill-onion.webp" alt="Console page with the Chill Onion skin" width="49%">
+</p>
+<p align="center">
+  <img src="../docs/images/save-editor-items.webp" alt="Save Editor" width="49%">
+  <img src="../docs/images/guided-save.webp" alt="Guided Save" width="49%">
 </p>
 
 ## Ce adaugă Enhanced
@@ -221,10 +225,18 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
 - Bibliotecă locală cu căutare, import, export și export ZIP decriptat.
 - Editor de salvări: decriptare, editarea fișierelor, criptare, resemnare pentru
   alt cont, ReRegion.
-- Pagina **Save Editor**: Dark Souls I, II și III, Elden Ring și Nightreign
-  (versiuni PS4, jucate și pe PS5): atribute, nivel, HP, suflete sau rune,
-  obiecte. O salvare din Bibliotecă este decriptată pentru tine. Bazat pe
-  editoarele lui [@alfizari](https://github.com/alfizari), vezi [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Pagina **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
+  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Resident Evil 2, 3, 4, 7, Village, Requiem (salvări PS4 și PS5). Atribute,
+  toate obiectele cu o imagine 3D, depozit, bossi, abilități și modificări
+  rapide: mod zeu, muniție infinită, ce cere un trofeu. Fiecare modificare
+  apare într-o listă și poate fi anulată înainte de scriere. Pe baza
+  editoarelor lui [@sekhnat](https://github.com/sekhnat) și
+  [@alfizari](https://github.com/alfizari); celelalte sunt ale noastre, vezi
+  [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Pagina **Salvare ghidată**: înlocuiește o salvare de pe PS5 cu una din
+  comunitate (Save DB de la GarlicSaves) sau cu a ta, după o copie a
+  originalului.
 - Teme (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) și
   suplimente ale comunității, vedeți [SKINS.md](../docs/SKINS.md).
 - Interfață în 25 de limbi: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,
@@ -254,7 +266,7 @@ Luați cea mai nouă versiune de pe [pagina de versiuni](https://github.com/Riva
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (încărcarea necesită root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, semnat ad hoc: instalați-l cu SideStore, AltStore, Sideloadly sau iloader) |
 
-Aplicația iOS este construită din [`ios/`](../ios/README.md). Autorul ei (înainte jxz4y) a revenit pe GitHub ca [@jxzvyy](https://github.com/jxzvyy) și continuă aplicația independentă în [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced construiește în continuare aici propria versiune: `ios/` urmează codul iOS din [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versiunea 0.4.30; commitul este în [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) cu modificările noastre. Pictograma implicită este pictograma Enhanced din `build/ios/overrides/` (în locul pictogramei sezoniere a GarlicTransfer); Angel Garlic și Enhanced Garlic rămân disponibile ca pictograme alternative în setările aplicației.
+Aplicația iOS este construită din [`ios/`](../ios/README.md). Autorul ei (înainte jxz4y) a revenit pe GitHub ca [@jxzvyy](https://github.com/jxzvyy) și continuă aplicația independentă în [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced construiește în continuare aici propria versiune: `ios/` urmează codul iOS din [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versiunea 0.4.31; commitul este în [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) cu modificările noastre. Pictograma implicită este pictograma Enhanced din `build/ios/overrides/` (în locul pictogramei sezoniere a GarlicTransfer); Angel Garlic și Enhanced Garlic rămân disponibile ca pictograme alternative în setările aplicației.
 
 Pentru a primi actualizările pe iPhone, deschideți pe iPhone unul dintre aceste
 butoane ca să adăugați sursa în aplicația de semnare:
