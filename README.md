@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="build/icons/256x256.png" width="128" height="128" alt="GarlicTransfer">
+<img src="docs/images/icon.svg" width="128" height="128" alt="GarlicTransfer">
 
 # GarlicTransfer
 
