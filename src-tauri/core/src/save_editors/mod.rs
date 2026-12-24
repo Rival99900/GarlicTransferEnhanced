@@ -13,23 +13,36 @@ mod er;
 mod gvas;
 mod lop;
 mod nr;
+mod presets;
+mod resident_evil;
 
 use crate::app::{path_of, unknown, App};
 use crate::error::{Error, Result};
 use crate::host::Pick;
 use crate::js::{cut, list, merge, Js};
 use crate::{bail, files};
-use serde_json::{json, Value};
+use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::Engine;
+use serde_json::{json, Map, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 const LOG_LIMIT: u64 = 512 * 1024;
 const FIND_DEPTH: usize = 4;
+/// Pictures of the items the player adds: how many, and how big before they are converted.
+const MOST_PICTURES: usize = 4000;
+const BIGGEST_PICTURE: u64 = 24 * 1024 * 1024;
 
 struct Editor { id: &'static str, inspect: fn(&Path) -> Result, apply: fn(&Path, &Value) -> Result, catalog: fn() -> Value }
 
-const EDITORS: [Editor; 7] = [
+macro_rules! resident_evil {
+    ($game:ident) => {
+        Editor { id: resident_evil::$game.id, inspect: |target| resident_evil::inspect(&resident_evil::$game, target), apply: |target, changes| resident_evil::apply(&resident_evil::$game, target, changes), catalog: resident_evil::$game.catalog }
+    };
+}
+
+const EDITORS: [Editor; 13] = [
     Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
     Editor { id: "dark-souls-1", inspect: ds1::inspect, apply: ds1::apply, catalog: ds1::catalog },
     Editor { id: "dark-souls-2", inspect: ds2::inspect, apply: ds2::apply, catalog: ds2::catalog },
@@ -37,6 +50,12 @@ const EDITORS: [Editor; 7] = [
     Editor { id: "elden-ring", inspect: er::inspect, apply: er::apply, catalog: er::catalog },
     Editor { id: "nightreign", inspect: nr::inspect, apply: nr::apply, catalog: nr::catalog },
     Editor { id: "lies-of-p", inspect: lop::inspect, apply: lop::apply, catalog: lop::catalog },
+    resident_evil!(RE2),
+    resident_evil!(RE3),
+    resident_evil!(RE4),
+    resident_evil!(RE7),
+    resident_evil!(VILLAGE),
+    resident_evil!(REQUIEM),
 ];
 
 fn editor(id: &str) -> Result<&'static Editor> {
@@ -50,7 +69,8 @@ pub fn editors() -> &'static Value {
 }
 
 pub fn inspect(id: &str, target: &Path) -> Result {
-    (editor(id)?.inspect)(target)
+    let editor = editor(id)?;
+    (editor.inspect)(target).map(|read| presets::with_presets(id, read, editor.catalog))
 }
 
 /// {"written": every file, "putBack": the files that go back to the console
@@ -66,19 +86,30 @@ pub fn catalog(id: &str) -> Result {
 }
 
 /// Dark Souls (userdata), Elden Ring and Nightreign (memory.dat), Lies of P
-/// (ue4savegame.ps4.sav, .dpx.sav), Demon's Souls (USR-DATA).
+/// (ue4savegame.ps4.sav, .dpx.sav), Demon's Souls (USR-DATA), Resident Evil
+/// (data000.bin, data001Slot.bin, data00-1.bin).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {
     name.to_lowercase().strip_prefix("backup").is_some_and(|number| !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
+fn picture_kind(name: &str) -> Option<&'static str> {
+    let name = name.to_lowercase();
+    [("webp", ".webp"), ("png", ".png"), ("jpeg", ".jpg"), ("jpeg", ".jpeg")].into_iter().find(|(_, end)| name.ends_with(end)).map(|(kind, _)| kind)
+}
+
 /// The files an edit may write. A userdata file opens its whole folder, so the
 /// files around it count too; a renamed file is alone.
-fn files_of(target: &Path) -> Result<Vec<PathBuf>> {
+///
+/// The slots of a Resident Evil are often one folder each, under the same one.
+fn files_of(id: &str, target: &Path) -> Result<Vec<PathBuf>> {
+    if id.starts_with("resident-evil") {
+        return resident_evil::data_files(target);
+    }
     if files::is_file(target) && common::userdata_number(&files::name_of(target)).is_none() {
         return Ok(vec![target.into()]);
     }
@@ -134,10 +165,46 @@ impl App {
     fn back_up(&self, id: &str, target: &Path) -> Result<PathBuf> {
         let folder = self.editor_backups().join(id).join(files::iso_now().replace([':', '.'], "-"));
         files::make_folder(&folder)?;
-        for file in files_of(target)? {
-            std::fs::copy(&file, folder.join(files::name_of(&file)))?;
+        for file in files_of(id, target)? {
+            // The place of a file under the save folder is kept: two slots can share a name.
+            let place = file.strip_prefix(target).ok().filter(|place| !place.as_os_str().is_empty()).map_or_else(|| PathBuf::from(files::name_of(&file)), Path::to_path_buf);
+            let copy = folder.join(place);
+            files::make_folder(copy.parent().unwrap_or(&folder))?;
+            std::fs::copy(&file, copy)?;
         }
         Ok(folder)
+    }
+
+    // The pictures of the items: <data>/save-editor/pictures/<editor>/<name>.webp
+
+    fn pictures_folder(&self, id: &str) -> Result<PathBuf> {
+        Ok(self.places.data.join("save-editor").join("pictures").join(editor(id)?.id))
+    }
+
+    /// {name: the picture, ready for the page}
+    fn pictures(&self, id: &str) -> Result {
+        let mut found = Map::new();
+        for entry in files::entries(&self.pictures_folder(id)?).unwrap_or_default().into_iter().filter(|entry| entry.file).take(MOST_PICTURES) {
+            let Some((kind, data)) = picture_kind(&entry.name).zip(files::read(&entry.path).ok()) else { continue };
+            let name = entry.path.file_stem().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+            found.insert(name, format!("data:image/{kind};base64,{}", BASE64.encode(data)).into());
+        }
+        Ok(found.into())
+    }
+
+    fn save_picture(&self, id: &str, options: &Value) -> Result {
+        let name = options.key("name").text();
+        let data = options.key("data").text().split_once(";base64,").filter(|(kind, _)| kind.starts_with("data:image/"));
+        let (Some((kind, data)), true) = (data, !name.is_empty() && name.len() <= 120 && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')) else { bail!("This picture cannot be kept.") };
+        let data = BASE64.decode(data).map_err(|_| Error::new("This picture cannot be kept."))?;
+        let folder = self.pictures_folder(id)?;
+        files::make_folder(&folder)?;
+        // A web view that cannot write WebP gives a PNG.
+        for extension in ["webp", "png"] {
+            let _ = std::fs::remove_file(folder.join(name).with_extension(extension));
+        }
+        std::fs::write(folder.join(name).with_extension(if kind.ends_with("webp") { "webp" } else { "png" }), data)?;
+        Ok(Value::Null)
     }
 
     pub(crate) fn save_editors_command(&self, name: &str, options: &Value) -> Result {
@@ -180,6 +247,34 @@ impl App {
                 files::make_folder(self.editor_backups())?;
                 self.host.open_path(&self.editor_backups()).map(|()| Value::Null)
             }
+            "pictures" => self.pictures(id),
+            "show-pictures" => {
+                let folder = self.pictures_folder(id)?;
+                files::make_folder(&folder)?;
+                self.host.open_path(&folder).map(|()| Value::Null)
+            }
+            "picture-files" => {
+                let mut level = vec![path_of(options.key("folder"))];
+                let mut found: Vec<Value> = Vec::new();
+                // The folder, and the folders in it.
+                for _ in 0..2 {
+                    let entries: Vec<_> = level.iter().filter_map(|folder| files::entries(folder).ok()).flatten().collect();
+                    found.extend(entries.iter().filter(|entry| entry.file && picture_kind(&entry.name).is_some())
+                        .map(|entry| json!({ "name": entry.path.file_stem().map(|name| name.to_string_lossy().into_owned()), "path": files::text(&entry.path) })));
+                    level = entries.into_iter().filter(|entry| entry.folder).map(|entry| entry.path).collect();
+                }
+                found.truncate(MOST_PICTURES);
+                Ok(found.into())
+            }
+            "read-picture" => {
+                let path = path_of(options.key("path"));
+                let kind = picture_kind(&files::name_of(&path)).ok_or_else(|| Error::new("This file is not a picture."))?;
+                if files::stat(&path).is_none_or(|stat| stat.len() > BIGGEST_PICTURE) {
+                    bail!("This picture is too big.");
+                }
+                Ok(format!("data:image/{kind};base64,{}", BASE64.encode(files::read(&path)?)).into())
+            }
+            "save-picture" => self.save_picture(id, options),
             "choose" => Ok(self.choose_save(options).map_or(Value::Null, |path| files::text(path).into())),
             _ => unknown(&format!("save-editors:{name}")),
         }
@@ -187,11 +282,14 @@ impl App {
 
     fn choose_save(&self, options: &Value) -> Option<PathBuf> {
         let kind = options.key("kind").text();
+        if options.key("pictures").truthy() {
+            return self.pick(Pick { title: crate::i18n::t("Choose the folder of the pictures"), folder: true, ..Default::default() }).into_iter().next();
+        }
         if !options.key("file").truthy() {
             return self.pick(Pick { title: crate::i18n::t("Choose the decrypted save folder"), folder: true, ..Default::default() }).into_iter().next();
         }
         // userdata files have no extension: every file is shown for them.
-        let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" => Some("sav"), _ => None };
+        let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" => Some("sav"), "data….bin" => Some("bin"), _ => None };
         let mut filters: Vec<(String, Vec<&'static str>)> = known.map(|extension| (kind.into(), vec![extension])).into_iter().collect();
         filters.push((crate::i18n::t("All files"), Vec::new()));
         let title = crate::i18n::t("Choose the decrypted {0} file").replace("{0}", if kind.is_empty() { "save" } else { kind });

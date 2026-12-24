@@ -234,13 +234,14 @@ pub fn inspect(path: &Path) -> Result {
         let shown = labeled(field(key, value, "Character", 0, highest.max(value)), label);
         fields.push(if note.is_empty() { shown } else { noted(shown, note) });
     }
-    let hours = (character.number("CharacterPlayTime") / 3600.0).floor();
+    let played = character.number("CharacterPlayTime") as i64;
+    fields.push(labeled(time_field("PlayTime", played, "Character"), "Play time"));
     let catalog = catalog();
     Ok(json!({ "editor": "lies-of-p", "characters": [{ "id": "0", "file": files::name_of(&path),
         "name": character.text("CharacterName"), "fields": fields, "inventory": inventory(character),
         "canAdd": catalog.as_object().unwrap().keys().collect::<Vec<_>>(), "separateCopies": SINGLE, "panels": panels(&save.props),
         "places": [place(BAG, "Inventory", 0), place(BOX, "Storage", 0)], "groups": catalog.as_object().unwrap().keys().map(|category| [category]).collect::<Vec<_>>(),
-        "about": [["Play time", format!("{hours} h")], ["Deaths", (character.number("YouDieCount") as i64).to_string()]],
+        "about": [["Play time", hours(played)], ["Deaths", (character.number("YouDieCount") as i64).to_string()]],
         "warnings": ["The attributes are the points added to the starting combo: the game stops at 99 with them."] }] }))
 }
 
@@ -456,6 +457,10 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
             stat.set("StatData", value.into());
             stats_changed = true;
             done.push(format!("{key} = {value}"));
+        } else if key == "PlayTime" {
+            let value = clamp(value, 0, LONGEST, "Play time")?;
+            set_number(character, "CharacterPlayTime", value);
+            done.push(format!("Play time = {}", hours(value)));
         } else if let Some((_, label, name, highest, _)) = NUMBERS.iter().find(|number| number.0 == key) {
             let value = clamp(value, 0, *highest, label)?;
             set_number(character, name, value);

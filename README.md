@@ -206,13 +206,16 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - Save editor: decrypt, edit files, encrypt, resign for another account,
   ReRegion.
 - **Save Editor** page: Demon's Souls (2020), Dark Souls I, II and III, Elden
-  Ring, Nightreign and Lies of P, PS4 and PS5 saves. Attributes, every item
-  (add, replace, upgrade, repair, remove), the storage box next to the
-  inventory with drag and drop, bonfires, bosses, tendency, relic effects.
+  Ring, Nightreign, Lies of P, and Resident Evil 2, 3, 4, 7, Village and Requiem
+  with their DLC, PS4 and PS5 saves. Attributes, every item (add, replace,
+  upgrade, repair, remove), the storage box next to the inventory with drag and
+  drop, bonfires, bosses, tendency, relic effects. Quick changes fill many
+  values at once: god mode, infinite ammo without reloading, difficulty, play
+  time, bonuses, what a trophy asks for.
   Each change is listed, and can be undone, before anything is written. A save
   of the Library is decrypted for you. Based on the editors of
   [@sekhnat](https://github.com/sekhnat) and [@alfizari](https://github.com/alfizari),
-  except Lies of P, which is ours: see [save-editors](src-tauri/core/data/save-editors/README.md).
+  except Lies of P and Resident Evil, which are ours: see [save-editors](src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](docs/SKINS.md).
 - Interface in 25 languages: English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -448,6 +451,9 @@ Every release lists them too.
 - Save editors: Demon's Souls by [@sekhnat](https://github.com/sekhnat) (MIT), with the learned spells and the storage box from the editor of [@alfizari](https://github.com/alfizari) (Apache-2.0); Dark Souls I, II and III, Elden Ring and Nightreign by [@alfizari](https://github.com/alfizari) (Apache-2.0 and MIT), rewritten in `src-tauri/core/src/save_editors/`;
   Dark Souls II game tables from [DS2S-META](https://github.com/pseudostripy/DS2S-META) by [@Nordgaren](https://github.com/Nordgaren) and [@pseudostripy](https://github.com/pseudostripy) (MIT),
   Dark Souls: Remastered items from [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by [@JKAnderson](https://github.com/JKAnderson) (GPL-3.0).
+- Resident Evil save editors: the save format from [ree-save-editor](https://github.com/kvasszn/ree-save-editor) by [@kvasszn](https://github.com/kvasszn) and the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0); items, upgrades and the 3D pictures of the items from [RE4-Remake-Save-Editor](https://github.com/distrix11/RE4-Remake-Save-Editor) by [@distrix11](https://github.com/distrix11) (MIT);
+  [RE4R-SaveForge](https://github.com/pptt0778-boop/RE4R-SaveForge) by [@pptt0778-boop](https://github.com/pptt0778-boop) (MIT), [BioRand](https://github.com/biorand) by [@IntelOrca](https://github.com/IntelOrca) (MIT), [MultiPresence](https://github.com/Dekirai/MultiPresence) by [@Dekirai](https://github.com/Dekirai) (MIT) and [save-editor-resident-evil-7](https://github.com/unknownv2/save-editor-resident-evil-7) by [@unknownv2](https://github.com/unknownv2) (GPL-3.0).
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

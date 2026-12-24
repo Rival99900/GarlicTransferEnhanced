@@ -539,12 +539,13 @@ impl Save {
         let levels: Vec<Value> = (0..paths().len() as u32).map(|path| if path == 0 { Value::Null } else {
             tables().weapons.values().filter_map(|weapon| weapon.highest(path)).max().unwrap_or(5).into()
         }).collect();
-        let hours = self.number("PLAYTIME") as f64 / 3_600_000.0;
+        let played = self.number("PLAYTIME") / 1000; // milliseconds
+        fields.push(labeled(time_field("PlayTime", played, "Character"), "Play time"));
         json!({ "id": "0", "file": files::name_of(&self.path), "name": self.name(), "fields": fields, "inventory": inventory, "canAdd": categories,
             "infusions": paths(), "infusionLabel": "Path", "infusionLevels": levels, "separateCopies": ["Weapons", "Shields", "Bows", "Catalysts", "Armor", "Rings"],
             "places": [place(BAG, "Inventory", SLOTS), place(BOX, "Storage box", SLOTS)], "groups": [WEAPON_GROUPS.to_vec(), vec![AMMO], vec!["Armor"], vec!["Rings"],
                 GOODS.map(|goods| goods.0).to_vec()],
-            "about": [["Class", classes.get(class.max(0) as usize).copied().unwrap_or("Unknown")], ["Play time", format!("{hours:.0} h")], ["Demons slain", self.number("DEMONSKILLED").to_string()]],
+            "about": [["Class", classes.get(class.max(0) as usize).copied().unwrap_or("Unknown")], ["Play time", hours(played)], ["Demons slain", self.number("DEMONSKILLED").to_string()]],
             "panels": self.panels(), "warnings": [] })
     }
 
@@ -585,6 +586,11 @@ impl Save {
                         let souls = clamp(value, 0, 999_999_999, name)?;
                         self.put("PLAYER_SOULS", souls);
                         done.push(format!("Souls = {souls}"));
+                    }
+                    "PlayTime" => {
+                        let played = clamp(value, 0, LONGEST, "Play time")?;
+                        self.put("PLAYTIME", played * 1000);
+                        done.push(format!("Play time = {}", hours(played)));
                     }
                     "Class" => {
                         let classes = crate::js::list(&tables().data["classes"]);

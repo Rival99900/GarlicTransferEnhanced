@@ -9,6 +9,19 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 ## Unreleased
 
 ### Additions
+- Save Editor, six Resident Evil games, PS4 and PS5: Resident Evil 2, 3, 4 with
+  Separate Ways, 7 with Not a Hero and End of Zoe, Village with The Mercenaries
+  and Shadows of Rose, Requiem (PS5). Our own editor: health, difficulty, money,
+  points, play time, saves, every weapon and item, upgrades, records, bonuses,
+  characters and stages. To be tested in the games.
+- Save Editor, quick changes: god mode, infinite ammo without reloading, fill
+  every stack, upgrade everything, unlock the bonuses, and what the trophies
+  ask for in Demon's Souls, Dark Souls I, II, III, Elden Ring, Lies of P and
+  Resident Evil. They fill the form: each change can still be undone.
+- Save Editor: the play time can be changed in Resident Evil, Lies of P and
+  Demon's Souls.
+- Save Editor: pictures of the items in Resident Evil (3D pictures by distrix11,
+  MIT), and "Add pictures…" to use your own images in every game.
 - Save Editor, Demon's Souls (2020, PS5): attributes, class, souls, HP, MP,
   stamina, every weapon with its path, armor, rings and goods, the storage box
   of Stockpile Thomas, spells and miracles, tendency of each world, demons
@@ -33,10 +46,10 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   hundreds of MB gets more than an hour (2 h for 500 MB, 5 h for 1 GB).
 
 ### Modifications
-- Save Editor, new interface: one card for each game, the character with its
-  level and attributes drawn as a shape, items as slots with a drawing for
-  each kind, filters, sorting, a list view, and the progress of the bonfires,
-  graces and bosses. Every drawing is ours, none comes from the games.
+- Save Editor, new interface: one card with its image for each game, the character
+  with its level and attributes drawn as a shape, items as slots with a drawing
+  for each kind, filters, sorting, a list view, and the progress of the bonfires,
+  graces and bosses. The drawings of the items are ours.
 - Releases take less time: the dmg is checked by the job that built it, the
   setup and the portable exe are compiled at the same time, lint and interface
   tests run once, Rust is fixed (rust-toolchain.toml), and a job for which

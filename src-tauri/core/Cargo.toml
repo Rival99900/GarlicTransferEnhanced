@@ -26,6 +26,10 @@ serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "socks-proxy", "gzip"] }
 url = "2"
+aes = "0.8"
+blowfish = "0.9"
+cityhasher = "0.1"
+num-bigint = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(unix)'.dependencies]

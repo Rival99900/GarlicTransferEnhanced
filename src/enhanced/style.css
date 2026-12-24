@@ -2583,23 +2583,21 @@ table td,
 /* ── Games ── */
 .se-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 14px;
 }
 
 .se-tile {
-  position: relative;
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  align-items: stretch;
   min-width: 0;
-  min-height: 116px;
-  padding: 16px 18px;
+  padding: 0;
   overflow: hidden;
   text-align: left;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: linear-gradient(105deg, color-mix(in srgb, var(--se-accent) 24%, var(--bg-card)), var(--bg-card) 62%);
+  background: linear-gradient(color-mix(in srgb, var(--se-accent) 12%, var(--bg-card)), var(--bg-card));
   color: var(--text);
   cursor: pointer;
   transition: border-color 0.15s;
@@ -2611,29 +2609,49 @@ table td,
   filter: none;
 }
 
-.se-tile .se-emblem {
-  width: 60px;
-  height: 60px;
-  transition: transform 0.2s;
+/* The image of a game, over its emblem while it loads (or when it is missing). */
+.se-cover {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--se-accent) 34%, var(--bg-card)), var(--bg-card));
 }
 
-.se-tile .se-emblem .se-icon-line {
+.se-cover .se-emblem {
+  width: 60px;
+  height: 60px;
+}
+
+.se-cover .se-icon-line {
   stroke-width: 1.1;
 }
 
-.se-tile:hover .se-emblem,
-.se-tile:focus-visible .se-emblem {
-  transform: scale(1.08);
+.se-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s;
+}
+
+.se-tile:hover .se-cover img,
+.se-tile:focus-visible .se-cover img {
+  transform: scale(1.04);
 }
 
 .se-tile-text {
   display: grid;
   gap: 3px;
   min-width: 0;
+  padding: 11px 14px 13px;
 }
 
 .se-tile-title {
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.25;
 }
 
@@ -2649,15 +2667,20 @@ table td,
 
 .se-tile-count {
   position: absolute;
-  top: 10px;
-  right: 12px;
-  min-width: 22px;
-  padding: 2px 7px;
+  top: 8px;
+  right: 8px;
+  min-width: 24px;
+  padding: 3px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--se-accent) 30%, var(--bg-input));
+  background: rgba(10, 12, 16, 0.78);
+  color: #fff;
   font-size: 12px;
   font-weight: 650;
   text-align: center;
+}
+
+.se-trademarks {
+  margin: 4px 0 0;
 }
 
 .se-heading {
@@ -2678,15 +2701,15 @@ table td,
 .se-banner {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px 20px;
+  gap: 18px;
+  padding: 0 20px 0 0;
+  overflow: hidden;
   border-radius: 12px;
   background: linear-gradient(105deg, color-mix(in srgb, var(--se-accent) 28%, var(--bg-card)), var(--bg-card) 70%);
 }
 
-.se-banner .se-emblem {
-  width: 48px;
-  height: 48px;
+.se-banner-cover {
+  width: clamp(120px, 26%, 220px);
 }
 
 .se-banner-text {
@@ -2848,6 +2871,8 @@ table td,
 }
 
 .se-hero {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -2858,6 +2883,27 @@ table td,
   background:
     radial-gradient(circle at 66px 50%, color-mix(in srgb, var(--se-accent) 38%, transparent), transparent 230px),
     var(--bg-card);
+}
+
+/* The image of the game, faded behind the header. */
+.se-hero-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(46%, 460px);
+  aspect-ratio: auto;
+  background: none;
+  opacity: 0.5;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 75%);
+  mask-image: linear-gradient(to right, transparent, #000 75%);
+}
+
+.se-hero-art .se-emblem {
+  display: none;
+}
+
+.se-hero > :not(.se-hero-art) {
+  position: relative;
 }
 
 .se-hero > .se-emblem {
@@ -2924,6 +2970,12 @@ table td,
   text-align: center;
 }
 
+/* Readable over the image of the game. */
+.se-hero > .se-ring {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg-card) 84%, transparent);
+}
+
 .se-ring svg {
   position: absolute;
   inset: 0;
@@ -2972,7 +3024,9 @@ body[data-ui-page="saveEditor"] .cmp-connection {
 }
 
 .se-tabs .se-back {
+  flex: none;
   align-self: center;
+  white-space: nowrap;
   margin-right: 10px;
 }
 
@@ -3362,6 +3416,78 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   line-height: 1.4;
 }
 
+/* A time, in hours, minutes and seconds. */
+.se-time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.se-time-part {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.se-time .se-qty {
+  width: 58px;
+}
+
+/* ── Quick changes ── */
+.se-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.se-presets .se-tip {
+  margin-top: 12px;
+}
+
+.se-preset {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--se-accent) 38%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--se-accent) 10%, var(--bg-input));
+  color: var(--text);
+  text-align: left;
+  white-space: normal;
+}
+
+.se-preset:hover:not(:disabled),
+.se-preset:focus-visible {
+  border-color: var(--se-accent);
+  filter: none;
+}
+
+.se-preset .se-icon {
+  width: 28px;
+  height: 28px;
+  color: color-mix(in oklab, var(--se-accent) 82%, var(--text));
+}
+
+.se-preset:disabled {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--success) 50%, var(--border));
+  background: color-mix(in srgb, var(--success) 9%, var(--bg-input));
+}
+
+.se-preset:disabled .se-icon {
+  color: var(--success);
+}
+
+.se-preset-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
 /* ── Items ── */
 .se-items-view,
 .se-add-view {
@@ -3524,6 +3650,10 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   user-select: none;
 }
 
+.se-item.se-badged {
+  padding-top: 21px;
+}
+
 .se-item:hover:not(:disabled) {
   border-color: var(--se-ink);
 }
@@ -3538,6 +3668,15 @@ body[data-ui-page="saveEditor"] .cmp-connection {
 .se-item .se-icon {
   width: 34px;
   height: 34px;
+}
+
+/* The picture of an item. */
+.se-picture {
+  display: block;
+  width: 54px;
+  height: 44px;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .se-item-name {
@@ -3621,9 +3760,18 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   text-align: left;
 }
 
+.se-list .se-item.se-badged {
+  padding-top: 4px;
+}
+
 .se-list .se-item .se-icon {
   width: 22px;
   height: 22px;
+}
+
+.se-list .se-picture {
+  width: 26px;
+  height: 24px;
 }
 
 .se-list .se-item-art {
@@ -3726,6 +3874,16 @@ body[data-ui-page="saveEditor"] .cmp-connection {
 .se-big .se-icon {
   width: 38px;
   height: 38px;
+}
+
+.se-big .se-picture {
+  width: 50px;
+  height: 50px;
+}
+
+.se-cart-item .se-picture {
+  width: 28px;
+  height: 26px;
 }
 
 .se-prop {
@@ -4207,8 +4365,13 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   }
 }
 
+@container se-editor (max-width: 740px) {
+  .se-attributes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @container se-editor (max-width: 660px) {
-  .se-attributes,
   .se-world,
   .se-work[data-layout="both"] {
     grid-template-columns: minmax(0, 1fr);

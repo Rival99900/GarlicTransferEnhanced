@@ -7,7 +7,8 @@
   if (root) root.GarlicSaveEditorViews = api;
 })(typeof window !== 'undefined' ? window : null, function (root) {
   const items = root?.GarlicSaveEditorItems || require('./save_editor_items.js');
-  const { el, button, stepper, numberInput, select, matching } = items;
+  const { el, button, stepper, numberInput, select, matching, timeInput } = items;
+  const icons = root?.GarlicSaveEditorIcons || require('./save_editor_icons.js');
   const SVG = 'http://www.w3.org/2000/svg';
   const PANEL_STEP = 150;
 
@@ -88,6 +89,7 @@
     const box = el(document, 'section', 'se-character-view');
     const attributes = attributesOf(character);
     const set = (entry, value) => ctx.typed(`field ${entry.key}`, form => { form.fields[entry.key] = value; });
+    if (character.presets?.length) box.append(presetsView(document, ctx));
 
     if (attributes.length) {
       const card = el(document, 'section', 'card se-attributes');
@@ -141,6 +143,32 @@
     return box;
   }
 
+  // Function = Presets View
+  // Buttons that fill many values at once: god mode, infinite ammo, trophies...
+  function presetsView(document, ctx) {
+    const { character } = ctx;
+    const card = el(document, 'section', 'card se-presets');
+    const head = el(document, 'header', 'se-card-head');
+    const grid = el(document, 'div', 'se-preset-grid');
+    head.append(el(document, 'h4', '', 'Quick changes'), el(document, 'span', 'se-muted', 'Nothing is written before you save, and each change can be undone.'));
+    for (const preset of character.presets) {
+      const done = items.isApplied(character, ctx.form, preset.changes);
+      const node = button(document, '', () => ctx.act(preset.name, form => items.applyPreset(form, preset.changes)), 'se-preset');
+      const text = el(document, 'span', 'se-preset-text');
+      text.append(el(document, 'strong', '', preset.name), el(document, 'span', 'se-field-note', preset.note));
+      node.dataset.preset = preset.id;
+      node.disabled = done;
+      node.append(icons.icon(document, done ? 'check' : preset.icon), text);
+      if (done) node.title = 'Already in your changes';
+      grid.append(node);
+    }
+    card.append(head, grid);
+    if (character.presets.some(preset => preset.icon === 'trophy')) {
+      card.append(el(document, 'p', 'se-tip', 'Only the game gives a trophy, when it checks its condition: load the save, then play until it does (finish the last part, pick up one more item). Trophies earned too fast can be seen on your PSN profile: it is your choice.'));
+    }
+    return card;
+  }
+
   // Function = Field View
   function fieldView(document, ctx, entry, set) {
     const field = el(document, 'div', 'se-field');
@@ -149,7 +177,11 @@
     const change = now => { mark(now); set(entry, now); };
     field.append(el(document, 'span', 'se-field-label', entry.label));
     let input;
-    if (entry.options) {
+    if (entry.time) {
+      const time = timeInput(document, { value: Number(value), max: entry.max, label: entry.label, name: entry.key, onChange: change });
+      input = time.total;
+      field.append(time);
+    } else if (entry.options) {
       input = select(document, entry.options.map((name, index) => [index, name]), value, entry.label);
       input.addEventListener('change', () => change(input.value));
       field.append(input);
@@ -194,7 +226,7 @@
     if (!panels.some(panel => panel.id === view.panel)) view.panel = panels[0]?.id;
     const valueIn = (panel, entry) => ctx.form.panels[panel.id]?.[entry.key] ?? entry.value;
     const done = (panel, entry) => (entry.options ? Number(valueIn(panel, entry)) !== Number(entry.value) : Boolean(Number(valueIn(panel, entry))));
-    const counted = panel => !panel.entries.some(entry => entry.slider || entry.options);
+    const counted = panel => !panel.entries.some(entry => entry.slider || entry.options || entry.time);
 
     function drawNav() {
       nav.replaceChildren(...panels.map(panel => {
@@ -231,7 +263,9 @@
       const send = value => { mark(value); change(value); };
       mark(now);
       field.append(el(document, 'span', 'se-field-label', entry.label));
-      if (entry.options) {
+      if (entry.time) {
+        field.append(timeInput(document, { value: Number(now), max: entry.max, label: entry.label, name: entry.key, onChange: send }));
+      } else if (entry.options) {
         const names = entry.options.map((name, index) => [index, name]);
         if (Number(entry.value) < 0) names.unshift([-1, 'Not met yet']);
         const input = select(document, names, now, entry.label);
@@ -272,7 +306,7 @@
       const tools = el(document, 'div', 'se-toolbar');
       const body = el(document, 'div', 'se-scroll se-panel-body');
       const toggles = panel.entries.every(entry => entry.toggle);
-      const plain = panel.entries.every(entry => !entry.toggle && !entry.options && !entry.slider);
+      const plain = panel.entries.every(entry => !entry.toggle && !entry.options && !entry.slider && !entry.time);
       const listed = () => matching(panel.entries, view.panelFilter).filter(entry => !view.panelShow || view.panelShow === 'all' || done(panel, entry) === (view.panelShow === 'done'));
       const setAll = (name, entries, value) => ctx.act(`${panel.title}: ${name}`, form => { for (const entry of entries) (form.panels[panel.id] ||= {})[entry.key] = value; });
 

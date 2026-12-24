@@ -21,10 +21,13 @@
   };
 
   const icons = root?.GarlicSaveEditorIcons || require('./save_editor_icons.js');
+  const pictures = root?.GarlicSaveEditorPictures || require('./save_editor_pictures.js');
   const items = root?.GarlicSaveEditorItems || require('./save_editor_items.js');
   const views = root?.GarlicSaveEditorViews || require('./save_editor_views.js');
   const { el, button } = items;
   const HISTORY = 200;
+  const MONEY = ['Souls', 'Runes', 'Ergo', 'Murks', 'Sigs', 'Money', 'Lei', 'CP', 'Points'];
+  const PICTURE_SIZE = 128;
 
   // Function = Title Of
   function titleOf(titleId) { return String(titleId || '').toUpperCase().slice(0, 9); }
@@ -115,6 +118,7 @@
   // What to call the file to open: every editor also opens its save folder.
   function fileKind(editor) {
     if (['memory.dat', 'USR-DATA'].includes(editor.files)) return editor.files;
+    if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
   }
 
@@ -128,8 +132,8 @@
     const lines = [];
     for (const [key, value] of Object.entries(changes.fields || {})) {
       const entry = character.fields.find(other => other.key === key);
-      const text = entry.options ? entry.options[Number(value)] : value;
-      lines.push({ text: `${entry.label}: ${entry.options ? entry.options[Number(entry.value)] ?? '?' : entry.value} → ${text}`, icon: 'soul', undo: now => { delete now.fields[key]; } });
+      const text = now => (entry.time ? items.hours(now) : entry.options ? entry.options[Number(now)] ?? '?' : now);
+      lines.push({ text: `${entry.label}: ${text(entry.value)} → ${text(value)}`, icon: 'soul', undo: now => { delete now.fields[key]; } });
     }
     for (const item of character.inventory) {
       const now = items.current(item, form);
@@ -151,7 +155,7 @@
       const panel = character.panels.find(other => other.id === id);
       for (const [key, value] of Object.entries<any>(values)) {
         const entry = panel.entries.find(other => String(other.key) === key);
-        lines.push({ text: `${panel.title}: ${entry.label} → ${entry.toggle ? (value ? 'on' : 'off') : entry.options ? entry.options[value] : value}`, icon: 'gear', undo: now => { delete now.panels[id][key]; } });
+        lines.push({ text: `${panel.title}: ${entry.label} → ${entry.toggle ? (value ? 'on' : 'off') : entry.time ? items.hours(value) : entry.options ? entry.options[value] : value}`, icon: 'gear', undo: now => { delete now.panels[id][key]; } });
       }
     }
     return lines;
@@ -182,6 +186,18 @@
       return icons.icon(document, theme.emblem, 'se-icon se-emblem');
     }
 
+    // The image of the game, with its emblem behind it.
+    function cover(node, id, className = 'se-cover') {
+      const art = el(document, 'span', className);
+      const image = el(document, 'img');
+      image.alt = '';
+      image.decoding = 'async';
+      image.addEventListener('error', () => image.remove(), { once: true });
+      image.src = `enhanced/covers/${id}.webp`;
+      art.append(accent(node, id), image);
+      return art;
+    }
+
     // ── Hub ──
     function hubView() {
       const grid = el(document, 'div', 'se-grid');
@@ -190,7 +206,7 @@
           const card = button(document, '', () => { state.group = group; void openSource(editor); }, 'se-tile');
           card.dataset.group = group.id;
           card.dataset.editor = editor.id;
-          const art = accent(card, editor.id);
+          const art = cover(card, editor.id);
           const text = el(document, 'span', 'se-tile-text');
           text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')),
             el(document, 'span', 'se-tile-credit', isOurs(editor) ? t('Our own editor') : t`Editor by ${editor.author} (${editor.license})`));
@@ -199,12 +215,12 @@
           if (count) {
             const badge = el(document, 'span', 'se-tile-count', String(count));
             badge.title = t`${count} saves in your Library`;
-            card.append(badge);
+            art.append(badge);
           }
           grid.append(card);
         }
       }
-      return [grid];
+      return [grid, el(document, 'p', 'card-hint se-trademarks', t('Game names and images belong to their publishers. This app is not affiliated with them.'))];
     }
 
     // How many saves of each game the Library holds.
@@ -219,6 +235,8 @@
       state.editor = editor;
       state.view = 'source';
       state.saves = null;
+      state.pictureNote = '';
+      await loadPictures(editor);
       render();
       const saves = await actions.run('save-editor-library') || [];
       if (state.editor !== editor || state.view !== 'source') return;
@@ -232,7 +250,7 @@
       const banner = el(document, 'header', 'se-banner');
       const title = el(document, 'div', 'se-banner-text');
       title.append(el(document, 'h3', 'se-heading', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')));
-      banner.append(accent(banner, editor.id), title);
+      banner.append(cover(banner, editor.id, 'se-cover se-banner-cover'), title);
       nodes.push(banner);
       const library = el(document, 'section', 'card se-source');
       library.append(el(document, 'h4', '', t('From your Library')));
@@ -262,6 +280,7 @@
       local.append(el(document, 'h4', '', t('Already decrypted')),
         el(document, 'p', 'card-hint', kind === 'userdata'
           ? t('Open the decrypted save folder of the game, or one of its userdata files.')
+          : /bin$/.test(kind) ? t('Open the folder that holds the decrypted saves of the game (one folder for each slot is fine), or one data….bin file.')
           : t`Open the decrypted ${kind} file of the game, or the folder that holds it.`),
         row);
       const credit = el(document, 'p', 'card-hint se-credit');
@@ -271,8 +290,66 @@
       link.href = '#';
       link.addEventListener('click', event => { event.preventDefault(); api.openLink?.(editor.upstream); });
       credit.append(link);
-      nodes.push(library, local, credit);
+      nodes.push(library, local, picturesView(editor), credit);
       return nodes;
+    }
+
+    // Function = Item Pictures
+    // The pictures of the items the player adds on this computer.
+    function picturesView(editor) {
+      const box = el(document, 'section', 'card se-source');
+      const count = pictures.count();
+      const row = el(document, 'div', 'se-actions');
+      const add = button(document, t('Add pictures…'), () => { void addPictures(editor); }, '');
+      add.dataset.action = 'add-pictures';
+      row.append(add);
+      if (count) row.append(button(document, t('Open the pictures folder'), () => { void api.showPictures({ editor: editor.id }); }, ''));
+      box.append(el(document, 'h4', '', t('Item pictures')),
+        el(document, 'p', 'card-hint', t('Choose a folder of images named after the items, such as “Moonlight Greatsword.png”. They are converted to small WebP files and stay on this computer.')),
+        ...(count ? [el(document, 'p', 'se-done', t`${count} pictures added for this game.`)] : []), ...(state.pictureNote ? [el(document, 'p', 'card-hint', state.pictureNote)] : []), row);
+      return box;
+    }
+
+    async function loadPictures(editor) {
+      let found = {};
+      try { found = await api.pictures?.({ editor: editor.id }) || {}; } catch { /* the drawings are used */ }
+      pictures.useGame(editor.id, found);
+    }
+
+    // Function = Small Picture
+    // Made smaller and converted by the browser of the app.
+    async function smallPicture(data) {
+      const image = new root.Image();
+      image.src = data;
+      await image.decode();
+      const part = Math.min(1, PICTURE_SIZE / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = el(document, 'canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * part));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * part));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/webp', 0.82);
+    }
+
+    async function addPictures(editor) {
+      const folder = await api.choose({ pictures: true });
+      if (!folder) return;
+      onBusy(true, t('Adding the pictures…'));
+      let [added, skipped] = [0, 0];
+      try {
+        const catalog = await api.catalog({ editor: editor.id });
+        const names = new Set(Object.values<any>(catalog).flat().map(entry => pictures.slug(entry.name)));
+        for (const file of await api.pictureFiles({ folder })) {
+          const name = pictures.slug(file.name);
+          if (!names.has(name)) { skipped += 1; continue; }
+          try {
+            await api.savePicture({ editor: editor.id, name, data: await smallPicture(await api.readPicture({ path: file.path })) });
+            added += 1;
+          } catch { skipped += 1; }
+        }
+        state.pictureNote = skipped ? t`${added} pictures added, ${skipped} images left out: their name is not the one of an item.` : t`${added} pictures added.`;
+        await loadPictures(editor);
+      } catch (error) { state.pictureNote = error.message; } finally { onBusy(false); }
+      if (state.view === 'source') render();
     }
 
     async function decryptAndEdit(save) {
@@ -311,8 +388,12 @@
       }
       // A userdata file opens its folder: show the character it holds.
       const name = String(target).split(/[\\/]/).pop();
-      state.characterIndex = Math.max(0, state.data.characters.findIndex(item => item.file === name));
+      const named = state.data.characters.findIndex(item => item.file === name);
+      // A folder opens on a slot, not on the file with the records of the game.
+      state.characterIndex = named >= 0 ? named : Math.max(0, state.data.characters.findIndex(item => item.inventory.length));
+      state.slotScroll = 0;
       state.catalog = null;
+      if (!pictures.isFor(state.editor.id)) await loadPictures(state.editor);
       state.sheets = new Map();
       state.review = false;
       state.tab = 'character';
@@ -371,10 +452,10 @@
 
     // ── Editor (English, like the original editors) ──
     function tabs(character) {
-      const list = [{ id: 'character', name: 'Character', icon: 'head' }];
+      const list = [{ id: 'character', name: character.tabName || 'Character', icon: 'head' }];
       if (character.inventory.length) list.push({ id: 'items', name: 'Items', icon: 'bag', count: character.inventory.length } as any);
       if (character.canAdd?.length) list.push({ id: 'add', name: 'Add items', icon: 'chest' });
-      if (character.panels?.length) list.push({ id: 'world', name: character.panels.length === 1 ? character.panels[0].title : 'World', icon: 'key' });
+      if (character.panels?.length) list.push({ id: 'world', name: character.panels.length === 1 ? character.panels[0].title : character.panelsName || 'World', icon: 'key' });
       return list;
     }
 
@@ -443,7 +524,7 @@
       name.dataset.youtubePrivate = '';
       text.append(el(document, 'span', 'se-hero-game', state.editor.name), name);
       const facts = el(document, 'dl', 'se-facts');
-      const money = character.fields.find(entry => ['Souls', 'Runes', 'Ergo', 'Murks', 'Sigs'].includes(entry.key));
+      const money = character.fields.find(entry => MONEY.includes(entry.key));
       const list = [...(money ? [[money.label, Number(form.fields[money.key] ?? money.value).toLocaleString('en-US')]] : []),
         ...character.fields.filter(entry => entry.key === 'NG+' && Number(form.fields[entry.key] ?? entry.value)).map(entry => [entry.label, `+${form.fields[entry.key] ?? entry.value}`]),
         ...(character.about || [])];
@@ -454,7 +535,7 @@
       }
       text.append(facts);
       const level = views.levelOf(character, form);
-      const nodes = [accent(parts.wrap, state.editor.id), text, ...(level ? [views.levelRing(document, level)] : [])];
+      const nodes = [cover(parts.wrap, state.editor.id, 'se-cover se-hero-art'), accent(parts.wrap, state.editor.id), text, ...(level ? [views.levelRing(document, level)] : [])];
       if (state.data.characters.length > 1) nodes.push(charactersView());
       parts.hero.replaceChildren(...nodes);
     }
@@ -468,10 +549,22 @@
         const node = button(document, '', () => { if (index === state.characterIndex) return; state.characterIndex = index; state.review = false; render(); }, 'se-character');
         const name = el(document, 'span', '', character.name);
         name.dataset.youtubePrivate = '';
-        node.append(el(document, 'small', '', character.slot ? `Slot ${character.slot}` : character.file), name);
+        node.append(el(document, 'small', '', character.place || (character.slot ? `Slot ${character.slot}` : character.file)), name);
         node.setAttribute('aria-pressed', String(index === state.characterIndex));
         node.classList.toggle('se-changed', changed.includes(character));
         list.append(node);
+      });
+      // More slots than the width: the wheel moves the row, and the open one is shown.
+      list.addEventListener('wheel', event => {
+        if (event.deltaX || list.scrollWidth <= list.clientWidth) return;
+        list.scrollLeft += event.deltaY;
+        event.preventDefault();
+      }, { passive: false });
+      list.addEventListener('scroll', () => { state.slotScroll = list.scrollLeft; });
+      queueMicrotask(() => {
+        list.scrollLeft = state.slotScroll || 0;
+        const open: any = list.children[state.characterIndex];
+        if (open && (open.offsetLeft < list.scrollLeft || open.offsetLeft + open.offsetWidth > list.scrollLeft + list.clientWidth)) list.scrollLeft = open.offsetLeft - 40;
       });
       return list;
     }

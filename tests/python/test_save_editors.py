@@ -44,7 +44,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(code, 0)
         editors = [editor for group in answer["result"]["groups"] for editor in group["editors"]]
         self.assertEqual({editor["id"] for editor in editors},
-                         {"demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p"})
+                         {"demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p",
+                          "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem"})
         for editor in editors:
             folder = DATA / editor["id"]
             if editor["author"] != "Rival99900":  # ours is under the license of the app
@@ -54,7 +55,8 @@ class CatalogueTests(unittest.TestCase):
                 self.assertRegex(title, r"^(?:CUSA|PPSA)\d{5}$")
 
     def test_every_catalog_loads(self):
-        for editor in ("demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p"):
+        for editor in ("demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p",
+                       "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem"):
             code, answer = run("catalog", editor)
             self.assertEqual(code, 0, answer)
             for category, items in answer["result"].items():

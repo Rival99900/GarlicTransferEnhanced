@@ -5,6 +5,11 @@ const page = require('../../dist/ui/enhanced/save_editor_page.js');
 const items = require('../../dist/ui/enhanced/save_editor_items.js');
 const views = require('../../dist/ui/enhanced/save_editor_views.js');
 const icons = require('../../dist/ui/enhanced/save_editor_icons.js');
+const pictures = require('../../dist/ui/enhanced/save_editor_pictures.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const UI = path.join(__dirname, '../../dist/ui');
+const DATA = path.join(__dirname, '../../src-tauri/core/data/save-editors');
 
 test('the page sends only what changed', () => {
   const character = {
@@ -241,4 +246,69 @@ test('every kind of item has its own drawing', () => {
   ['axe', 'bow', 'sword', 'crossbow', 'head', 'arms', 'key', 'amulet', 'bomb', 'misc']);
   const document = dom();
   for (const name of icons.names) assert.ok(icons.icon(document, name).children.length, name);
+});
+
+test('a quick change fills the form, shows as done, and each value can be undone', () => {
+  const document = dom();
+  const character = { id: 'data001Slot.bin', name: 'Leon', canAdd: ['Weapons'],
+    fields: [{ key: 'HP', label: 'Health', value: 1200, editable: true, min: 0, max: 999999999, group: 'Health' }, { key: 'PlayTime', label: 'Play time', value: 7500, editable: true, time: true, min: 0, max: 3599999, group: 'Game' }],
+    inventory: [{ ref: 'bag0:0', name: 'Matilda', category: 'Weapons', quantity: 12, editable: true, gun: true, max: 999999999 }],
+    panels: [{ id: 'records', title: 'Records', entries: [{ key: '1', label: 'Record 1', value: 0, toggle: true }] }],
+    presets: [{ id: 'all', name: 'Everything', icon: 'trophy', note: 'A test.', changes: { fields: { HP: 999999999, PlayTime: 3600 }, quantities: { 'bag0:0': 999999 }, panels: { records: { 1: 1 } }, add: [{ id: 5, name: 'Knife', category: 'Weapons', copies: 1 }] } }] };
+  const form = items.emptyForm();
+  const ctx = { character, form, view: items.viewState(), act: (name, change) => change(form), typed: (name, change) => change(form) };
+  document.body.append(views.characterView(document, ctx));
+  document.querySelector('[data-preset="all"]').click();
+  assert.deepEqual(page.collectChanges(character, form), { character: character.id, fields: { HP: 999999999, PlayTime: 3600 }, quantities: { 'bag0:0': 999999 }, panels: { records: { 1: 1 } }, add: [{ id: 5, name: 'Knife', category: 'Weapons', copies: 1 }] });
+  const lines = page.listChanges(character, form);
+  assert.equal(lines.find(line => line.text.startsWith('Play time')).text, 'Play time: 2:05:00 → 1:00:00');
+  document.body.replaceChildren(views.characterView(document, ctx));
+  assert.equal(document.querySelector('[data-preset="all"]').disabled, true);
+  lines[0].undo(form);
+  document.body.replaceChildren(views.characterView(document, ctx));
+  assert.equal(document.querySelector('[data-preset="all"]').disabled, false);
+});
+
+test('a time is typed as hours, minutes and seconds', () => {
+  const document = dom();
+  const seen = [];
+  const box = items.timeInput(document, { value: 7384, max: 3599999, label: 'Play time', name: 'PlayTime', onChange: value => seen.push(value) });
+  const [hours, minutes, seconds] = box.querySelectorAll('input[type="number"]');
+  assert.deepEqual([hours, minutes, seconds].map(input => input.value), ['2', '3', '4']);
+  hours.value = '10'; minutes.value = '75';
+  minutes.dispatchEvent(new document.defaultView.Event('input'));
+  assert.deepEqual(seen, [String(10 * 3600 + 59 * 60 + 4)]);
+  assert.equal(items.hours(36064), '10:01:04');
+});
+
+test('every picture an item can have is in the app, and the added ones come first', () => {
+  const missing = [];
+  const without = {};
+  for (const [id, file] of Object.entries({ 'resident-evil-2': 're2', 'resident-evil-3': 're3', 'resident-evil-4': 're4', 'resident-evil-7': 're7', 'resident-evil-village': 'village', 'resident-evil-requiem': 'requiem' })) {
+    pictures.useGame(id);
+    const table = JSON.parse(fs.readFileSync(path.join(DATA, 'resident-evil', `${file}.json`), 'utf8'));
+    for (const [category, rows] of Object.entries(table)) {
+      if (['Bonuses', 'Records', 'Rewards'].includes(category)) continue;
+      for (const row of rows) {
+        const picture = pictures.pictureOf({ name: row[1], category });
+        if (picture && !fs.existsSync(path.join(UI, picture))) missing.push(picture);
+        if (!picture) (without[id] ||= []).push(row[1]);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
+  assert.ok(without['resident-evil-4'].length < 12, `Resident Evil 4 items without a picture: ${without['resident-evil-4']}`);
+  pictures.useGame('elden-ring', { moonveil: 'data:image/webp;base64,AA==' });
+  assert.equal(pictures.pictureOf({ name: 'Moonveil', category: 'Weapons' }), 'data:image/webp;base64,AA==');
+  assert.equal(pictures.pictureOf({ name: 'Uchigatana', category: 'Weapons' }), '');
+  assert.equal(pictures.slug("Marais Executioner's Sword (Épée)"), 'marais_executioner_s_sword_epee');
+  pictures.useGame('');
+});
+
+test('every game of the hub has its image', () => {
+  const { groups } = JSON.parse(fs.readFileSync(path.join(DATA, 'editors.json'), 'utf8'));
+  for (const { id } of groups.flatMap(group => group.editors)) {
+    assert.ok(fs.existsSync(path.join(UI, 'enhanced/covers', `${id}.webp`)), id);
+    assert.notEqual(icons.themeOf(id).emblem, 'misc', id);
+  }
 });

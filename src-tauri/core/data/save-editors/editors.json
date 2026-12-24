@@ -110,6 +110,90 @@
           "status": "ready"
         }
       ]
+    },
+    {
+      "id": "resident-evil",
+      "name": "Resident Evil",
+      "editors": [
+        {
+          "id": "resident-evil-2",
+          "name": "Resident Evil 2",
+          "short": "Resident Evil 2",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA09171", "CUSA09193", "PPSA04289"],
+          "titleName": "Resident Evil 2",
+          "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "resident-evil-3",
+          "name": "Resident Evil 3",
+          "short": "Resident Evil 3",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA14123", "CUSA14168", "PPSA03953"],
+          "titleName": "Resident Evil 3",
+          "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "resident-evil-4",
+          "name": "Resident Evil 4 and Separate Ways",
+          "short": "Resident Evil 4",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA33388", "CUSA33387", "PPSA07412"],
+          "titleName": "Resident Evil 4",
+          "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "resident-evil-7",
+          "name": "Resident Evil 7 biohazard and its DLC",
+          "short": "Resident Evil 7",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA03842", "CUSA03962", "PPSA04401"],
+          "titleName": "Resident Evil 7",
+          "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "resident-evil-village",
+          "name": "Resident Evil Village and Shadows of Rose",
+          "short": "Resident Evil Village",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA18008", "PPSA01557"],
+          "titleName": "Resident Evil Village",
+          "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "resident-evil-requiem",
+          "name": "Resident Evil Requiem",
+          "short": "Resident Evil Requiem",
+          "platforms": ["PS5"],
+          "titleIds": ["PPSA31246"],
+          "titleName": "Resident Evil Requiem",
+          "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
     }
   ]
 }

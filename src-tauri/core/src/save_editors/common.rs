@@ -270,6 +270,24 @@ pub fn toggle(key: impl ToString, label: &str, on: bool) -> Value {
     crate::js::merge(&entry(key, label, i64::from(on), 0, 1), json!({ "toggle": true }))
 }
 
+/// 999 hours, 59 minutes and 59 seconds.
+pub const LONGEST: i64 = 3_599_999;
+
+/// A number of seconds, shown as hours, minutes and seconds.
+pub fn time_field(key: &str, seconds: i64, group: &str) -> Value {
+    crate::js::merge(&field(key, seconds, group, 0, LONGEST.max(seconds)), json!({ "time": true }))
+}
+
+pub fn hours(seconds: i64) -> String {
+    format!("{}:{:02}:{:02}", seconds / 3600, seconds / 60 % 60, seconds % 60)
+}
+
+/// A button that fills several values at once: the page puts them with the
+/// other changes, where each can still be undone.
+pub fn preset(id: &str, name: &str, icon: &str, note: &str, changes: Value) -> Value {
+    json!({ "id": id, "name": name, "icon": icon, "note": note, "changes": changes })
+}
+
 /// One value among a few names.
 pub fn choice(key: impl ToString, label: &str, value: Option<usize>, names: &[&str]) -> Value {
     json!({ "key": key.to_string(), "label": label, "value": value.map_or(-1, |value| value as i64), "options": names })

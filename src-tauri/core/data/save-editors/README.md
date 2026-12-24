@@ -1,6 +1,6 @@
 # Save editors
 
-The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for the others, except Lies of P, which is our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
+The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for the other FromSoftware games. Lies of P and the six Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
 
 | Game | Module | Based on | License | Platforms |
 | --- | --- | --- | --- | --- |
@@ -11,6 +11,8 @@ The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decr
 | Elden Ring | `er.rs` | [alfizari/Elden-Ring-Save-Editor](https://github.com/alfizari/Elden-Ring-Save-Editor) (bbb03b8) | MIT | PS4, PS5 |
 | Elden Ring Nightreign | `nr.rs` | [alfizari/Elden-Ring-Nightreign-Save-Editor](https://github.com/alfizari/Elden-Ring-Nightreign-Save-Editor) (0d2ad14) | MIT | PS4, PS5 |
 | Lies of P | `lop.rs`, `gvas.rs` | ours | GPL-3.0 | PS4, PS5 |
+| Resident Evil 2, 3, 4 (Separate Ways), 7 (Not a Hero, End of Zoe), Village (The Mercenaries, Shadows of Rose) | `resident_evil/` | ours | GPL-3.0 | PS4, PS5 |
+| Resident Evil Requiem | `resident_evil/requiem.rs` | ours | GPL-3.0 | PS5 |
 
 Each folder here keeps the license of its editor (`LICENSE`), and the top of its module says what changed. The item names come from the same editors, with these additions:
 
@@ -19,6 +21,34 @@ Each folder here keeps the license of its editor (`LICENSE`), and the top of its
 - Dark Souls: Remastered: items and upgrade types of [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by JKAnderson (GPL-3.0).
 
 **Lies of P** was written from the saves themselves (`gvas.rs` reads any Unreal Engine 4 save with tagged properties). No code or data of [the other editor](https://github.com/xcier/Lies-of-P-Save-Editor) was used, since it has no license. The game only stores code names; `items.json` lists the ones found in real saves, so an item nobody met yet is missing.
+
+## Resident Evil
+
+The games of the RE Engine share one format (`resident_evil/engine.rs`): a `DSSS` header, then trees of classes and fields, each known by the murmur3 hash of its name. Resident Evil 2, 3, 4, 7 and Village encrypt it with Blowfish, Requiem with AES blocks whose keys are kept under ElGamal. The encryption is the one of the game itself, inside the save: the save must first be decrypted from the console, as for every editor here. A save is read again after each edit and compared before it is written.
+
+A slot is one file (`data001Slot.bin`), and a PS5 export often has one folder for each slot: open the folder above them. `data00-1.bin` holds the records, the bonuses and the points.
+
+Where the knowledge comes from:
+
+- the container and its encryption: [ree-save-editor](https://github.com/kvasszn/ree-save-editor) by kvasszn (GPL-3.0) and the Apollo patches by [bucanero](https://github.com/bucanero) (GPL-3.0);
+- Resident Evil 4: upgrades, sizes and items of [RE4-Remake-Save-Editor](https://github.com/distrix11/RE4-Remake-Save-Editor) by distrix11 with the list of kTeo (MIT), and the tactical rounds of [RE4R-SaveForge](https://github.com/pptt0778-boop/RE4R-SaveForge) (MIT);
+- Resident Evil 7: item names of [BioRand](https://github.com/biorand) by Ted John (MIT), lists of [save-editor-resident-evil-7](https://github.com/unknownv2/save-editor-resident-evil-7) by unknownv2 (GPL-3.0);
+- Village: item names of [MultiPresence](https://github.com/Dekirai/MultiPresence) by Dekirai (MIT);
+- Resident Evil 2, 3 and Requiem: item codes compared with [RE-Editor](https://github.com/Synthlight/RE-Editor) by Synthlight. No code of it is used.
+
+Some names are not in the save: the challenges, the bonuses and a few items are shown with their number.
+
+**Infinite ammo** puts 999,999,999 rounds in the magazine, so the weapon is never loaded again. **God mode** puts the health at the highest value the save can hold; the game may bring it back to its maximum when you heal. In Village, a weapon or a stack only fits when the case has room, and the case has a known size once one Extra Baggage is bought. In Requiem, new items go in Grace's item box, since Leon has none.
+
+These editors were checked on real PS4 and PS5 saves, by editing copies and reading them again. In the games themselves, the changes still have to be tested.
+
+## Quick changes and trophies
+
+`presets.rs` (and each Resident Evil module) prepares buttons that fill many values at once: every ring for *Master of Rings*, the legendary armaments, a run of two hours... They only fill the form, and nothing is written before Save. An editor cannot give a trophy: the game gives it when it checks its condition, and trophies earned too fast can be seen on a PSN profile.
+
+## Pictures of the items
+
+The Resident Evil items use the 3D pictures of distrix11 (MIT, `src/enhanced/items/`): original models, made for Resident Evil 4. The other games keep our drawings, since the pictures of their items belong to their publishers. Anyone can add their own ("Add pictures…" on the page of a game): images named after the items are made smaller, converted to WebP and kept in `<app data>/save-editor/pictures/<editor>/`.
 
 ## Storage
 

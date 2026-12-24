@@ -18,7 +18,9 @@
   if (root) root.GarlicSaveEditorItems = api;
 })(typeof window !== 'undefined' ? window : null, function (root) {
   const icons = root?.GarlicSaveEditorIcons || require('./save_editor_icons.js');
+  const pictures = root?.GarlicSaveEditorPictures || require('./save_editor_pictures.js');
   const LIST_LIMIT = 200;
+  const ENDLESS = 999999999; // rounds in a magazine: infinite ammo without reloading
   const STEP = 180; // items drawn at once
   const ALL = 'All';
   const SORTS = [['save', 'Save order'], ['name', 'Name'], ['category', 'Kind'], ['level', 'Highest upgrade'], ['quantity', 'Quantity']];
@@ -77,13 +79,69 @@
     return box;
   }
 
+  // Function = Hours
+  function hours(seconds) {
+    const [value, two] = [Math.max(0, Math.floor(Number(seconds) || 0)), part => String(part).padStart(2, '0')];
+    return `${Math.floor(value / 3600)}:${two(Math.floor(value / 60) % 60)}:${two(value % 60)}`;
+  }
+
+  // Function = Time Input
+  // Seconds, typed as hours, minutes and seconds.
+  function timeInput(document, { value, max, label, name = '', onChange }) {
+    const box = el(document, 'div', 'se-time');
+    const parts = [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60];
+    const inputs = [['h', Math.floor(max / 3600)], ['min', 59], ['s', 59]].map(([unit, highest], index) => {
+      const input = numberInput(document, { value: parts[index], max: highest, label: `${label}, ${unit}` });
+      input.dataset.unit = String(unit);
+      const cell = el(document, 'label', 'se-time-part');
+      cell.append(input, el(document, 'span', 'se-muted', unit));
+      box.append(cell);
+      return input;
+    });
+    // The whole number, for the tests and the readers of the form.
+    const total = el(document, 'input');
+    Object.assign(total, { type: 'hidden', name, value: String(value) });
+    box.append(total);
+    for (const input of inputs) {
+      input.addEventListener('input', () => {
+        const [hour, minute, second] = inputs.map(other => Math.max(0, Math.min(Number(other.value) || 0, Number(other.max))));
+        total.value = String(Math.min(max, hour * 3600 + minute * 60 + second));
+        onChange(total.value);
+      });
+    }
+    return Object.assign(box, { total });
+  }
+
+  // Function = Apply Preset
+  // What a button of the save editor changes goes in the form with the rest:
+  // every value can still be changed or undone before Save.
+  function applyPreset(form, changes) {
+    for (const part of ['fields', 'quantities', 'levels', 'infusions']) {
+      for (const [key, value] of Object.entries<any>(changes[part] || {})) if (!form.remove[key]) form[part][key] = part === 'infusions' ? Number(value) : String(value);
+    }
+    for (const [id, values] of Object.entries<any>(changes.panels || {})) Object.assign(form.panels[id] ||= {}, values);
+    for (const item of changes.add || []) if (!form.add.some(other => other.id === item.id && other.category === item.category)) form.add.push({ ...item });
+  }
+
+  // Function = Is Applied
+  function isApplied(character, form, changes) {
+    const same = (part, value, key, now) => String(form[part][key] ?? now) === String(value);
+    const field = key => character.fields.find(entry => entry.key === key)?.value;
+    const item = key => character.inventory.find(entry => entry.ref === key) || {};
+    return Object.entries(changes.fields || {}).every(([key, value]) => same('fields', value, key, field(key)))
+      && Object.entries(changes.quantities || {}).every(([key, value]) => same('quantities', value, key, item(key).quantity))
+      && Object.entries(changes.levels || {}).every(([key, value]) => same('levels', value, key, item(key).level))
+      && Object.entries<any>(changes.panels || {}).every(([id, values]) => Object.entries(values).every(([key, value]) => String(form.panels[id]?.[key] ?? character.panels?.find(panel => panel.id === id)?.entries.find(entry => String(entry.key) === key)?.value) === String(value)))
+      && (changes.add || []).every(entry => form.add.some(other => other.id === entry.id && other.category === entry.category));
+  }
+
   // Function = Matching
   // Every word typed must be in the name, in any order.
   function matching(items, text) {
     const words = String(text || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return items;
     return items.filter(item => {
-      const name = `${item.name || item.label} ${item.group || ''}`.toLowerCase();
+      const name = `${item.name || item.label} ${item.group || ''} ${item.note || ''}`.toLowerCase();
       return words.every(word => name.includes(word));
     });
   }
@@ -252,8 +310,10 @@
     const stacks = new Map();
     for (const item of character.inventory) {
       const now = current(item, form);
-      if (!item.editable || !item.removable || now.removed || /^spells|sorceries|incantations$/i.test(now.category)) continue;
-      const key = `${now.place}|${now.category}|${now.name}`;
+      if (!item.editable || !item.removable || item.gun || item.stack === false || now.removed || /^spells|sorceries|incantations$/i.test(now.category)) continue;
+      // Two characters can share the list: each has an inventory of its own ("bag1:4").
+      const owner = /^[a-z]+\d*:/.exec(String(item.ref))?.[0] || '';
+      const key = `${owner}|${now.place}|${now.category}|${now.name}`;
       if (!stacks.has(key)) stacks.set(key, []);
       stacks.get(key).push(item);
     }
@@ -272,6 +332,12 @@
     }
   }
 
+  // More than 100000 rounds never run out.
+  function shortNumber(value, gun = false) {
+    if (gun && value >= 100000) return '∞';
+    return value > 999999 ? `${Math.floor(value / 1000000)}M` : String(value);
+  }
+
   function infusionName(character, item) {
     return item.infusion ? character.infusions?.[item.infusion] || '' : '';
   }
@@ -280,7 +346,6 @@
   // An item, as a tile (or a line when the list is on).
   function tile(document, character, item, { selected = false, note = '' } = {}) {
     const node = el(document, 'button', 'se-item');
-    const kind = icons.iconOf(item);
     node.type = 'button';
     node.style.setProperty('--se-hue', String(icons.hueOfItem(item)));
     if (item.ref !== undefined) node.dataset.ref = item.ref;
@@ -288,13 +353,16 @@
     const states = { 'se-selected': selected, 'se-removed': item.removed, 'se-changed': item.changed && !item.removed, 'se-worn': item.worn };
     for (const [name, on] of Object.entries(states)) node.classList.toggle(name, Boolean(on));
     const art = el(document, 'span', 'se-item-art');
-    art.append(icons.icon(document, kind));
+    art.append(pictures.art(document, item));
     const infusion = infusionName(character, item);
     const about = [item.removed ? 'Removed' : item.moved ? (item.place === 'box' ? 'Stored' : 'Taken out') : item.replaced ? 'Replaced' : '', infusion, item.note, note].filter(Boolean).join(' · ');
     node.append(art, el(document, 'span', 'se-item-name', item.name));
     if (about) node.append(el(document, 'span', 'se-item-note', about));
     if (item.level) node.append(el(document, 'span', 'se-item-level', `+${item.level}`));
-    if (item.quantity > 1) node.append(el(document, 'span', 'se-item-count', item.quantity > 999999 ? `${Math.floor(item.quantity / 1000000)}M` : String(item.quantity)));
+    const count = item.quantity > 1 ? shortNumber(item.quantity, item.gun) : '';
+    if (count) node.append(el(document, 'span', 'se-item-count', count));
+    // A picture is not covered by the numbers above it.
+    node.classList.toggle('se-badged', Boolean(item.level || count));
     node.title = [item.name + (item.level ? ` +${item.level}` : ''), infusion, item.category, item.quantity > 1 ? `× ${item.quantity}` : '', item.note].filter(Boolean).join(' · ');
     return node;
   }
@@ -571,7 +639,7 @@
       const kind = icons.iconOf(shown);
       const art = el(document, 'span', 'se-item-art se-big');
       art.style.setProperty('--se-hue', String(icons.hueOfItem(shown)));
-      art.append(icons.icon(document, kind));
+      art.append(pictures.art(document, shown));
       const title = el(document, 'div');
       title.append(el(document, 'h4', '', shown.name), el(document, 'span', 'se-muted', [shown.category, item.worn ? item.note || 'Worn' : '', place(shown.place)].filter(Boolean).join(' · ')));
       head.append(art, title);
@@ -580,7 +648,9 @@
       else if (item.warning) nodes.push(el(document, 'p', 'se-tip', item.warning));
       if (!shown.removed) {
         if (item.editable) {
-          nodes.push(labelled('Quantity', stepper(document, { value: shown.quantity, min: 1, max: item.max, label: `Quantity of ${shown.name}`, shortcuts: [['99', Math.min(99, item.max)], ['Max', item.max]].slice(item.max > 99 ? 0 : 1),
+          const name = item.quantityLabel || 'Quantity';
+          const shortcuts = item.gun ? [['Infinite', Math.min(ENDLESS, item.max)]] : [['99', Math.min(99, item.max)], ['Max', item.max]].slice(item.max > 99 ? 0 : 1);
+          nodes.push(labelled(name, stepper(document, { value: shown.quantity, min: item.gun ? 0 : 1, max: item.max, label: `${name} of ${shown.name}`, shortcuts,
             onChange: value => typed(item, `quantity ${item.ref}`, form => { form.quantities[item.ref] = value; }) })));
           if (character.stackLimit) nodes.push(el(document, 'p', 'card-hint', `The game cuts a stack above ${character.stackLimit} in several ones, which fills the inventory.`));
         }
@@ -641,7 +711,7 @@
         const same = form.add.find(other => other.id === entry.id && other.level === (shown.level || undefined) && other.infusion === (shown.infusion || undefined));
         if (same && single) same.copies += 1;
         else form.add.push({ id: entry.id, name: entry.name, category: shown.category, ...(entry.icon ? { icon: entry.icon } : {}), ...(single ? { copies: 1 } : { quantity: shown.quantity }),
-          ...(shown.level ? { level: shown.level } : {}), ...(shown.infusion ? { infusion: shown.infusion } : {}), ...(shown.place === 'box' ? { to: 'box' } : {}) });
+          ...(shown.level ? { level: shown.level } : {}), ...(shown.infusion ? { infusion: shown.infusion } : {}), ...(shown.place === 'box' && !character.addTo && !character.addNote ? { to: 'box' } : {}) });
       });
     }
 
@@ -656,7 +726,9 @@
         if (out.length) add('store', button(document, `Put ${out.length} in the ${place('box')}`, () => ctx.act(`Store ${out.length}`, form => { for (const item of out) setPlace(form, items.find(other => other.ref === item.ref), 'box'); }), 'btn-primary', 'chest'));
         if (stored.length) add('take', button(document, `Take ${stored.length} out of the ${place('box')}`, () => ctx.act(`Take out ${stored.length}`, form => { for (const item of stored) setPlace(form, items.find(other => other.ref === item.ref), 'bag'); }), out.length ? '' : 'btn-primary', 'bag'));
       }
-      const stacks = count(item => item.editable);
+      const guns = count(item => item.gun);
+      if (guns.length) add('endless', button(document, `Infinite ammo (${guns.length})`, () => ctx.act('Infinite ammo', form => { for (const item of guns) form.quantities[item.ref] = String(Math.min(ENDLESS, item.max)); }), '', 'ammo'));
+      const stacks = count(item => item.editable && !item.gun);
       if (stacks.length) {
         const input = numberInput(document, { value: 99, min: 1, max: Math.max(...stacks.map(item => item.max)), label: 'Quantity for the selected items' });
         const line = el(document, 'div', 'se-line');
@@ -777,7 +849,7 @@
       state.shown += next.length;
       grid.append(...next.map(entry => {
         const held = owned.get(`${entry.category}|${entry.name}`);
-        const node = tile(document, character, entry, { note: held ? `You have ${held}` : '' });
+        const node = tile(document, character, entry, { note: held ? `You have ${shortNumber(held)}` : '' });
         node.removeAttribute('aria-pressed');
         node.addEventListener('click', () => onPick(entry));
         return node;
@@ -840,7 +912,7 @@
     side.setAttribute('aria-label', 'Items to add');
     const single = name => (character.separateCopies || []).includes(name);
     const owned = new Map();
-    for (const item of character.inventory) owned.set(`${item.category}|${item.name}`, (owned.get(`${item.category}|${item.name}`) || 0) + (item.quantity || 1));
+    for (const item of character.inventory) owned.set(`${item.category}|${item.name}`, (owned.get(`${item.category}|${item.name}`) || 0) + (item.gun ? 1 : item.quantity || 1));
     let listed = { found: [], searched: false, category: '' };
 
     // What the options say for one entry: only what applies to it.
@@ -850,7 +922,7 @@
       if (single(entry.category)) item.copies = Math.max(1, Number(view.addCopies) || 1); else item.quantity = Math.max(1, Number(view.addQuantity) || 1);
       if (entry.infusable && Number(view.addInfusion) && (!entry.infusions || entry.infusions.includes(Number(view.addInfusion)))) item.infusion = Number(view.addInfusion);
       if (entry.levelMax) item.level = Math.min(Number(view.addLevel) || 0, highestLevel(character, entry.levelMax, item.infusion));
-      if (view.addTo === 'box' && places.length > 1) item.to = 'box';
+      if (view.addTo === 'box' && places.length > 1 && !character.addNote && !character.addTo) item.to = 'box';
       return item;
     }
 
@@ -893,7 +965,7 @@
       if (found.some(entry => single(entry.category))) field('addCopies', 'Copies', { min: 1, max: 99 });
       if (some('levelMax')) field('addLevel', 'Upgrade', { min: 0, max: Math.max(...found.map(entry => entry.levelMax || 0)) });
       if (some('infusable') && character.infusions?.length) choice('addInfusion', character.infusionLabel || 'Infusion', character.infusions.map((name, index) => [index, name]));
-      if (places.length > 1) choice('addTo', 'Where', places.map(other => [other.id, other.name]));
+      if (places.length > 1 && !character.addTo && !character.addNote) choice('addTo', 'Where', places.map(other => [other.id, other.name]));
       const all = button(document, listed.searched ? `Add the ${found.length} found` : `Add all of ${listed.category === ALL ? 'the game' : listed.category} (${found.length})`, () => add(found));
       all.dataset.action = 'add-all';
       all.disabled = !found.length;
@@ -901,22 +973,27 @@
       options.replaceChildren(...nodes);
     }
 
+    // Some games only take new items in one place.
+    const note = () => {
+      const text = character.addNote || (character.addTo && `New items go in the ${places.find(other => other.id === character.addTo)?.name.toLowerCase() || 'storage'}.`);
+      return text ? [el(document, 'p', 'se-tip', text)] : [];
+    };
+
     function drawCart() {
       const items = ctx.form.add;
       const head = el(document, 'header', 'se-line');
       head.append(el(document, 'h4', '', items.length ? `${items.length} to add` : 'Nothing to add yet'));
       if (items.length) head.append(button(document, 'Clear', () => ctx.act('Clear the list', form => { form.add.length = 0; }), 'se-small'));
       if (!items.length) {
-        side.replaceChildren(head, el(document, 'p', 'card-hint', 'Choose the quantity and the upgrade above, then click an item: it is added when you save.'));
+        side.replaceChildren(head, el(document, 'p', 'card-hint', 'Choose the quantity and the upgrade above, then click an item: it is added when you save.'), ...note());
         return;
       }
       const rows = el(document, 'ul', 'se-scroll se-cart-list');
       for (const item of items.slice(0, LIST_LIMIT)) {
         const row = el(document, 'li', 'se-cart-item');
-        const kind = icons.iconOf(item);
         const art = el(document, 'span', 'se-item-art');
-        art.style.setProperty('--se-hue', String(icons.hueOf(kind)));
-        art.append(icons.icon(document, kind));
+        art.style.setProperty('--se-hue', String(icons.hueOfItem(item)));
+        art.append(pictures.art(document, item));
         const text = el(document, 'span', 'se-cart-name');
         text.append(el(document, 'span', '', `${item.name}${item.level ? ` +${item.level}` : ''}`));
         const about = [infusionName(character, item), item.to === 'box' ? places[1].name : ''].filter(Boolean).join(' · ');
@@ -930,7 +1007,7 @@
         rows.append(row);
       }
       if (items.length > LIST_LIMIT) rows.append(el(document, 'li', 'se-muted', `and ${items.length - LIST_LIMIT} more`));
-      side.replaceChildren(head, rows);
+      side.replaceChildren(head, ...note(), rows);
     }
 
     const main = el(document, 'div', 'card se-add-main');
@@ -941,5 +1018,5 @@
     return Object.assign(box, { redraw: drawCart });
   }
 
-  return { createPicker, matching, emptyForm, viewState, highestLevel, current, duplicates, mergeStacks, itemsView, addView, openCatalog, tile, stepper, numberInput, select, button, el, forget, infusionName, ALL };
+  return { hours, timeInput, applyPreset, isApplied, createPicker, matching, emptyForm, viewState, highestLevel, current, duplicates, mergeStacks, itemsView, addView, openCatalog, tile, stepper, numberInput, select, button, el, forget, infusionName, ALL };
 });

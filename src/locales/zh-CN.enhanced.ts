@@ -1032,5 +1032,17 @@
     "Leave the editor?": "要离开编辑器吗？",
     "Leave without saving": "不保存并离开",
     "Stay": "留下",
+    "Game names and images belong to their publishers. This app is not affiliated with them.": "游戏名称和图片归各自的发行商所有。本应用与它们没有关联。",
+    "Open the folder that holds the decrypted saves of the game (one folder for each slot is fine), or one data….bin file.": "打开存放游戏已解密存档的文件夹（每个存档位一个文件夹也可以），或打开一个 data….bin 文件。",
+    "Add pictures…": "添加图片…",
+    "Open the pictures folder": "打开图片文件夹",
+    "Item pictures": "物品图片",
+    "Choose a folder of images named after the items, such as “Moonlight Greatsword.png”. They are converted to small WebP files and stay on this computer.": "选择一个文件夹，其中的图片以物品名称命名，例如“Moonlight Greatsword.png”。图片会转换为小的 WebP 文件，并只保存在这台电脑上。",
+    "{0} pictures added for this game.": "已为此游戏添加 {0} 张图片。",
+    "Adding the pictures…": "正在添加图片…",
+    "{0} pictures added, {1} images left out: their name is not the one of an item.": "已添加 {0} 张图片，跳过 {1} 张：文件名与任何物品都不符。",
+    "{0} pictures added.": "已添加 {0} 张图片。",
+    "Choose the folder of the pictures": "选择图片所在的文件夹",
+    "Edit the saves of Demon's Souls, Dark Souls, Elden Ring, Lies of P and Resident Evil: attributes, items, bonfires, bosses. Pick a game; a save of the Library is decrypted for you.": "编辑 Demon's Souls、Dark Souls、Elden Ring、Lies of P 和 Resident Evil 的存档：属性、物品、篝火、Boss。选择游戏后，库中的存档会自动为你解密。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
