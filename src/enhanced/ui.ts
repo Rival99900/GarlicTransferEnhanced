@@ -536,7 +536,7 @@
     const page = factory.createPage({
       document,
       container: body,
-      api: { ...api, openLink: url => root.garlicEnhanced?.openLink?.(url) },
+      api: { ...api, openLink: url => root.garlicEnhanced?.openLink?.(url), openSupport: id => root.garlicEnhanced?.openSupport?.(id) },
       actions: root.GarlicUiActions,
       onBusy(on, text = '') {
         if (on) busyText.textContent = text;

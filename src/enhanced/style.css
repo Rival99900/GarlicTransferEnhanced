@@ -2742,22 +2742,30 @@ table td,
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  gap: 8px;
 }
 
 .se-save {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
+  padding: 8px 8px 8px 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg-input);
 }
 
+.se-save-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
 .se-save-name {
   overflow: hidden;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2766,6 +2774,176 @@ table td,
 .se-muted {
   color: var(--text-3);
   font-size: 12px;
+}
+
+.se-save-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The saves of one account, in a list with several. */
+.se-account-part {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.se-account-part + .se-account-part {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.se-account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.se-account-badge {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 26%, var(--bg-input));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.se-account-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.se-account-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+.se-account-id,
+.se-account-count {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.se-account-count {
+  white-space: nowrap;
+}
+
+.se-others summary {
+  color: var(--text-2);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.se-others > .card-hint {
+  margin: 8px 0;
+}
+
+/* ── The people behind the editors ── */
+.se-support {
+  display: grid;
+  gap: 14px;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.se-support-head h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.se-support-head p {
+  max-width: 78ch;
+  margin: 0;
+}
+
+.se-support-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 1240px) {
+  .se-support-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .se-support-card {
+    grid-column: span 2;
+  }
+
+  .se-support-card:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
+
+.se-support-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 10px 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.se-support-main {
+  border-color: color-mix(in srgb, var(--se-accent) 55%, var(--border));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--se-accent) 18%, var(--bg-card)), var(--bg-card) 65%);
+}
+
+.se-support-badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--se-accent) 30%, var(--bg-input));
+  color: var(--text);
+  font-weight: 700;
+}
+
+.se-support-text {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.se-support-made {
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.se-support-links {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 8px;
+}
+
+.se-support-thanks {
+  margin: 0;
+}
+
+.se-support-thanks .link-button {
+  margin: 0;
+}
+
+.se-support-status {
+  margin: 0;
 }
 
 /* ── Messages ── */

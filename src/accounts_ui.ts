@@ -124,8 +124,8 @@
       if (nameIdField) nameIdField.hidden = !manual;
       if (nameIdInput) nameIdInput.value = '';
       if (nameError) nameError.textContent = '';
-      if (nameHeading) nameHeading.textContent = uiText(manual ? 'Add an Account ID' : offer ? offer.kind === 'resign' ? 'Save account' : 'Save downloaded account' : 'Add account');
-      if (nameDescription) nameDescription.textContent = uiText(manual ? 'Enter the Account ID of the PSN account to encrypt or resign saves for.' : offer
+      if (nameHeading) nameHeading.textContent = manual ? uiText('Add an Account ID') : offer?.kind === 'resign' ? uiText('Save account') : uiText(offer ? 'Save downloaded account' : 'Add account');
+      if (nameDescription) nameDescription.textContent = manual ? uiText('Enter the Account ID of the PSN account to encrypt or resign saves for.') : uiText(offer
         ? offer.kind === 'resign' ? 'Save this Account ID for later use?' : 'Save this downloaded account for resigning?'
         : 'Choose a display name for this account.');
       if (nameCancel) nameCancel.textContent = uiText(offer && !manual ? 'Not now' : 'Cancel');

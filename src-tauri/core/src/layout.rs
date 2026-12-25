@@ -189,6 +189,24 @@ fn known_accounts(manifest: &Manifest) -> HashMap<String, Vec<String>> {
     accounts
 }
 
+/// The PS5 name of each account, from the profiles the consoles left here.
+pub fn account_names(root: &Path) -> HashMap<String, String> {
+    let mut names = HashMap::new();
+    for profile in files::entries(root.join(METADATA)).unwrap_or_default().iter().filter(|entry| entry.folder && !entry.link) {
+        let Ok(Some(manifest)) = console_manifest(&profile.path) else { continue };
+        for user in manifest.document["users"].as_object().into_iter().flatten().map(|(_, user)| user) {
+            let info = user.key("userInfo");
+            let name = ["user_name", "login_id", "online_id"].iter().map(|key| info.key(key).text().trim()).find(|name| !name.is_empty());
+            if let (account, Some(name)) = (user.key("accountId").text().to_lowercase(), name) {
+                if files::hex_name(&account, 16) {
+                    names.entry(account).or_insert_with(|| name.to_string());
+                }
+            }
+        }
+    }
+    names
+}
+
 fn console_save(manifest: &Manifest, entry_id: u32) -> Result {
     let saves = manifest.root.join(SAVES);
     let accounts = known_accounts(manifest);
@@ -390,12 +408,14 @@ mod tests {
         let profile = root.join(METADATA).join("0123456789AB");
         std::fs::create_dir_all(&profile).unwrap();
         std::fs::write(profile.join("manifest.json"), json!({ "format": "garlic-console-manifest", "version": 2,
-            "consoleId": "0123456789AB", "deviceInfo": [], "users": { "10000000": { "accountId": "0011223344556677" } } }).to_string()).unwrap();
+            "consoleId": "0123456789AB", "deviceInfo": [], "users": { "10000000": { "accountId": "0011223344556677", "userInfo": { "user_name": "Player One" } } } }).to_string()).unwrap();
         let save = root.join(SAVES).join("0011223344556677").join("PPSA01234");
         std::fs::create_dir_all(&save).unwrap();
         std::fs::write(save.join("sdimg_SAVE"), "data").unwrap();
         let id = save_id("0011223344556677", "PPSA01234");
         assert_eq!(manifest_entry(&profile, id).unwrap()["files"][0]["file"], "sdimg_SAVE");
+        assert_eq!(account_names(&root).get("0011223344556677").map(String::as_str), Some("Player One"));
+        assert!(account_names(&profile).is_empty());
         assert_eq!(local_save_file(&profile, id, "sdimg_SAVE").unwrap(), save.join("sdimg_SAVE"));
         assert_eq!(console_save_folder(&profile, id).unwrap(), Some(save));
         assert!(manifest_entry(&profile, id ^ 1).is_err());

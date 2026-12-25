@@ -121,7 +121,7 @@
 
     function render() {
       box.dataset.state = state.status;
-      operation.textContent = state.status === 'idle' ? uiText('Ready') : state.name || uiText(state.status === 'active' ? 'Working' : 'Ready');
+      operation.textContent = state.status === 'idle' ? uiText('Ready') : state.name || (state.status === 'active' ? uiText('Working') : uiText('Ready'));
       const text = state.stage + (state.detail ? ` · ${state.detail}` : '');
       // Names, paths and addresses are blurred in Privacy mode.
       if (root.GarlicPrivateText?.fill) root.GarlicPrivateText.fill(stage, text); else stage.textContent = text;

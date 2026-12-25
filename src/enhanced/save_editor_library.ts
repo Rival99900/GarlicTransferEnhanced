@@ -1,0 +1,183 @@
+// Save Editor: the saves of the Library, for every game (0.6.3).
+//
+// A list of files named "sdimg_SAVEDATASARC0004" does not say which one to
+// open, nor whose save it is. Here each account has its own part, the slots are
+// in their order, and what is not a save of the player goes last.
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GarlicSaveEditorLibrary = api;
+})(typeof window !== 'undefined' ? window : globalThis, function (root) {
+  'use strict';
+
+  function t(value, ...values) { return root.GarlicI18n ? root.GarlicI18n.t(value, ...values) : (value.raw ? String.raw({ raw: value }, ...values) : value); }
+
+  function el(document, tag, className = '', text = '') {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  const SYSTEM = 1e6; // after every slot
+
+  // Function = Plain Name
+  // "sdimg_SAVEDATA0.zip" is the save "SAVEDATA0".
+  function plainName(file) { return String(file || '').replace(/^sdimg_/i, '').replace(/\.zip$/i, ''); }
+
+  const autosave = number => ({ name: number ? t`Autosave ${number}` : t('Autosave'), order: number ? -100 + number : -100 });
+  const slot = number => ({ name: t`Slot ${number}`, order: number });
+
+  // Each game names its folders its own way: [pattern, what it is]. The numbers
+  // are the ones the game shows, and the ones of the editor.
+  const NAMES: Record<string, [RegExp, (found: RegExpMatchArray) => any][]> = {
+    'gta-6': [
+      [/^SAVEDATASARC(\d+)$/i, found => slot(Number(found[1]) + 1)],
+      [/^sce_sdmemory$/i, () => autosave(0)],
+      [/^SAVEDATA(Player|Settings)/i, () => ({ other: true })],
+    ],
+    'demons-souls': [[/^SAVEDATA(\d+)PlayerProfile(\d+)$/i, found => slot(Number(found[2]) * 100 + Number(found[1]) + 1)]],
+    'phantom-blade-zero': [[/^PBZSaveGame ?(\d*)$/i, found => ({ name: t`Save ${Number(found[1] || 1)}`, order: Number(found[1] || 1) })]],
+    'god-of-war-3': [
+      [/^SD-(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/i, found => {
+        const [year, month, ...rest] = found.slice(1).map(Number);
+        const time = new Date(2000 + year, month - 1, rest[0], rest[1], rest[2], rest[3]).getTime();
+        return { name: t`Save of ${when(time)}`, order: -time / 1e9, dated: true };
+      }],
+      [/^AUTOSAVE$/i, () => ({ ...autosave(0), order: -1e6 })],
+      [/^USERDATA$/i, () => ({ name: t('Records of the game'), order: SYSTEM })],
+    ],
+    'god-of-war-ragnarok': [[/^GOWRSAVE(\d+)$/i, found => {
+      const number = Number(found[1]);
+      if (number < 10) return autosave(number + 1);
+      if (number < 70) return slot(number - 9);
+      return { name: number === 70 ? 'Valhalla, the shore' : number === 71 ? 'Valhalla, the run' : `Valhalla ${number - 69}`, order: 1000 + number };
+    }]],
+    'resident-evil': [[/^SAVESERVICE-LINE-\d+-(-?\d+)(?:Slot)?$/i, found => {
+      const number = Number(found[1]);
+      if (!number) return autosave(0);
+      if (number > 0) return slot(number);
+      return number === -1 ? { name: t('Records of the game'), order: SYSTEM } : { name: `DLC ${-number}`, order: 1000 - number };
+    }]],
+  };
+
+  // Function = Save Name
+  // { name, order, other }: `other` is a file of the game that is not a save.
+  function nameOf(editor, file) {
+    const plain = plainName(file);
+    const copy = /^sce_bu_/i.test(plain);
+    const real = plain.replace(/^sce_bu_/i, '');
+    const id = String(editor?.id || editor || '');
+    for (const [pattern, make] of NAMES[id.startsWith('resident-evil') ? 'resident-evil' : id] || []) {
+      const found = real.match(pattern);
+      if (!found) continue;
+      const made = make(found);
+      if (made.other) return { name: real, order: SYSTEM, other: true };
+      return copy ? { ...made, name: t`${made.name} (backup of the PS5)`, order: made.order + 0.5 } : made;
+    }
+    if (/settings|options|preferences|config/i.test(real)) return { name: real, order: SYSTEM, other: true };
+    // One file for every slot (memory.dat).
+    if (/^sce_sdmemory\d*$/i.test(real)) return { name: t('All slots'), order: 0 };
+    return { name: real, order: SYSTEM / 2 };
+  }
+
+  // Function = Group Saves
+  // One group for each account: the ones with a name first, LocalFolder last.
+  function group(saves, editor) {
+    const accounts = new Map();
+    for (const save of saves) {
+      const id = String(save.owner || '').toLowerCase();
+      if (!accounts.has(id)) accounts.set(id, { id, name: save.ownerName && save.ownerName.toLowerCase() !== id ? save.ownerName : '', saves: [], others: [] });
+      const row = { ...save, ...nameOf(editor, save.file) };
+      accounts.get(id)[row.other ? 'others' : 'saves'].push(row);
+    }
+    const sort = (a, b) => String(a.titleId).localeCompare(String(b.titleId)) || a.order - b.order
+      || a.name.localeCompare(b.name, undefined, { numeric: true }) || (b.modifiedAt || 0) - (a.modifiedAt || 0);
+    for (const account of accounts.values()) { account.saves.sort(sort); account.others.sort(sort); }
+    const rank = account => (account.id === 'localfolder' ? 2 : account.name ? 0 : 1);
+    return [...accounts.values()].sort((a, b) => rank(a) - rank(b) || (a.name || a.id).localeCompare(b.name || b.id, undefined, { sensitivity: 'base' }));
+  }
+
+  function when(time) {
+    const date = new Date(Number(time));
+    if (!(Number(time) > 0) || Number.isNaN(date.getTime())) return '';
+    try { return new Intl.DateTimeFormat(root.document?.documentElement?.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date); } catch { return date.toLocaleString(); }
+  }
+
+  function sizeOf(bytes) {
+    const size = Number(bytes) || 0;
+    if (!size) return '';
+    return size >= 0x100000 ? `${(size / 0x100000).toFixed(1)} MiB` : `${Math.max(1, Math.round(size / 1024))} KiB`;
+  }
+
+  // Function = Account Title
+  // Whose saves these are. The text of a name is hidden in Privacy mode, and
+  // "Account 2" stays, so two accounts are never mixed up.
+  function heading(document, account, number) {
+    const head = el(document, 'header', 'se-account');
+    const local = account.id === 'localfolder';
+    const shown = local ? 'LocalFolder' : account.name || t`Account ${number}`;
+    const badge = el(document, 'span', 'se-account-badge', local ? '⌂' : String(number));
+    badge.setAttribute('aria-hidden', 'true');
+    const text = el(document, 'span', 'se-account-text');
+    const name = el(document, 'strong', 'se-account-name', shown);
+    const id = el(document, 'span', 'se-account-id', local ? t('Saves you copied into this folder') : account.id);
+    if (!local) {
+      if (account.name) name.dataset.youtubePrivate = '';
+      id.dataset.youtubePrivate = '';
+      id.dataset.i18nSkip = '';
+      name.dataset.i18nSkip = '';
+    }
+    text.append(name, id);
+    head.append(badge, text, el(document, 'span', 'se-account-count', t`${account.saves.length} save(s)`));
+    return head;
+  }
+
+  // Function = Save Row
+  function row(document, save, { titles, local, open }) {
+    const item = el(document, 'li', 'se-save');
+    item.dataset.file = save.file;
+    const text = el(document, 'span', 'se-save-text');
+    const name = el(document, 'strong', 'se-save-name', save.name);
+    name.dataset.i18nSkip = '';
+    name.title = save.file;
+    const folder = String(save.entryId || '').split('/').slice(1, -1).join('/');
+    const facts = [save.dated ? sizeOf(save.size) : when(save.modifiedAt) || sizeOf(save.size), titles > 1 ? String(save.titleId || '') : '', local ? folder : ''].filter(Boolean);
+    const meta = el(document, 'span', 'se-save-meta', facts.join(' · '));
+    meta.dataset.i18nSkip = '';
+    text.append(name, meta);
+    const button = el(document, 'button', 'btn-primary', t('Decrypt and edit'));
+    button.type = 'button';
+    button.addEventListener('click', () => open(save));
+    item.append(text, button);
+    return item;
+  }
+
+  // Function = Library List
+  function view(document, saves, editor, open) {
+    const groups = group(saves, editor);
+    const titles = new Set(saves.map(save => String(save.titleId || ''))).size;
+    let number = 0;
+    return groups.map(account => {
+      const local = account.id === 'localfolder';
+      const part = el(document, 'section', 'se-account-part');
+      part.dataset.owner = account.id;
+      const list = rows => {
+        const box = el(document, 'ul', 'se-saves');
+        box.append(...rows.map(save => row(document, save, { titles, local, open })));
+        return box;
+      };
+      part.append(heading(document, account, local ? 0 : ++number));
+      if (account.saves.length) part.append(list(account.saves));
+      if (account.others.length) {
+        const more = el(document, 'details', 'se-others');
+        more.append(el(document, 'summary', '', t`Settings and profile of the game (${account.others.length})`),
+          el(document, 'p', 'card-hint', t('These files hold no character: the editor has nothing to change in them.')), list(account.others));
+        part.append(more);
+      }
+      return part;
+    });
+  }
+
+  return { nameOf, group, view, plainName };
+});

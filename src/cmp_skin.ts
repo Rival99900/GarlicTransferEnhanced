@@ -338,7 +338,7 @@
           const userEntries = [...games.values()].flat();
           const platforms = platformGroups(games);
           const gameCount = platforms.reduce((count, [, titles]) => count + titles.size, 0);
-          const label = owner === 'localfolder' ? 'LocalFolder' : names.get(owner) ? `${names.get(owner)} · ${owner}` : owner === 'external' ? uiText('External upload') : uiText`User ${owner}`;
+          const label = owner === 'localfolder' ? 'LocalFolder' : names.get(owner) && String(names.get(owner)).toLowerCase() !== owner ? `${names.get(owner)} · ${owner}` : owner === 'external' ? uiText('External upload') : uiText`User ${owner}`;
           const user = branch(`u:${owner}`, label, (gameCount === 1 ? uiText`${gameCount} game` : uiText`${gameCount} games`), userEntries.map((entry) => entry.id));
           for (const [platform, titles] of platforms) {
             const platformEntries = [...titles.values()].flat(), totals = new Map();

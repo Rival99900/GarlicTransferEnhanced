@@ -377,9 +377,11 @@ impl App {
                 merge(&merge(entry, places.clone()), json!({ "name": crate::titles::title_name(entry["title"].text()), "accountId": entry["owner"],
                     "storage": true, "kind": "save", "downloaded": true }))
             }).collect();
+            // The name the player gave, else the one of the PS5.
             let accounts = self.accounts.state();
+            let consoles = crate::layout::account_names(&library.root);
             let name = |id: &Value| list(&accounts["accounts"]).iter().find(|account| account["id"] == *id).map(|account| account["name"].clone())
-                .filter(Js::truthy).unwrap_or(id.clone());
+                .filter(Js::truthy).or_else(|| consoles.get(id.text()).map(|name| json!(name))).unwrap_or(id.clone());
             let mut users: Vec<Value> = list(&inventory["users"]).iter().filter(|user| entries.iter().any(|entry| entry["owner"] == user["id"]))
                 .map(|user| json!({ "id": user["id"], "name": name(&user["id"]) })).collect();
             users.push(json!({ "id": "localfolder", "name": "LocalFolder" }));

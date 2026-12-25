@@ -25,6 +25,8 @@
   const items = root?.GarlicSaveEditorItems || require('./save_editor_items.js');
   const views = root?.GarlicSaveEditorViews || require('./save_editor_views.js');
   const vice = root?.GarlicSaveEditorVice || require('./save_editor_vice.js');
+  const libraryList = root?.GarlicSaveEditorLibrary || require('./save_editor_library.js');
+  const support = root?.GarlicSaveEditorSupport || require('./save_editor_support.js');
   const { el, button } = items;
   const HISTORY = 200;
   const MONEY = ['money:bank', 'Souls', 'Runes', 'Ergo', 'Murks', 'Sigs', 'Money', 'Lei', 'CP', 'Points'];
@@ -122,6 +124,8 @@
   // What to call the file to open: every editor also opens its save folder.
   function fileKind(editor) {
     if (editor.id === 'gta-6') return 'SARC0000';
+    if (editor.id === 'god-of-war-3') return 'SAVEDATA';
+    if (editor.id === 'god-of-war-ragnarok') return 'GOWRSAVE';
     if (['memory.dat', 'USR-DATA'].includes(editor.files)) return editor.files;
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
@@ -225,13 +229,13 @@
           grid.append(card);
         }
       }
-      return [grid, el(document, 'p', 'card-hint se-trademarks', t('Game names and images belong to their publishers. This app is not affiliated with them.'))];
+      return [grid, support.view(document, api), el(document, 'p', 'card-hint se-trademarks', t('Game names and images belong to their publishers. This app is not affiliated with them.'))];
     }
 
     // How many saves of each game the Library holds.
     async function countSaves() {
       const saves = await actions.run('save-editor-library') || [];
-      state.counts = Object.fromEntries(state.catalogue.groups.flatMap(group => group.editors).map(editor => [editor.id, matchingSaves(saves, editor).length]));
+      state.counts = Object.fromEntries(state.catalogue.groups.flatMap(group => group.editors).map(editor => [editor.id, matchingSaves(saves, editor).filter(save => !libraryList.nameOf(editor, save.file).other).length]));
       if (state.view === 'hub') render();
     }
 
@@ -241,6 +245,8 @@
       state.view = 'source';
       state.saves = null;
       state.pictureNote = '';
+      forgetProblem();
+      onBusy(false); // the message of the last game goes with it
       await loadPictures(editor);
       render();
       const saves = await actions.run('save-editor-library') || [];
@@ -251,7 +257,7 @@
 
     function sourceView() {
       const editor = state.editor;
-      const nodes = [back(() => { state.view = 'hub'; render(); }, t('All games'))];
+      const nodes = [back(() => { state.view = 'hub'; forgetProblem(); onBusy(false); render(); }, t('All games'))];
       const banner = el(document, 'header', 'se-banner');
       const title = el(document, 'div', 'se-banner-text');
       title.append(el(document, 'h3', 'se-heading', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')));
@@ -263,16 +269,7 @@
       else if (!state.saves.length) {
         library.append(el(document, 'p', 'card-hint', t`No save of this game in the Library. Download it from the PS5 first (title ${editor.titleIds.slice(0, 3).join(', ')}…).`));
       } else {
-        const list = el(document, 'ul', 'se-saves');
-        for (const save of state.saves) {
-          const item = el(document, 'li', 'se-save');
-          const label = el(document, 'span', 'se-save-name', save.title || save.file);
-          label.dataset.youtubePrivate = '';
-          item.append(label, el(document, 'span', 'se-save-meta', `${titleOf(save.titleId)} · ${save.file}`),
-            button(document, t('Decrypt and edit'), () => decryptAndEdit(save), 'btn-primary'));
-          list.append(item);
-        }
-        library.append(list);
+        library.append(...libraryList.view(document, state.saves, editor, save => { void decryptAndEdit(save); }));
       }
       const local = el(document, 'section', 'card se-source');
       const kind = fileKind(editor);
@@ -304,6 +301,7 @@
           : t`Based on the editor of ${editor.author} (${editor.license}).`, ' ', link);
       }
       if (state.needsKeys) nodes.push(keysView(editor));
+      if (state.sourceError) nodes.push(el(document, 'p', 'se-error', state.sourceError));
       nodes.push(library, local, picturesView(editor), credit);
       return nodes;
     }
@@ -318,7 +316,6 @@
         onBusy(true, t('Opening the save…'));
         try {
           await api.keys({ editor: editor.id, target: file });
-          state.keysError = '';
           await openEditor(state.target);
         } catch (error) { state.keysError = error.message; render(); } finally { onBusy(false); }
       }, 'btn-primary');
@@ -390,12 +387,16 @@
     }
 
     async function decryptAndEdit(save) {
+      const { editor } = state;
+      forgetProblem();
+      render();
       onBusy(true, t('Decrypting your save…'));
       await api.note(`[${state.editor.id}] decrypting ${titleOf(save.titleId)} ${save.file} from the Library`);
       try {
         const workspace = await actions.run('save-editor-decrypt', { key: save.key });
         if (!workspace) { onBusy(false, t('The save was not decrypted. See the Library for details.')); return; }
         const folder = await api.find(workspace);
+        if (state.editor !== editor) return;
         if (!folder) { onBusy(false, t('The decrypted save has no file this editor can read.')); return; }
         state.fromLibrary = true;
         await openEditor(folder);
@@ -411,13 +412,26 @@
       try { await openEditor(found); } finally { onBusy(false); }
     }
 
+    // What a save answered belongs to its editor, and to that save: it does not
+    // stay on the page of another game, nor when the next save is opened.
+    function forgetProblem() {
+      state.message = '';
+      state.messageError = false;
+      state.needsKeys = false;
+      state.keysError = '';
+      state.sourceError = '';
+    }
+
     async function openEditor(target) {
+      const { editor } = state;
       state.target = target;
       state.result = null;
-      state.message = '';
-      state.needsKeys = false;
+      forgetProblem();
       try {
-        state.data = await api.inspect({ editor: state.editor.id, target });
+        const data = await api.inspect({ editor: editor.id, target });
+        // The player went to another game while the save was being read.
+        if (state.editor !== editor) return;
+        state.data = data;
         if (state.data.target) state.target = state.data.target;
         if (state.data.needsKeys) {
           state.needsKeys = true;
@@ -426,9 +440,10 @@
           return;
         }
       } catch (error) {
+        if (state.editor !== editor) return;
         state.view = 'source';
+        state.sourceError = error.message;
         render();
-        container.append(el(document, 'p', 'se-error', error.message));
         return;
       }
       // A userdata file opens its folder: show the character it holds.

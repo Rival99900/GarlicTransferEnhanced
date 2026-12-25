@@ -1712,14 +1712,24 @@ window.GarlicUiActions.register('encrypt-current-save', () => themeSaveAction(()
 // GarlicTransfer Enhanced 0.6.0: the Save Editor page decrypts a Library save
 // here (same flow and options as the Decrypt button), edits the decrypted files
 // with its own editors, then sends the user back here to encrypt them.
+// Every save of the Library, whatever account its page shows.
+function allMySaves() { return (storageInventory?.entries || []).flatMap(entry => entry.files.map(file => ({ entry, file }))); }
 window.GarlicUiActions.register('save-editor-library', async () => {
   if (!loadedLocalPath) await refreshLibraryPage();
-  return mySaves.map(save => ({ key: localSaveKey(save), entryId: save.entry.id, file: save.file.file,
+  const names = new Map(cmpLocalUsers.map(user => [String(user.id).toLowerCase(), user.name]));
+  return allMySaves().map(save => ({ key: localSaveKey(save), entryId: save.entry.id, file: save.file.file, size: save.file.size, modifiedAt: save.file.modifiedAt,
     titleId: save.entry.titleId || save.entry.title || '', title: save.entry.name || save.entry.gameName || '', owner: save.entry.owner || '',
-    platform: savePlatform(save.entry) || '' }));
+    ownerName: names.get(String(save.entry.owner || '').toLowerCase()) || '', platform: savePlatform(save.entry) || '' }));
 });
 window.GarlicUiActions.register('save-editor-decrypt', ({ key }: any = {}) => runMyOperation(async () => {
-  const save = mySaves.find(item => localSaveKey(item) === key);
+  const wanted = item => localSaveKey(item) === key;
+  // The Library shows one account: the save of another one needs all of them.
+  if (!mySaves.some(wanted) && allMySaves().some(wanted)) {
+    myControls.localUserSelect.value = '';
+    appliedLocalOwner = '';
+    await refreshMySaves(storageInventory);
+  }
+  const save = mySaves.find(wanted);
   if (!save) throw new Error(uiText('This save is no longer in the Library.'));
   applyMySaveSelection(save);
   if (!await decryptInputs(window.saveEditor.localFile(localSaveOptions(save)))) return null;
@@ -1997,7 +2007,7 @@ async function openResignAccount(_event?, group = null) {
   const draft = { save: selectedLocalSave, key: localSaveKey(selectedLocalSave), opener: document.activeElement,
     options: group ? null : localSaveOptions(), group, loading: true };
   resignDraft = draft;
-  myControls.resignHeading.textContent = uiText(group ? 'Resign game saves' : 'Resign save');
+  myControls.resignHeading.textContent = group ? uiText('Resign game saves') : uiText('Resign save');
   myControls.resignError.textContent = '';
   myControls.resignStatus.textContent = uiText('Loading saved accounts…');
   myControls.resignAccountSelect.replaceChildren();
