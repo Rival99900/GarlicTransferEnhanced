@@ -1164,5 +1164,14 @@
     "Using each save’s current account.": "使用每个存档的当前账号。",
     "Choose the target account.": "请选择目标账号。",
     "Account display updated.": "账号显示已更新。",
+    "Edit the saves of GTA VI, God of War, Bloodborne, Sekiro, Elden Ring, Resident Evil and more: attributes, items, cars, bosses. Pick a game; a save of the Library is decrypted for you.": "编辑 GTA VI、战神、血源诅咒、只狼、艾尔登法环、生化危机等游戏的存档：属性、物品、汽车、首领。选择一个游戏；库中的存档会自动为你解密。",
+    "This is a modified version, not the official one: its author does not make, check or support it.": "这是修改版，不是官方版本：原作者没有制作、检查或支持它。",
+    "Choose the key file…": "选择密钥文件…",
+    "Choose the key file": "选择密钥文件",
+    "Key file": "密钥文件",
+    "This save is still encrypted by the game": "此存档仍被游戏加密",
+    "A save decrypted by GarlicSaves opens directly. This one was decrypted by another tool, which left the encryption of the game: choose the key file of that tool (gta6_save_tool.py, or a .json with the same keys). Only its keys are read, and they stay on this computer.": "由 GarlicSaves 解密的存档可以直接打开。此存档由其他工具解密，仍保留游戏本身的加密：请选择该工具的密钥文件（gta6_save_tool.py，或包含相同密钥的 .json）。只会读取其中的密钥，并且密钥只保存在这台电脑上。",
+    "Open another save?": "打开另一个存档？",
+    "Open it": "打开",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

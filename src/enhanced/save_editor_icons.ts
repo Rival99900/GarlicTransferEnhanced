@@ -101,6 +101,9 @@
     [/claw|fist|caestus|cestus|knuckle|manikin|hookclaws/i, 'fist'],
   ];
   const BY_CATEGORY: [RegExp, string][] = [
+    // GTA VI, God of War and Sekiro.
+    [/^weapon finishes$/i, 'star'], [/^weapon camos$/i, 'gem'], [/^(tops|underwear|other clothes)$/i, 'body'], [/^bottoms$|^shoes$|^waist armour$/i, 'legs'], [/^hats and masks$|^glasses$|^hairstyles$/i, 'head'], [/^(jewellery|piercings)$/i, 'ring'], [/^bags$/i, 'bag'], [/^make-up/i, 'heart'], [/^phone$/i, 'map'],
+    [/^(chest armour|valhalla armour)$/i, 'body'], [/^wrist armour$/i, 'arms'], [/pommels$/i, 'sword'], [/^(runes|enchantments)$/i, 'gem'], [/^runic attacks$|^valhalla$/i, 'spell'], [/^atreus$/i, 'bow'], [/^(skills|combat arts|ninjutsu)$/i, 'star'], [/^(resources|stats)$/i, 'ore'], [/^hero upgrades$/i, 'heart'], [/^experience$/i, 'level'], [/^artifacts$|^lore$/i, 'spell'], [/^prosthetic/i, 'arms'], [/^memories$/i, 'soul'],
     [/^blood gems$/i, 'gem'], [/^caryll runes$/i, 'relic'], [/^chalices$/i, 'soul'], [/^gestures/i, 'gesture'],
     [/^(headgear)$/i, 'head'], [/^armour$/i, 'body'], [/^bracers$/i, 'arms'], [/^leg armour$/i, 'legs'], [/^(gourds|drinks|medicines|soaks)$/i, 'potion'], [/^curios$|^accessories$|^vessels$/i, 'amulet'], [/^spirits$/i, 'soul'], [/^(ingredients|seeds)$/i, 'herb'], [/^phantom edges$/i, 'sword'], [/^(quest items|books and records)$/i, 'map'],
     [/^ammo/i, 'ammo'], [/^healing/i, 'med'], [/^maps/i, 'map'], [/^recipes/i, 'spell'], [/^treasures/i, 'gem'], [/^charms/i, 'amulet'], [/weapon parts|attachments/i, 'gear'], [/^crafting/i, 'ore'], [/^food/i, 'meat'], [/body armor/i, 'body'], [/bonus items|special items/i, 'relic'],
@@ -117,6 +120,7 @@
     if (item.icon && SHAPES[item.icon]) return item.icon;
     const [category, name] = [String(item.category || ''), String(item.name || '')];
     if (/^(armor|costumes|attire)$/i.test(category)) return HEAD.test(name) ? 'head' : ARMS.test(name) ? 'arms' : LEGS.test(name) ? 'legs' : 'body';
+    if (item.kind && /^weapons$/i.test(category)) return { melee: 'dagger', thrown: 'bomb', launcher: 'bomb', pistol: 'pistol', revolver: 'pistol' }[item.kind] || 'rifle';
     if (/^(weapons|bows|catalysts|(right|left) hand weapons)$/i.test(category)) return WEAPONS.find(([word]) => word.test(name))?.[1] || 'sword';
     if (/\bkey\b/i.test(category)) return 'key';
     if (/consumable|goods|items|throwable/i.test(category)) {

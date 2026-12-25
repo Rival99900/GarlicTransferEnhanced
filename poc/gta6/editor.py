@@ -45,7 +45,7 @@ CLOTHES = {
 }
 # The barber gives the hairstyles, with the look that goes with them.
 ADDED = [name for name in CLOTHES.values() if name != "Hairstyles"]
-WEAPONS, FINISHES, PARTS, AMMO, CONSUMABLES = "Weapons", "Weapon finishes", "Weapon parts", "Ammo", "Consumables"
+WEAPONS, FINISHES, PARTS, CAMOS, AMMO, CONSUMABLES = "Weapons", "Weapon finishes", "Weapon parts", "Weapon camos", "Ammo", "Consumables"
 WEAPON_KINDS = {
     "melee": "Melee", "pistol": "Pistol", "revolver": "Revolver", "smg": "SMG", "shotgun": "Shotgun", "assault_rifle": "Assault rifle", "sniper_rifle": "Sniper rifle",
     "machine_gun": "Machine gun", "tactical_rifle": "Tactical rifle", "small_game_rifle": "Small game rifle", "thrown": "Thrown", "launcher": "Launcher",
@@ -72,6 +72,7 @@ REFUSED = {
     "spot_taken": "This place of the garage is taken",
     "garage_layout": "The garages of this save are not laid out as the game writes them",
     "inventory_damaged": "The inventory of this save is damaged: another tool may have written it",
+    "several_rows": "This character owns several of these, where the barber keeps one: remove the others in the Items tab first",
     "autosave_too_big": "The Autosave has no room left for this",
     "plate_characters": "A plate only takes letters A to Z and digits",
     "plate_too_long": "A plate takes 3 characters on each side of the emblem, or 8 without a space",
@@ -164,8 +165,8 @@ def inspect(target, kept):
             "id": who, "file": box.path.name, "name": name_of(who), "place": slot_name(box),
             "fields": fields(read, number, who),
             "inventory": inventory(read, number, who),
-            "canAdd": [WEAPONS, FINISHES, PARTS, AMMO, CONSUMABLES, *ADDED],
-            "separateCopies": [WEAPONS, FINISHES, PARTS, *CLOTHES.values()],
+            "canAdd": [WEAPONS, FINISHES, PARTS, CAMOS, AMMO, CONSUMABLES, *ADDED],
+            "separateCopies": [WEAPONS, FINISHES, PARTS, CAMOS, *CLOTHES.values()],
             "panels": [*shared, *own_panels(read, number, who)],
             "panelsName": "World and progress",
             "places": [{"id": "bag", "name": "Inventory"}],
@@ -435,11 +436,12 @@ def place_of(read, car):
 
 def catalog():
     """Every item the engine can add. `for`: the character it fits; both when absent."""
-    found = {name: [] for name in (WEAPONS, FINISHES, PARTS, AMMO, CONSUMABLES, *ADDED)}
-    names = {}
+    found = {name: [] for name in (WEAPONS, FINISHES, PARTS, CAMOS, AMMO, CONSUMABLES, *ADDED)}
+    names, kinds = {}, {}
     whole = items.catalog()["items"]
     for entry in whole:
         if entry["k"] == "weapon":
+            kinds[entry["id"]] = weapon_kind(entry.get("n"))
             names[entry["id"]] = entry.get("t") or garmentnames.label(int(entry["id"], 16)) or entry["id"]
     for entry in whole:
         id, tags = entry["id"], entry.get("tg", [])
@@ -452,7 +454,7 @@ def catalog():
                 continue
             for gun in entry.get("g", []):
                 if gun in names:
-                    found[FINISHES if entry["k"] == "weapon_kit" else PARTS].append({**one, "id": f"{id}@{gun}", "note": names[gun]})
+                    found[{"weapon_kit": FINISHES, "attachment": PARTS}.get(entry["k"], CAMOS)].append({**one, "id": f"{id}@{gun}", "kind": kinds[gun], "note": names[gun]})
         else:
             category = CLOTHES.get(entry["cat"])
             if category in ADDED:
@@ -468,7 +470,7 @@ def catalog():
 
 def weapon_kind(name):
     words = (name or "").split("_")
-    return {"autorifle": "assault_rifle", "sniper": "sniper_rifle", "heavy": "machine_gun", "tacrifle": "tactical_rifle", "launched": "launcher"}.get(words[1], words[1]) if len(words) > 1 else "melee"
+    return {"autorifle": "assault_rifle", "pistol": "revolver" if "revolver" in words else "pistol", "sniper": "sniper_rifle", "heavy": "machine_gun", "tacrifle": "tactical_rifle", "launched": "launcher"}.get(words[1], words[1]) if len(words) > 1 else "melee"
 
 
 # ── Quick changes ──
@@ -674,7 +676,7 @@ def item_edits(save, number, who, changes, first, second):
             pocket[item["id"]] = int(item.get("quantity") or 1)
         elif category == AMMO:
             loads_added.append(item["id"])
-        elif category in (WEAPONS, FINISHES, PARTS) or category in CLOTHES.values():
+        elif category in (WEAPONS, FINISHES, PARTS, CAMOS) or category in CLOTHES.values():
             id, _, gun = item["id"].partition("@")
             added.append({"owner": who, "item": id, **({"gun": gun} if gun else {})})
         else:

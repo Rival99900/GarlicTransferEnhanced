@@ -289,21 +289,22 @@
           : t`Open the decrypted ${kind} file of the game, or the folder that holds it.`),
         row);
       const credit = el(document, 'p', 'card-hint se-credit');
-      credit.append(isOurs(editor) ? t`GarlicTransfer Enhanced's own editor (${editor.license}).`
-        : t`Based on the editor of ${editor.author} (${editor.license}).`, ' ');
       const link = el(document, 'a', '', editor.upstream);
       link.href = '#';
       link.addEventListener('click', event => { event.preventDefault(); api.openLink?.(editor.upstream); });
-      credit.append(link);
+      if (editor.notice) {
+        // The words its license asks to keep as they are, with the link in them.
+        const words = el(document, 'span');
+        const [before, after] = editor.notice.split(editor.upstream);
+        words.dataset.i18nSkip = '';
+        words.append(before, link, after || '');
+        credit.append(words, ' ', t('This is a modified version, not the official one: its author does not make, check or support it.'));
+      } else {
+        credit.append(isOurs(editor) ? t`GarlicTransfer Enhanced's own editor (${editor.license}).`
+          : t`Based on the editor of ${editor.author} (${editor.license}).`, ' ', link);
+      }
       if (state.needsKeys) nodes.push(keysView(editor));
       nodes.push(library, local, picturesView(editor), credit);
-      if (editor.notice) {
-        // The words its license asks to keep as they are.
-        const notice = el(document, 'p', 'card-hint se-credit');
-        notice.dataset.i18nSkip = '';
-        notice.append(el(document, 'span', '', editor.notice));
-        nodes.push(notice, el(document, 'p', 'card-hint se-credit', t('This is a modified version, not the official one: its author does not make, check or support it.')));
-      }
       return nodes;
     }
 

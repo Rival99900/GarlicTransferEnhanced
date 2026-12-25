@@ -171,6 +171,84 @@
     [/upgrade|time bonus|defense i|speed up|impact i|toughness|guard up|quick reload|masochist|vengeance|brawler|adrenaline|health regen|ada wong/, 'm_medal'], [/transfusion/, 'm_potion_red'], [/flashlight/, 'm_torch'], [/track|receiver|relay|distributor/, 'm_chip'], [/pencil/, 'm_feather'], [/jack\b/, 'm_cutters'], [/lungs/, 'm_meat'], [/double helix/, 'm_crystal_blue'], [/filter|component/, 'm_gears'],
   ];
 
+  // ── What only GTA VI has ──
+  const GUNS: Record<string, string> = {
+    pistol: 'm_pistol', revolver: 'm_revolver', smg: 'm_smg', shotgun: 'm_shotgun', assault_rifle: 'm_rifle', tactical_rifle: 'm_rifle_tan', sniper_rifle: 'm_sniper', small_game_rifle: 'm_sniper', machine_gun: 'm_machinegun', launcher: 'm_launcher', thrown: 'm_grenade',
+  };
+  const MELEE: Rule[] = [
+    [/machete|katana|sword/, 'm_curved'], [/knife|cutter|cleaver|shank/, name => (/combat|soldier|hunting|bushcraft/.test(name) ? 'knife_combat' : /kitchen|fillet|chef|cleaver/.test(name) ? 'knife_kitchen' : /tactical|edc/.test(name) ? 'knife_tactical' : 'knife')], [/golf/, 'm_golf'], [/bat\b|cue|paddle|plank/, 'm_bat'], [/baton|nightstick|flashlight|cane/, 'm_baton'],
+    [/sledge|hammer/, 'm_hammer'], [/axe|hatchet/, 'm_axe'], [/wrench/, 'wrench'], [/crowbar|jimmy/, 'm_crowbar'], [/pipe|poker|iron/, 'm_poker'], [/knuckle/, 'm_knuckles'], [/bottle/, 'm_beer'], [/rod\b/, 'm_staff_wood'], [/./, 'm_baton'],
+  ];
+  const THROWN: Rule[] = [[/sticky|c4|mine/, 'm_sticky'], [/molotov/, 'm_firebomb'], [/flash|smoke|tear/, 'grenade_flash'], [/rpg|h-at|rocket/, 'm_rocket'], [/dynamite/, 'dynamite'], [/./, 'm_grenade']];
+  const FITTED: Rule[] = [
+    [/suppressor|muzzle|brake|compensator|flash hider|choke/, 'm_suppressor'], [/scope|sight|optic|\bdot\b|magnif|reflex|holo/, 'scope'], [/round|magazine|\bmag\b|drum|clip|shell/, 'm_mag'], [/stock|grip|polymer|wood|rubber|wrap|leather|pearl/, 'm_grip'], [/barrel|short|long|heavy|"/, 'm_barrel'], [/trigger|competition/, 'm_trigger'],
+    [/light|laser|torch/, 'laser'], [/camo|paint|gold|chrome|steel|finish|plating|color|colour|black|pink|dusk|dawn/, 'm_spray'], [/charm|sticker/, 'm_medal'],
+  ];
+  const WORN: Record<string, Rule[]> = {
+    tops: [[/bikini|bra\b|bralette/, 'm_swimwear'], [/jacket|coat|hoodie|blazer|sweater|cardigan|windbreaker|puffer|sweatshirt|vest/, name => (/red|orange|pink|burgundy/.test(name) ? 'm_jacket_red' : 'm_jacket')], [/dress|gown|robe/, 'm_robe_red'], [/./, name => (/pink|red|purple|magenta|coral|orange/.test(name) ? 'm_tee_pink' : /white|gr[ae]y|cream|beige|ivory|silver/.test(name) ? 'm_tee_white' : 'm_tee')]],
+    bottoms: [[/swim|bikini/, 'm_swimwear'], [/skirt/, 'm_skirt'], [/./, 'm_jeans']], shoes: [[/boot|heel/, 'm_boots'], [/./, name => (/blue|white|navy|green|aqua|teal/.test(name) ? 'm_sneaker_blue' : 'm_sneaker')]],
+    hats: [[/mask|balaclava|bandana|face/, 'm_mask_gold'], [/helmet/, 'm_helm'], [/straw|sun|cowboy|bucket|fedora|boater/, 'm_hat'], [/./, name => (/blue|navy|white|gr[ae]y|green/.test(name) ? 'm_cap_blue' : 'm_cap')]],
+    glasses: [[/./, 'm_shades']], underwear: [[/./, 'm_swimwear']], bags: [[/glove/, 'm_glove'], [/./, 'm_bag_hand']], phone: [[/./, 'm_phone']], piercings: [[/./, name => (/gold/.test(name) ? 'm_ring_gold' : 'm_ring_white')]],
+    jewellery: [[/watch/, 'm_wristwatch'], [/necklace|chain|pendant|choker/, 'm_amulet'], [/bracelet|bangle|cuff/, 'm_bangle'], [/ring/, 'm_ring_gold'], [/./, 'm_wristwatch']], other: [[/helmet/, 'm_helm'], [/glove/, 'm_glove'], [/watch/, 'm_wristwatch'], [/mask/, 'm_mask_gold'], [/./, 'm_cloth']],
+    cosmetics: [[/./, 'm_lipstick']], hair: [[/./, 'm_scissors']],
+  };
+  const POCKETS: Record<string, string> = { adrenaline: 'm_syringe', zombix: 'm_med_bottle', cigarettes: 'm_cigarettes', cigar: 'm_cigar', vape: 'm_vape', joint: 'm_joint', manifestick: 'm_crystal_purple', manifestick_pure: 'm_crystal_blue', coke: 'm_powder', trauma_kit: 'm_medkit', first_aid: 'first_aid_spray' };
+  function cityOf(item) {
+    const [category, name, kind] = [item.category, String(item.name || '').toLowerCase(), item.kind];
+    if (category === 'Weapons' || category === 'Weapon finishes') {
+      if (kind === 'melee' || (!kind && /knife|club|bat\b|baton|hammer/.test(`${name} ${item.note || ''}`.toLowerCase()))) return first(MELEE, `${name} ${category === 'Weapons' ? '' : item.note || ''}`.toLowerCase());
+      if (kind === 'thrown' || /grenade|bomb|molotov/.test(name)) return first(THROWN, name);
+      return /h-at|rpg/.test(name) ? 'm_rocket' : GUNS[kind] || 'm_pistol';
+    }
+    if (category === 'Weapon camos') return tinted('m_spray', { red: '', blue: '_blue', green: '_green', yellow: '_gold', purple: '_purple', white: '_white' }, ['', '_blue', '_green', '_gold', '_purple'][name.length % 5])(name);
+    if (category === 'Weapon parts') return first(FITTED, name) || GUNS[kind] || 'm_gears';
+    if (category === 'Ammo') return /rpg/.test(name) ? 'm_rocket' : /grenade/.test(name) ? 'm_grenade' : /sticky/.test(name) ? 'm_sticky' : /flash/.test(name) ? 'grenade_flash' : /flare/.test(name) ? 'm_rounds_red' : /shotgun/.test(name) ? 'm_ammo_red' : /stun|shocker|coil/.test(name) ? 'm_battery' : /spear/.test(name) ? 'm_bolt' : 'm_ammo';
+    if (category === 'Consumables') return POCKETS[kind] || (/kit/.test(name) ? 'm_medkit' : /bar|snack/.test(name) ? 'm_bar' : /aid/.test(name) ? 'm_medkit' : 'm_pills_white');
+    return first(WORN[kind] || WORN.other, name);
+  }
+
+  // ── What only a God of War has ──
+  const NORSE: Rule[] = [
+    [/blood mead/, 'm_mead'], [/i[ðd]unn|apple|fruit/, 'm_apple'], [/hacksilver/, 'm_coin_silver'], [/chaos (flame|spark)|chaos crest|primordial/, 'm_fire'], [/frozen (flame|spark)|glacial|eternal frost|chilling/, 'm_crystal_blue'], [/gale (flame|spark)/, 'm_crystal_green'], [/blades attunement|blade/, 'm_chaos_blade'], [/leviathan|axe\b/, 'm_leviathan'], [/draupnir|spear/, 'm_draupnir'],
+    [/dew of (strength|health|vitality)/, 'm_tear_red'], [/dew of (cooldown|luck)/, 'm_tear_gold'], [/dew of defen/, 'm_tear_green'], [/dew of runic/, 'm_tear_blue'], [/dew/, 'm_tear_purple'], [/resurrect/, 'm_runestone_green'], [/entry stone|rage stone|slumbering/, 'm_runestone_red'], [/hilt/, 'm_handle'], [/key\b/, 'key_brass'], [/tooth/, 'm_fang'], [/claw/, 'm_claw'], [/tear\b|tears\b/, 'm_tear_blue'],
+    [/skull/, 'm_skull'], [/helm|helmet/, 'm_helm'], [/hand\b/, 'm_glove'], [/bone/, 'm_bone'], [/scraps|rawhide|leather/, 'm_hide'], [/scale/, 'm_scale'], [/ember|coals|slag|ashes|crest/, 'm_ember'], [/dust|mist|haze/, 'm_dust'], [/remnant|rubble|fossil|heart/, 'm_stone_dark'], [/ingot|steel|iron|metal|alloy|gold\b/, name => (/gold/.test(name) ? 'm_ingots_gold' : 'm_ingots')],
+    [/crystal|shard|fragment/, 'm_crystal_purple'], [/ring\b/, 'm_ring_gold'], [/coin|token/, 'm_coin_old'], [/seal/, 'm_ring_seal'], [/whetstone|ore\b|stone/, 'm_stone'], [/timber|stonewood|root/, 'm_timber'], [/cup/, 'm_cup'], [/meal/, 'm_meat'], [/horn/, 'm_horn'], [/seed/, 'm_seeds'], [/scroll|journal|poems|lore|tablet|map/, 'm_scroll'], [/hammer/, 'm_hammer'], [/trap|broken belt|bracers|cuirass/, 'm_bracer'], [/thread/, 'm_spool'], [/health|vital/, 'm_orbs_green'], [/rage|fury/, 'm_orbs_red'], [/unlock|cipher|flag|reward|upgrade|triumph|chosen/, 'm_medal'], [/leaves|leaf/, 'm_leaf_gold'], [/jewel|heirloom|gem/, 'm_gem_green'], [/essence|breath|scream|echo|crackle/, 'm_soul_blue'], [/eye/, 'm_eye'], [/glaive|gambanteinn/, 'm_glaive'], [/breaker/, 'm_hammer'], [/brand|mark/, 'm_medal'], [/cinder|sacrifice/, 'm_ember'], [/talisman/, 'm_talisman'], [/xp\b/, 'm_star_gold'], [/rune/, 'm_rune'], [/trophy/, 'm_medal'], [/pouch|offerings/, 'm_sack'], [/orb|echo/, 'm_orbs_blue'], [/artifact|trib|left behind/, 'm_chest'],
+  ];
+  function norseOf(item) {
+    const [category, name] = [String(item.category || ''), String(item.name || '').toLowerCase()];
+    const shade = (start, standard) => start + (/fire|burn|muspel|blaz|magma|flame|strength|chaos|rage|fury|hades/.test(name) ? 'red' : /frost|ice|nifl|runic|magic|cooldown|mist/.test(name) ? 'blue' : /health|vital|heal|surviv|life/.test(name) ? 'green' : /luck|gold|xp|hacksilver/.test(name) ? 'gold' : standard);
+    if (/chest armour|^armour|valhalla armour/i.test(category)) return /rond/.test(name) ? 'm_shield_small' : /leather|hide|wrap|traveler|hunter|bear/.test(name) ? 'm_tunic' : /royal|gold|zeus|sól|radiance|gullin|dwarven|majestic/.test(name) ? 'm_lamellar_gold' : /steel|breastplate|berserker|ares|dragon|scale/.test(name) ? 'm_plate' : 'm_lamellar';
+    if (/wrist/i.test(category)) return /gauntlet|gauntle|fist/.test(name) ? 'm_gauntlet' : 'm_bracer';
+    if (/waist/i.test(category)) return 'm_skirt';
+    if (/runes/i.test(category)) return shade('m_enchant_', ['purple', 'white', 'gold', 'blue'][[...String(item.ref || name)].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 4]);
+    if (/enchant/i.test(category)) return shade('m_enchant_', 'purple');
+    if (/runic attack/i.test(category)) return shade('m_runestone_', /chaos|blade|hyperion|spartan|furies|titans|nemean|prometheus|apollo|artemis|icarus|tartarus/.test(name) ? 'red' : 'blue');
+    if (/axe pommel/i.test(category)) return 'm_pommel_axe';
+    if (/blades pommel/i.test(category)) return 'm_pommel_blades';
+    if (/shield/i.test(category)) return 'm_guardian';
+    if (/atreus/i.test(category)) return /bow/.test(name) ? 'm_bow' : /arrow|quiver/.test(name) ? 'm_arrow_light' : /tunic|vestment|guard/.test(name) ? 'm_tunic' : 'm_dagger';
+    if (/skills/i.test(category)) return /rage/.test(name) ? 'm_fire' : /blade/.test(name) ? 'm_chaos_blade' : /axe/.test(name) ? 'm_leviathan' : 'm_gesture';
+    if (/talisman/i.test(category)) return /stone/.test(name) ? 'm_runestone_blue' : /horn/.test(name) ? 'm_horn' : /amulet/.test(name) ? 'm_amulet' : shade('m_talisman_', 'blue').replace('_gold', '');
+    if (/lore/i.test(category)) return /brooch/.test(name) ? 'm_medal' : 'm_scroll';
+    return first(NORSE, name) || (/key/i.test(category) ? 'm_chest' : 'm_sack');
+  }
+
+  // ── What only Sekiro has ──
+  const ASHINA: Rule[] = [
+    [/firecracker|spark\b/, 'm_firecracker'], [/shuriken|kunai|gouging/, 'm_shuriken'], [/sen throw/, 'm_coin'], [/flame vent|sacred flame|leaping flame/, 'm_flamer'], [/\baxe/, 'm_axe'], [/mist raven/, 'm_feather_dark'], [/sabimaru/, 'm_dagger_curved'], [/umbrella/, 'm_umbrella'], [/abduction|vortex/, 'm_fan_leaf'], [/spear/, 'm_spear'], [/whistle|echo|malcontent/, 'm_whistle'],
+    [/^memory|^remnant|another's memory/, name => (/remnant/.test(name) ? 'm_memory_blue' : 'm_memory')], [/prayer bead/, 'm_prayer_bead'], [/prayer necklace/, 'm_beads'], [/spirit emblem|confetti|promissory/, 'm_paper_emblem'], [/healing gourd|green mossy/, 'm_gourd_jade'], [/withered red/, 'm_gourd_red'], [/purple gourd/, 'm_gourd_dark'], [/gourd seed/, 'm_seeds'], [/pellet|sugar|spiritfall/, name => (/ako/.test(name) ? 'm_pills' : /ungo/.test(name) ? 'm_pills_green' : /gokan|yasha/.test(name) ? 'm_pills_gold' : /gachiin/.test(name) ? 'm_pills_dark' : 'm_pills_white')],
+    [/red lump/, 'm_gem_red'], [/rice/, 'm_cup'], [/persimmon/, 'm_fruit_red'], [/fine snow|powder|mercury/, name => (/yellow/.test(name) ? 'm_dust_gold' : /black/.test(name) ? 'gunpowder' : 'm_powder')], [/liver|viscera/, 'm_meat'], [/bite down|tooth/, 'm_fang'], [/medicine|agent/, 'm_powder_green'], [/balloon/, 'm_pearl_red'], [/purse/, 'm_coin'], [/jizo|idol/, 'm_effigy'], [/bell/, 'm_bell'], [/tanto|kusabimaru|mortal blade/, 'm_katana'], [/monocular/, 'monocle'], [/shard/, 'm_chunk'], [/ash\b/, 'm_dust'], [/oil/, 'm_jar'], [/snap seed/, 'm_seeds'], [/grass/, 'm_grass_gold'], [/tally/, 'm_slab_gold'], [/scroll/, 'm_scroll'], [/blood/, 'm_vial'],
+    [/droplet|tears/, name => (/sakura/.test(name) ? 'm_tear_purple' : 'm_tear_red')], [/scrap (iron|magnetite)|adamantite/, 'm_ingots_dark'], [/wax/, 'm_candle'], [/lapis/, 'm_gem_blue'], [/prosthetic$/, 'm_prosthetic'], [/text|letter|note\b|diary|chapter|scrap|catalogue|description|sutra|memo/, 'm_scroll'], [/lotus/, 'm_lotus'], [/flower|branch/, 'm_flower_white'], [/shelter stone/, 'm_stone'], [/mask/, 'm_mask'], [/charm/, 'm_amulet'], [/carp|bait|whisker/, 'm_scale_red'], [/pinwheel/, 'm_flower_red'], [/sake|booze/, 'm_jug'], [/water/, 'm_urn_blue'], [/key/, 'key_brass'], [/finger/, 'm_bone'],
+  ];
+  function ashinaOf(item) {
+    const [category, name] = [String(item.category || ''), String(item.name || '').toLowerCase()];
+    if (/combat arts/i.test(category)) return /kick|strike|prayer|praying|monk/.test(name) ? 'm_gesture' : /mortal/.test(name) ? 'm_sword_fire' : /shadow/.test(name) ? 'm_dagger' : 'm_katana';
+    if (/ninjutsu/i.test(category)) return 'm_paper_talisman';
+    if (/attire/i.test(category)) return 'm_robe';
+    if (/skills/i.test(category)) return /medicine/.test(name) ? 'm_gourd_jade' : /karma/.test(name) ? 'm_beads' : /breath/.test(name) ? 'm_lotus_white' : /prosthetic|hook/.test(name) ? 'm_prosthetic' : /carp|water/.test(name) ? 'm_scroll' : 'm_gesture';
+    return first(ASHINA, name) || (/key/i.test(category) ? 'm_chest' : 'm_sack');
+  }
+
   // Function = Modern Of
   // A picture for what distrix11 did not draw, or nothing.
   function modernOf(item) {
@@ -186,7 +264,10 @@
 
   // Function = Model Of
   // The picture of an item: a name that always exists among our models.
-  function modelOf(item) {
+  function modelOf(item, game = '') {
+    if (game === 'gta-6') return cityOf(item);
+    if (game.startsWith('god-of-war')) return norseOf(item);
+    if (game === 'sekiro') return ashinaOf(item);
     const [category, name] = [String(item.category || '').toLowerCase(), String(item.name || '').toLowerCase()];
     if (/^(armor|armour|headgear|bracers|leg armour|costumes)$/.test(category)) return armour(category, name, item);
     if (/relics$/.test(category) || (category === '' && /scene|chalice/.test(name))) {

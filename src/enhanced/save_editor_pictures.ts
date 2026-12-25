@@ -60,7 +60,7 @@
 
   // Function = Bundled Picture
   function bundled(item, id = game) {
-    if (!id.startsWith('resident-evil')) return id ? models.modelOf(item) : '';
+    if (!id.startsWith('resident-evil')) return id ? models.modelOf(item, id) : '';
     const name = String(item.name || '').toLowerCase();
     if (item.category === 'Charms') {
       // Each figure keeps the same charm.
