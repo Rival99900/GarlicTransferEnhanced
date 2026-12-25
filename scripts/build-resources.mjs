@@ -16,7 +16,7 @@ rmSync(target, { recursive: true, force: true });
 function copy(from, to, keep = () => true) {
   cpSync(join(root, from), join(target, to), { recursive: true, dereference: true, filter: file => !/__pycache__|\.pyc$/.test(file) && (statSync(file).isDirectory() || keep(file.replaceAll('\\', '/'))) });
 }
-copy('poc', 'poc', file => /\/poc\/(?:dt_[^/]*\.py|templates\/single-save\.db|local_worker\/(?:BUILD-METADATA\.json|LICENSE|UPSTREAM\.md|README\.md))$/.test(file));
+copy('poc', 'poc', file => /\/poc\/(?:dt_[^/]*\.py|gta6\/.*|templates\/single-save\.db|local_worker\/(?:BUILD-METADATA\.json|LICENSE|UPSTREAM\.md|README\.md))$/.test(file));
 copy('data/PlayStation-Titles-LICENSE.txt', 'data/PlayStation-Titles-LICENSE.txt'); // the lists are in the app
 copy('data/skins', 'data/skins');
 copy('.github/release-notes', 'release-notes', file => /\/v[^/]*\.md$/.test(file));

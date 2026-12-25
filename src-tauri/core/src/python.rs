@@ -53,10 +53,21 @@ impl Python {
             .env("GTE_ORACLE_WAIT_SECONDS", self.oracle_wait.load(Ordering::Relaxed).to_string());
     }
 
+    /// The GTA VI save editor: 140 modules, kept compiled for this launch.
+    pub fn gta6(&self, args: &[&str], input: Option<&str>) -> Result {
+        let answer = self.run("gta6", args, input, &Cancel::default(), "The GTA VI editor did not answer.")?;
+        if answer["ok"] == true { Ok(answer["result"].clone()) } else { bail!("{}", answer["error"].as_str().unwrap_or("The GTA VI editor did not answer.")) }
+    }
+
     pub fn module(&self, module: &str, args: &[&str]) -> Command {
         let mut command = command(self.program());
         command.args(["-u", "-m", &format!("poc.{module}")]).args(args);
         self.prepare(&mut command);
+        if module == "gta6" {
+            if let Ok(folder) = self.temp.ensure() {
+                command.env_remove("PYTHONDONTWRITEBYTECODE").env("PYTHONPYCACHEPREFIX", folder.join("python"));
+            }
+        }
         command
     }
 

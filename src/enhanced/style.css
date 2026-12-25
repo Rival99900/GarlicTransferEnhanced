@@ -4417,3 +4417,323 @@ body[data-layout="cmp"] .sidebar > .nav {
 .sidebar {
   position: relative;
 }
+
+.se-check:has(input:disabled) {
+  opacity: 0.75;
+}
+
+.se-check .se-field-note {
+  display: block;
+  margin-top: 2px;
+}
+
+.se-keys {
+  border-color: var(--gold);
+}
+
+.se-slots {
+  max-width: min(420px, 100%);
+}
+
+/* ── Garage (GTA VI) ── */
+.se-garage {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.se-garage-list,
+.se-garage-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: clamp(380px, calc(100vh - 395px), 1100px);
+  padding: 12px;
+}
+
+.se-garage-cars {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.se-garage-car {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text);
+  text-align: left;
+  white-space: normal;
+}
+
+.se-garage-car:hover:not(:disabled) {
+  border-color: var(--border);
+  filter: none;
+}
+
+.se-garage-car[aria-pressed="true"] {
+  border-color: var(--se-accent);
+  background: color-mix(in srgb, var(--se-accent) 14%, var(--bg-input));
+}
+
+.se-garage-car.se-changed,
+.se-garage-car.se-new {
+  border-color: color-mix(in srgb, var(--success) 65%, var(--border));
+}
+
+.se-garage-car.se-removed {
+  opacity: 0.5;
+}
+
+.se-garage-car-text,
+.se-garage-title,
+.se-look-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.se-garage-title {
+  margin-right: auto;
+}
+
+.se-garage-car-text strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.se-garage-car-text .se-muted {
+  font-size: 11px;
+}
+
+.se-car-picture {
+  width: 100%;
+  aspect-ratio: 264 / 150;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #37284e, #15121f 78%);
+}
+
+.se-garage-stage {
+  position: relative;
+  flex: none;
+  height: clamp(190px, 36%, 380px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(90% 70% at 50% 30%, #6b3a63 0%, #33244b 46%, #141120 100%);
+}
+
+.se-car-stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.se-car-stage:active {
+  cursor: grabbing;
+}
+
+.se-stage-icon {
+  width: 100%;
+  height: 100%;
+  padding: 40px;
+  color: var(--se-accent);
+}
+
+.se-swatches {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  grid-auto-flow: column;
+  gap: 5px;
+}
+
+.se-swatch {
+  width: 20px;
+  min-width: 0;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: var(--se-swatch);
+}
+
+.se-swatch[aria-pressed="true"] {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--se-accent);
+}
+
+.se-stage-note {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  right: 12px;
+  color: rgb(255 255 255 / 72%);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.se-garage-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  margin-top: 12px;
+  padding-right: 4px;
+}
+
+.se-plate-input {
+  max-width: 170px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.se-bad {
+  color: var(--danger-border);
+}
+
+.se-parts {
+  display: grid;
+  gap: 12px;
+}
+
+.se-garage-models,
+.se-look-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  margin-top: 10px;
+}
+
+.se-garage-model {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+}
+
+.se-garage-model:hover:not(:disabled) {
+  border-color: var(--se-accent);
+  filter: none;
+}
+
+.se-garage-model strong {
+  overflow-wrap: anywhere;
+}
+
+.se-garage-model .se-muted {
+  font-size: 11px;
+}
+
+/* ── Look (GTA VI) ── */
+.se-look {
+  display: flex;
+  flex-direction: column;
+  height: clamp(380px, calc(100vh - 395px), 1100px);
+  padding: 14px;
+}
+
+.se-look-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 10px 0;
+}
+
+.se-look-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  margin-bottom: 10px;
+}
+
+.se-look-person {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text);
+  text-align: left;
+  white-space: normal;
+}
+
+.se-look-person:hover:not(:disabled) {
+  border-color: var(--border);
+  filter: none;
+}
+
+.se-look-person[aria-pressed="true"] {
+  border-color: var(--se-accent);
+  background: color-mix(in srgb, var(--se-accent) 14%, var(--bg-input));
+}
+
+.se-look-text strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.se-look-text .se-muted {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.se-portrait {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, hsl(var(--se-hue) 55% 62%), hsl(calc(var(--se-hue) + 50) 55% 34%));
+}
+
+.se-tested {
+  grid-column: 2;
+  justify-self: start;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  color: var(--success);
+  font-size: 11px;
+}
+
+@media (max-width: 1040px) {
+  .se-garage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .se-garage-list {
+    height: auto;
+  }
+
+  .se-garage-cars {
+    grid-auto-columns: 230px;
+    grid-auto-flow: column;
+  }
+}

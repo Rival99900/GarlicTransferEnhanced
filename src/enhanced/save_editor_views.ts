@@ -100,7 +100,7 @@
       const redraw = () => picture.replaceChildren(radar(document, attributes, ctx.form));
       const head = el(document, 'header', 'se-card-head');
       const all = (name, value) => button(document, name, () => ctx.act(name, form => { for (const entry of attributes) form.fields[entry.key] = String(value(entry)); }), 'se-small');
-      head.append(el(document, 'h4', '', 'Attributes'), all('All to 40', entry => Math.min(40, entry.max)), all('All to the maximum', entry => entry.max),
+      head.append(el(document, 'h4', '', 'Attributes'), ...(attributes.every(entry => entry.max > 40) ? [all('All to 40', () => 40)] : []), all('All to the maximum', entry => entry.max),
         all('Back to the save', entry => entry.value));
       for (const entry of attributes) {
         const row = el(document, 'div', 'se-attribute');
@@ -254,10 +254,13 @@
         input.type = 'checkbox';
         input.name = entry.key;
         input.checked = Boolean(Number(now));
+        input.disabled = Boolean(entry.fixed);
         const mark = () => label.classList.toggle('se-changed', Number(input.checked) !== Number(entry.value));
         input.addEventListener('change', () => { mark(); change(input.checked ? 1 : 0); });
         mark();
-        label.append(input, el(document, 'span', '', entry.label));
+        const words = el(document, 'span', '', entry.label);
+        if (entry.note) words.append(el(document, 'small', 'se-field-note', entry.note));
+        label.append(input, words);
         return label;
       }
       const field = el(document, 'div', entry.slider ? 'se-field se-tendency' : 'se-field');
@@ -310,7 +313,7 @@
       const toggles = panel.entries.every(entry => entry.toggle);
       const plain = panel.entries.every(entry => !entry.toggle && !entry.options && !entry.slider && !entry.time);
       const listed = () => matching(panel.entries, view.panelFilter).filter(entry => !view.panelShow || view.panelShow === 'all' || done(panel, entry) === (view.panelShow === 'done'));
-      const setAll = (name, entries, value) => ctx.act(`${panel.title}: ${name}`, form => { for (const entry of entries) (form.panels[panel.id] ||= {})[entry.key] = value; });
+      const setAll = (name, entries, value) => ctx.act(`${panel.title}: ${name}`, form => { for (const entry of entries) if (!entry.fixed) (form.panels[panel.id] ||= {})[entry.key] = value; });
 
       if (panel.entries.length > 8) {
         const search = el(document, 'input', 'se-search');

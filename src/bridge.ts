@@ -164,7 +164,7 @@ function connect() {
     onEvent: on('save-editor:event'),
   };
 
-  root.saveEditors = group('save-editors', { list: 'list', inspect: 'inspect', apply: 'apply', catalog: 'catalog', find: 'find', choose: 'choose', log: 'log', note: 'note', showBackups: 'show-backups',
+  root.saveEditors = group('save-editors', { list: 'list', inspect: 'inspect', apply: 'apply', catalog: 'catalog', find: 'find', choose: 'choose', keys: 'keys', log: 'log', note: 'note', showBackups: 'show-backups',
     pictures: 'pictures', showPictures: 'show-pictures', pictureFiles: 'picture-files', readPicture: 'read-picture', savePicture: 'save-picture' });
 
   root.garlicEnhanced = {

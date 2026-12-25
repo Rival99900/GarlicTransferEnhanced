@@ -12,6 +12,7 @@ mod ds2;
 mod ds3;
 mod er;
 mod god_of_war;
+pub(crate) mod gta6;
 mod gvas;
 mod lop;
 mod nr;
@@ -49,7 +50,8 @@ macro_rules! resident_evil {
     };
 }
 
-const EDITORS: [Editor; 20] = [
+const EDITORS: [Editor; 21] = [
+    Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "bloodborne", inspect: bloodborne::inspect, apply: bloodborne::apply, catalog: bloodborne::catalog },
     Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
     Editor { id: "dark-souls-1", inspect: ds1::inspect, apply: ds1::apply, catalog: ds1::catalog },
@@ -102,10 +104,10 @@ pub fn catalog(id: &str) -> Result {
 /// Dark Souls (userdata), Elden Ring and Nightreign (memory.dat), Lies of P
 /// (ue4savegame.ps4.sav, .dpx.sav), Demon's Souls (USR-DATA), Resident Evil
 /// (data000.bin, data001Slot.bin, data00-1.bin), God of War (memory.dat,
-/// GOWRSAVE10, SAVEDATA).
+/// GOWRSAVE10, SAVEDATA), GTA VI (SARC0000, memory.dat).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {
@@ -125,6 +127,9 @@ fn files_of(id: &str, target: &Path) -> Result<Vec<PathBuf>> {
     if id.starts_with("resident-evil") {
         return resident_evil::data_files(target);
     }
+    if id == "gta-6" {
+        return gta6::files_of(target);
+    }
     if files::is_file(target) && common::userdata_number(&files::name_of(target)).is_none() {
         return Ok(vec![target.into()]);
     }
@@ -138,6 +143,11 @@ fn find_save_folder(root: &Path) -> Option<PathBuf> {
     let mut level = vec![root.to_path_buf()];
     for _ in 0..=FIND_DEPTH {
         let mut next = Vec::new();
+        // GTA VI has a folder for each slot: they open together.
+        let slots: Vec<&PathBuf> = level.iter().filter(|folder| files::entries(folder).is_ok_and(|entries| entries.iter().any(|entry| entry.file && gta6::is_save(&entry.name)))).collect();
+        if let [first, _, ..] = slots[..] {
+            return first.parent().map(Path::to_path_buf);
+        }
         for folder in level {
             let Ok(entries) = files::entries(&folder) else { continue };
             if entries.iter().any(|entry| entry.file && save_file(&entry.name)) {
@@ -224,6 +234,9 @@ impl App {
 
     pub(crate) fn save_editors_command(&self, name: &str, options: &Value) -> Result {
         let (id, target) = (options.key("editor").text(), path_of(options.key("target")));
+        if id == "gta-6" {
+            gta6::use_python(&self.python, &self.places.data);
+        }
         match name {
             "list" => Ok(editors().clone()),
             "catalog" => catalog(id),
@@ -252,6 +265,7 @@ impl App {
                     }
                 }
             }
+            "keys" => gta6::keep_keys(&target),
             "find" => Ok(find_save_folder(&path_of(options)).map_or(Value::Null, |folder| files::text(folder).into())),
             "log" => Ok(self.save_editors_log().into()),
             "note" => {
@@ -302,6 +316,10 @@ impl App {
         }
         if !options.key("file").truthy() {
             return self.pick(Pick { title: crate::i18n::t("Choose the decrypted save folder"), folder: true, ..Default::default() }).into_iter().next();
+        }
+        if kind.starts_with("gta6") {
+            let filters = vec![(crate::i18n::t("Key file"), vec!["py", "json", "txt"]), (crate::i18n::t("All files"), Vec::new())];
+            return self.pick(Pick { title: crate::i18n::t("Choose the key file"), filters, ..Default::default() }).into_iter().next();
         }
         // userdata files have no extension: every file is shown for them.
         let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" => Some("sav"), "data….bin" => Some("bin"), _ => None };

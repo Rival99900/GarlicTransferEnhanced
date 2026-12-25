@@ -24,6 +24,7 @@ sys.meta_path.insert(0, Removed())
 import importlib, pathlib
 for module in sorted(pathlib.Path("poc").glob("dt_*.py")):
     importlib.import_module(f"poc.{module.stem}")
+import poc.gta6.editor
 import hashlib, sqlite3, uuid, zipfile, psutil
 from cryptography.hazmat.primitives import cmac, hashes
 from cryptography.hazmat.primitives.ciphers import algorithms

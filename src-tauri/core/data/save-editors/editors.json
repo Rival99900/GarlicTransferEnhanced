@@ -2,6 +2,26 @@
   "schema": 1,
   "groups": [
     {
+      "id": "gta-6",
+      "name": "Grand Theft Auto VI",
+      "editors": [
+        {
+          "id": "gta-6",
+          "name": "Grand Theft Auto VI",
+          "short": "GTA VI",
+          "platforms": ["PS5"],
+          "titleIds": ["PPSA01547"],
+          "titleName": "Grand Theft Auto VI",
+          "files": "SARC0000, memory.dat",
+          "upstream": "https://github.com/NotHGM/save-garage",
+          "author": "NotHGM",
+          "license": "GPL-3.0",
+          "notice": "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "demons-souls",
       "name": "Demon's Souls",
       "editors": [

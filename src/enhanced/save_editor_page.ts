@@ -24,9 +24,10 @@
   const pictures = root?.GarlicSaveEditorPictures || require('./save_editor_pictures.js');
   const items = root?.GarlicSaveEditorItems || require('./save_editor_items.js');
   const views = root?.GarlicSaveEditorViews || require('./save_editor_views.js');
+  const vice = root?.GarlicSaveEditorVice || require('./save_editor_vice.js');
   const { el, button } = items;
   const HISTORY = 200;
-  const MONEY = ['Souls', 'Runes', 'Ergo', 'Murks', 'Sigs', 'Money', 'Lei', 'CP', 'Points'];
+  const MONEY = ['money:bank', 'Souls', 'Runes', 'Ergo', 'Murks', 'Sigs', 'Money', 'Lei', 'CP', 'Points'];
   const PICTURE_SIZE = 128;
 
   // Function = Title Of
@@ -72,7 +73,7 @@
     const move: any = {};
     const replace: any = {};
     for (const item of kept) {
-      const chosen = Object.entries(form.effects?.[item.ref] || {}).filter(([key, value]) => item.effects?.find(entry => entry.key === key)?.value !== value);
+      const chosen = Object.entries(form.effects?.[item.ref] || {}).filter(([key, value]) => String(item.effects?.find(entry => entry.key === key)?.value) !== String(value));
       if (chosen.length) effects[item.ref] = Object.fromEntries(chosen);
       if (form.move?.[item.ref] && form.move[item.ref] !== (item.place || 'bag')) move[item.ref] = form.move[item.ref];
       if (replaced[item.ref]) {
@@ -105,6 +106,9 @@
     if (repair.length) changes.repair = repair;
     const remove = character.inventory.filter(item => removed[item.ref]).map(item => item.ref);
     if (remove.length) changes.remove = remove;
+    const garage = vice.collectGarage(form);
+    if (garage) changes.garage = garage;
+    if (form.look) changes.look = { id: form.look.id, parts: form.look.parts };
     if (form.add?.length) changes.add = form.add.map(({ icon, ...item }) => item);
     return changes;
   }
@@ -117,6 +121,7 @@
   // Function = Kind Of File
   // What to call the file to open: every editor also opens its save folder.
   function fileKind(editor) {
+    if (editor.id === 'gta-6') return 'SARC0000';
     if (['memory.dat', 'USR-DATA'].includes(editor.files)) return editor.files;
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
@@ -127,7 +132,7 @@
 
   // Function = Listed Changes
   // One line for each change, with what undoes it.
-  function listChanges(character, form) {
+  function listChanges(character, form, data: any = {}) {
     const changes = collectChanges(character, form);
     const lines = [];
     for (const [key, value] of Object.entries(changes.fields || {})) {
@@ -158,7 +163,7 @@
         lines.push({ text: `${panel.title}: ${entry.label} → ${entry.toggle ? (value ? 'on' : 'off') : entry.time ? items.hours(value) : entry.options ? entry.options[value] : value}`, icon: 'gear', undo: now => { delete now.panels[id][key]; } });
       }
     }
-    return lines;
+    return [...lines, ...vice.listVice(data, form)];
   }
 
   // Function = Create Page
@@ -290,8 +295,39 @@
       link.href = '#';
       link.addEventListener('click', event => { event.preventDefault(); api.openLink?.(editor.upstream); });
       credit.append(link);
+      if (state.needsKeys) nodes.push(keysView(editor));
       nodes.push(library, local, picturesView(editor), credit);
+      if (editor.notice) {
+        // The words its license asks to keep as they are.
+        const notice = el(document, 'p', 'card-hint se-credit');
+        notice.dataset.i18nSkip = '';
+        notice.append(el(document, 'span', '', editor.notice));
+        nodes.push(notice, el(document, 'p', 'card-hint se-credit', t('This is a modified version, not the official one: its author does not make, check or support it.')));
+      }
       return nodes;
+    }
+
+    // Function = Keys View
+    // GTA VI encrypts its saves itself: GarlicSaves opens them, other tools leave them closed.
+    function keysView(editor) {
+      const box = el(document, 'section', 'card se-source se-keys');
+      const choose = button(document, t('Choose the key file…'), async () => {
+        const file = await api.choose({ file: true, kind: 'gta6_save_tool.py' });
+        if (!file) return;
+        onBusy(true, t('Opening the save…'));
+        try {
+          await api.keys({ editor: editor.id, target: file });
+          state.keysError = '';
+          await openEditor(state.target);
+        } catch (error) { state.keysError = error.message; render(); } finally { onBusy(false); }
+      }, 'btn-primary');
+      choose.dataset.action = 'choose-keys';
+      const row = el(document, 'div', 'se-actions');
+      row.append(choose);
+      box.append(el(document, 'h4', '', t('This save is still encrypted by the game')),
+        el(document, 'p', 'card-hint', t('A save decrypted by GarlicSaves opens directly. This one was decrypted by another tool, which left the encryption of the game: choose the key file of that tool (gta6_save_tool.py, or a .json with the same keys). Only its keys are read, and they stay on this computer.')),
+        ...(state.keysError ? [el(document, 'p', 'se-error', state.keysError)] : []), row);
+      return box;
     }
 
     // Function = Item Pictures
@@ -378,8 +414,16 @@
       state.target = target;
       state.result = null;
       state.message = '';
+      state.needsKeys = false;
       try {
         state.data = await api.inspect({ editor: state.editor.id, target });
+        if (state.data.target) state.target = state.data.target;
+        if (state.data.needsKeys) {
+          state.needsKeys = true;
+          state.view = 'source';
+          render();
+          return;
+        }
       } catch (error) {
         state.view = 'source';
         render();
@@ -455,6 +499,8 @@
       const list = [{ id: 'character', name: character.tabName || 'Character', icon: 'head' }];
       if (character.inventory.length) list.push({ id: 'items', name: 'Items', icon: 'bag', count: character.inventory.length } as any);
       if (character.canAdd?.length) list.push({ id: 'add', name: 'Add items', icon: 'chest' });
+      if (state.data.garage) list.push({ id: 'garage', name: 'Garage', icon: 'car', count: state.data.garage.cars.length } as any);
+      if (character.look) list.push({ id: 'look', name: 'Look', icon: 'head' });
       if (character.panels?.length) list.push({ id: 'world', name: character.panels.length === 1 ? character.panels[0].title : character.panelsName || 'World', icon: 'key' });
       return list;
     }
@@ -492,12 +538,19 @@
       const character = characterNow();
       const sheet = sheetOf(character);
       return { character, data: state.data, view: sheet.view, act, typed, get form() { return sheet.form; },
-        loadCatalog: async () => (state.catalog ||= await api.catalog({ editor: state.editor.id })),
+        loadCatalog: async () => {
+          state.catalog ||= await api.catalog({ editor: state.editor.id });
+          // Some items only fit one of the characters.
+          const mine = state.fitting ||= new Map();
+          if (mine.catalog !== state.catalog) { mine.clear(); mine.catalog = state.catalog; }
+          if (!mine.has(character.id)) mine.set(character.id, Object.fromEntries(Object.entries<any>(state.catalog).map(([name, list]) => [name, list.some(one => one.for) ? list.filter(one => !one.for || one.for === character.id) : list])));
+          return mine.get(character.id);
+        },
         say: text => { state.message = text; state.messageError = false; render(); } };
     }
 
     function drawBody() {
-      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView }[state.tab];
+      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, look: vice.lookView }[state.tab];
       parts.content = build(document, context());
       parts.body.replaceChildren(parts.content);
       parts.wrap.dataset.tab = state.tab;
@@ -535,9 +588,28 @@
       }
       text.append(facts);
       const level = views.levelOf(character, form);
+      if (state.data.slots?.length > 1) text.append(slotsView());
       const nodes = [cover(parts.wrap, state.editor.id, 'se-cover se-hero-art'), accent(parts.wrap, state.editor.id), text, ...(level ? [views.levelRing(document, level)] : [])];
       if (state.data.characters.length > 1) nodes.push(charactersView());
       parts.hero.replaceChildren(...nodes);
+    }
+
+    // The other saves of the folder: one is open at a time.
+    function slotsView() {
+      const list = items.select(document, state.data.slots.map(slot => [slot.target, [slot.name, slot.title, slot.time].filter(Boolean).join(' · ')]), state.target, 'Save slot');
+      list.classList.add('se-slots');
+      list.dataset.youtubePrivate = '';
+      list.addEventListener('change', async () => {
+        const target = list.value;
+        if (changedCharacters().length && root?.GarlicDialog?.confirm) {
+          const leave = await root.GarlicDialog.confirm(t('The changes you did not save will be lost.'), { title: t('Open another save?'), confirmLabel: t('Open it'), cancelLabel: t('Stay'), danger: true });
+          if (!leave) { list.value = state.target; return; }
+        }
+        const { slots } = state.data;
+        onBusy(true, t('Opening the save…'));
+        try { await openEditor(target); if (state.data.characters.length) { state.data.slots = slots; render(); } } finally { onBusy(false); }
+      });
+      return list;
     }
 
     function charactersView() {
@@ -586,7 +658,7 @@
     function drawDock() {
       const character = characterNow();
       const sheet = sheetOf(character);
-      const lines = listChanges(character, sheet.form);
+      const lines = listChanges(character, sheet.form, state.data);
       const others = changedCharacters().filter(other => other !== character).length;
       const bar = el(document, 'div', 'se-dock-bar');
       const step = (name, sign, run, on) => {
@@ -669,7 +741,7 @@
           state.result = done;
           state.review = false;
           if (state.fromLibrary) await actions.run('save-editor-modified');
-          state.data = await api.inspect({ editor: state.editor.id, target: state.target });
+          state.data = { slots: state.data.slots, ...await api.inspect({ editor: state.editor.id, target: state.target }), ...(state.data.slots?.length > 1 ? { slots: state.data.slots } : {}) };
           state.characterIndex = Math.min(state.characterIndex, state.data.characters.length - 1);
         }
       } catch (error) {

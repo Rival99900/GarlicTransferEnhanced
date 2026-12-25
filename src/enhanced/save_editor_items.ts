@@ -120,6 +120,7 @@
       for (const [key, value] of Object.entries<any>(changes[part] || {})) if (!form.remove[key]) form[part][key] = part === 'infusions' ? Number(value) : String(value);
     }
     for (const [id, values] of Object.entries<any>(changes.panels || {})) Object.assign(form.panels[id] ||= {}, values);
+    for (const [ref, values] of Object.entries<any>(changes.effects || {})) if (!form.remove[ref]) Object.assign(form.effects[ref] ||= {}, values);
     for (const item of changes.add || []) if (!form.add.some(other => other.id === item.id && other.category === item.category)) form.add.push({ ...item });
   }
 
@@ -131,6 +132,7 @@
     return Object.entries(changes.fields || {}).every(([key, value]) => same('fields', value, key, field(key)))
       && Object.entries(changes.quantities || {}).every(([key, value]) => same('quantities', value, key, item(key).quantity))
       && Object.entries(changes.levels || {}).every(([key, value]) => same('levels', value, key, item(key).level))
+      && Object.entries<any>(changes.effects || {}).every(([ref, values]) => Object.entries(values).every(([key, value]) => Number(form.effects[ref]?.[key] ?? item(ref).effects?.find(entry => entry.key === key)?.value) === Number(value)))
       && Object.entries<any>(changes.panels || {}).every(([id, values]) => Object.entries(values).every(([key, value]) => String(form.panels[id]?.[key] ?? character.panels?.find(panel => panel.id === id)?.entries.find(entry => String(entry.key) === key)?.value) === String(value)))
       && (changes.add || []).every(entry => form.add.some(other => other.id === entry.id && other.category === entry.category));
   }
@@ -243,7 +245,7 @@
 
   // Function = Empty Form
   function emptyForm() {
-    return { fields: {}, quantities: {}, levels: {}, infusions: {}, effects: {}, replace: {}, repair: {}, move: {}, remove: {}, add: [], panels: {} };
+    return { fields: {}, quantities: {}, levels: {}, infusions: {}, effects: {}, replace: {}, repair: {}, move: {}, remove: {}, add: [], panels: {}, garage: null, look: null };
   }
 
   // Function = View State
@@ -275,7 +277,7 @@
     now.moved = now.place !== (item.place || 'bag');
     now.removed = Boolean(form.remove?.[ref]);
     now.changed = Boolean(replaced) || now.moved || now.quantity !== item.quantity || now.level !== item.level || now.infusion !== item.infusion
-      || now.durability !== item.durability || Boolean(form.effects?.[ref] && Object.entries(form.effects[ref]).some(([key, value]) => item.effects?.find(entry => entry.key === key)?.value !== value));
+      || now.durability !== item.durability || Boolean(form.effects?.[ref] && Object.entries(form.effects[ref]).some(([key, value]) => String(item.effects?.find(entry => entry.key === key)?.value) !== String(value)));
     return now;
   }
 
@@ -774,8 +776,17 @@
       const value = entry => ctx.form.effects[item.ref]?.[entry.key] ?? entry.value;
       const nameOf = (id, pool) => ctx.data.effectNames?.[`${pool}:${id}`] || ctx.data.effectNames?.[String(id)] || 'None';
       for (const entry of shown.effects) {
-        const label = el(document, 'label', 'se-effect');
+        const label = el(document, entry.number ? 'div' : 'label', 'se-effect');
         label.append(el(document, 'span', 'se-field-label', entry.label));
+        if (entry.number) {
+          // The strength of an enchantment, not an effect to pick.
+          const steps = stepper(document, { value: value(entry), min: entry.min, max: entry.max, label: `${entry.label} of ${item.name}`,
+            onChange: next => typed(item, `${entry.key} of ${item.ref}`, form => { (form.effects[item.ref] ||= {})[entry.key] = Number(next); }) });
+          steps.querySelector('input').name = entry.key;
+          label.append(steps);
+          holder.append(label);
+          continue;
+        }
         const pool = ctx.data.effectPools?.[entry.pool] || [];
         if (pool.length < 2 && !entry.free) label.append(el(document, 'span', 'se-effect-fixed', nameOf(value(entry), entry.pool)));
         else {
@@ -1024,5 +1035,5 @@
     return Object.assign(box, { redraw: drawCart });
   }
 
-  return { hours, timeInput, applyPreset, isApplied, createPicker, matching, emptyForm, viewState, highestLevel, current, duplicates, mergeStacks, itemsView, addView, openCatalog, tile, stepper, numberInput, select, button, el, forget, infusionName, ALL };
+  return { hours, chips, timeInput, applyPreset, isApplied, createPicker, matching, emptyForm, viewState, highestLevel, current, duplicates, mergeStacks, itemsView, addView, openCatalog, tile, stepper, numberInput, select, button, el, forget, infusionName, ALL };
 });

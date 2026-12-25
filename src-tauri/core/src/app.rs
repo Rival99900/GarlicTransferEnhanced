@@ -48,7 +48,7 @@ pub struct App {
     pub host: Arc<dyn Host>,
     pub settings: Settings,
     pub accounts: Accounts,
-    pub python: Python,
+    pub python: Arc<Python>,
     pub temp: Arc<Temp>,
     pub helper: Helper,
     pub watch: Watch,
@@ -118,7 +118,7 @@ impl App {
             let helper_log = Arc::new(move |message: &str| if let Some(app) = weak.upgrade() { app.say(message) });
             App {
                 accounts: Accounts::new(places.data.join("account-list.json")),
-                python: Python::new(places.resources.clone(), work, temp.clone()),
+                python: Arc::new(Python::new(places.resources.clone(), work, temp.clone())),
                 helper: Helper::new(helper_log),
                 watch: Watch::new(host.clone(), History::new(places.data.join("transfer-history.json"))),
                 pairing: Mutex::new(Pairing { remember: *loaded.key("rememberPairing") != Value::Bool(false), pending: None, session: None }),
