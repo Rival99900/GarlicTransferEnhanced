@@ -238,16 +238,22 @@ erste **0.4.30**.
 - Lokale Bibliothek mit Suche, Import, Export und entschlüsseltem ZIP-Export.
 - Spielstand-Editor: entschlüsseln, Dateien bearbeiten, verschlüsseln, für ein
   anderes Konto neu signieren, ReRegion.
-- Seite **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- und PS5-Spielstände).
-  Attribute, alle Gegenstände mit 3D-Bild, Lagerkiste, Bosse, Fertigkeiten und
-  schnelle Änderungen: Gottmodus, unendliche Munition, was eine Trophäe
-  verlangt. Jede Änderung wird aufgelistet und lässt sich vor dem Schreiben
-  zurücknehmen. Nach den Editoren von [@sekhnat](https://github.com/sekhnat)
-  und [@alfizari](https://github.com/alfizari); die anderen sind unsere
-  eigenen, siehe
-  [save-editors](../src-tauri/core/data/save-editors/README.md).
+- Seite **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- und
+  PS5-Spielstände). Attribute, alle Gegenstände mit 3D-Bild, Lagerkiste,
+  Bosse, Fertigkeiten und schnelle Änderungen: Gottmodus, unendliche Munition,
+  was eine Trophäe verlangt. Jede Änderung wird aufgelistet und lässt sich vor
+  dem Schreiben zurücknehmen. Nach den Editoren von
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) und
+  [@alfizari](https://github.com/alfizari); die anderen sind unsere eigenen,
+  siehe [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: die Autos der Garage in 3D (hinzufügen, Teile, Lack,
+    Kennzeichen) und das Aussehen anderer Figuren. **God of War**: Runen mit
+    änderbaren Werten. **Bloodborne**: Blutsteine, Gem Forge, Kelche.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dies ist eine veränderte Version, nicht die offizielle: Ihr Autor erstellt, prüft und unterstützt sie nicht.
 - Seite **Geführter Spielstand**: Ersetze einen PS5-Spielstand durch einen aus
   der Community (Save DB von GarlicSaves) oder durch deinen eigenen; das
   Original wird vorher gesichert.

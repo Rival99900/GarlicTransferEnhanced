@@ -1,6 +1,6 @@
 [package]
 name = "gte-core"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 license = "GPL-3.0"
 description = "GarlicTransfer Enhanced: settings, library, transfers and save editors, without any window code"

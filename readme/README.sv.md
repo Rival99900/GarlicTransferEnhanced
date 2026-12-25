@@ -223,15 +223,21 @@ numrering och ligger över dess senaste version, därför är den första **0.4.
 - Lokalt bibliotek med sökning, import, export och dekrypterad ZIP-export.
 - Sparredigerare: dekryptera, redigera filer, kryptera, signera om för ett annat
   konto, ReRegion.
-- Sidan **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- och PS5-sparfiler).
-  Attribut, alla föremål med en 3D-bild, förråd, bossar, färdigheter och
-  snabba ändringar: gudaläge, oändlig ammunition, det en trofé kräver. Varje
-  ändring listas och kan ångras innan något skrivs. Efter redigerarna av
-  [@sekhnat](https://github.com/sekhnat) och
+- Sidan **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- och
+  PS5-sparfiler). Attribut, alla föremål med en 3D-bild, förråd, bossar,
+  färdigheter och snabba ändringar: gudaläge, oändlig ammunition, det en trofé
+  kräver. Varje ändring listas och kan ångras innan något skrivs. Efter
+  redigerarna av [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) och
   [@alfizari](https://github.com/alfizari); de övriga är våra egna, se
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: garagets bilar i 3D (lägg till, delar, lack, skylt) och andra
+    figurers utseende. **God of War**: runor med värden som går att ändra.
+    **Bloodborne**: blodstenar, Gem Forge, kalkar.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Detta är en ändrad version, inte den officiella: upphovspersonen gör, kontrollerar eller stöder den inte.
 - Sidan **Guidad sparfil**: ersätt en PS5-sparfil med en från communityn (Save
   DB hos GarlicSaves) eller din egen, efter en säkerhetskopia av originalet.
 - Skal (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) och

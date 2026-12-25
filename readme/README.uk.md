@@ -224,15 +224,21 @@ GarlicTransfer і завжди вищі за його останню версі�
   розшифрованого ZIP.
 - Редактор збережень: розшифрування, редагування файлів, шифрування,
   перепідписання для іншого облікового запису, ReRegion.
-- Сторінка **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (збереження PS4 і PS5).
-  Характеристики, усі предмети з 3D-зображенням, сховище, боси, навички та
-  швидкі зміни: режим бога, нескінченні набої, умови трофеїв. Кожна зміна є у
-  списку, і її можна скасувати до запису. На основі редакторів
-  [@sekhnat](https://github.com/sekhnat) і
+- Сторінка **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (збереження
+  PS4 і PS5). Характеристики, усі предмети з 3D-зображенням, сховище, боси,
+  навички та швидкі зміни: режим бога, нескінченні набої, умови трофеїв. Кожна
+  зміна є у списку, і її можна скасувати до запису. На основі редакторів
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) і
   [@alfizari](https://github.com/alfizari); решта — наші, див.
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: машини гаража в 3D (додавання, деталі, покриття, номер) і
+    зовнішність інших персонажів. **God of War**: руни з редагованими
+    характеристиками. **Bloodborne**: криваві камені, Gem Forge, чаші.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Це змінена версія, а не офіційна: її автор не робить, не перевіряє й не підтримує її.
 - Сторінка **Покрокова заміна**: замініть збереження PS5 збереженням спільноти
   (Save DB на GarlicSaves) або власним; спершу робиться копія оригіналу.
 - Теми (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) і

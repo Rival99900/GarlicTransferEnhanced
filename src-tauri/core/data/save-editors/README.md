@@ -1,18 +1,23 @@
 # Save editors
 
-The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for the other FromSoftware games. Lies of P, Black Myth: Wukong, Phantom Blade Zero and the six Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
+The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for Sekiro, Dark Souls, Elden Ring and Nightreign. Bloodborne comes from our Bloodborne Save Editor Enhanced, and Grand Theft Auto VI keeps the Python engine of Save Garage. Lies of P, Black Myth: Wukong, Phantom Blade Zero, the God of War games and the six Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
 
 | Game | Module | Based on | License | Platforms |
 | --- | --- | --- | --- | --- |
+| Grand Theft Auto VI | `gta6.rs`, `poc/gta6/` | [NotHGM/save-garage](https://github.com/NotHGM/save-garage), modified | GPL-3.0 with a NOTICE | PS5 |
 | Demon's Souls (2020) | `des.rs` | [sekhnat/des-save-editor](https://github.com/sekhnat/des-save-editor) (eed4a52) | MIT | PS5 |
 | Dark Souls: Remastered | `ds1.rs` | [alfizari/Dark-Souls-Remastered-Save-Editor](https://github.com/alfizari/Dark-Souls-Remastered-Save-Editor) (9cacabc) | Apache-2.0 | PS4, PS5 (PS4 game) |
 | Dark Souls II: Scholar of the First Sin | `ds2.rs` | [alfizari/Dark-Souls-2-Save-Editor-PS4-PC](https://github.com/alfizari/Dark-Souls-2-Save-Editor-PS4-PC) (4a80490) | MIT | PS4, PS5 (PS4 game) |
 | Dark Souls III | `ds3.rs` | [alfizari/Dark-Souls-3-Save-Editor-PS4-PC](https://github.com/alfizari/Dark-Souls-3-Save-Editor-PS4-PC) (d818207) | MIT | PS4, PS5 (PS4 game) |
+| Bloodborne | `bloodborne/` | [Bloodborne Save Editor Enhanced](https://github.com/Rival99900/Bloodborne-save-editor-enhanced), built on [Noxde/Bloodborne-save-editor](https://github.com/Noxde/Bloodborne-save-editor) | GPL-3.0 | PS4, PS5 (PS4 game) |
+| Sekiro: Shadows Die Twice | `sekiro.rs` | [alfizari/Sekiro-Save-Editor](https://github.com/alfizari/Sekiro-Save-Editor) | Apache-2.0 | PS4, PS5 (PS4 game) |
 | Elden Ring | `er.rs` | [alfizari/Elden-Ring-Save-Editor](https://github.com/alfizari/Elden-Ring-Save-Editor) (bbb03b8) | MIT | PS4, PS5 |
 | Elden Ring Nightreign | `nr.rs` | [alfizari/Elden-Ring-Nightreign-Save-Editor](https://github.com/alfizari/Elden-Ring-Nightreign-Save-Editor) (0d2ad14) | MIT | PS4, PS5 |
 | Lies of P | `lop.rs`, `gvas.rs` | ours | GPL-3.0 | PS4, PS5 |
 | Black Myth: Wukong | `wukong.rs`, `proto.rs` | ours, from the format of [ltkien0105](https://github.com/ltkien0105/black-myth-wukong-save-editor) (a24bb6a) | GPL-3.0 (format and names: MIT) | PS5 |
 | Phantom Blade Zero | `phantom_blade.rs`, `pbzs.rs` | ours, from the format of [SaveSmith](https://github.com/gundamff/SaveSmith) (25bcc23) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) (a65a91d) | GPL-3.0 (format and names: MIT) | PS5 |
+| God of War (2018), God of War III Remastered | `god_of_war/` | ours | GPL-3.0 | PS4, PS5 (PS4 game) |
+| God of War Ragnarök and Valhalla | `god_of_war/ragnarok.rs` | ours | GPL-3.0 | PS4, PS5 |
 | Resident Evil 2, 3, 4 (Separate Ways), 7 (Not a Hero, End of Zoe), Village (The Mercenaries, Shadows of Rose) | `resident_evil/` | ours | GPL-3.0 | PS4, PS5 |
 | Resident Evil Requiem | `resident_evil/requiem.rs` | ours | GPL-3.0 | PS5 |
 
@@ -23,6 +28,35 @@ Each folder here keeps the license of its editor (`LICENSE`), and the top of its
 - Dark Souls: Remastered: items and upgrade types of [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by JKAnderson (GPL-3.0).
 
 **Lies of P** was written from the saves themselves (`gvas.rs` reads any Unreal Engine 4 save with tagged properties). No code or data of [the other editor](https://github.com/xcier/Lies-of-P-Save-Editor) was used, since it has no license. The game only stores code names; `items.json` lists the ones found in real saves, so an item nobody met yet is missing.
+
+## Grand Theft Auto VI
+
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+This is a modified version of Save Garage, not the official one: NotHGM does not make, check or support it. The original has more, and [its page](https://savegarage.dev/support) says how to support it. Its license (GPL-3.0) and its NOTICE are in `poc/gta6/`.
+
+`poc/gta6/engine/` holds the Python modules of the engine that read and write a save. What changed (December 2026):
+
+- no window, server, network access, artwork or 3D model of Save Garage: only the modules an edit needs;
+- `charlookscachex.py` keeps the looks our list offers, and `npcwearcache.py` is empty, to make the app lighter;
+- `container.py`, `editor.py`, `completion.py`, `shared.py` and `__main__.py`, next to the engine, are ours: they open the files, and turn what the engine reads into the page of this app;
+- the garage draws the cars with shapes of our own (`src/enhanced/save_editor_cars.ts`), one for each kind of vehicle. They are not the cars of the game.
+
+A save decrypted by GarlicSaves (`JSAV`) opens directly. A save that still has the encryption of the game (`ASAV`) needs the key file the player already has; the app neither holds nor downloads these keys.
+
+Where a save keeps the color of a car is not known. The finish, the parts, the plate, the drive and the protection are. Among the looks, only four were reported to work by players. The others come from the data of the game.
+
+## God of War
+
+- **2018**: one `memory.dat` holds every slot. A rune keeps its stats in the save, as numbers, so each one can be edited. Items are lines of a fixed list: a new one takes the place of a line the game no longer uses (tutorials, tips).
+- **Ragnarök and Valhalla**: one file for each slot. The bags of Kratos have no free line, so new items arrive in the blacksmith's chest. The stats of an enchantment are not in the save.
+- **III Remastered**: orbs, bars, weapons, Godly Possessions.
+
+Where the knowledge comes from: [god-of-war/README.md](god-of-war/README.md).
+
+## Sekiro and Bloodborne
+
+See [sekiro/README.md](sekiro/README.md) and [bloodborne/README.md](bloodborne/README.md).
 
 ## Black Myth: Wukong
 
@@ -74,16 +108,17 @@ These editors were checked on real PS4 and PS5 saves, by editing copies and read
 
 ## Pictures of the items
 
-Two sets, both in `src/enhanced/items/`:
+Three sets, all in `src/enhanced/items/`:
 
 - Resident Evil: the 3D pictures of distrix11 (MIT), original models made for Resident Evil 4;
+- Bloodborne: the pictures of Bloodborne Save Editor Enhanced (`bloodborne/`);
 - every other game, and what distrix11 did not draw: our own 3D pictures (`m_*.webp`, GPL-3.0 like the app). Each one is a small model described in `tools/item-pictures/models.cpp` and drawn by our own renderer (`python3 tools/item-pictures/make.py`). They show what an object is: a katana, a gourd, a ring with a red stone. They are not the pictures of the games, which belong to their publishers, and one picture can stand for several objects. `src/enhanced/save_editor_models.ts` picks the picture from the name.
 
 Anyone can add their own ("Add pictures…" on the page of a game): images named after the items are made smaller, converted to WebP and kept in `<app data>/save-editor/pictures/<editor>/`.
 
 ## Storage
 
-Every game with a storage (Demon's Souls, Dark Souls I, II and III, Elden Ring, Lies of P) can move items from the inventory to it and back, add items straight to it, and replace an item with another one of the same kind. Nightreign has no storage; its relics can be replaced.
+Every game with a storage (Demon's Souls, Dark Souls I, II and III, Bloodborne, Sekiro, Elden Ring, Lies of P) can move items from the inventory to it and back, add items straight to it, and replace an item with another one of the same kind. Nightreign has no storage; its relics can be replaced.
 
 | Game | Where the storage is | Most in one stack |
 | --- | --- | --- |

@@ -17,6 +17,7 @@ src/                 The interface (TypeScript), index.html
   locales/           The 25 interface languages (generated, see its README)
 data/skins/          Bundled skins (skin.json + WebP mascot)
 poc/                 Python backend (Data Transfer protocol, library, editor)
+  gta6/              GTA VI save editor: engine/ is vendored from Save Garage
   local_worker/      Native PPR worker for a jailbroken PS5 (C, vendored)
 data/                PS4/PS5 title names (andshrew/PlayStation-Titles)
 android/, ios/       Mobile ports
@@ -171,6 +172,7 @@ The scripts are classic scripts that share globals, so their order in
 | `guided_mode.ts` | Guided Save page; its checks are in Rust (`core/src/guided.rs`). |
 | `status_strip.ts` | The strip at the top: running transfer or job, progress, time left. |
 | `enhanced/save_editor_page.ts`, `save_editor_items.ts`, `save_editor_views.ts` | Save Editor page. |
+| `enhanced/save_editor_vice.ts`, `save_editor_cars.ts` | GTA VI: garage and looks; the cars in 3D (WebGL, our own shapes). |
 | `enhanced/save_editor_models.ts`, `save_editor_pictures.ts`, `save_editor_icons.ts` | Picture of each item, themes of the games. |
 | `enhanced/ui.ts`, `guide.ts`, `app_dialog.ts`, `release_notes.ts`, `private_text.ts`, … | Support card, guides, dialogs, What's new, privacy mode. |
 

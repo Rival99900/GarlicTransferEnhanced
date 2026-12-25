@@ -227,16 +227,22 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   exportálásával.
 - Mentésszerkesztő: visszafejtés, fájlok szerkesztése, titkosítás, újraaláírás
   másik fiókhoz, ReRegion.
-- **Save Editor** oldal: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- és PS5-mentések).
-  Tulajdonságok, minden tárgy 3D-képpel, tároló, főellenségek, képességek és
-  gyors módosítások: istenmód, végtelen lőszer, amit egy trófea kér. Minden
-  módosítás listában látszik, és írás előtt visszavonható.
-  [@sekhnat](https://github.com/sekhnat) és
+- **Save Editor** oldal: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- és
+  PS5-mentések). Tulajdonságok, minden tárgy 3D-képpel, tároló, főellenségek,
+  képességek és gyors módosítások: istenmód, végtelen lőszer, amit egy trófea
+  kér. Minden módosítás listában látszik, és írás előtt visszavonható.
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) és
   [@alfizari](https://github.com/alfizari) szerkesztői alapján; a többi a
   sajátunk, lásd:
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: a garázs autói 3D-ben (hozzáadás, alkatrészek, fényezés,
+    rendszám) és más szereplők külseje. **God of War**: rúnák szerkeszthető
+    értékekkel. **Bloodborne**: vérkövek, Gem Forge, kelyhek.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Ez egy módosított változat, nem a hivatalos: a szerzője nem készíti, nem ellenőrzi és nem támogatja.
 - **Vezetett mentés** oldal: cserélj le egy PS5-mentést egy közösségire (a
   GarlicSaves Save DB-jéből) vagy a sajátodra, miután elkészült az eredeti
   másolata.

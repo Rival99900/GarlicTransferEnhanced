@@ -27,6 +27,7 @@ encrypted = aes.encrypt(bytes(12), b'GarlicTransfer', None)
 assert aes.decrypt(bytes(12), encrypted, None) == b'GarlicTransfer'
 interfaces = psutil.net_if_addrs()
 from poc import dt_pair, dt_source, dt_backend, dt_download, dt_save_editor
+import poc.gta6.editor
 print(json.dumps({'python': sys.version.split()[0], 'architecture': platform.machine(),
                   'cryptography': cryptography.__version__, 'psutil': psutil.__version__,
                   'adapters': len(interfaces), 'backend': 'OK'}))

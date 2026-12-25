@@ -225,15 +225,21 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
 - Bibliotecă locală cu căutare, import, export și export ZIP decriptat.
 - Editor de salvări: decriptare, editarea fișierelor, criptare, resemnare pentru
   alt cont, ReRegion.
-- Pagina **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (salvări PS4 și PS5). Atribute,
-  toate obiectele cu o imagine 3D, depozit, bossi, abilități și modificări
-  rapide: mod zeu, muniție infinită, ce cere un trofeu. Fiecare modificare
-  apare într-o listă și poate fi anulată înainte de scriere. Pe baza
-  editoarelor lui [@sekhnat](https://github.com/sekhnat) și
+- Pagina **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (salvări PS4
+  și PS5). Atribute, toate obiectele cu o imagine 3D, depozit, bossi,
+  abilități și modificări rapide: mod zeu, muniție infinită, ce cere un
+  trofeu. Fiecare modificare apare într-o listă și poate fi anulată înainte de
+  scriere. Pe baza editoarelor lui [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) și
   [@alfizari](https://github.com/alfizari); celelalte sunt ale noastre, vezi
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: mașinile din garaj în 3D (adăugare, piese, finisaj, număr) și
+    înfățișarea altor personaje. **God of War**: rune cu statistici editabile.
+    **Bloodborne**: geme de sânge, Gem Forge, potire.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Aceasta este o versiune modificată, nu cea oficială: autorul ei nu o face, nu o verifică și nu oferă asistență pentru ea.
 - Pagina **Salvare ghidată**: înlocuiește o salvare de pe PS5 cu una din
   comunitate (Save DB de la GarlicSaves) sau cu a ta, după o copie a
   originalului.

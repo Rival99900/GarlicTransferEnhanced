@@ -224,15 +224,21 @@ GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
   odszyfrowanego ZIP-a.
 - Edytor zapisów: odszyfrowanie, edycja plików, szyfrowanie, ponowne podpisanie
   dla innego konta, ReRegion.
-- Strona **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (zapisy z PS4 i PS5). Atrybuty,
-  wszystkie przedmioty z obrazem 3D, skrzynia, bossowie, umiejętności i
-  szybkie zmiany: tryb boga, nieskończona amunicja, to, czego wymaga trofeum.
-  Każda zmiana jest na liście i można ją cofnąć przed zapisem. Na podstawie
-  edytorów [@sekhnat](https://github.com/sekhnat) i
+- Strona **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (zapisy z PS4
+  i PS5). Atrybuty, wszystkie przedmioty z obrazem 3D, skrzynia, bossowie,
+  umiejętności i szybkie zmiany: tryb boga, nieskończona amunicja, to, czego
+  wymaga trofeum. Każda zmiana jest na liście i można ją cofnąć przed zapisem.
+  Na podstawie edytorów [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) i
   [@alfizari](https://github.com/alfizari); pozostałe są nasze, zobacz
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: samochody z garażu w 3D (dodawanie, części, lakier, tablica) i
+    wygląd innych postaci. **God of War**: runy z edytowalnymi statystykami.
+    **Bloodborne**: klejnoty krwi, Gem Forge, kielichy.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). To zmodyfikowana wersja, nie oficjalna: jej autor jej nie tworzy, nie sprawdza ani nie wspiera.
 - Strona **Zapis z przewodnikiem**: zastąp zapis z PS5 zapisem społeczności
   (Save DB w GarlicSaves) lub własnym, po wykonaniu kopii oryginału.
 - Skórki (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) i

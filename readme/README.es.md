@@ -237,15 +237,23 @@ primera es la **0.4.30**.
   descifrada.
 - Editor de partidas: descifrar, editar archivos, cifrar, re-firmar para otra
   cuenta, ReRegion.
-- Página **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (guardados de PS4 y PS5).
-  Atributos, todos los objetos con una imagen 3D, baúl, jefes, habilidades y
-  cambios rápidos: modo dios, munición infinita, lo que pide un trofeo. Cada
-  cambio aparece en una lista y se puede deshacer antes de escribir. A partir
-  de los editores de [@sekhnat](https://github.com/sekhnat) y
+- Página **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (guardados de
+  PS4 y PS5). Atributos, todos los objetos con una imagen 3D, baúl, jefes,
+  habilidades y cambios rápidos: modo dios, munición infinita, lo que pide un
+  trofeo. Cada cambio aparece en una lista y se puede deshacer antes de
+  escribir. A partir de los editores de
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) y
   [@alfizari](https://github.com/alfizari); los demás son nuestros, ver
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: los coches del garaje en 3D (añadir, piezas, acabado,
+    matrícula) y el aspecto de otros personajes. **God of War**: runas con
+    estadísticas editables. **Bloodborne**: gemas de sangre, Gem Forge,
+    cálices.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Esta es una versión modificada, no la oficial: su autor no la hace, ni la revisa, ni le da soporte.
 - Página **Guardado guiado**: reemplaza un guardado de la PS5 por uno de la
   comunidad (Save DB de GarlicSaves) o por el tuyo, con una copia previa del
   original.

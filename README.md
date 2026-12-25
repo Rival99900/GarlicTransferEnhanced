@@ -59,6 +59,10 @@ from your own jailbroken PS5.
   <img src="docs/images/save-editor-items.webp" alt="Save Editor: the items of a Phantom Blade Zero save with their 3D pictures" width="49%">
   <img src="docs/images/guided-save.webp" alt="Guided Save: the games of the PS5 and the community saves of the chosen game" width="49%">
 </p>
+<p align="center">
+  <img src="docs/images/save-editor-garage.webp" alt="Save Editor: the garage of a GTA VI save, with a car in 3D, its finish, its parts and its plate" width="49%">
+  <img src="docs/images/save-editor-storage.webp" alt="Save Editor: the inventory and the storage of a Sekiro save, side by side" width="49%">
+</p>
 
 ## What Enhanced adds
 
@@ -215,19 +219,29 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   is backed up and checked first. From GarlicTransfer 0.4.31.
 - A **status strip** on every page: the transfer or the save job that runs, its
   progress, its speed and the time left.
-- **Save Editor** page: Demon's Souls (2020), Dark Souls I, II and III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, and
-  Resident Evil 2, 3, 4, 7, Village and Requiem with their DLC, PS4 and PS5
-  saves. Attributes, every item with a 3D picture (add, replace, upgrade,
-  repair, remove), the storage box next to the inventory with drag and drop,
-  bonfires, bosses, tendency, relics, skills. Quick changes fill many
-  values at once: god mode, infinite ammo without reloading, difficulty, play
-  time, bonuses, what a trophy asks for, and a repair for the Black Myth:
-  Wukong saves whose values are out of the limits of the game.
-  Each change is listed, and can be undone, before anything is written. A save
-  of the Library is decrypted for you. Based on the editors of
-  [@sekhnat](https://github.com/sekhnat) and [@alfizari](https://github.com/alfizari);
-  the others are ours: see [save-editors](src-tauri/core/data/save-editors/README.md).
+- **Save Editor** page: Grand Theft Auto VI, God of War (2018), Ragnarök with
+  Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, and Resident Evil 2, 3, 4, 7, Village and Requiem with
+  their DLC, PS4 and PS5 saves.
+  - Attributes, every item with a 3D picture (add, replace, upgrade, repair,
+    remove), the storage box next to the inventory with drag and drop,
+    bonfires, bosses, tendency, relics, skills.
+  - **GTA VI**: the garage with its cars in 3D (add one of 503 vehicles, parts,
+    finish, plate), the look of anyone in the game for Jason and Lucia,
+    weapons, clothes, tattoos, cheats, collectibles, world and progress.
+  - **God of War**: runes with their stats and numbers to edit, talismans,
+    enchantments, armour, resources, bestiary, Valhalla.
+  - **Bloodborne**: blood gems and runes with their effects, the Gem Forge,
+    chalice altars, lamps, shortcuts and quests, from
+    [Bloodborne Save Editor Enhanced](https://github.com/Rival99900/Bloodborne-save-editor-enhanced).
+  - Quick changes fill many values at once: god mode, infinite ammo without
+    reloading, difficulty, play time, bonuses, what a trophy asks for, and a
+    repair for the Black Myth: Wukong saves whose values are out of the limits
+    of the game.
+  - Each change is listed, and can be undone, before anything is written. A save
+    of the Library is decrypted for you.
+  - Where each editor comes from: [save-editors](src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](docs/SKINS.md).
 - Interface in 25 languages: English, Čeština, Dansk, Deutsch, Ελληνικά,
@@ -464,12 +478,16 @@ Every release lists them too.
 - Save editors: Demon's Souls by [@sekhnat](https://github.com/sekhnat) (MIT), with the learned spells and the storage box from the editor of [@alfizari](https://github.com/alfizari) (Apache-2.0); Dark Souls I, II and III, Elden Ring and Nightreign by [@alfizari](https://github.com/alfizari) (Apache-2.0 and MIT), rewritten in `src-tauri/core/src/save_editors/`;
   Dark Souls II game tables from [DS2S-META](https://github.com/pseudostripy/DS2S-META) by [@Nordgaren](https://github.com/Nordgaren) and [@pseudostripy](https://github.com/pseudostripy) (MIT),
   Dark Souls: Remastered items from [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) by [@JKAnderson](https://github.com/JKAnderson) (GPL-3.0).
+- Grand Theft Auto VI save editor: **Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)** (GPL-3.0). The editor here is a modified version, not the official one: [@NotHGM](https://github.com/NotHGM) does not make, check or support it, so report its problems here. What changed is in [save-editors](src-tauri/core/data/save-editors/README.md#grand-theft-auto-vi), its terms in the [NOTICE](poc/gta6/NOTICE). The original can be supported [on its page](https://savegarage.dev/support).
+- Bloodborne save editor: [Bloodborne Save Editor Enhanced](https://github.com/Rival99900/Bloodborne-save-editor-enhanced) (GPL-3.0), built on [Bloodborne-save-editor](https://github.com/Noxde/Bloodborne-save-editor) by [@Noxde](https://github.com/Noxde) and Valentino Amato, with the research of [@Argagaes](https://github.com/Argagaes) (GPL-3.0).
+- Sekiro save editor: [Sekiro-Save-Editor](https://github.com/alfizari/Sekiro-Save-Editor) by [@alfizari](https://github.com/alfizari) (Apache-2.0); bosses, idols and names from [soulsave](https://github.com/ThisIsAkill/soulsave) by [@ThisIsAkill](https://github.com/ThisIsAkill) (GPL-3.0).
+- God of War save editors: item lists of [SaveWizard-Resources](https://github.com/sterben-Dev10/SaveWizard-Resources) (GPL-3.0) by Pj1980, XxUnkn0wnxX, Vicodin10, Skiller and others; weapon levels of God of War III from the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0).
 - Resident Evil save editors: the save format from [ree-save-editor](https://github.com/kvasszn/ree-save-editor) by [@kvasszn](https://github.com/kvasszn) and the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0); items, upgrades and the 3D pictures of the items from [RE4-Remake-Save-Editor](https://github.com/distrix11/RE4-Remake-Save-Editor) by [@distrix11](https://github.com/distrix11) (MIT);
   [RE4R-SaveForge](https://github.com/pptt0778-boop/RE4R-SaveForge) by [@pptt0778-boop](https://github.com/pptt0778-boop) (MIT), [BioRand](https://github.com/biorand) by [@IntelOrca](https://github.com/IntelOrca) (MIT), [MultiPresence](https://github.com/Dekirai/MultiPresence) by [@Dekirai](https://github.com/Dekirai) (MIT) and [save-editor-resident-evil-7](https://github.com/unknownv2/save-editor-resident-evil-7) by [@unknownv2](https://github.com/unknownv2) (GPL-3.0).
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.
-- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME). This project is not affiliated with them.
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, Rockstar Games). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

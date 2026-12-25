@@ -227,15 +227,21 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   didekripsi.
 - Editor save: dekripsi, edit file, enkripsi, tanda tangan ulang untuk akun lain,
   ReRegion.
-- Halaman **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (save PS4 dan PS5). Atribut,
-  semua item dengan gambar 3D, kotak penyimpanan, bos, keterampilan, dan
-  perubahan cepat: mode dewa, amunisi tak terbatas, syarat sebuah trofi.
-  Setiap perubahan dicantumkan dan bisa dibatalkan sebelum ditulis.
-  Berdasarkan editor [@sekhnat](https://github.com/sekhnat) dan
+- Halaman **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (save PS4 dan
+  PS5). Atribut, semua item dengan gambar 3D, kotak penyimpanan, bos,
+  keterampilan, dan perubahan cepat: mode dewa, amunisi tak terbatas, syarat
+  sebuah trofi. Setiap perubahan dicantumkan dan bisa dibatalkan sebelum
+  ditulis. Berdasarkan editor [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) dan
   [@alfizari](https://github.com/alfizari); yang lain buatan kami, lihat
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: mobil di garasi dalam 3D (tambah, suku cadang, lapisan cat,
+    pelat) dan penampilan karakter lain. **God of War**: rune dengan statistik
+    yang bisa diubah. **Bloodborne**: permata darah, Gem Forge, piala.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Ini versi yang dimodifikasi, bukan yang resmi: pembuatnya tidak membuat, memeriksa, atau mendukungnya.
 - Halaman **Save terpandu**: ganti save PS5 dengan save komunitas (Save DB di
   GarlicSaves) atau milik Anda, setelah yang asli dicadangkan.
 - Skin (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) dan

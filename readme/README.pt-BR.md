@@ -225,15 +225,21 @@ primeira é a **0.4.30**.
   descriptografada.
 - Editor de saves: descriptografar, editar arquivos, criptografar, reassinar
   para outra conta, ReRegion.
-- Página **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (saves de PS4 e PS5). Atributos,
-  todos os itens com uma imagem 3D, baú, chefes, habilidades e mudanças
-  rápidas: modo deus, munição infinita, o que um troféu pede. Cada mudança
-  aparece em uma lista e pode ser desfeita antes de gravar. A partir dos
-  editores de [@sekhnat](https://github.com/sekhnat) e
+- Página **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (saves de PS4
+  e PS5). Atributos, todos os itens com uma imagem 3D, baú, chefes,
+  habilidades e mudanças rápidas: modo deus, munição infinita, o que um troféu
+  pede. Cada mudança aparece em uma lista e pode ser desfeita antes de gravar.
+  A partir dos editores de [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) e
   [@alfizari](https://github.com/alfizari); os outros são nossos, veja
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: os carros da garagem em 3D (adicionar, peças, acabamento,
+    placa) e a aparência de outros personagens. **God of War**: runas com
+    atributos editáveis. **Bloodborne**: gemas de sangue, Gem Forge, cálices.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Esta é uma versão modificada, não a oficial: o autor não a faz, não a verifica e não dá suporte a ela.
 - Página **Save guiado**: troque um save do PS5 por um da comunidade (Save DB
   do GarlicSaves) ou pelo seu, com um backup do original antes.
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) e

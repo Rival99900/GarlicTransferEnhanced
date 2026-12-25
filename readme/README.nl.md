@@ -228,16 +228,22 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   ZIP-export.
 - Save-editor: ontsleutelen, bestanden bewerken, versleutelen, opnieuw
   ondertekenen voor een ander account, ReRegion.
-- Pagina **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- en PS5-saves). Attributen,
-  alle voorwerpen met een 3D-afbeelding, opslagkist, bazen, vaardigheden en
-  snelle wijzigingen: godmodus, oneindige munitie, wat een trofee vraagt. Elke
-  wijziging staat in een lijst en is ongedaan te maken voordat er wordt
-  geschreven. Op basis van de editors van
-  [@sekhnat](https://github.com/sekhnat) en
+- Pagina **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- en
+  PS5-saves). Attributen, alle voorwerpen met een 3D-afbeelding, opslagkist,
+  bazen, vaardigheden en snelle wijzigingen: godmodus, oneindige munitie, wat
+  een trofee vraagt. Elke wijziging staat in een lijst en is ongedaan te maken
+  voordat er wordt geschreven. Op basis van de editors van
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) en
   [@alfizari](https://github.com/alfizari); de andere zijn van ons, zie
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: de auto's van de garage in 3D (toevoegen, onderdelen, lak,
+    kenteken) en het uiterlijk van andere personages. **God of War**: runen
+    met aanpasbare waarden. **Bloodborne**: bloedstenen, Gem Forge, kelken.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dit is een aangepaste versie, niet de officiële: de auteur maakt, controleert of ondersteunt deze niet.
 - Pagina **Begeleide save**: vervang een PS5-save door een van de community
   (Save DB van GarlicSaves) of door je eigen save, met eerst een back-up van
   het origineel.

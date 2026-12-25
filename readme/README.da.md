@@ -220,15 +220,21 @@ nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
 - Lokalt bibliotek med søgning, import, eksport og dekrypteret ZIP-eksport.
 - Gemmeredigering: dekryptér, redigér filer, kryptér, gensignér til en anden
   konto, ReRegion.
-- Siden **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- og PS5-saves). Egenskaber,
-  alle genstande med et 3D-billede, lager, bosser, færdigheder og hurtige
-  ændringer: gudetilstand, uendelig ammunition, det et trofæ kræver. Hver
-  ændring står på en liste og kan fortrydes, før noget skrives. Efter
-  editorerne af [@sekhnat](https://github.com/sekhnat) og
+- Siden **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- og
+  PS5-saves). Egenskaber, alle genstande med et 3D-billede, lager, bosser,
+  færdigheder og hurtige ændringer: gudetilstand, uendelig ammunition, det et
+  trofæ kræver. Hver ændring står på en liste og kan fortrydes, før noget
+  skrives. Efter editorerne af [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) og
   [@alfizari](https://github.com/alfizari); de andre er vores egne, se
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: garagens biler i 3D (tilføj, dele, lak, nummerplade) og andre
+    figurers udseende. **God of War**: runer med værdier, der kan ændres.
+    **Bloodborne**: blodsten, Gem Forge, kalke.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dette er en ændret version, ikke den officielle: forfatteren laver, kontrollerer eller understøtter den ikke.
 - Siden **Guidet save**: erstat en PS5-save med en fra fællesskabet (Save DB
   hos GarlicSaves) eller din egen, efter en sikkerhedskopi af originalen.
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) og

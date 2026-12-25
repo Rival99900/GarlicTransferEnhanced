@@ -199,7 +199,7 @@ jobs:
           Copy-Item -Recurse poc build/poc
           & build/windows-python/python.exe -c "import cryptography; from cryptography.hazmat.primitives import cmac; print(cryptography.__version__)"
           if ($LASTEXITCODE -ne 0) { throw 'The bundled Python cannot load cryptography' }
-          & build/windows-python/python.exe -c "import poc.dt_backend, poc.dt_source, poc.dt_pair, poc.dt_discovery, poc.dt_save_editor; print('backend import ok')"
+          & build/windows-python/python.exe -c "import poc.dt_backend, poc.dt_source, poc.dt_pair, poc.dt_discovery, poc.dt_save_editor, poc.gta6.editor; print('backend import ok')"
           if ($LASTEXITCODE -ne 0) { throw 'The bundled Python cannot load the backend' }
       - run: rustup toolchain install && rustup target add x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
@@ -412,7 +412,7 @@ jobs:
           $env:PYTHONPATH = $target
           & $python -c "import _cffi_backend; from cryptography.hazmat.primitives import cmac; print('CFFI and CMAC OK')"
           if ($LASTEXITCODE -ne 0) { throw 'The installed Python does not work' }
-          & $python -c "import poc.dt_discovery, poc.dt_pair, poc.dt_backend; print('Backend imports OK')"
+          & $python -c "import poc.dt_discovery, poc.dt_pair, poc.dt_backend, poc.gta6.editor; print('Backend imports OK')"
           if ($LASTEXITCODE -ne 0) { throw 'The installed backend does not work' }
           $helper = "$target\Garlic-Firewall-Helper.bat"
           if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw 'Firewall helper missing beside GarlicTransferEnhanced.exe' }

@@ -231,15 +231,21 @@ di GarlicTransfer e restano sopra la sua ultima versione, quindi la prima è la
   decifrata.
 - Editor dei salvataggi: decifra, modifica i file, cifra, ri-firma per un altro
   account, ReRegion.
-- Pagina **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (salvataggi PS4 e PS5).
-  Attributi, tutti gli oggetti con un'immagine 3D, deposito, boss, abilità e
-  modifiche rapide: modalità dio, munizioni infinite, ciò che chiede un
-  trofeo. Ogni modifica è elencata e si può annullare prima della scrittura.
-  Dagli editor di [@sekhnat](https://github.com/sekhnat) e
+- Pagina **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (salvataggi
+  PS4 e PS5). Attributi, tutti gli oggetti con un'immagine 3D, deposito, boss,
+  abilità e modifiche rapide: modalità dio, munizioni infinite, ciò che chiede
+  un trofeo. Ogni modifica è elencata e si può annullare prima della
+  scrittura. Dagli editor di [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) e
   [@alfizari](https://github.com/alfizari); gli altri sono nostri, vedi
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: le auto del garage in 3D (aggiunta, pezzi, finitura, targa) e
+    l'aspetto di altri personaggi. **God of War**: rune con statistiche
+    modificabili. **Bloodborne**: gemme del sangue, Gem Forge, calici.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Questa è una versione modificata, non quella ufficiale: il suo autore non la realizza, non la controlla e non la supporta.
 - Pagina **Salvataggio guidato**: sostituisci un salvataggio della PS5 con uno
   della community (Save DB di GarlicSaves) o con il tuo, dopo un backup
   dell'originale.

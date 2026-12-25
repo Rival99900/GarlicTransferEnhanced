@@ -157,6 +157,8 @@ def inspect(target, kept):
         "tattoos": part(errors, "Tattoos", lambda: tattoos.read(save)),
         "looks": part(errors, "Looks", lambda: look_state(save)),
     }
+    if {"Items", "Weapons", "World"} <= {error.split(" (")[0] for error in errors}:
+        raise Problem("This save is damaged, or a version of the game this editor does not know: neither the items, the weapons nor the world could be read.")
     shared = completion.panels(save, errors)
     cars = part(errors, "Garage", lambda: garage_view(read_garage(save)))
     characters = []
@@ -173,7 +175,7 @@ def inspect(target, kept):
             "look": looks(read["looks"], who),
             "hasGarage": bool(cars),
             "about": facts(box),
-            "warnings": [f"Not shown for this save, the game has not written it yet: {', '.join(errors)}."] if errors else [],
+            "warnings": [f"Not shown for this save, the game has not written it yet: {', '.join(error.split(' (')[0] for error in errors)}."] if errors else [],
         }
         character["presets"] = presets(character, read, who)
         characters.append(character)

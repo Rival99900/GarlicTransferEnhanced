@@ -6,6 +6,49 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.6.2 (based on GarlicTransfer 0.4.31)
+
+### Additions
+- Save Editor, Grand Theft Auto VI (PS5), based on Save Garage by NotHGM
+  (https://github.com/NotHGM/save-garage), a modified version: money, skills,
+  weapons with their finishes, parts and camos, ammo, consumables, clothes,
+  make-up, tattoos, hair, cheats, collectibles, places, challenges, side
+  missions and compendium.
+- GTA VI garage: the cars of the save in 3D (16 shapes of our own, turned with
+  the mouse), their finish, parts, plate and protection; add one of 503 vehicles,
+  police, military and aircraft included, or remove one.
+- GTA VI look: Jason or Lucia with the face, the hair, the body or the clothes
+  of 678 people of the game.
+- Save Editor, God of War (2018): resources, runes with their stats and numbers,
+  runic attacks, talismans, enchantments, armour, pommels, shields, skills,
+  Atreus, bestiary.
+- Save Editor, God of War Ragnarök and Valhalla: Hacksilver, XP, Yggdrasil's Dew,
+  resources, upgrades of the weapons and of Kratos, armour, key items, the
+  resources and the armour of Valhalla. New items arrive in the blacksmith's
+  chest.
+- Save Editor, God of War III Remastered: orbs, health, magic, bars, weapons,
+  Godly Possessions, god mode.
+- Save Editor, Bloodborne, from Bloodborne Save Editor Enhanced: attributes,
+  items and storage, blood gems and runes with every effect, the Gem Forge,
+  lamps, bosses, shortcuts, chalice altars, quests, appearance, infinite vials
+  and bullets.
+- Save Editor, Sekiro: attributes, items and storage, prosthetic tools, combat
+  arts, ninjutsu, skills, Sculptor's Idols, bosses, endings.
+- 75 more 3D pictures of items, and an icon for each category of these games.
+- A numeric effect (a rune of God of War, a stat) is edited as a number.
+
+### Modifications
+- The Save Editor home starts with GTA VI, and its texts name the new games.
+- A folder with several slots (one folder for each, as a PS5 export makes) opens
+  as a whole, and a list chooses the slot.
+- Tiles of items all have the same height.
+
+### Fixes
+- In a narrow window, the open tab stays whole in the row of tabs, and keeps the
+  keyboard focus.
+- The facts of a save stay readable over the image of its game.
+- An item with nothing to change says so instead of showing an empty panel.
+
 ## 0.6.1 (based on GarlicTransfer 0.4.31)
 
 ### Additions

@@ -239,15 +239,22 @@ première est donc la **0.4.30**.
 - Bibliothèque locale avec recherche, import, export et export ZIP déchiffré.
 - Éditeur de saves : déchiffrer, modifier les fichiers, chiffrer, re-signer
   pour un autre compte, ReRegion.
-- Page **Save Editor** : Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (saves PS4 et PS5). Attributs,
-  tous les objets avec une image 3D, coffre de stockage, boss, compétences, et
-  des changements rapides : mode dieu, munitions infinies, ce que demande un
-  trophée. Chaque changement est listé et peut être annulé avant l'écriture.
-  D'après les éditeurs de [@sekhnat](https://github.com/sekhnat) et
+- Page **Save Editor** : Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (saves PS4 et
+  PS5). Attributs, tous les objets avec une image 3D, coffre de stockage,
+  boss, compétences, et des changements rapides : mode dieu, munitions
+  infinies, ce que demande un trophée. Chaque changement est listé et peut
+  être annulé avant l'écriture. D'après les éditeurs de
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) et
   [@alfizari](https://github.com/alfizari) ; les autres sont les nôtres, voir
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI** : les voitures du garage en 3D (ajout, pièces, finition,
+    plaque) et l’apparence d’autres personnages. **God of War** : runes aux
+    stats modifiables. **Bloodborne** : gemmes de sang, Gem Forge, calices.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). C’est une version modifiée, pas l’officielle : son auteur ne la fait pas, ne la vérifie pas et n’en assure pas le support.
 - Page **Save guidée** : remplacez une save de la PS5 par une save de la
   communauté (Save DB de GarlicSaves) ou par la vôtre, avec une sauvegarde de
   l'originale d'abord.

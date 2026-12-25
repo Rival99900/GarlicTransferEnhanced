@@ -180,7 +180,9 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - 一次把多个存档上传给你选择的用户。
 - 本地存档库，支持搜索、导入、导出和解密后的 ZIP 导出。
 - 存档编辑器：解密、编辑文件、加密、为其他账号重新签名、ReRegion。
-- **Save Editor** 页面：Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem（PS4 和 PS5 存档）。属性、带 3D 图片的全部物品、储物箱、首领、技能，以及快速更改：无敌、无限弹药、奖杯所需条件。每项更改都会列出，写入前可以撤销。基于 [@sekhnat](https://github.com/sekhnat) 和 [@alfizari](https://github.com/alfizari) 的编辑器；其余为我们自制，见 [save-editors](../src-tauri/core/data/save-editors/README.md)。
+- **Save Editor** 页面：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem（PS4 和 PS5 存档）。属性、带 3D 图片的全部物品、储物箱、首领、技能，以及快速更改：无敌、无限弹药、奖杯所需条件。每项更改都会列出，写入前可以撤销。基于 [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) 和 [@alfizari](https://github.com/alfizari) 的编辑器；其余为我们自制，见 [save-editors](../src-tauri/core/data/save-editors/README.md)。
+  - **GTA VI**：3D 显示车库里的汽车（添加、改装件、漆面、车牌），以及其他角色的外观。**战神**：可编辑属性的符文。**血源诅咒**：血晶石、Gem Forge、圣杯。
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). 这是修改版，不是官方版本：原作者没有制作、检查或支持它。
 - **引导式存档** 页面：用社区存档（GarlicSaves 的 Save DB）或自己的存档替换 PS5 存档，并先备份原存档。
 - 皮肤（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）
   和社区插件，见 [SKINS.md](../docs/SKINS.md)。

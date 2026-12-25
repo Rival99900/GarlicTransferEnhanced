@@ -227,15 +227,21 @@ ensimmäinen on **0.4.30**.
   purettuna ZIP-vientinä.
 - Tallennuseditori: pura salaus, muokkaa tiedostoja, salaa, allekirjoita
   uudelleen toiselle tilille, ReRegion.
-- **Save Editor** -sivu: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- ja PS5-tallennukset).
-  Ominaisuudet, kaikki esineet 3D-kuvineen, varasto, pomot, taidot ja
-  pikamuutokset: jumalatila, loputtomat ammukset, trofeen vaatimukset.
-  Jokainen muutos näkyy luettelossa ja sen voi kumota ennen kirjoittamista.
-  Perustuu [@sekhnat](https://github.com/sekhnat)n ja
+- **Save Editor** -sivu: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- ja
+  PS5-tallennukset). Ominaisuudet, kaikki esineet 3D-kuvineen, varasto, pomot,
+  taidot ja pikamuutokset: jumalatila, loputtomat ammukset, trofeen
+  vaatimukset. Jokainen muutos näkyy luettelossa ja sen voi kumota ennen
+  kirjoittamista. Perustuu [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM)n ja
   [@alfizari](https://github.com/alfizari)n editoreihin; muut ovat omiamme,
   katso [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: autotallin autot 3D:nä (lisää, osat, maalipinta,
+    rekisterikilpi) ja muiden hahmojen ulkonäkö. **God of War**: riimut,
+    joiden arvoja voi muokata. **Bloodborne**: verikivet, Gem Forge, maljat.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Tämä on muokattu versio, ei virallinen: alkuperäinen tekijä ei tee, tarkista eikä tue sitä.
 - **Ohjattu tallennus** -sivu: korvaa PS5-tallennus yhteisön tallennuksella
   (GarlicSavesin Save DB) tai omallasi, kun alkuperäisestä on ensin tehty
   varmuuskopio.

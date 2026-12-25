@@ -9,6 +9,9 @@ GarlicTransfer Enhanced is a fork of [GarlicTransfer](https://github.com/earthon
 - @distrix11 (items and 3D pictures, MIT), @kvasszn and @bucanero (save format, GPL-3.0), @IntelOrca, @Dekirai, @pptt0778-boop (MIT) and @unknownv2 (GPL-3.0): the work behind the Resident Evil save editors.
 - @ltkien0105 (MIT) and @CH4M0D (GPL-3.0): the work behind the Black Myth: Wukong save editor. @gundamff and @qry6868 (MIT): the one behind the Phantom Blade Zero save editor.
 - @sekhnat (MIT): the Demon's Souls save editor.
+- Grand Theft Auto VI save editor: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage), GPL-3.0. It is a modified version, not the official one: its author does not make, check or support it.
+- @Noxde, Valentino Amato and @Argagaes (GPL-3.0): the work behind the Bloodborne save editor. @alfizari (Apache-2.0) and @ThisIsAkill (GPL-3.0): the one behind the Sekiro save editor.
+- Pj1980, XxUnkn0wnxX, Vicodin10, @SkillerCMP and the other authors of SaveWizard-Resources (GPL-3.0): the item lists of the God of War save editors.
 - @Moolynx: the status strip.
 - @Nordgaren and @pseudostripy: [DS2S-META](https://github.com/pseudostripy/DS2S-META) (MIT), Dark Souls II game tables. @JKAnderson: [DSR-Gadget](https://github.com/JKAnderson/DSR-Gadget) (GPL-3.0), Dark Souls: Remastered items.
 - @m2k7m: [ReRegion](https://github.com/m2k7m/re-region-web), used by the iOS app.

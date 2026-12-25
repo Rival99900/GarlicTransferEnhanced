@@ -220,15 +220,21 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 - Lokalt bibliotek med søk, import, eksport og dekryptert ZIP-eksport.
 - Lagringsredigering: dekrypter, rediger filer, krypter, signer på nytt for en
   annen konto, ReRegion.
-- Siden **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- og PS5-lagringer).
-  Egenskaper, alle gjenstander med et 3D-bilde, lager, bosser, ferdigheter og
-  raske endringer: gudemodus, uendelig ammunisjon, det et trofé krever. Hver
-  endring står i en liste og kan angres før noe skrives. Etter redigererne til
-  [@sekhnat](https://github.com/sekhnat) og
+- Siden **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- og
+  PS5-lagringer). Egenskaper, alle gjenstander med et 3D-bilde, lager, bosser,
+  ferdigheter og raske endringer: gudemodus, uendelig ammunisjon, det et trofé
+  krever. Hver endring står i en liste og kan angres før noe skrives. Etter
+  redigererne til [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) og
   [@alfizari](https://github.com/alfizari); de andre er våre egne, se
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: garasjens biler i 3D (legg til, deler, lakk, skilt) og andre
+    figurers utseende. **God of War**: runer med verdier som kan endres.
+    **Bloodborne**: blodsteiner, Gem Forge, kalker.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dette er en endret versjon, ikke den offisielle: forfatteren lager, kontrollerer eller støtter den ikke.
 - Siden **Veiledet lagring**: bytt ut en PS5-lagring med en fra fellesskapet
   (Save DB hos GarlicSaves) eller din egen, etter en sikkerhetskopi av
   originalen.

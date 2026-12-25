@@ -1423,7 +1423,7 @@ dependencies = [
 
 [[package]]
 name = "garlic-transfer-enhanced"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "brotli",
  "gte-core",
@@ -1684,7 +1684,7 @@ dependencies = [
 
 [[package]]
 name = "gte-core"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "aes",
  "aes-gcm",

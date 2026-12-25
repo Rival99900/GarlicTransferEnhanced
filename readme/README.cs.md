@@ -221,15 +221,21 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   ZIPu.
 - Editor uložených her: dešifrování, úprava souborů, šifrování, nové podepsání
   pro jiný účet, ReRegion.
-- Stránka **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (uložené hry PS4 a PS5).
-  Atributy, všechny předměty s 3D obrázkem, truhla, bossové, dovednosti a
-  rychlé změny: režim boha, nekonečná munice, co vyžaduje trofej. Každá změna
-  je v seznamu a lze ji před zápisem vrátit. Podle editorů od
-  [@sekhnat](https://github.com/sekhnat) a
+- Stránka **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (uložené hry
+  PS4 a PS5). Atributy, všechny předměty s 3D obrázkem, truhla, bossové,
+  dovednosti a rychlé změny: režim boha, nekonečná munice, co vyžaduje trofej.
+  Každá změna je v seznamu a lze ji před zápisem vrátit. Podle editorů od
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) a
   [@alfizari](https://github.com/alfizari); ostatní jsou naše, viz
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: auta z garáže ve 3D (přidat, díly, lak, značka) a vzhled
+    jiných postav. **God of War**: runy s upravitelnými statistikami.
+    **Bloodborne**: krvavé drahokamy, Gem Forge, kalichy.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Toto je upravená verze, ne oficiální: její autor ji nevytváří, nekontroluje ani nepodporuje.
 - Stránka **Uložená hra s průvodcem**: nahraďte uloženou hru z PS5 hrou od
   komunity (Save DB na GarlicSaves) nebo vlastní, po záloze originálu.
 - Vzhledy (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) a

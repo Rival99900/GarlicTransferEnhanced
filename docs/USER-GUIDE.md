@@ -284,8 +284,9 @@ records an edited GTA VI story slot sent back to the console, and the save layou
 
 ## Save Editor
 
-The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Demon's Souls
-(2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
+The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Grand Theft Auto
+VI, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne,
+Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
 Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero and six
 Resident Evil games. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
@@ -315,6 +316,29 @@ and attune them; a larger number of uses lasts until the next bonfire.
 Before each change, the save files are copied to
 `<app data>/save-editor/backups/`. The Save Editor keeps its own log, which
 **Help → Report a problem** adds with the activity log.
+
+### Grand Theft Auto VI
+
+- Open one slot (`SARC0000` to `SARC0014`), or the folder above all of them and
+  choose the slot in the list. `memory.dat` is the Autosave.
+- **Garage**: click a car to change its finish, its parts, its plate, or **Add a
+  car**. The color you pick is only for the picture: where the save keeps it is not
+  known yet.
+- **Look**: gives Jason or Lucia the face, the hair, the body or the clothes of
+  someone else. The ones marked **Seen working** were reported to work by players.
+- **This save is still encrypted by the game**: a save decrypted by GarlicSaves opens
+  directly. Another tool can leave the encryption of the game; the page then asks for
+  the key file of that tool (`gta6_save_tool.py`, or a `.json` with the same keys).
+  The app neither ships nor downloads these keys.
+- Play offline with an edited save.
+
+### God of War
+
+- **2018**: click a rune to choose its stats and their numbers. A new item takes the
+  place of a line the game no longer uses (tutorials, tips); the page shows how many are
+  left.
+- **Ragnarök**: new items arrive in the blacksmith's chest. The stats of an enchantment
+  are in the game, not in the save: they cannot be edited.
 
 ### Black Myth: Wukong: a save that crashes
 

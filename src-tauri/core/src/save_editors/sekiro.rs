@@ -179,7 +179,7 @@ fn learn(data: &mut [u8], id: u32, category: &str) -> Result<()> {
     match category {
         ARTS => if let Some((_, menu)) = ART_PAIRS.iter().find(|pair| pair.0 == id) { add_weapon(data, *menu, 600_000 + (order_of(id, true) - 950_000))?; },
         TOOLS => {
-            if id % 1000 != 0 { add_weapon(data, id / 100 * 1000, order_of(id, true) - 300_000)?; }
+            if !id.is_multiple_of(1000) { add_weapon(data, id / 100 * 1000, order_of(id, true) - 300_000)?; }
             let family = id / 1000 * 1000;
             for (_, goods) in TOOL_GOODS.iter().filter(|pair| pair.0 == id || pair.0 == family) { add_goods(data, *goods, 1, false, false)?; }
             // An upgrade needs its first tool.

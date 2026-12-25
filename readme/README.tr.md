@@ -223,16 +223,22 @@ sürüm **0.4.30**'dur.
   yerel kitaplık.
 - Kayıt düzenleyici: şifre çözme, dosyaları düzenleme, şifreleme, başka bir hesap
   için yeniden imzalama, ReRegion.
-- **Save Editor** sayfası: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (PS4 ve PS5 kayıtları).
-  Özellikler, 3D resimleriyle tüm eşyalar, depo sandığı, boss'lar, yetenekler
-  ve hızlı değişiklikler: tanrı modu, sınırsız mermi, bir kupanın istedikleri.
-  Her değişiklik listelenir ve yazılmadan önce geri alınabilir.
-  [@sekhnat](https://github.com/sekhnat) ve
+- **Save Editor** sayfası: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4 ve PS5
+  kayıtları). Özellikler, 3D resimleriyle tüm eşyalar, depo sandığı, boss'lar,
+  yetenekler ve hızlı değişiklikler: tanrı modu, sınırsız mermi, bir kupanın
+  istedikleri. Her değişiklik listelenir ve yazılmadan önce geri alınabilir.
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) ve
   [@alfizari](https://github.com/alfizari) editörlerine dayanır; diğerleri
   bize aittir, bkz.
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: garajdaki arabalar 3D (ekleme, parçalar, boya, plaka) ve başka
+    karakterlerin görünümü. **God of War**: değerleri düzenlenebilen rünler.
+    **Bloodborne**: kan taşları, Gem Forge, kadehler.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Bu, resmî sürüm değil, değiştirilmiş bir sürümdür: yazarı onu yapmaz, denetlemez ve desteklemez.
 - **Rehberli kayıt** sayfası: bir PS5 kaydını topluluktan bir kayıtla
   (GarlicSaves Save DB) veya kendi kaydınla değiştir; önce orijinalin yedeği
   alınır.

@@ -237,16 +237,23 @@
   ZIP.
 - Επεξεργαστής αποθηκεύσεων: αποκρυπτογράφηση, επεξεργασία αρχείων, κρυπτογράφηση,
   επανυπογραφή για άλλον λογαριασμό, ReRegion.
-- Σελίδα **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (αποθηκεύσεις PS4 και PS5).
-  Χαρακτηριστικά, όλα τα αντικείμενα με εικόνα 3D, αποθήκη, αρχηγοί,
-  ικανότητες και γρήγορες αλλαγές: λειτουργία θεού, άπειρα πυρομαχικά, όσα
-  ζητά ένα τρόπαιο. Κάθε αλλαγή εμφανίζεται σε λίστα και αναιρείται πριν από
-  την εγγραφή. Με βάση τους επεξεργαστές των
-  [@sekhnat](https://github.com/sekhnat) και
+- Σελίδα **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (αποθηκεύσεις
+  PS4 και PS5). Χαρακτηριστικά, όλα τα αντικείμενα με εικόνα 3D, αποθήκη,
+  αρχηγοί, ικανότητες και γρήγορες αλλαγές: λειτουργία θεού, άπειρα
+  πυρομαχικά, όσα ζητά ένα τρόπαιο. Κάθε αλλαγή εμφανίζεται σε λίστα και
+  αναιρείται πριν από την εγγραφή. Με βάση τους επεξεργαστές των
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) και
   [@alfizari](https://github.com/alfizari)· οι υπόλοιποι είναι δικοί μας,
   δείτε [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: τα αυτοκίνητα του γκαράζ σε 3D (προσθήκη, εξαρτήματα,
+    φινίρισμα, πινακίδα) και η εμφάνιση άλλων χαρακτήρων. **God of War**:
+    ρούνοι με επεξεργάσιμα στατιστικά. **Bloodborne**: πέτρες αίματος, Gem
+    Forge, δισκοπότηρα.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Αυτή είναι μια τροποποιημένη έκδοση, όχι η επίσημη: ο δημιουργός της δεν την φτιάχνει, δεν την ελέγχει και δεν την υποστηρίζει.
 - Σελίδα **Καθοδηγούμενη αποθήκευση**: αντικαταστήστε μια αποθήκευση του PS5
   με μία της κοινότητας (Save DB του GarlicSaves) ή με τη δική σας, αφού
   κρατηθεί αντίγραφο του πρωτοτύπου.

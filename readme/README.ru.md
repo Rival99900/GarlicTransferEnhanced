@@ -228,15 +228,21 @@ GarlicTransfer и всегда выше его последней версии, 
   расшифрованного ZIP.
 - Редактор сохранений: расшифровка, правка файлов, шифрование, переподписание
   для другого аккаунта, ReRegion.
-- Страница **Save Editor**: Demon's Souls (2020), Dark Souls I, II, III, Elden
-  Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Resident Evil 2, 3, 4, 7, Village, Requiem (сохранения PS4 и PS5).
-  Характеристики, все предметы с 3D-картинкой, хранилище, боссы, навыки и
-  быстрые изменения: режим бога, бесконечные патроны, условия трофеев. Каждое
-  изменение видно в списке, и его можно отменить до записи. На основе
-  редакторов [@sekhnat](https://github.com/sekhnat) и
+- Страница **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
+  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
+  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (сохранения
+  PS4 и PS5). Характеристики, все предметы с 3D-картинкой, хранилище, боссы,
+  навыки и быстрые изменения: режим бога, бесконечные патроны, условия
+  трофеев. Каждое изменение видно в списке, и его можно отменить до записи. На
+  основе редакторов [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) и
   [@alfizari](https://github.com/alfizari); остальные — наши, см.
   [save-editors](../src-tauri/core/data/save-editors/README.md).
+  - **GTA VI**: машины гаража в 3D (добавление, детали, покрытие, номер) и
+    внешность других персонажей. **God of War**: руны с изменяемыми
+    характеристиками. **Bloodborne**: кровавые камни, Gem Forge, чаши.
+  - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Это изменённая версия, а не официальная: её автор не делает, не проверяет и не поддерживает её.
 - Страница **Пошаговая замена**: замените сохранение PS5 сохранением
   сообщества (Save DB на GarlicSaves) или своим; сначала делается копия
   оригинала.

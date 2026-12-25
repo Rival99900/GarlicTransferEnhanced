@@ -13,8 +13,8 @@ android {
         applicationId = "com.rival960.garlictransferenhanced"
         minSdk = 26
         targetSdk = 35
-        versionCode = 601
-        versionName = "0.6.1"
+        versionCode = 602
+        versionName = "0.6.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
