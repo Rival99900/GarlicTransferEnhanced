@@ -11,6 +11,7 @@ mod ds1;
 mod ds2;
 mod ds3;
 mod er;
+mod god_of_war;
 mod gvas;
 mod lop;
 mod nr;
@@ -48,7 +49,7 @@ macro_rules! resident_evil {
     };
 }
 
-const EDITORS: [Editor; 17] = [
+const EDITORS: [Editor; 20] = [
     Editor { id: "bloodborne", inspect: bloodborne::inspect, apply: bloodborne::apply, catalog: bloodborne::catalog },
     Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
     Editor { id: "dark-souls-1", inspect: ds1::inspect, apply: ds1::apply, catalog: ds1::catalog },
@@ -60,6 +61,9 @@ const EDITORS: [Editor; 17] = [
     Editor { id: "lies-of-p", inspect: lop::inspect, apply: lop::apply, catalog: lop::catalog },
     Editor { id: "black-myth-wukong", inspect: wukong::inspect, apply: wukong::apply, catalog: wukong::catalog },
     Editor { id: "phantom-blade-zero", inspect: phantom_blade::inspect, apply: phantom_blade::apply, catalog: phantom_blade::catalog },
+    Editor { id: "god-of-war-2018", inspect: god_of_war::norse::inspect, apply: god_of_war::norse::apply, catalog: god_of_war::norse::catalog },
+    Editor { id: "god-of-war-ragnarok", inspect: god_of_war::ragnarok::inspect, apply: god_of_war::ragnarok::apply, catalog: god_of_war::ragnarok::catalog },
+    Editor { id: "god-of-war-3", inspect: god_of_war::third::inspect, apply: god_of_war::third::apply, catalog: god_of_war::third::catalog },
     resident_evil!(RE2),
     resident_evil!(RE3),
     resident_evil!(RE4),
@@ -97,10 +101,11 @@ pub fn catalog(id: &str) -> Result {
 
 /// Dark Souls (userdata), Elden Ring and Nightreign (memory.dat), Lies of P
 /// (ue4savegame.ps4.sav, .dpx.sav), Demon's Souls (USR-DATA), Resident Evil
-/// (data000.bin, data001Slot.bin, data00-1.bin).
+/// (data000.bin, data001Slot.bin, data00-1.bin), God of War (memory.dat,
+/// GOWRSAVE10, SAVEDATA).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {

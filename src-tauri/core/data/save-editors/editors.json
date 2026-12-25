@@ -188,6 +188,51 @@
       ]
     },
     {
+      "id": "god-of-war",
+      "name": "God of War",
+      "editors": [
+        {
+          "id": "god-of-war-3",
+          "name": "God of War III Remastered",
+          "short": "God of War III",
+          "platforms": ["PS4", "PS5 (PS4 game)"],
+          "titleIds": ["CUSA01715", "CUSA01623"],
+          "titleName": "God of War III",
+          "files": "SAVEDATA",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "god-of-war-2018",
+          "name": "God of War (2018)",
+          "short": "God of War",
+          "platforms": ["PS4", "PS5 (PS4 game)"],
+          "titleIds": ["CUSA07408", "CUSA07410"],
+          "titleName": "God of War",
+          "files": "memory.dat",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "god-of-war-ragnarok",
+          "name": "God of War Ragnarök and Valhalla",
+          "short": "God of War Ragnarök",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["PPSA08330", "CUSA34384", "CUSA34386", "CUSA34388", "CUSA34390", "CUSA34392", "CUSA34394"],
+          "titleName": "God of War Ragnarök",
+          "files": "GOWRSAVE0 to GOWRSAVE19, GOWRSAVE70, GOWRSAVE71",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "resident-evil",
       "name": "Resident Evil",
       "editors": [
