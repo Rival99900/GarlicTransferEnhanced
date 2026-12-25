@@ -31,6 +31,7 @@
   const THANKS = [
     ['alfizari', 'Dark Souls, Sekiro, Elden Ring, Nightreign'], ['sekhnat', "Demon's Souls"], ['ThisIsAkill', 'Sekiro'], ['Argagaes', 'Bloodborne'],
     ['ltkien0105', 'Black Myth: Wukong'], ['gundamff', 'Phantom Blade Zero'], ['qry6868', 'Phantom Blade Zero'], ['distrix11', 'Resident Evil'], ['kvasszn', 'Resident Evil'],
+    ['SirCabby', 'Resident Evil 0, 4 (2005), 5, 6'], ['DanCarrillo11', 'Resident Evil HD, 4 (2005), 5, 6'], ['wwlckr', 'Resident Evil HD'], ['shinneider', 'Resident Evil 5'], ['uhTrance', 'Resident Evil 5'], ['lightningdotnet', 'Resident Evil 6'],
   ];
 
   // Function = Support View

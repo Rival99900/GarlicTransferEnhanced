@@ -52,6 +52,36 @@
     [/rocket launcher/, 'rocket_special'], [/photo|report|manual|memo|orders|proposal|notebook|secrets of|essence of/, 'recipe'],
   ];
 
+  // Resident Evil 0, HD Remaster, 4 (2005), 5 and 6: their own names, before the
+  // lists above.
+  const CLASSICS: [RegExp, string][] = [
+    // Weapons
+    [/^bottle cap/, 'm_star_gold'], [/magnum ammo/, 'ammo_magnum'], [/dining car key|punisher's key/, 'key_brass'], [/^briefcase|duralumin case/, 'case_silver'], [/infinite launcher|rocket launcher \(∞/, 'rocket_infinite'], [/missiles?$|^73mm|signal rockets|^rocket$|rpg round/, 'm_rocket'], [/p\.r\.l|^l\.t\.d/, 'm_railgun'], [/rpg-7|^rocket launcher$/, 'rocket'], [/rocket launcher/, 'rocket_special'],
+    [/assault shotgun|^m3$|^hydra$|jail breaker/, 'striker'], [/broken shotgun/, 'sawed_off'], [/custom tmp/, 'tmp'], [/chicago typewriter ammo|^tmp ammo|^9mm ammo/, 'ammo_smg'], [/^handcannon ammo/, 'ammo_magnum'],
+    [/submachine gun$|^vz61|mp5|^mp-af/, 'm_smg'], [/^sig 556|ak-74|assault rifle|bear commander/, 'm_rifle'], [/gatling|machine gun$|turret|ammo box 50/, 'm_minigun'],
+    [/^rifle$|^rifle \(semi|^s75|sniper|psg-1|dragunov|anti-materiel/, 'm_sniper'], [/^hunting gun/, 'sawed_off'], [/barry's|l\. hawk|lightning hawk/, 'killer7'], [/^magnum$|revolver|elephant killer|m29$|m500$/, 'm_revolver'],
+    [/samurai edge/, 'punisher'], [/^m92f|^sig p226|^m93r|p8$|^px4|nine-oh-nine|picador|wing shooter|triple shot|^handgun w\/|self defense gun/, 'm_pistol'], [/^bowgun$|crossbow/, 'crossbow'], [/^longbow/, 'm_bow'], [/krauser's knife/, 'knife_fighting'],
+    [/mine thrower$/, 'm_launcher'], [/mine-darts/, 'm_needle'], [/stun rod/, 'm_baton'], [/hand-to-hand|mutated hand/, 'm_knuckles'], [/silencer/, 'm_suppressor'], [/^killer7/, 'killer7'], [/^punisher/, 'punisher'],
+    [/incendiary grenade/, 'm_firebomb'], [/proximity bomb/, 'mine'], [/remote bomb/, 'm_remote'], [/stock \(red9\)|red9 w\/ stock/, 'stock_red9'], [/stock \(tmp\)|tmp w\/ stock/, 'stock_tmp'], [/scope/, 'scope'],
+    // Ammunition
+    [/grenade (rounds|shells)$|(explosive|flash|electric) rounds$/, 'm_rounds'], [/launcher/, 'm_launcher'], [/acid (rounds|shells)$/, 'm_rounds_green'], [/(napalm|flame) rounds$|incendiary shells$/, 'm_rounds_red'], [/nitrogen rounds$/, 'm_rounds_blue'],
+    [/gauge shells$/, 'ammo_shotgun'], [/nato ammo$|^12\.7mm/, 'ammo_rifle'], [/pipe bomb\)/, 'arrows_explosive'], [/^arrows?( \(normal\))?$/, 'm_arrow'],
+    // Healing
+    [/mixed herbs \(g\+r\+b\)|herb \(g\+r\+x\)/, 'herb_gry'], [/mixed herbs \(g\+g\+b\)/, 'herb_ggy'], [/mixed herbs \(g\+b\)|herb \(g\+x\)/, 'herb_gy'], [/herb \(green\)/, 'herb_green'], [/herb \(red\)/, 'herb_red'], [/health tablets/, 'm_pills_green'],
+    [/first aid box/, 'm_medkit'], [/gold chicken egg|egg \(gold\)/, 'egg_gold'], [/brown chicken|egg \(brown\)/, 'egg_brown'], [/chicken egg|^egg/, 'egg_white'], [/^nile perch/, 'bass'], [/vest/, 'armor'],
+    // Key items and treasures
+    [/silver ring/, 'm_ring_iron'], [/^gold ring|jewelry box \(stone/, 'm_ring_gold'], [/stone ring/, 'm_ring_iron'], [/amber ring/, 'm_ring_yellow'], [/jewelry box|treasure box/, 'm_chest'], [/lighter fluid/, 'm_med_bottle'], [/^magnetic card|card key/, 'keycard_1'],
+    [/(unity|discipline|obedience) tablet|^stone tablet|slate$/, 'm_slab'], [/leech charm/, 'm_talisman_green'], [/leech capsule/, 'm_vial_green'], [/^panel opener/, 'wrench'], [/vise handle|^handle$|^dial$/, 'm_handle'], [/book of evil|book of curses/, 'm_book'], [/book of good/, 'm_book_blue'],
+    [/reg\. coil/, 'm_spool'], [/motherboard/, 'm_chip'], [/hookshot/, 'm_hooks'], [/ice pick|iron needle/, 'm_needle'], [/statue of|white statue|black statue/, 'm_effigy'], [/angel wings/, 'm_feather'], [/black wings/, 'm_feather_dark'],
+    [/mixing set/, 'm_vial'], [/mo disk/, 'm_cassette'], [/red chemical/, 'm_potion_red'], [/blue chemical|^water$/, 'm_potion_blue'], [/green chemical|np-004|v-jolt/, 'm_potion_green'], [/yellow-6/, 'm_potion_yellow'], [/umb no|vp-017/, 'm_vial_blue'], [/industrial water/, 'm_jug'], [/gas tank/, 'boat_fuel'], [/handgun parts/, 'm_part_frame'],
+    [/^golden arrow|^arrowhead/, 'm_arrow'], [/^(collar|coin) \(/, 'm_coin'], [/moonlight|musical score/, 'm_scroll'], [/lure|fishhook/, 'm_hooks'], [/bee specimen/, 'm_insect'], [/x-ray/, 'm_record'], [/dog whistle/, 'm_whistle'], [/^radio/, 'm_phone'], [/^shaft$|^cylinder/, 'm_joint'], [/insecticide/, 'm_spray_green'],
+    [/goat ornament/, 'head_goat'], [/lion ornament/, 'head_lion'], [/serpent ornament|beast, serpent/, 'head_serpent'], [/beast, eagle/, 'm_feather'], [/beast, panther/, 'lynx'], [/king's grail/, 'chalice'], [/queen's grail/, 'm_cup'], [/plaga sample|luis' drug/, 'm_vial_blue'], [/platinum sword/, 'sword_iron'], [/jet-ski/, 'key_scooter'], [/castle gate key/, 'key_gold'],
+    [/green (catseye|eye)/, 'm_eye'], [/spinel/, 'm_gem_orange'], [/bangle/, 'bangle_gold'], [/royal insignia|crown with an/, 'insignia_gold'], [/diamond|heart of africa|lion heart/, 'm_gem_white'], [/topaz/, 'm_gem_yellow'], [/blue enigma/, 'm_gem_blue'], [/jewel bangle/, 'bangle_splendid'],
+    [/beetle \(gold\)/, 'm_insect_gold'], [/jewel beetle|emerald green/, 'ornate_beetle'], [/beetle/, 'beetle'], [/attache case/, 'case_upgrade'], [/^gold \(/, 'gold_bar'], [/score star/, 'm_star_gold'],
+    [/^(emblem|gold emblem)$/, 'm_medal'],
+  ];
+  const CLASSIC_GAMES = new Set(['resident-evil-0', 'resident-evil-hd', 'resident-evil-4-2005', 'resident-evil-5', 'resident-evil-6']);
+
   // Function = Slug
   // The same name written in another way (case, accents, spaces, brackets).
   function slug(name) {
@@ -68,6 +98,8 @@
       for (const letter of name) sum = (sum * 31 + letter.charCodeAt(0)) >>> 0;
       return `charm_${sum % 12}`;
     }
+    const classic = CLASSIC_GAMES.has(id) && CLASSICS.find(([words]) => words.test(name));
+    if (classic) return classic[1];
     const weapon = /^(weapons|throwables)$/i.test(item.category || '') || (item.category === 'Shadows of Rose' && !/ammo/.test(name));
     const find = list => list.find(([words]) => words.test(name));
     return (weapon ? find(WEAPONS) || find(GOODS) : find(GOODS))?.[1] || models.modernOf(item);

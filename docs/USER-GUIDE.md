@@ -287,15 +287,15 @@ records an edited GTA VI story slot sent back to the console, and the save layou
 The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Grand Theft Auto
 VI, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
-Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero and six
-Resident Evil games. Where each editor comes from:
+Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero and
+eleven Resident Evil games. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
 1. Pick a game.
 2. **From your Library** lists the saves of that game. **Decrypt and edit**
    decrypts one, as the Decrypt button of the Library does, and opens it.
    **Already decrypted** opens a decrypted file (`userdata0001`, `memory.dat`,
-   `ue4savegame.ps4.sav`) or the folder that holds it.
+   `ue4savegame.ps4.sav`, `savedata.bin`) or the folder that holds it.
 3. Change what you want, then **Save changes** (Ctrl+S):
    - the character: attributes, souls or money, New Game+, play time;
    - **Inventory** and **Storage**: quantity, upgrade, replace, repair, move,
@@ -351,12 +351,29 @@ pages of their authors.
 - **Ragnarök**: new items arrive in the blacksmith's chest. The stats of an enchantment
   are in the game, not in the save: they cannot be edited.
 
-### Black Myth: Wukong: a save that crashes
+### Black Myth: Wukong: a save that crashes, or 0 damage
 
 When a save holds values that the game cannot reach (a level above 342, too many
 pills, the same piece of gear twice, a weapon left by the developers), the page says
 which ones. **Repair the save** puts them back within the limits of the game. Keep the
 original save until you have seen the repaired one work.
+
+Too many pills also turn every stat into -2147483648, so you deal 0 damage. The "God
+mode" of versions 0.6.1 and 0.6.2 did that: open the save again and use **Repair the
+save**. "Highest stats" now stops where the game stops.
+
+### Resident Evil 0, HD Remaster, 4 (2005), 5 and 6
+
+These are PS4 games: open `DATA0.DAT` (Resident Evil 0), `SYSTEM.DAT` (HD Remaster),
+`savegame00.sav` (4) or `savedata.bin` (5 and 6), or the folder that holds it. One file
+keeps every slot, and the list at the top chooses the slot.
+
+- **Resident Evil 4**: a new item needs free cells in the attaché case. Make the case
+  larger first, or remove something.
+- **Resident Evil 0**: Rebecca and Billy have six places each, and a large weapon takes
+  two. In a finished game, only what "Once Again" keeps matters.
+- **Resident Evil 6**: infinite ammo is a skill. Buy it with "Infinite ammo skills",
+  then choose it in **Skill sets**.
 
 ## Guided Save
 

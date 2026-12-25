@@ -223,7 +223,8 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 - Siden **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- og
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
+  5, 6, 7, Village, Requiem (PS4- og
   PS5-lagringer). Egenskaper, alle gjenstander med et 3D-bilde, lager, bosser,
   ferdigheter og raske endringer: gudemodus, uendelig ammunisjon, det et trofé
   krever. Hver endring står i en liste og kan angres før noe skrives. Etter

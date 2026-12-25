@@ -46,7 +46,9 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual({editor["id"] for editor in editors},
                          {"demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p",
                           "black-myth-wukong", "phantom-blade-zero", "bloodborne", "sekiro", "god-of-war-3", "god-of-war-2018", "god-of-war-ragnarok", "gta-6",
-                          "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem"})
+                          "resident-evil-0", "resident-evil-hd", "resident-evil-4-2005", "resident-evil-5", "resident-evil-6",
+                          "resident-evil-0", "resident-evil-hd", "resident-evil-4-2005", "resident-evil-5", "resident-evil-6",
+                       "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem"})
         for editor in editors:
             folder = DATA / editor["id"]
             if editor["author"] != "Rival99900":  # ours is under the license of the app
@@ -58,6 +60,7 @@ class CatalogueTests(unittest.TestCase):
     def test_every_catalog_loads(self):
         for editor in ("demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p",
                        "black-myth-wukong", "phantom-blade-zero", "bloodborne", "sekiro", "god-of-war-2018", "god-of-war-ragnarok", "gta-6",
+                       "resident-evil-0", "resident-evil-hd", "resident-evil-4-2005", "resident-evil-5", "resident-evil-6",
                        "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem"):
             code, answer = run("catalog", editor)
             self.assertEqual(code, 0, answer)

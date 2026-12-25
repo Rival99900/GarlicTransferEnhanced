@@ -47,11 +47,8 @@ const SPARKS_MAX: i64 = 9999;
 const CYCLES_MAX: i64 = 99;
 const CURIO_SLOTS: i64 = 5;
 const SPIRIT_LEVEL: u32 = 5;
-/// More pills than the game can ever give, but the values stay ordinary.
-const PILLS_SAFE: i64 = 99;
-const PILLS_GOD: i64 = 999;
-/// Health, mana, stamina and defense: what "God mode" raises.
-const GOD_PILLS: [u64; 4] = [1156, 1157, 1158, 1159];
+/// A found pill can count once more in each New Game+: these are left alone.
+const FOUND_PILLS_MOST: i64 = 15;
 
 const EDITABLE: [&str; 5] = ["Materials", "Ingredients", "Medicines", "Soaks", "Seeds"];
 const GEAR_SINGLE: [&str; 10] = ["Weapons", "Headgear", "Armour", "Bracers", "Leg armour", "Gourds", "Vessels", "Curios", "Spirits", "Drinks"];
@@ -108,6 +105,16 @@ fn gear_category(id: u64) -> &'static str {
         19000.. => "Vessels",
         _ => ["Headgear", "Armour", "Bracers", "Leg armour"][((id % 10).clamp(1, 4) - 1) as usize],
     })
+}
+
+/// The most of a pill the game lets you take. Past it, every stat of the
+/// character turns into -2,147,483,648, and he no longer deals damage.
+fn pill_limit(id: u64) -> i64 {
+    rows("pills").iter().find(|row| row[0] == id).and_then(|row| row[4].as_i64()).unwrap_or(1)
+}
+
+fn too_many(id: u64, count: i64) -> bool {
+    count > if (1003..=1005).contains(&id) { FOUND_PILLS_MOST } else { pill_limit(id) }
 }
 
 /// The weapons made from one another: the game keeps one weapon for each tree.
@@ -257,12 +264,13 @@ fn repairs(save: &Save, inventory: &[Value]) -> Result<Option<(Vec<&'static str>
         fields.insert("Exp".into(), 0.into());
     }
     for pill in bag.list(PILLS)? {
-        if pill.number(2) as i64 > PILLS_SAFE {
-            fields.insert(format!("Pill{}", pill.number(1)), PILLS_SAFE.into());
+        let id = pill.number(1);
+        if rows("pills").iter().any(|row| row[0] == id) && too_many(id, pill.number(2) as i64) {
+            fields.insert(format!("Pill{id}"), pill_limit(id).into());
         }
     }
     if fields.keys().any(|key| key.starts_with("Pill")) {
-        found.push("far more pills than the game gives");
+        found.push("more pills than the game lets you take, which turns the stats negative (no damage, no health)");
     }
     for item in inventory.iter().filter(|item| item["editable"] == true) {
         let most = carried(item["id"].as_u64().unwrap_or(0));
@@ -309,9 +317,9 @@ fn presets(save: &Save, inventory: &[Value], fields: &[Value], relics: &[Value])
     if below("Level", LEVEL_MAX) || below("Sparks", 999) {
         found.push(preset("level", "Highest level", "level", "Level 342 and 999 Sparks to spend on talents.", json!({ "fields": { "Level": LEVEL_MAX, "Exp": 0, "Sparks": 999 } })));
     }
-    if GOD_PILLS.iter().any(|pill| below(&format!("Pill{pill}"), PILLS_GOD)) {
-        let pills: Map<String, Value> = GOD_PILLS.iter().map(|pill| (format!("Pill{pill}"), PILLS_GOD.into())).collect();
-        found.push(preset("god", "God mode", "heart", "999 of the pills for health, mana, stamina and defense.", json!({ "fields": pills })));
+    let pills: Map<String, Value> = rows("pills").iter().filter_map(|row| Some((format!("Pill{}", row[0]), row[4].as_i64()?))).filter(|(key, most)| below(key, *most)).map(|(key, most)| (key, most.into())).collect();
+    if !pills.is_empty() {
+        found.push(preset("pills", "Highest stats", "heart", "Every pill, as many as the game lets you take: more would turn the stats negative.", json!({ "fields": pills })));
     }
     let stacks: Map<String, Value> = inventory.iter().filter(|item| item["editable"] == true).filter_map(|item| {
         let most = carried(item["id"].as_u64()?);
@@ -382,9 +390,10 @@ fn fields(save: &Save) -> Result<Vec<Value>> {
     let taken = bag.list(PILLS)?;
     for row in rows("pills") {
         let (id, each) = (row[0].as_u64().unwrap_or(0), row[3].as_i64());
+        let most = pill_limit(id);
         let count = taken.iter().find(|pill| pill.number(1) == id).map_or(0, |pill| pill.number(2)) as i64;
-        let shown = show(&format!("Pill{id}"), row[1].text(), count, "Pills taken", MOST);
-        found.push(noted(shown, &each.map_or_else(|| row[2].string(), |each| format!("+{each} {} for each one.", row[2].text()))));
+        let shown = show(&format!("Pill{id}"), row[1].text(), count, "Pills taken", most);
+        found.push(noted(shown, &each.map_or_else(|| format!("{}. The game gives {most}.", row[2].text()), |each| format!("+{each} {} for each one, up to {most}.", row[2].text()))));
     }
     Ok(found)
 }
@@ -667,7 +676,7 @@ fn change_fields(archive: &mut Message, changes: &Value, done: &mut Vec<String>)
             }
             _ => {
                 let Some(row) = key.strip_prefix("Pill").and_then(|id| rows("pills").iter().find(|row| row[0].string() == id)) else { bail!("Unknown value {key}.") };
-                let count = clamp(value, 0, MOST, row[1].text())?;
+                let count = clamp(value, 0, pill_limit(row[0].as_u64().unwrap_or(0)), row[1].text())?;
                 archive.edit(&HELD, |bag| counted(bag, PILLS, row[0].as_u64().unwrap_or(0), count))?;
                 done.push(format!("{} = {count}", row[1].text()));
             }
@@ -800,10 +809,20 @@ mod tests {
         assert!(sheet["warnings"][0].text().contains("a level over 342, "));
         let repair = crate::js::list(&sheet["presets"]).iter().find(|preset| preset["id"] == "repair").unwrap();
         apply(&file.0, &repair["changes"]).unwrap();
-        assert_eq!((file.field("Level"), file.field("Exp"), file.field("Pill1158")), (342.into(), 0.into(), 99.into()));
+        assert_eq!((file.field("Level"), file.field("Exp"), file.field("Pill1158")), (342.into(), 0.into(), 9.into()));
         assert_eq!((file.items("Medicines")[0]["quantity"].clone(), file.items("Curios").len()), (9.into(), 1));
         assert!(crate::js::list(&file.sheet()["warnings"]).is_empty());
         assert!(!crate::js::list(&file.sheet()["presets"]).iter().any(|preset| preset["id"] == "repair"));
+    }
+
+    #[test]
+    fn pills_stop_where_the_game_stops() {
+        let file = File::new("pills", 10);
+        assert!(apply(&file.0, &json!({ "fields": { "Pill1156": 999 } })).is_err());
+        let highest = |file: &File| crate::js::list(&file.sheet()["presets"]).iter().find(|preset| preset["id"] == "pills").cloned();
+        apply(&file.0, &highest(&file).unwrap()["changes"]).unwrap();
+        assert_eq!((file.field("Pill1156"), file.field("Pill1159"), file.field("Pill1169")), (9.into(), 18.into(), 1.into()));
+        assert!(highest(&file).is_none());
     }
 
     #[test]

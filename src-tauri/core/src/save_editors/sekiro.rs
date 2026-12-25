@@ -34,6 +34,8 @@ const KEPT_STATES: usize = 145;
 const LINE: usize = 16;
 /// The items found at least once: (item, 1).
 const FOUND: usize = 0xA1954;
+/// Far above any blow, and low enough for the game to compute with.
+const ENDURING: i64 = 999_999;
 const FOUND_MOST: usize = 0x800;
 
 /// A part of the inventory. Its counters: the highest number, the items, the key items.
@@ -247,8 +249,8 @@ fn presets(data: &[u8], fields: &[Value], items: &[Value], panels: &[Value]) -> 
         categories.iter().flat_map(|category| crate::js::list(&catalog[*category]).iter().map(move |entry| (*category, entry))).filter(|(category, entry)| entry["id"].as_u64().is_some_and(|id| wanted(id) && !owns(data, id as u32, is_weapon(category))))
             .map(|(category, entry)| merge(entry, json!({ "category": category, "copies": 1, "quantity": 1 }))).collect()
     };
-    if value("Vitality") < 1_000_000 || value("Posture") < 1_000_000 {
-        found.push(preset("god", "God mode", "heart", "A vitality and a posture no enemy can break.", json!({ "fields": { "Vitality": MOST, "Posture": MOST } })));
+    if value("Vitality") < ENDURING || value("Posture") < ENDURING {
+        found.push(preset("god", "God mode", "heart", "A vitality and a posture no enemy can break.", json!({ "fields": { "Vitality": ENDURING.max(value("Vitality")), "Posture": ENDURING.max(value("Posture")) } })));
     }
     if value("Attack") < 98 { found.push(preset("attack", "Attack Power 98", "sword", "The highest one that counts in the game.", json!({ "fields": { "Attack": 98 } }))); }
     if value("Sen") < MOST { found.push(preset("money", "All the Sen", "soul", "The highest number the game shows.", json!({ "fields": { "Sen": MOST } }))); }

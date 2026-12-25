@@ -37,11 +37,15 @@
 
   // Function = Matching Saves
   // Library saves of the editor's game: by title ID (CUSA for the PS4 game,
-  // PPSA for the PS5 one), or by name when not every ID is known.
-  function matchingSaves(saves, editor) {
+  // PPSA for the PS5 one), or by name when not every ID is known. The two games
+  // of the Origins Collection share an ID: `folder` says which save is whose.
+  // `others` are the IDs of the other editors: Resident Evil 4 is two games.
+  function matchingSaves(saves, editor, others = new Set()) {
     const wanted = new Set(editor.titleIds || []);
     const name = String(editor.titleName || '').toLowerCase();
-    return saves.filter(save => wanted.has(titleOf(save.titleId)) || (name && String(save.title || '').toLowerCase().includes(name)));
+    const folder = editor.folder && new RegExp(editor.folder, 'i');
+    return saves.filter(save => (wanted.has(titleOf(save.titleId)) || (name && !others.has(titleOf(save.titleId)) && String(save.title || '').toLowerCase().includes(name)))
+      && (!folder || folder.test(libraryList.plainName(save.file).replace(/^sce_bu_/i, ''))));
   }
 
   // Function = Changed Values
@@ -126,7 +130,7 @@
     if (editor.id === 'gta-6') return 'SARC0000';
     if (editor.id === 'god-of-war-3') return 'SAVEDATA';
     if (editor.id === 'god-of-war-ragnarok') return 'GOWRSAVE';
-    if (['memory.dat', 'USR-DATA'].includes(editor.files)) return editor.files;
+    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin'].includes(editor.files)) return editor.files;
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
   }
@@ -232,10 +236,13 @@
       return [grid, support.view(document, api), el(document, 'p', 'card-hint se-trademarks', t('Game names and images belong to their publishers. This app is not affiliated with them.'))];
     }
 
+    const allEditors = () => state.catalogue.groups.flatMap(group => group.editors);
+    const idsOfOthers = editor => new Set(allEditors().filter(other => other.id !== editor.id).flatMap(other => other.titleIds || []));
+
     // How many saves of each game the Library holds.
     async function countSaves() {
       const saves = await actions.run('save-editor-library') || [];
-      state.counts = Object.fromEntries(state.catalogue.groups.flatMap(group => group.editors).map(editor => [editor.id, matchingSaves(saves, editor).filter(save => !libraryList.nameOf(editor, save.file).other).length]));
+      state.counts = Object.fromEntries(allEditors().map(editor => [editor.id, matchingSaves(saves, editor, idsOfOthers(editor)).filter(save => !libraryList.nameOf(editor, save.file).other).length]));
       if (state.view === 'hub') render();
     }
 
@@ -251,7 +258,7 @@
       render();
       const saves = await actions.run('save-editor-library') || [];
       if (state.editor !== editor || state.view !== 'source') return;
-      state.saves = matchingSaves(saves, editor);
+      state.saves = matchingSaves(saves, editor, idsOfOthers(editor));
       render();
     }
 
@@ -282,7 +289,7 @@
       local.append(el(document, 'h4', '', t('Already decrypted')),
         el(document, 'p', 'card-hint', kind === 'userdata'
           ? t('Open the decrypted save folder of the game, or one of its userdata files.')
-          : /bin$/.test(kind) ? t('Open the folder that holds the decrypted saves of the game (one folder for each slot is fine), or one data….bin file.')
+          : kind === 'data….bin' ? t('Open the folder that holds the decrypted saves of the game (one folder for each slot is fine), or one data….bin file.')
           : t`Open the decrypted ${kind} file of the game, or the folder that holds it.`),
         row);
       const credit = el(document, 'p', 'card-hint se-credit');
@@ -450,7 +457,7 @@
       const name = String(target).split(/[\\/]/).pop();
       const named = state.data.characters.findIndex(item => item.file === name);
       // A folder opens on a slot, not on the file with the records of the game.
-      state.characterIndex = named >= 0 ? named : Math.max(0, state.data.characters.findIndex(item => item.inventory.length));
+      state.characterIndex = named >= 0 ? named : Math.max(0, state.data.characters.findIndex(item => item.opensFirst || item.inventory.length));
       state.slotScroll = 0;
       state.catalog = null;
       if (!pictures.isFor(state.editor.id)) await loadPictures(state.editor);

@@ -257,6 +257,34 @@
       "name": "Resident Evil",
       "editors": [
         {
+          "id": "resident-evil-0",
+          "name": "Resident Evil 0 HD Remaster",
+          "short": "Resident Evil 0",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA01067", "CUSA01068", "CUSA01815", "CUSA01905", "CUSA02882"],
+          "titleName": "Resident Evil 0",
+          "files": "DATA0.DAT",
+          "folder": "^BH0HD",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "resident-evil-hd",
+          "name": "Resident Evil HD Remaster",
+          "short": "Resident Evil HD",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA01067", "CUSA01068", "CUSA01050", "CUSA02882"],
+          "titleName": "Resident Evil HD",
+          "files": "SYSTEM.DAT",
+          "folder": "^SAVEDATA",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
           "id": "resident-evil-2",
           "name": "Resident Evil 2",
           "short": "Resident Evil 2",
@@ -283,6 +311,19 @@
           "status": "ready"
         },
         {
+          "id": "resident-evil-4-2005",
+          "name": "Resident Evil 4 (2005) and Separate Ways",
+          "short": "Resident Evil 4 (2005)",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA04704", "CUSA04885", "CUSA05055", "CUSA09844"],
+          "titleName": "",
+          "files": "savegame00.sav",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
           "id": "resident-evil-4",
           "name": "Resident Evil 4 and Separate Ways",
           "short": "Resident Evil 4",
@@ -290,6 +331,32 @@
           "titleIds": ["CUSA33388", "CUSA33387", "PPSA07412"],
           "titleName": "Resident Evil 4",
           "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "resident-evil-5",
+          "name": "Resident Evil 5",
+          "short": "Resident Evil 5",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA04437", "CUSA04284", "CUSA04290", "CUSA09845"],
+          "titleName": "",
+          "files": "savedata.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "resident-evil-6",
+          "name": "Resident Evil 6",
+          "short": "Resident Evil 6",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA03856", "CUSA03840", "CUSA03841", "CUSA03838", "CUSA09846"],
+          "titleName": "Resident Evil 6",
+          "files": "savedata.bin",
           "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
           "author": "Rival99900",
           "license": "GPL-3.0",

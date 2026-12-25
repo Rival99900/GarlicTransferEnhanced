@@ -226,7 +226,8 @@ numrering och ligger över dess senaste version, därför är den första **0.4.
 - Sidan **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- och
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
+  5, 6, 7, Village, Requiem (PS4- och
   PS5-sparfiler). Attribut, alla föremål med en 3D-bild, förråd, bossar,
   färdigheter och snabba ändringar: gudaläge, oändlig ammunition, det en trofé
   kräver. Varje ändring listas och kan ångras innan något skrivs. Efter

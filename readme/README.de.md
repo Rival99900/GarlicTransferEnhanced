@@ -241,7 +241,8 @@ erste **0.4.30**.
 - Seite **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- und
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
+  5, 6, 7, Village, Requiem (PS4- und
   PS5-Spielstände). Attribute, alle Gegenstände mit 3D-Bild, Lagerkiste,
   Bosse, Fertigkeiten und schnelle Änderungen: Gottmodus, unendliche Munition,
   was eine Trophäe verlangt. Jede Änderung wird aufgelistet und lässt sich vor

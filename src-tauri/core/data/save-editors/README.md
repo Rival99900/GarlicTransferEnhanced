@@ -1,6 +1,6 @@
 # Save editors
 
-The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for Sekiro, Dark Souls, Elden Ring and Nightreign. Bloodborne comes from our Bloodborne Save Editor Enhanced, and Grand Theft Auto VI keeps the Python engine of Save Garage. Lies of P, Black Myth: Wukong, Phantom Blade Zero, the God of War games and the six Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
+The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for Sekiro, Dark Souls, Elden Ring and Nightreign. Bloodborne comes from our Bloodborne Save Editor Enhanced, and Grand Theft Auto VI keeps the Python engine of Save Garage. Lies of P, Black Myth: Wukong, Phantom Blade Zero, the God of War games and the eleven Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
 
 | Game | Module | Based on | License | Platforms |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decr
 | Phantom Blade Zero | `phantom_blade.rs`, `pbzs.rs` | ours, from the format of [SaveSmith](https://github.com/gundamff/SaveSmith) (25bcc23) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) (a65a91d) | GPL-3.0 (format and names: MIT) | PS5 |
 | God of War (2018), God of War III Remastered | `god_of_war/` | ours | GPL-3.0 | PS4, PS5 (PS4 game) |
 | God of War Ragnarök and Valhalla | `god_of_war/ragnarok.rs` | ours | GPL-3.0 | PS4, PS5 |
+| Resident Evil 0 and HD Remaster, Resident Evil 4 (2005, Separate Ways), 5 and 6 | `resident_evil_classics/` | ours | GPL-3.0 | PS4 (also played on a PS5) |
 | Resident Evil 2, 3, 4 (Separate Ways), 7 (Not a Hero, End of Zoe), Village (The Mercenaries, Shadows of Rose) | `resident_evil/` | ours | GPL-3.0 | PS4, PS5 |
 | Resident Evil Requiem | `resident_evil/requiem.rs` | ours | GPL-3.0 | PS5 |
 
@@ -69,7 +70,7 @@ Where the knowledge comes from:
 - the kind of some items: [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by CH4M0D (GPL-3.0);
 - the carry limit and the place of each piece of gear were compared with tables of the game published in heishenhua_jiebao by STDquantum, which has no license: none of its code is used.
 
-**A save that crashes the game.** The editor compares the values with what the game itself can reach, and names the ones that are out of it: a level above 342, a negative total of experience, thousands of pills where the game counts a few, stacks above what can be carried, the same piece of gear twice, a weapon left by the developers (19998). *Repair the save* brings them back to the limits of the game and removes that weapon. It was written for a real save that crashes when chapter 6 begins. These values are the likely cause: the repaired save still has to be tried in the game.
+**A save that crashes the game.** The editor compares the values with what the game itself can reach, and names the ones that are out of it: a level above 342, a negative total of experience, thousands of pills where the game counts a few, stacks above what can be carried, the same piece of gear twice, a weapon left by the developers (19998). *Repair the save* brings them back to the limits of the game and removes that weapon. It was written for a real save that crashes when chapter 6 begins. These values are the likely cause: the repaired save still has to be tried in the game. Each kind of pill has its limit in `world.json` (from 1 to 36): with hundreds of them, the game computes stats of -2147483648, and Wukong deals no damage. The first versions of the editor did it with "God mode", now replaced by "Highest stats".
 
 A few items and spirits (8095 to 8099) are in no table. They are left alone.
 
@@ -102,6 +103,10 @@ Some names are not in the save: the challenges, the bonuses and a few items are 
 **Infinite ammo** puts 999,999,999 rounds in the magazine, so the weapon is never loaded again. **God mode** puts the health at the highest value the save can hold; the game may bring it back to its maximum when you heal. In Village, a weapon or a stack only fits when the case has room, and the case has a known size once one Extra Baggage is bought. In Requiem, new items go in Grace's item box, since Leon has none.
 
 These editors were checked on real PS4 and PS5 saves, by editing copies and reading them again. In the games themselves, the changes still have to be tested.
+
+### Resident Evil 0, HD Remaster, 4 (2005), 5 and 6
+
+These games are older than the RE Engine (`resident_evil_classics/`): one PS4 file, not encrypted by the game, whose numbers never move. The sources, the places and what is left out are in [resident-evil-classics](resident-evil-classics/README.md).
 
 ## Quick changes and trophies
 

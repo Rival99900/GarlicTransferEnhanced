@@ -227,7 +227,8 @@ GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
 - Strona **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (zapisy z PS4
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
+  5, 6, 7, Village, Requiem (zapisy z PS4
   i PS5). Atrybuty, wszystkie przedmioty z obrazem 3D, skrzynia, bossowie,
   umiejętności i szybkie zmiany: tryb boga, nieskończona amunicja, to, czego
   wymaga trofeum. Każda zmiana jest na liście i można ją cofnąć przed zapisem.

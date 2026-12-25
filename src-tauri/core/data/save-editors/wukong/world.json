@@ -20,19 +20,19 @@
 [200603,4096,"Freed Mind","Unbegotten, Undying"]
 ],
 "pills": [
-[1003,"Celestial Jade Lotus Pill","Max Health",60],
-[1004,"Celestial Taiyi Pill","Max Mana",20],
-[1005,"Celestial Nonary Pill","Max Stamina",20],
-[1156,"Nonary Pill","Max Stamina",10],
-[1157,"Taiyi Pill","Max Mana",10],
-[1158,"Jade Lotus Pill","Max Health",15],
-[1159,"No-Mind Medicament","Defense",5],
-[1160,"Iron Bull Pill","Stamina recovery rate",3],
-[1161,"Yang Supplementing Pill","Chill Resistance",2],
-[1162,"Bloom Seed Decoction","Poison Resistance",2],
-[1163,"Water Jade Pill","Burn Resistance",2],
-[1164,"Wujin Pill","Shock Resistance",2],
-[1169,"Five Skandhas Pill","Multiple attributes",null]
+[1003,"Celestial Jade Lotus Pill","Max Health",60,5],
+[1004,"Celestial Taiyi Pill","Max Mana",20,5],
+[1005,"Celestial Nonary Pill","Max Stamina",20,5],
+[1156,"Nonary Pill","Max Stamina",10,9],
+[1157,"Taiyi Pill","Max Mana",10,9],
+[1158,"Jade Lotus Pill","Max Health",15,9],
+[1159,"No-Mind Medicament","Defense",5,18],
+[1160,"Iron Bull Pill","Stamina recovery rate",3,12],
+[1161,"Yang Supplementing Pill","Chill Resistance",2,36],
+[1162,"Bloom Seed Decoction","Poison Resistance",2,36],
+[1163,"Water Jade Pill","Burn Resistance",2,36],
+[1164,"Wujin Pill","Shock Resistance",2,36],
+[1169,"Five Skandhas Pill","Multiple attributes",null,1]
 ],
 "spirits": [
 [8011,"Guangmou (Veiled Vipers)"],

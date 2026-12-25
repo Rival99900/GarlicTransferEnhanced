@@ -214,7 +214,7 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
   ローカルライブラリ。
 - セーブエディター：復号、ファイル編集、暗号化、別アカウント用の再署名、
   ReRegion。
-- **Save Editor** ページ：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
+- **Save Editor** ページ：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
   - **GTA VI**：ガレージの車を3Dで表示（追加、パーツ、塗装の仕上げ、ナンバープレート）、ほかの人物の見た目。**God of War**：能力値を編集できるルーン。**Bloodborne**：血晶石、Gem Forge、聖杯。
   - ライブラリのセーブは、PS5ユーザーの名前付きで、アカウントとスロットごとに並びます。
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). これは改変版で、公式版ではありません。原作者は制作、確認、サポートを行っていません。

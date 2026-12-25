@@ -231,7 +231,8 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
 - Pagina **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- en
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
+  5, 6, 7, Village, Requiem (PS4- en
   PS5-saves). Attributen, alle voorwerpen met een 3D-afbeelding, opslagkist,
   bazen, vaardigheden en snelle wijzigingen: godmodus, oneindige munitie, wat
   een trofee vraagt. Elke wijziging staat in een lijst en is ongedaan te maken

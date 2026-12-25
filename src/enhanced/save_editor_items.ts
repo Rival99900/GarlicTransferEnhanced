@@ -21,6 +21,8 @@
   const pictures = root?.GarlicSaveEditorPictures || require('./save_editor_pictures.js');
   const LIST_LIMIT = 200;
   const ENDLESS = 999999999; // rounds in a magazine: infinite ammo without reloading
+  // The older games keep fewer rounds: 255 or 999 run out.
+  const endless = item => item.max >= 0xFFFF;
   const STEP = 180; // items drawn at once
   const ALL = 'All';
   const SORTS = [['save', 'Save order'], ['name', 'Name'], ['category', 'Kind'], ['level', 'Highest upgrade'], ['quantity', 'Quantity']];
@@ -116,6 +118,7 @@
   // What a button of the save editor changes goes in the form with the rest:
   // every value can still be changed or undone before Save.
   function applyPreset(form, changes) {
+    for (const ref of changes.remove || []) { forget(form, ref); form.remove[ref] = true; }
     for (const part of ['fields', 'quantities', 'levels', 'infusions']) {
       for (const [key, value] of Object.entries<any>(changes[part] || {})) if (!form.remove[key]) form[part][key] = part === 'infusions' ? Number(value) : String(value);
     }
@@ -134,6 +137,7 @@
       && Object.entries(changes.levels || {}).every(([key, value]) => same('levels', value, key, item(key).level))
       && Object.entries<any>(changes.effects || {}).every(([ref, values]) => Object.entries(values).every(([key, value]) => Number(form.effects[ref]?.[key] ?? item(ref).effects?.find(entry => entry.key === key)?.value) === Number(value)))
       && Object.entries<any>(changes.panels || {}).every(([id, values]) => Object.entries(values).every(([key, value]) => String(form.panels[id]?.[key] ?? character.panels?.find(panel => panel.id === id)?.entries.find(entry => String(entry.key) === key)?.value) === String(value)))
+      && (changes.remove || []).every(ref => form.remove[ref])
       && (changes.add || []).every(entry => form.add.some(other => other.id === entry.id && other.category === entry.category));
   }
 
@@ -572,6 +576,7 @@
     // ── Changes ──
     const chosen = () => character.inventory.filter(item => view.selected.has(item.ref));
     const place = id => places.find(other => other.id === id)?.name || 'storage';
+    const into = id => (place(id).includes("'s ") ? place(id) : `the ${place(id)}`);
 
     function moveTo(to) {
       const items = chosen().filter(item => item.movable);
@@ -651,7 +656,7 @@
       if (!shown.removed) {
         if (item.editable) {
           const name = item.quantityLabel || 'Quantity';
-          const shortcuts = item.gun ? [['Infinite', Math.min(ENDLESS, item.max)]] : [['99', Math.min(99, item.max)], ['Max', item.max]].slice(item.max > 99 ? 0 : 1);
+          const shortcuts = item.gun ? [[endless(item) ? 'Infinite' : 'Max', Math.min(ENDLESS, item.max)]] : [['99', Math.min(99, item.max)], ['Max', item.max]].slice(item.max > 99 ? 0 : 1);
           nodes.push(labelled(name, stepper(document, { value: shown.quantity, min: item.gun ? 0 : 1, max: item.max, label: `${name} of ${shown.name}`, shortcuts,
             onChange: value => typed(item, `quantity ${item.ref}`, form => { form.quantities[item.ref] = value; }) })));
           if (character.stackLimit) nodes.push(el(document, 'p', 'card-hint', `The game cuts a stack above ${character.stackLimit} in several ones, which fills the inventory.`));
@@ -690,7 +695,7 @@
         if (item.replaceable) add('replace', button(document, 'Replace with another item…', () => replaceItem(item), '', 'misc'));
         if (item.movable && places.length > 1) {
           const to = shown.place === 'box' ? 'bag' : 'box';
-          add('move', button(document, to === 'box' ? `Put in the ${place('box')}` : `Take out of the ${place('box')}`, () => ctx.act(`Move ${shown.name}`, form => setPlace(form, item, to)), '', to === 'box' ? 'chest' : 'bag'));
+          add('move', button(document, to === 'box' ? `Put in ${into('box')}` : `Take out of ${into('box')}`, () => ctx.act(`Move ${shown.name}`, form => setPlace(form, item, to)), '', to === 'box' ? 'chest' : 'bag'));
         }
         if (character.canAdd?.length && item.replaceable) add('duplicate', button(document, 'Add another one', () => duplicate(item, shown), '', kind));
       }
@@ -726,11 +731,12 @@
       const add = (action, node) => { node.dataset.action = action; actions.append(node); };
       if (places.length > 1) {
         const [out, stored] = [count(item => item.movable && item.place === 'bag'), count(item => item.movable && item.place === 'box')];
-        if (out.length) add('store', button(document, `Put ${out.length} in the ${place('box')}`, () => ctx.act(`Store ${out.length}`, form => { for (const item of out) setPlace(form, items.find(other => other.ref === item.ref), 'box'); }), 'btn-primary', 'chest'));
-        if (stored.length) add('take', button(document, `Take ${stored.length} out of the ${place('box')}`, () => ctx.act(`Take out ${stored.length}`, form => { for (const item of stored) setPlace(form, items.find(other => other.ref === item.ref), 'bag'); }), out.length ? '' : 'btn-primary', 'bag'));
+        if (out.length) add('store', button(document, `Put ${out.length} in ${into('box')}`, () => ctx.act(`Store ${out.length}`, form => { for (const item of out) setPlace(form, items.find(other => other.ref === item.ref), 'box'); }), 'btn-primary', 'chest'));
+        if (stored.length) add('take', button(document, `Take ${stored.length} out of ${into('box')}`, () => ctx.act(`Take out ${stored.length}`, form => { for (const item of stored) setPlace(form, items.find(other => other.ref === item.ref), 'bag'); }), out.length ? '' : 'btn-primary', 'bag'));
       }
       const guns = count(item => item.gun);
-      if (guns.length) add('endless', button(document, `Infinite ammo (${guns.length})`, () => ctx.act('Infinite ammo', form => { for (const item of guns) form.quantities[item.ref] = String(Math.min(ENDLESS, item.max)); }), '', 'ammo'));
+      const ammo = guns.every(endless) ? 'Infinite ammo' : 'Fill the magazines';
+      if (guns.length) add('endless', button(document, `${ammo} (${guns.length})`, () => ctx.act(ammo, form => { for (const item of guns) form.quantities[item.ref] = String(Math.min(ENDLESS, item.max)); }), '', 'ammo'));
       const stacks = count(item => item.editable && !item.gun);
       if (stacks.length) {
         const input = numberInput(document, { value: 99, min: 1, max: Math.max(...stacks.map(item => item.max)), label: 'Quantity for the selected items' });

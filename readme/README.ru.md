@@ -231,7 +231,8 @@ GarlicTransfer и всегда выше его последней версии, 
 - Страница **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (сохранения
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
+  5, 6, 7, Village, Requiem (сохранения
   PS4 и PS5). Характеристики, все предметы с 3D-картинкой, хранилище, боссы,
   навыки и быстрые изменения: режим бога, бесконечные патроны, условия
   трофеев. Каждое изменение видно в списке, и его можно отменить до записи. На

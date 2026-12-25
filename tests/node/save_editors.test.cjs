@@ -28,6 +28,23 @@ test('Library saves are matched by their title ID, or by name when not every ID 
   assert.deepEqual(page.matchingSaves(saves, { titleIds: ['CUSA36848'], titleName: 'Lies of P' }), [saves[2]]);
 });
 
+test('the two Resident Evil 4, and the two games of the Origins Collection, keep their own saves', () => {
+  const { groups } = JSON.parse(fs.readFileSync(path.join(DATA, 'editors.json'), 'utf8'));
+  const editors = groups.flatMap(group => group.editors);
+  const saves = [
+    { titleId: 'CUSA04704', title: 'resident evil 4', file: 'sdimg_SAVEDATA000' },
+    { titleId: 'PPSA07412', title: 'Resident Evil 4', file: 'sdimg_SAVESERVICE-LINE-0-1Slot' },
+    { titleId: 'CUSA01067', title: 'Resident Evil', file: 'sdimg_SAVEDATA0000' },
+    { titleId: 'CUSA01067', title: 'Resident Evil 0', file: 'sdimg_BH0HD0000.zip' },
+  ];
+  const found = id => {
+    const editor = editors.find(other => other.id === id);
+    const others = new Set(editors.filter(other => other !== editor).flatMap(other => other.titleIds));
+    return page.matchingSaves(saves, editor, others).map(save => saves.indexOf(save));
+  };
+  assert.deepEqual(['resident-evil-4-2005', 'resident-evil-4', 'resident-evil-hd', 'resident-evil-0', 'resident-evil-2'].map(found), [[0], [1], [2], [3], []]);
+});
+
 test('levels, infusions, removals, effects and panels are sent only when they change', () => {
   const character = {
     id: '0', fields: [],
@@ -269,6 +286,17 @@ test('a quick change fills the form, shows as done, and each value can be undone
   assert.equal(document.querySelector('[data-preset="all"]').disabled, false);
 });
 
+test('a quick change can remove items, as the repair of a Wukong save does', () => {
+  const inventory = ['gear:1', 'gear:2'].map(ref => ({ ref, name: 'Staff', category: 'Weapons', quantity: 1, removable: true }));
+  const character = { id: '0', fields: [], inventory, panels: [] };
+  const form = items.emptyForm();
+  const changes = { fields: {}, quantities: {}, remove: ['gear:2'] };
+  assert.equal(items.isApplied(character, form, changes), false);
+  items.applyPreset(form, changes);
+  assert.equal(items.isApplied(character, form, changes), true);
+  assert.deepEqual(page.collectChanges(character, form), { character: '0', remove: ['gear:2'] });
+});
+
 test('a time is typed as hours, minutes and seconds', () => {
   const document = dom();
   const seen = [];
@@ -281,14 +309,22 @@ test('a time is typed as hours, minutes and seconds', () => {
   assert.equal(items.hours(36064), '10:01:04');
 });
 
+// The table of items of each Resident Evil.
+const RESIDENT_EVIL = {
+  'resident-evil-0': 'resident-evil-classics/re0', 'resident-evil-hd': 'resident-evil-classics/hd', 'resident-evil-4-2005': 'resident-evil-classics/re4',
+  'resident-evil-5': 'resident-evil-classics/re5', 'resident-evil-6': 'resident-evil-classics/re6',
+  'resident-evil-2': 'resident-evil/re2', 'resident-evil-3': 'resident-evil/re3', 'resident-evil-4': 'resident-evil/re4',
+  'resident-evil-7': 'resident-evil/re7', 'resident-evil-village': 'resident-evil/village', 'resident-evil-requiem': 'resident-evil/requiem',
+};
+
 test('every picture an item can have is in the app, and the added ones come first', () => {
   const missing = [];
   const without = {};
-  for (const [id, file] of Object.entries({ 'resident-evil-2': 're2', 'resident-evil-3': 're3', 'resident-evil-4': 're4', 'resident-evil-7': 're7', 'resident-evil-village': 'village', 'resident-evil-requiem': 'requiem' })) {
+  for (const [id, file] of Object.entries(RESIDENT_EVIL)) {
     pictures.useGame(id);
-    const table = JSON.parse(fs.readFileSync(path.join(DATA, 'resident-evil', `${file}.json`), 'utf8'));
+    const table = JSON.parse(fs.readFileSync(path.join(DATA, `${file}.json`), 'utf8'));
     for (const [category, rows] of Object.entries(table)) {
-      if (['Bonuses', 'Records', 'Rewards'].includes(category)) continue;
+      if (['Bonuses', 'Records', 'Rewards', 'Skills'].includes(category)) continue;
       for (const row of rows) {
         const picture = pictures.pictureOf({ name: row[1], category });
         if (picture && !fs.existsSync(path.join(UI, picture))) missing.push(picture);

@@ -230,7 +230,8 @@ ensimmäinen on **0.4.30**.
 - **Save Editor** -sivu: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4- ja
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
+  5, 6, 7, Village, Requiem (PS4- ja
   PS5-tallennukset). Ominaisuudet, kaikki esineet 3D-kuvineen, varasto, pomot,
   taidot ja pikamuutokset: jumalatila, loputtomat ammukset, trofeen
   vaatimukset. Jokainen muutos näkyy luettelossa ja sen voi kumota ennen

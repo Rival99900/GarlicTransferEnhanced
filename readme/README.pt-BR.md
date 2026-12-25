@@ -228,7 +228,8 @@ primeira é a **0.4.30**.
 - Página **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (saves de PS4
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
+  5, 6, 7, Village, Requiem (saves de PS4
   e PS5). Atributos, todos os itens com uma imagem 3D, baú, chefes,
   habilidades e mudanças rápidas: modo deus, munição infinita, o que um troféu
   pede. Cada mudança aparece em uma lista e pode ser desfeita antes de gravar.

@@ -9,6 +9,20 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 ## 0.6.3 (based on GarlicTransfer 0.4.31)
 
 ### Additions
+- Save Editor, five more games (PS4 saves), 26 in all:
+  - Resident Evil 0 HD Remaster: health of Rebecca and Billy, their two bags,
+    every weapon, ammunition, herb and key item, infinite ammo and ribbons;
+  - Resident Evil HD Remaster: health, inventory and item box, every weapon and
+    item, daggers and flash grenades, difficulty, costume;
+  - Resident Evil 4 (2005) with Separate Ways: pesetas, health of Leon, Ada and
+    Ashley, attaché case (a new item takes free cells), every weapon with its
+    tune-ups and its exclusive one, treasures with their gems, difficulty, round;
+  - Resident Evil 5: gold, exchange points, weapons and upgrades, treasures,
+    infinite ammo, costumes, ranks, BSAA emblems;
+  - Resident Evil 6: skill points, every skill and the skill sets, serpent
+    emblems, The Mercenaries, and what each of the eight characters carries.
+- The two games of the Origins Collection share an ID: the Save Editor tells their
+  saves apart. The two Resident Evil 4 no longer list the saves of each other.
 - Save Editor, for every game: the saves of the Library are listed by account, with
   the name of the PS5 user, and by slot ("Autosave", "Slot 3", "Valhalla, the
   run") with the date of the save, instead of the name of the game on every line.
@@ -23,10 +37,19 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   2.1 MB once compressed), tables of the editors (3 to 0.3 MB in the app), parts of
   the bundled Python that nothing uses, and a better compression of the portable
   exe.
+- Save Editor: "Infinite" is only written where the ammo never runs out.
 - Save Editor: the numbers on the games count the saves only, whatever account the
   Library page shows.
 
 ### Fixes
+- Save Editor, Black Myth: Wukong: "God mode" took 999 pills of each kind, which made
+  every stat -2147483648 in the game (0 damage). It is now "Highest stats", which
+  stops at the limit of each pill, and "Repair the save" fixes a save that has too
+  many.
+- Save Editor: a quick change that removes items now does it. "Repair the save" of
+  Black Myth: Wukong left the pieces of gear owned twice in the save.
+- Save Editor, Sekiro: "God mode" gives 999,999 vitality and posture, not
+  999,999,999, so the game can compute with them.
 - Save Editor: "This save is still encrypted by the game" and the other messages of
   a save no longer stay on the page of the next game.
 - Save Editor: a save that finishes opening after the player chose another game no

@@ -28,6 +28,9 @@
   const autosave = number => ({ name: number ? t`Autosave ${number}` : t('Autosave'), order: number ? -100 + number : -100 });
   const slot = number => ({ name: t`Slot ${number}`, order: number });
 
+  // The games before the RE Engine keep every slot in one save.
+  const everySlot = (folder): [RegExp, (found: RegExpMatchArray) => any][] => [[folder, () => ({ name: t('All slots'), order: 0 })]];
+
   // Each game names its folders its own way: [pattern, what it is]. The numbers
   // are the ones the game shows, and the ones of the editor.
   const NAMES: Record<string, [RegExp, (found: RegExpMatchArray) => any][]> = {
@@ -53,6 +56,11 @@
       if (number < 70) return slot(number - 9);
       return { name: number === 70 ? 'Valhalla, the shore' : number === 71 ? 'Valhalla, the run' : `Valhalla ${number - 69}`, order: 1000 + number };
     }]],
+    'resident-evil-0': everySlot(/^BH0HD\d+$/i),
+    'resident-evil-hd': everySlot(/^SAVEDATA\d+$/i),
+    'resident-evil-4-2005': everySlot(/^SAVEDATA\d+$/i),
+    'resident-evil-5': [[/^SAVEDATA\d+$/i, () => ({ name: t('Records of the game'), order: 0 })]],
+    'resident-evil-6': [[/^SAVEDATA\d+$/i, () => ({ name: t('Records of the game'), order: 0 })]],
     'resident-evil': [[/^SAVESERVICE-LINE-\d+-(-?\d+)(?:Slot)?$/i, found => {
       const number = Number(found[1]);
       if (!number) return autosave(0);
@@ -68,7 +76,7 @@
     const copy = /^sce_bu_/i.test(plain);
     const real = plain.replace(/^sce_bu_/i, '');
     const id = String(editor?.id || editor || '');
-    for (const [pattern, make] of NAMES[id.startsWith('resident-evil') ? 'resident-evil' : id] || []) {
+    for (const [pattern, make] of NAMES[id] || (id.startsWith('resident-evil') ? NAMES['resident-evil'] : [])) {
       const found = real.match(pattern);
       if (!found) continue;
       const made = make(found);
