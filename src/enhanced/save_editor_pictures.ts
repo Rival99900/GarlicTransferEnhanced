@@ -52,13 +52,14 @@
     [/rocket launcher/, 'rocket_special'], [/photo|report|manual|memo|orders|proposal|notebook|secrets of|essence of/, 'recipe'],
   ];
 
-  // Resident Evil 0, HD Remaster, 4 (2005), 5 and 6: their own names, before the
+  // Resident Evil 0, HD Remaster, Code: Veronica X, 4 (2005), 5 and 6: their own names, before the
   // lists above.
   const CLASSICS: [RegExp, string][] = [
     // Weapons
     [/^bottle cap/, 'm_star_gold'], [/magnum ammo/, 'ammo_magnum'], [/dining car key|punisher's key/, 'key_brass'], [/^briefcase|duralumin case/, 'case_silver'], [/infinite launcher|rocket launcher \(∞/, 'rocket_infinite'], [/missiles?$|^73mm|signal rockets|^rocket$|rpg round/, 'm_rocket'], [/p\.r\.l|^l\.t\.d/, 'm_railgun'], [/rpg-7|^rocket launcher$/, 'rocket'], [/rocket launcher/, 'rocket_special'],
     [/assault shotgun|^m3$|^hydra$|jail breaker/, 'striker'], [/broken shotgun/, 'sawed_off'], [/custom tmp/, 'tmp'], [/chicago typewriter ammo|^tmp ammo|^9mm ammo/, 'ammo_smg'], [/^handcannon ammo/, 'ammo_magnum'],
-    [/submachine gun$|^vz61|mp5|^mp-af/, 'm_smg'], [/^sig 556|ak-74|assault rifle|bear commander/, 'm_rifle'], [/gatling|machine gun$|turret|ammo box 50/, 'm_minigun'],
+    [/^gold lugers|luger replica|m93r part$/, 'm_pistol'], [/linear launcher/, 'm_railgun'], [/^bow gun \(/, 'crossbow'], [/gunpowder arrows$/, 'arrows_explosive'], [/bow gun arrows$/, 'm_arrow'], [/handgun bullets/, 'ammo_handgun'], [/magnum bullets/, 'ammo_magnum'], [/machine gun bullets|m-100p bullets/, 'ammo_smg'], [/rifle bullets/, 'ammo_rifle'],
+    [/submachine gun$|^sub machine|^m-100p|^vz61|mp5|^mp-af/, 'm_smg'], [/^sig 556|ak-74|assault rifle|bear commander/, 'm_rifle'], [/gatling|machine gun$|turret|ammo box 50/, 'm_minigun'],
     [/^rifle$|^rifle \(semi|^s75|sniper|psg-1|dragunov|anti-materiel/, 'm_sniper'], [/^hunting gun/, 'sawed_off'], [/barry's|l\. hawk|lightning hawk/, 'killer7'], [/^magnum$|revolver|elephant killer|m29$|m500$/, 'm_revolver'],
     [/samurai edge/, 'punisher'], [/^m92f|^sig p226|^m93r|p8$|^px4|nine-oh-nine|picador|wing shooter|triple shot|^handgun w\/|self defense gun/, 'm_pistol'], [/^bowgun$|crossbow/, 'crossbow'], [/^longbow/, 'm_bow'], [/krauser's knife/, 'knife_fighting'],
     [/mine thrower$/, 'm_launcher'], [/mine-darts/, 'm_needle'], [/stun rod/, 'm_baton'], [/hand-to-hand|mutated hand/, 'm_knuckles'], [/silencer/, 'm_suppressor'], [/^killer7/, 'killer7'], [/^punisher/, 'punisher'],
@@ -70,6 +71,8 @@
     [/mixed herbs \(g\+r\+b\)|herb \(g\+r\+x\)/, 'herb_gry'], [/mixed herbs \(g\+g\+b\)/, 'herb_ggy'], [/mixed herbs \(g\+b\)|herb \(g\+x\)/, 'herb_gy'], [/herb \(green\)/, 'herb_green'], [/herb \(red\)/, 'herb_red'], [/health tablets/, 'm_pills_green'],
     [/first aid box/, 'm_medkit'], [/gold chicken egg|egg \(gold\)/, 'egg_gold'], [/brown chicken|egg \(brown\)/, 'egg_brown'], [/chicken egg|^egg/, 'egg_white'], [/^nile perch/, 'bass'], [/vest/, 'armor'],
     // Key items and treasures
+    [/diary|memo$|instructions|^file$|file folders|security file|album|playing manual|newspaper/, 'm_book'], [/picture/, 'm_part_frame'], [/pierce|choker/, 'm_amulet'], [/^alfred's ring/, 'm_ring_red'], [/^piano roll/, 'm_scroll'], [/ant object/, 'ornate_beetle'], [/control lever|door knob/, 'm_handle'], [/steering wheel/, 'halo_wheel'], [/halberd/, 'm_halberd'], [/extinguisher/, 'm_spray'],
+    [/^tg-01|special alloy/, 'ingot'], [/sticker|board clip/, 'm_paper_talisman'], [/hemostatic wire/, 'm_rope'], [/^clement|^hemostatic$/, 'm_vial_blue'], [/tank object/, 'm_guardian'], [/socket/, 'cog'], [/wing object/, 'm_feather'], [/remote controller/, 'm_remote'], [/eagle plate|music box plate/, 'm_medal'], [/glass eye/, 'eye'], [/^gold key/, 'key_gold'], [/side pack/, 'case_upgrade'], [/silver dragonfly/, 'm_butterfly'],
     [/silver ring/, 'm_ring_iron'], [/^gold ring|jewelry box \(stone/, 'm_ring_gold'], [/stone ring/, 'm_ring_iron'], [/amber ring/, 'm_ring_yellow'], [/jewelry box|treasure box/, 'm_chest'], [/lighter fluid/, 'm_med_bottle'], [/^magnetic card|card key/, 'keycard_1'],
     [/(unity|discipline|obedience) tablet|^stone tablet|slate$/, 'm_slab'], [/leech charm/, 'm_talisman_green'], [/leech capsule/, 'm_vial_green'], [/^panel opener/, 'wrench'], [/vise handle|^handle$|^dial$/, 'm_handle'], [/book of evil|book of curses/, 'm_book'], [/book of good/, 'm_book_blue'],
     [/reg\. coil/, 'm_spool'], [/motherboard/, 'm_chip'], [/hookshot/, 'm_hooks'], [/ice pick|iron needle/, 'm_needle'], [/statue of|white statue|black statue/, 'm_effigy'], [/angel wings/, 'm_feather'], [/black wings/, 'm_feather_dark'],
@@ -80,7 +83,7 @@
     [/beetle \(gold\)/, 'm_insect_gold'], [/jewel beetle|emerald green/, 'ornate_beetle'], [/beetle/, 'beetle'], [/attache case/, 'case_upgrade'], [/^gold \(/, 'gold_bar'], [/score star/, 'm_star_gold'],
     [/^(emblem|gold emblem)$/, 'm_medal'],
   ];
-  const CLASSIC_GAMES = new Set(['resident-evil-0', 'resident-evil-hd', 'resident-evil-4-2005', 'resident-evil-5', 'resident-evil-6']);
+  const CLASSIC_GAMES = new Set(['resident-evil-0', 'resident-evil-hd', 'resident-evil-code-veronica', 'resident-evil-4-2005', 'resident-evil-5', 'resident-evil-6']);
 
   // Function = Slug
   // The same name written in another way (case, accents, spaces, brackets).

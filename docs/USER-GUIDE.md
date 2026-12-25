@@ -288,7 +288,7 @@ The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Grand Theft Auto
 VI, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
 Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero and
-eleven Resident Evil games. Where each editor comes from:
+twelve Resident Evil games. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
 1. Pick a game.
@@ -337,10 +337,13 @@ pages of their authors.
   known yet.
 - **Look**: gives Jason or Lucia the face, the hair, the body or the clothes of
   someone else. The ones marked **Seen working** were reported to work by players.
-- **This save is still encrypted by the game**: a save decrypted by GarlicSaves opens
-  directly. Another tool can leave the encryption of the game; the page then asks for
-  the key file of that tool (`gta6_save_tool.py`, or a `.json` with the same keys).
-  The app neither ships nor downloads these keys.
+- **This save still has the lock of GTA VI**: nothing is broken. A GTA VI save has two
+  locks, the one of the PS5 and the one of the game, and some tools (Garlic SaveMgr on a
+  jailbroken PS5) open only the first one.
+  - The easy way: put the *encrypted* save of the PS5 in the Library, then **Decrypt and
+    edit**. GarlicSaves opens both locks.
+  - If you already have a key file (`gta6_save_tool.py`, or a `.json` with the same
+    keys), choose it on the page. The app neither ships nor downloads these keys.
 - Play offline with an edited save.
 
 ### God of War
@@ -362,16 +365,20 @@ Too many pills also turn every stat into -2147483648, so you deal 0 damage. The 
 mode" of versions 0.6.1 and 0.6.2 did that: open the save again and use **Repair the
 save**. "Highest stats" now stops where the game stops.
 
-### Resident Evil 0, HD Remaster, 4 (2005), 5 and 6
+### Resident Evil 0, HD Remaster, Code: Veronica X, 4 (2005), 5 and 6
 
 These are PS4 games: open `DATA0.DAT` (Resident Evil 0), `SYSTEM.DAT` (HD Remaster),
-`savegame00.sav` (4) or `savedata.bin` (5 and 6), or the folder that holds it. One file
+`VMC0.card` (Code: Veronica X), `savegame00.sav` (4) or `savedata.bin` (5 and 6), or the folder that holds it. One file
 keeps every slot, and the list at the top chooses the slot.
 
 - **Resident Evil 4**: a new item needs free cells in the attaché case. Make the case
   larger first, or remove something.
 - **Resident Evil 0**: Rebecca and Billy have six places each, and a large weapon takes
   two. In a finished game, only what "Once Again" keeps matters.
+- **Code: Veronica X**: the PS2 game keeps its saves on a memory card, `VMC0.card`. Each
+  character has a bag of eight places, ten with the Side Pack, and a large weapon takes
+  two. Claire, Chris and Steve only know their own weapons: do not give a weapon to
+  someone who never has it in the game. **Bonuses** unlocks the Battle Game.
 - **Resident Evil 6**: infinite ammo is a skill. Buy it with "Infinite ammo skills",
   then choose it in **Skill sets**.
 

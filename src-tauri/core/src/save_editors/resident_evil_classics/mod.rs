@@ -1,5 +1,5 @@
 //! The Resident Evil games made before the RE Engine: 0 and HD Remaster, 4
-//! (2005), 5 and 6 (decrypted PS4 saves, also played on a PS5).
+//! (2005), 5, 6 and Code: Veronica X (decrypted PS4 saves, also played on a PS5).
 //!
 //! GarlicTransfer Enhanced's own editors. Each game keeps everything in one file
 //! whose numbers never move. The places come from open-source tools for the PC
@@ -15,19 +15,21 @@ use std::path::{Path, PathBuf};
 pub mod five;
 pub mod four;
 pub mod hd;
+mod ps2_card;
 pub mod six;
+pub mod veronica;
 pub mod zero;
 
 /// What the interface lets type for a stack, and what the presets put there.
 const PLENTY: i64 = 999;
 
 pub fn is_save(name: &str) -> bool {
-    [zero::FILE, hd::FILE, four::FILE, five::FILE].iter().any(|file| name.eq_ignore_ascii_case(file))
+    [zero::FILE, hd::FILE, four::FILE, five::FILE].iter().chain(&veronica::FILES).any(|file| name.eq_ignore_ascii_case(file))
 }
 
 /// The editors of this module: their save is one file.
 pub fn owns(id: &str) -> bool {
-    matches!(id, "resident-evil-0" | "resident-evil-hd" | "resident-evil-4-2005" | "resident-evil-5" | "resident-evil-6")
+    matches!(id, "resident-evil-0" | "resident-evil-hd" | "resident-evil-4-2005" | "resident-evil-5" | "resident-evil-6" | "resident-evil-code-veronica")
 }
 
 /// The save in a folder, or the file itself.

@@ -223,8 +223,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Save Editor** page: Grand Theft Auto VI, God of War (2018), Ragnarök with
   Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, and Resident Evil 0, HD Remaster, 2, 3, 4 (2005 and the
-  remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and PS5 saves.
+  Phantom Blade Zero, and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  4 (2005 and the remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and
+  PS5 saves.
   - Attributes, every item with a 3D picture (add, replace, upgrade, repair,
     remove), the storage box next to the inventory with drag and drop,
     bonfires, bosses, tendency, relics, skills.
@@ -488,6 +489,7 @@ Every release lists them too.
   [RE4R-SaveForge](https://github.com/pptt0778-boop/RE4R-SaveForge) by [@pptt0778-boop](https://github.com/pptt0778-boop) (MIT), [BioRand](https://github.com/biorand) by [@IntelOrca](https://github.com/IntelOrca) (MIT), [MultiPresence](https://github.com/Dekirai/MultiPresence) by [@Dekirai](https://github.com/Dekirai) (MIT) and [save-editor-resident-evil-7](https://github.com/unknownv2/save-editor-resident-evil-7) by [@unknownv2](https://github.com/unknownv2) (GPL-3.0).
 - Resident Evil 0, HD Remaster, 4 (2005), 5 and 6 save editors: places and tables of the PC saves from [RE0CabbyCodes](https://github.com/SirCabby/RE0CabbyCodes), [RE4OGCabbyCodes](https://github.com/SirCabby/RE4OGCabbyCodes), [RE5CabbyCodes](https://github.com/SirCabby/RE5CabbyCodes) and [RE6CabbyCodes](https://github.com/SirCabby/RE6CabbyCodes) by [@SirCabby](https://github.com/SirCabby) (GPL-3.0), [UniversalSaveEditor](https://github.com/DanCarrillo11/UniversalSaveEditor) by [@DanCarrillo11](https://github.com/DanCarrillo11) (GPL-3.0), [rehdsm](https://github.com/wwlckr/rehdsm) by [@wwlckr](https://github.com/wwlckr) (GPL-3.0),
   [RE5-Save-Editor](https://github.com/shinneider/RE5-Save-Editor) by [@shinneider](https://github.com/shinneider), [re5-new-game](https://github.com/uhTrance/re5-new-game) by [@uhTrance](https://github.com/uhTrance) and [resident-evil-6-save-editor](https://github.com/lightningdotnet/resident-evil-6-save-editor) by [@lightningdotnet](https://github.com/lightningdotnet) (MIT); PS4 checksums from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) and hzhreal (GPL-3.0).
+- Resident Evil Code: Veronica X save editor: the layout of a save and the rules of the items from [recvx-decomp](https://github.com/AshfordFamily/recvx-decomp) by [@AshfordFamily](https://github.com/AshfordFamily) (MIT), the names of the items from [BioRand](https://github.com/IntelOrca/biorand) by [@IntelOrca](https://github.com/IntelOrca) (MIT).
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.

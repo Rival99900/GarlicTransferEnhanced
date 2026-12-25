@@ -1,6 +1,6 @@
 # Save editors
 
-The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for Sekiro, Dark Souls, Elden Ring and Nightreign. Bloodborne comes from our Bloodborne Save Editor Enhanced, and Grand Theft Auto VI keeps the Python engine of Save Garage. Lies of P, Black Myth: Wukong, Phantom Blade Zero, the God of War games and the eleven Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
+The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decrypted saves of a few games. Each editor here is a rewrite, without its own window, of an open-source editor: by **sekhnat** for Demon's Souls, by **alfizari** for Sekiro, Dark Souls, Elden Ring and Nightreign. Bloodborne comes from our Bloodborne Save Editor Enhanced, and Grand Theft Auto VI keeps the Python engine of Save Garage. Lies of P, Black Myth: Wukong, Phantom Blade Zero, the God of War games and the twelve Resident Evil games are our own. The page draws the interface, and the modules of `src-tauri/core/src/save_editors/` read and write the save.
 
 | Game | Module | Based on | License | Platforms |
 | --- | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decr
 | Phantom Blade Zero | `phantom_blade.rs`, `pbzs.rs` | ours, from the format of [SaveSmith](https://github.com/gundamff/SaveSmith) (25bcc23) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) (a65a91d) | GPL-3.0 (format and names: MIT) | PS5 |
 | God of War (2018), God of War III Remastered | `god_of_war/` | ours | GPL-3.0 | PS4, PS5 (PS4 game) |
 | God of War Ragnarök and Valhalla | `god_of_war/ragnarok.rs` | ours | GPL-3.0 | PS4, PS5 |
-| Resident Evil 0 and HD Remaster, Resident Evil 4 (2005, Separate Ways), 5 and 6 | `resident_evil_classics/` | ours | GPL-3.0 | PS4 (also played on a PS5) |
+| Resident Evil 0 and HD Remaster, Code: Veronica X, Resident Evil 4 (2005, Separate Ways), 5 and 6 | `resident_evil_classics/` | ours | GPL-3.0 | PS4 (also played on a PS5) |
 | Resident Evil 2, 3, 4 (Separate Ways), 7 (Not a Hero, End of Zoe), Village (The Mercenaries, Shadows of Rose) | `resident_evil/` | ours | GPL-3.0 | PS4, PS5 |
 | Resident Evil Requiem | `resident_evil/requiem.rs` | ours | GPL-3.0 | PS5 |
 
@@ -104,7 +104,7 @@ Some names are not in the save: the challenges, the bonuses and a few items are 
 
 These editors were checked on real PS4 and PS5 saves, by editing copies and reading them again. In the games themselves, the changes still have to be tested.
 
-### Resident Evil 0, HD Remaster, 4 (2005), 5 and 6
+### Resident Evil 0, HD Remaster, Code: Veronica X, 4 (2005), 5 and 6
 
 These games are older than the RE Engine (`resident_evil_classics/`): one PS4 file, not encrypted by the game, whose numbers never move. The sources, the places and what is left out are in [resident-evil-classics](resident-evil-classics/README.md).
 

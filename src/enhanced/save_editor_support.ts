@@ -28,10 +28,19 @@
   ];
 
   // They have no donation page: their work is on GitHub, where a star helps.
-  const THANKS = [
-    ['alfizari', 'Dark Souls, Sekiro, Elden Ring, Nightreign'], ['sekhnat', "Demon's Souls"], ['ThisIsAkill', 'Sekiro'], ['Argagaes', 'Bloodborne'],
-    ['ltkien0105', 'Black Myth: Wukong'], ['gundamff', 'Phantom Blade Zero'], ['qry6868', 'Phantom Blade Zero'], ['distrix11', 'Resident Evil'], ['kvasszn', 'Resident Evil'],
-    ['SirCabby', 'Resident Evil 0, 4 (2005), 5, 6'], ['DanCarrillo11', 'Resident Evil HD, 4 (2005), 5, 6'], ['wwlckr', 'Resident Evil HD'], ['shinneider', 'Resident Evil 5'], ['uhTrance', 'Resident Evil 5'], ['lightningdotnet', 'Resident Evil 6'],
+  // [the games, [the people]], in the order of the list of games.
+  const THANKS: [string, string[]][] = [
+    ['Bloodborne', ['Argagaes']],
+    ["Demon's Souls", ['sekhnat', 'alfizari']],
+    ['Dark Souls I, II, III', ['alfizari', 'Nordgaren', 'pseudostripy', 'JKAnderson']],
+    ['Sekiro', ['alfizari', 'ThisIsAkill']],
+    ['Elden Ring, Nightreign', ['alfizari']],
+    ['Black Myth: Wukong', ['ltkien0105', 'CH4M0D']],
+    ['Phantom Blade Zero', ['gundamff', 'qry6868']],
+    ['God of War', ['SkillerCMP', 'sterben-Dev10']],
+    ['Resident Evil 0, HD, 4 (2005), 5, 6', ['SirCabby', 'DanCarrillo11', 'wwlckr', 'shinneider', 'uhTrance', 'lightningdotnet']],
+    ['Resident Evil Code: Veronica X', ['AshfordFamily', 'IntelOrca']],
+    ['Resident Evil 2, 3, 4, 7, Village, Requiem', ['distrix11', 'kvasszn', 'IntelOrca', 'Dekirai', 'pptt0778-boop', 'unknownv2']],
   ];
 
   // Function = Support View
@@ -73,15 +82,26 @@
       card.append(badge, text, row);
       grid.append(card);
     }
-    const thanks = el(document, 'p', 'card-hint se-support-thanks', t('Thanks also to, on GitHub:'));
-    THANKS.forEach(([name, games], index) => {
-      const link = el(document, 'button', 'link-button', name);
-      link.type = 'button';
-      link.title = games;
-      link.dataset.i18nSkip = '';
-      link.addEventListener('click', () => { void open(link, () => api.openLink?.(`https://github.com/${name}`)); });
-      thanks.append(index ? ', ' : ' ', link);
-    });
+    const thanks = el(document, 'section', 'se-support-thanks');
+    thanks.append(el(document, 'h4', '', t('Thanks also to, on GitHub:')), el(document, 'p', 'card-hint', t('Their open-source work taught our editors a lot. A star on their project is a thank you too.')));
+    const list = el(document, 'dl', 'se-support-games');
+    for (const [games, names] of THANKS) {
+      const row = el(document, 'div', 'se-support-game');
+      const title = el(document, 'dt', '', games);
+      const people = el(document, 'dd');
+      title.dataset.i18nSkip = '';
+      people.dataset.i18nSkip = '';
+      for (const name of names) {
+        const link = el(document, 'button', 'se-support-name', name);
+        link.type = 'button';
+        link.title = `github.com/${name}`;
+        link.addEventListener('click', () => { void open(link, () => api.openLink?.(`https://github.com/${name}`)); });
+        people.append(link);
+      }
+      row.append(title, people);
+      list.append(row);
+    }
+    thanks.append(list);
     box.append(head, grid, thanks, status);
     return box;
   }

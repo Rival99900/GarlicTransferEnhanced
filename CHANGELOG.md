@@ -9,11 +9,14 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 ## 0.6.3 (based on GarlicTransfer 0.4.31)
 
 ### Additions
-- Save Editor, five more games (PS4 saves), 26 in all:
+- Save Editor, six more games (PS4 saves), 27 in all:
   - Resident Evil 0 HD Remaster: health of Rebecca and Billy, their two bags,
     every weapon, ammunition, herb and key item, infinite ammo and ribbons;
   - Resident Evil HD Remaster: health, inventory and item box, every weapon and
     item, daggers and flash grenades, difficulty, costume;
+  - Resident Evil Code: Veronica X, straight from the PS2 memory card of the save
+    (VMC0.card): health, bags of Claire, Chris and Steve, item box, every weapon and
+    item, infinite ammo, Side Pack, files, rank, and the unlocks of the Battle Game;
   - Resident Evil 4 (2005) with Separate Ways: pesetas, health of Leon, Ada and
     Ashley, attaché case (a new item takes free cells), every weapon with its
     tune-ups and its exclusive one, treasures with their gems, difficulty, round;
@@ -37,6 +40,10 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   2.1 MB once compressed), tables of the editors (3 to 0.3 MB in the app), parts of
   the bundled Python that nothing uses, and a better compression of the portable
   exe.
+- GTA VI: the message about a save the game still encrypts says, in plain words, that
+  nothing is broken, why it happens and what to do.
+- Save Editor home: the thanks are sorted by game, with the people behind the new
+  editors.
 - Save Editor: "Infinite" is only written where the ammo never runs out.
 - Save Editor: the numbers on the games count the saves only, whatever account the
   Library page shows.

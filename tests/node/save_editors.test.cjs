@@ -311,7 +311,7 @@ test('a time is typed as hours, minutes and seconds', () => {
 
 // The table of items of each Resident Evil.
 const RESIDENT_EVIL = {
-  'resident-evil-0': 'resident-evil-classics/re0', 'resident-evil-hd': 'resident-evil-classics/hd', 'resident-evil-4-2005': 'resident-evil-classics/re4',
+  'resident-evil-0': 'resident-evil-classics/re0', 'resident-evil-hd': 'resident-evil-classics/hd', 'resident-evil-code-veronica': 'resident-evil-classics/veronica', 'resident-evil-4-2005': 'resident-evil-classics/re4',
   'resident-evil-5': 'resident-evil-classics/re5', 'resident-evil-6': 'resident-evil-classics/re6',
   'resident-evil-2': 'resident-evil/re2', 'resident-evil-3': 'resident-evil/re3', 'resident-evil-4': 'resident-evil/re4',
   'resident-evil-7': 'resident-evil/re7', 'resident-evil-village': 'resident-evil/village', 'resident-evil-requiem': 'resident-evil/requiem',

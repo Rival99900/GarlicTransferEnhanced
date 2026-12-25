@@ -130,7 +130,7 @@
     if (editor.id === 'gta-6') return 'SARC0000';
     if (editor.id === 'god-of-war-3') return 'SAVEDATA';
     if (editor.id === 'god-of-war-ragnarok') return 'GOWRSAVE';
-    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin'].includes(editor.files)) return editor.files;
+    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card'].includes(editor.files)) return editor.files;
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
   }
@@ -314,7 +314,8 @@
     }
 
     // Function = Keys View
-    // GTA VI encrypts its saves itself: GarlicSaves opens them, other tools leave them closed.
+    // GTA VI encrypts its saves itself: GarlicSaves opens them, other tools (Garlic
+    // SaveMgr on a jailbroken PS5) leave them closed.
     function keysView(editor) {
       const box = el(document, 'section', 'card se-source se-keys');
       const choose = button(document, t('Choose the key file…'), async () => {
@@ -329,8 +330,10 @@
       choose.dataset.action = 'choose-keys';
       const row = el(document, 'div', 'se-actions');
       row.append(choose);
-      box.append(el(document, 'h4', '', t('This save is still encrypted by the game')),
-        el(document, 'p', 'card-hint', t('A save decrypted by GarlicSaves opens directly. This one was decrypted by another tool, which left the encryption of the game: choose the key file of that tool (gta6_save_tool.py, or a .json with the same keys). Only its keys are read, and they stay on this computer.')),
+      box.append(el(document, 'h4', '', t('This save still has the lock of GTA VI')),
+        el(document, 'p', 'card-hint', t('Nothing is broken. A GTA VI save has two locks: the one of the PS5, and the one of the game. The tool you used opened only the first one.')),
+        el(document, 'p', 'card-hint', t`The easy way: put the encrypted save of the PS5 in the Library, then press “${t('Decrypt and edit')}”. GarlicSaves opens both locks.`),
+        el(document, 'p', 'card-hint', t('You already have a key file (gta6_save_tool.py, or a .json)? Choose it below. It stays on this computer, and this app cannot give you one.')),
         ...(state.keysError ? [el(document, 'p', 'se-error', state.keysError)] : []), row);
       return box;
     }

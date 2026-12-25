@@ -224,8 +224,8 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
 - Stránka **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
-  5, 6, 7, Village, Requiem (uložené hry
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  4 (2005 + remake), 5, 6, 7, Village, Requiem (uložené hry
   PS4 a PS5). Atributy, všechny předměty s 3D obrázkem, truhla, bossové,
   dovednosti a rychlé změny: režim boha, nekonečná munice, co vyžaduje trofej.
   Každá změna je v seznamu a lze ji před zápisem vrátit. Podle editorů od

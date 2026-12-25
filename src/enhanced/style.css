@@ -2934,12 +2934,45 @@ table td,
   gap: 8px;
 }
 
-.se-support-thanks {
+.se-support-thanks h4 {
+  margin: 4px 0 2px;
+  font-size: 14px;
+}
+
+.se-support-thanks p {
   margin: 0;
 }
 
-.se-support-thanks .link-button {
+.se-support-games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 12px 20px;
+  margin: 12px 0 0;
+}
+
+.se-support-game {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.se-support-game dt {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.se-support-game dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin: 0;
+}
+
+.se-support-name {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
 }
 
 .se-support-status {

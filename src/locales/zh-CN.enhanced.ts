@@ -1198,5 +1198,10 @@
     "Save account": "保存账户",
     "Enter the Account ID of the PSN account to encrypt or resign saves for.": "输入要为其加密或重新签名存档的 PSN 账户的 Account ID。",
     "Resign game saves": "重新签名游戏存档",
+    "This save still has the lock of GTA VI": "此存档仍有 GTA VI 自己的锁",
+    "Nothing is broken. A GTA VI save has two locks: the one of the PS5, and the one of the game. The tool you used opened only the first one.": "没有任何损坏。GTA VI 的存档有两把锁：PS5 的锁和游戏的锁。您使用的工具只打开了第一把。",
+    "The easy way: put the encrypted save of the PS5 in the Library, then press “{0}”. GarlicSaves opens both locks.": "简单的方法：把 PS5 的加密存档放入存档库，然后点击“{0}”。GarlicSaves 会打开两把锁。",
+    "You already have a key file (gta6_save_tool.py, or a .json)? Choose it below. It stays on this computer, and this app cannot give you one.": "已经有密钥文件（gta6_save_tool.py 或 .json）？请在下方选择。它只保存在这台电脑上，本应用无法提供密钥文件。",
+    "Their open-source work taught our editors a lot. A star on their project is a thank you too.": "我们的编辑器从他们的开源成果中学到了很多。给他们的项目点一颗星也是一种感谢。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

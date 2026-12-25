@@ -171,7 +171,7 @@
     'black-myth-wukong': ['black-myth-wukong', '#d8a13c'], 'phantom-blade-zero': ['phantom-blade-zero', '#8fa3b5'],
     bloodborne: ['bloodborne', '#c4a46a'], sekiro: ['sekiro', '#d2683c'], 'god-of-war-2018': ['god-of-war', '#c8413a'], 'god-of-war-ragnarok': ['god-of-war', '#5a9fd8'], 'god-of-war-3': ['god-of-war', '#d99a3a'], 'gta-6': ['gta-6', '#e86fb0'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
-    'resident-evil-0': ['resident-evil', '#6fa3a8'], 'resident-evil-hd': ['resident-evil', '#c9a45c'], 'resident-evil-4-2005': ['resident-evil', '#a88a5c'], 'resident-evil-5': ['resident-evil', '#e0762f'], 'resident-evil-6': ['resident-evil', '#7a7fe0'],
+    'resident-evil-0': ['resident-evil', '#6fa3a8'], 'resident-evil-hd': ['resident-evil', '#c9a45c'], 'resident-evil-code-veronica': ['resident-evil', '#4f86c9'], 'resident-evil-4-2005': ['resident-evil', '#a88a5c'], 'resident-evil-5': ['resident-evil', '#e0762f'], 'resident-evil-6': ['resident-evil', '#7a7fe0'],
     'resident-evil-7': ['resident-evil', '#8fae5a'], 'resident-evil-village': ['resident-evil', '#b79a6a'], 'resident-evil-requiem': ['resident-evil', '#d2563f'],
   };
   function themeOf(id) {

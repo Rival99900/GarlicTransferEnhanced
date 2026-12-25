@@ -230,8 +230,8 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
 - **Save Editor** oldal: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, 4 (2005 + remake),
-  5, 6, 7, Village, Requiem (PS4- és
+  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4- és
   PS5-mentések). Tulajdonságok, minden tárgy 3D-képpel, tároló, főellenségek,
   képességek és gyors módosítások: istenmód, végtelen lőszer, amit egy trófea
   kér. Minden módosítás listában látszik, és írás előtt visszavonható.

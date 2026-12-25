@@ -51,7 +51,7 @@ macro_rules! resident_evil {
     };
 }
 
-const EDITORS: [Editor; 26] = [
+const EDITORS: [Editor; 27] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "bloodborne", inspect: bloodborne::inspect, apply: bloodborne::apply, catalog: bloodborne::catalog },
     Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
@@ -69,6 +69,7 @@ const EDITORS: [Editor; 26] = [
     Editor { id: "god-of-war-3", inspect: god_of_war::third::inspect, apply: god_of_war::third::apply, catalog: god_of_war::third::catalog },
     Editor { id: "resident-evil-0", inspect: resident_evil_classics::zero::inspect, apply: resident_evil_classics::zero::apply, catalog: resident_evil_classics::zero::catalog },
     Editor { id: "resident-evil-hd", inspect: resident_evil_classics::hd::inspect, apply: resident_evil_classics::hd::apply, catalog: resident_evil_classics::hd::catalog },
+    Editor { id: "resident-evil-code-veronica", inspect: resident_evil_classics::veronica::inspect, apply: resident_evil_classics::veronica::apply, catalog: resident_evil_classics::veronica::catalog },
     Editor { id: "resident-evil-4-2005", inspect: resident_evil_classics::four::inspect, apply: resident_evil_classics::four::apply, catalog: resident_evil_classics::four::catalog },
     Editor { id: "resident-evil-5", inspect: resident_evil_classics::five::inspect, apply: resident_evil_classics::five::apply, catalog: resident_evil_classics::five::catalog },
     Editor { id: "resident-evil-6", inspect: resident_evil_classics::six::inspect, apply: resident_evil_classics::six::apply, catalog: resident_evil_classics::six::catalog },
@@ -111,7 +112,8 @@ pub fn catalog(id: &str) -> Result {
 /// (ue4savegame.ps4.sav, .dpx.sav), Demon's Souls (USR-DATA), Resident Evil
 /// (data000.bin, data001Slot.bin, data00-1.bin), God of War (memory.dat,
 /// GOWRSAVE10, SAVEDATA), GTA VI (SARC0000, memory.dat), the first Resident Evil
-/// games (SYSTEM.DAT, DATA0.DAT, savegame00.sav, savedata.bin).
+/// games (SYSTEM.DAT, DATA0.DAT, savegame00.sav, savedata.bin,
+/// VMC0.card).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
     common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
@@ -329,7 +331,7 @@ impl App {
             return self.pick(Pick { title: crate::i18n::t("Choose the key file"), filters, ..Default::default() }).into_iter().next();
         }
         // userdata files have no extension: every file is shown for them.
-        let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" | "savegame00.sav" => Some("sav"), "data….bin" | "savedata.bin" => Some("bin"), "SYSTEM.DAT" | "DATA0.DAT" => Some("dat"), _ => None };
+        let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" | "savegame00.sav" => Some("sav"), "data….bin" | "savedata.bin" => Some("bin"), "SYSTEM.DAT" | "DATA0.DAT" => Some("dat"), "VMC0.card" => Some("card"), _ => None };
         let mut filters: Vec<(String, Vec<&'static str>)> = known.map(|extension| (kind.into(), vec![extension])).into_iter().collect();
         filters.push((crate::i18n::t("All files"), Vec::new()));
         let title = crate::i18n::t("Choose the decrypted {0} file").replace("{0}", if kind.is_empty() { "save" } else { kind });

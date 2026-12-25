@@ -311,6 +311,19 @@
           "status": "ready"
         },
         {
+          "id": "resident-evil-code-veronica",
+          "name": "Resident Evil Code: Veronica X",
+          "short": "Code: Veronica X",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA07104", "CUSA07343"],
+          "titleName": "CODE: Veronica X",
+          "files": "VMC0.card",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
           "id": "resident-evil-4-2005",
           "name": "Resident Evil 4 (2005) and Separate Ways",
           "short": "Resident Evil 4 (2005)",

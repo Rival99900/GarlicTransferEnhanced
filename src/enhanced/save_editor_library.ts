@@ -58,6 +58,7 @@
     }]],
     'resident-evil-0': everySlot(/^BH0HD\d+$/i),
     'resident-evil-hd': everySlot(/^SAVEDATA\d+$/i),
+    'resident-evil-code-veronica': everySlot(/^SL[A-Z]{2}-\d+$/i),
     'resident-evil-4-2005': everySlot(/^SAVEDATA\d+$/i),
     'resident-evil-5': [[/^SAVEDATA\d+$/i, () => ({ name: t('Records of the game'), order: 0 })]],
     'resident-evil-6': [[/^SAVEDATA\d+$/i, () => ({ name: t('Records of the game'), order: 0 })]],

@@ -7,7 +7,7 @@ GarlicTransfer Enhanced is a fork of [GarlicTransfer](https://github.com/earthon
 - @jxzvyy (formerly jxz4y): started the iOS app, its app icons and updater, and continues the standalone app in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). The version of GarlicTransfer Enhanced is maintained by @Rival99900, from the iOS code of GarlicTransfer.
 - @alfizari: the Dark Souls I, II, III, Elden Ring and Nightreign save editors (Apache-2.0 and MIT) behind the Save Editor page.
 - @distrix11 (items and 3D pictures, MIT), @kvasszn and @bucanero (save format, GPL-3.0), @IntelOrca, @Dekirai, @pptt0778-boop (MIT) and @unknownv2 (GPL-3.0): the work behind the Resident Evil save editors.
-- @SirCabby, @DanCarrillo11, @wwlckr, @bucanero and hzhreal (GPL-3.0), @shinneider, @uhTrance and @lightningdotnet (MIT): the work behind the editors of Resident Evil 0, HD Remaster, 4 (2005), 5 and 6.
+- @SirCabby, @DanCarrillo11, @wwlckr, @bucanero and hzhreal (GPL-3.0), @shinneider, @uhTrance and @lightningdotnet (MIT): the work behind the editors of Resident Evil 0, HD Remaster, 4 (2005), 5 and 6. @AshfordFamily and @IntelOrca (MIT): the one behind Code: Veronica X.
 - @ltkien0105 (MIT) and @CH4M0D (GPL-3.0): the work behind the Black Myth: Wukong save editor. @gundamff and @qry6868 (MIT): the one behind the Phantom Blade Zero save editor.
 - @sekhnat (MIT): the Demon's Souls save editor.
 - Grand Theft Auto VI save editor: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage), GPL-3.0. It is a modified version, not the official one: its author does not make, check or support it.
