@@ -4,6 +4,7 @@
 //!
 //! The editors read decrypted PS4/PS5 saves only (the files GarlicSaves or a
 //! jailbroken PS5 writes in a decrypted workspace), and never use the network.
+mod bloodborne;
 mod common;
 mod des;
 mod ds1;
@@ -18,6 +19,7 @@ mod phantom_blade;
 mod presets;
 mod proto;
 mod resident_evil;
+mod sekiro;
 mod wukong;
 
 use crate::app::{path_of, unknown, App};
@@ -46,11 +48,13 @@ macro_rules! resident_evil {
     };
 }
 
-const EDITORS: [Editor; 15] = [
+const EDITORS: [Editor; 17] = [
+    Editor { id: "bloodborne", inspect: bloodborne::inspect, apply: bloodborne::apply, catalog: bloodborne::catalog },
     Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
     Editor { id: "dark-souls-1", inspect: ds1::inspect, apply: ds1::apply, catalog: ds1::catalog },
     Editor { id: "dark-souls-2", inspect: ds2::inspect, apply: ds2::apply, catalog: ds2::catalog },
     Editor { id: "dark-souls-3", inspect: ds3::inspect, apply: ds3::apply, catalog: ds3::catalog },
+    Editor { id: "sekiro", inspect: sekiro::inspect, apply: sekiro::apply, catalog: sekiro::catalog },
     Editor { id: "elden-ring", inspect: er::inspect, apply: er::apply, catalog: er::catalog },
     Editor { id: "nightreign", inspect: nr::inspect, apply: nr::apply, catalog: nr::catalog },
     Editor { id: "lies-of-p", inspect: lop::inspect, apply: lop::apply, catalog: lop::catalog },

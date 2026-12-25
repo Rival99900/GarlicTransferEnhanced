@@ -63,6 +63,44 @@
       ]
     },
     {
+      "id": "bloodborne",
+      "name": "Bloodborne",
+      "editors": [
+        {
+          "id": "bloodborne",
+          "name": "Bloodborne",
+          "short": "Bloodborne",
+          "platforms": ["PS4", "PS5 (PS4 game)"],
+          "titleIds": ["CUSA00900", "CUSA00207", "CUSA01363", "CUSA03173", "CUSA03023"],
+          "titleName": "Bloodborne",
+          "files": "userdata0000 to userdata0009",
+          "upstream": "https://github.com/Rival99900/Bloodborne-save-editor-enhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "sekiro",
+      "name": "Sekiro",
+      "editors": [
+        {
+          "id": "sekiro",
+          "name": "Sekiro: Shadows Die Twice",
+          "short": "Sekiro",
+          "platforms": ["PS4", "PS5 (PS4 game)"],
+          "titleIds": ["CUSA13801", "CUSA12047", "CUSA13909"],
+          "titleName": "Sekiro: Shadows Die Twice",
+          "files": "userdata0000 to userdata0009 (and their backup files)",
+          "upstream": "https://github.com/alfizari/Sekiro-Save-Editor",
+          "author": "alfizari",
+          "license": "Apache-2.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "elden-ring",
       "name": "Elden Ring",
       "editors": [

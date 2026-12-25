@@ -71,6 +71,11 @@
     // A staff over a cloud, and a blade under a wide hat.
     'black-myth-wukong': ['!M6.5 19.5a3.5 3.5 0 0 1 .3-7A5 5 0 0 1 16 11a4.3 4.3 0 0 1 1.5 8.5z', 'M6.5 19.5a3.5 3.5 0 0 1 .3-7A5 5 0 0 1 16 11a4.3 4.3 0 0 1 1.5 8.5zM3.5 6.5 20.5 3M3 4.5l1 4M20 1l1 4M9.5 16.5c.5-1.6 3-1.6 3.2 0'],
     'phantom-blade-zero': ['!M2.5 10.5 12 4l9.5 6.5z', 'M2.5 10.5 12 4l9.5 6.5zM12 4V2.5M12 13v8.5M10 13h4M10.5 13v5.5L12 21.5l1.5-3V13'],
+    // A crescent over a saw, a mask with a scar, an axe with a rune, a palm over the sea.
+    bloodborne: ['!M15.5 3.5a8.5 8.5 0 1 0 5 12.5A7 7 0 0 1 15.5 3.5z', 'M15.5 3.5a8.5 8.5 0 1 0 5 12.5A7 7 0 0 1 15.5 3.5zM4 21l2-1.5L8 21l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5'],
+    sekiro: ['!M5 5.5h14c0 7-2 12-7 15-5-3-7-8-7-15z', 'M5 5.5h14c0 7-2 12-7 15-5-3-7-8-7-15zM8 10l3 1.5M16 10l-3 1.5M10 16h4M14.5 3.5l3 12'],
+    'god-of-war': ['!M12.5 4.5c3-1.5 6.5-1 8 1.5-1 3-1 6 .5 8.5-3 1-6 0-8-2.5z', 'M12.5 4.5c3-1.5 6.5-1 8 1.5-1 3-1 6 .5 8.5-3 1-6 0-8-2.5zM9.5 3 13 12l3.5 9M9.5 3 7.5 4M12.7 6.8l-3-1.2M13.5 11.5 10.7 12.2'],
+    'gta-6': ['!M4 17.5c2.5-1.5 5.5-1.5 8 0s5.5 1.5 8 0V21H4z', 'M4 17.5c2.5-1.5 5.5-1.5 8 0s5.5 1.5 8 0M12 17c-.5-4 0-7 1-9M13 8c-2-3-5-3.500-7-1.500M13 8c-3 0-5 1.500-5.500 4M13 8c1-3.500 4-4.500 6.500-3M13 8c3-.5 5.500 1 6 4'],
     'resident-evil': ['!M12 13.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z', 'M12 9.8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM8.7 9.5a4.2 4.2 0 1 1 6.6 0M7.6 8.6C4.6 9.3 3 12 3.7 14.8M16.4 8.6c3 .7 4.6 3.4 3.9 6.2M9 13.6a4.3 4.3 0 1 0 2.6 5.4M15 13.6a4.3 4.3 0 1 1-2.6 5.4M10 4.6C8.6 5.3 7.8 6.8 7.9 8.6M14 4.6c1.4.7 2.2 2.2 2.1 4'],
   };
 
@@ -95,6 +100,7 @@
     [/claw|fist|caestus|cestus|knuckle|manikin|hookclaws/i, 'fist'],
   ];
   const BY_CATEGORY: [RegExp, string][] = [
+    [/^blood gems$/i, 'gem'], [/^caryll runes$/i, 'relic'], [/^chalices$/i, 'soul'], [/^gestures/i, 'gesture'],
     [/^(headgear)$/i, 'head'], [/^armour$/i, 'body'], [/^bracers$/i, 'arms'], [/^leg armour$/i, 'legs'], [/^(gourds|drinks|medicines|soaks)$/i, 'potion'], [/^curios$|^accessories$|^vessels$/i, 'amulet'], [/^spirits$/i, 'soul'], [/^(ingredients|seeds)$/i, 'herb'], [/^phantom edges$/i, 'sword'], [/^(quest items|books and records)$/i, 'map'],
     [/^ammo/i, 'ammo'], [/^healing/i, 'med'], [/^maps/i, 'map'], [/^recipes/i, 'spell'], [/^treasures/i, 'gem'], [/^charms/i, 'amulet'], [/weapon parts|attachments/i, 'gear'], [/^crafting/i, 'ore'], [/^food/i, 'meat'], [/body armor/i, 'body'], [/bonus items|special items/i, 'relic'],
     [/shield/i, 'shield'], [/arrow|bolts/i, 'arrow'], [/ring/i, 'ring'], [/talisman|amulet/i, 'amulet'], [/relic/i, 'relic'],
@@ -109,8 +115,8 @@
   function iconOf(item) {
     if (item.icon && SHAPES[item.icon]) return item.icon;
     const [category, name] = [String(item.category || ''), String(item.name || '')];
-    if (/^(armor|costumes)$/i.test(category)) return HEAD.test(name) ? 'head' : ARMS.test(name) ? 'arms' : LEGS.test(name) ? 'legs' : 'body';
-    if (/^(weapons|bows|catalysts)$/i.test(category)) return WEAPONS.find(([word]) => word.test(name))?.[1] || 'sword';
+    if (/^(armor|costumes|attire)$/i.test(category)) return HEAD.test(name) ? 'head' : ARMS.test(name) ? 'arms' : LEGS.test(name) ? 'legs' : 'body';
+    if (/^(weapons|bows|catalysts|(right|left) hand weapons)$/i.test(category)) return WEAPONS.find(([word]) => word.test(name))?.[1] || 'sword';
     if (/\bkey\b/i.test(category)) return 'key';
     if (/consumable|goods|items|throwable/i.test(category)) {
       if (/bomb|grenade|urn|knife|kukri|throw/i.test(name)) return 'bomb';
@@ -158,6 +164,7 @@
     'demons-souls': ['demons-souls', '#8fa9dc'], 'dark-souls': ['dark-souls', '#e08a3c'], 'dark-souls-1': ['dark-souls', '#e08a3c'], 'dark-souls-2': ['dark-souls', '#5fb0a8'],
     'dark-souls-3': ['dark-souls', '#d9604a'], 'elden-ring': ['elden-ring', '#dcb65c'], nightreign: ['nightreign', '#7f95f0'], 'lies-of-p': ['lies-of-p', '#4fb3c4'],
     'black-myth-wukong': ['black-myth-wukong', '#d8a13c'], 'phantom-blade-zero': ['phantom-blade-zero', '#8fa3b5'],
+    bloodborne: ['bloodborne', '#c4a46a'], sekiro: ['sekiro', '#d2683c'], 'god-of-war-2018': ['god-of-war', '#c8413a'], 'god-of-war-ragnarok': ['god-of-war', '#5a9fd8'], 'god-of-war-3': ['god-of-war', '#d99a3a'], 'gta-6': ['gta-6', '#e86fb0'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
     'resident-evil-7': ['resident-evil', '#8fae5a'], 'resident-evil-village': ['resident-evil', '#b79a6a'], 'resident-evil-requiem': ['resident-evil', '#d2563f'],
   };

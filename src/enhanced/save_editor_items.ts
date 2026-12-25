@@ -265,7 +265,7 @@
   function current(item, form) {
     const { ref } = item;
     const replaced = form.replace?.[ref];
-    const now = { ...item, ...(replaced ? { name: replaced.name, category: replaced.category, icon: replaced.icon, levelMax: replaced.levelMax, infusions: replaced.infusions,
+    const now = { ...item, ...(replaced ? { name: replaced.name, category: replaced.category, icon: replaced.icon, picture: replaced.picture, levelMax: replaced.levelMax, infusions: replaced.infusions,
       level: replaced.levelMax ? replaced.level : undefined, infusion: replaced.infusable ? replaced.infusion : undefined, durability: undefined, effects: undefined, replaced: true } : {}) };
     if (!replaced && form.levels?.[ref] !== undefined) now.level = Number(form.levels[ref]);
     if (!replaced && form.infusions?.[ref] !== undefined) now.infusion = Number(form.infusions[ref]);
@@ -583,7 +583,7 @@
         ctx.act(`Replace ${item.name}`, form => {
           forget(form, item.ref, ['levels', 'infusions', 'effects', 'repair', 'remove']);
           const infusion = entry.infusable && was.infusion && (!entry.infusions || entry.infusions.includes(was.infusion)) ? was.infusion : 0;
-          form.replace[item.ref] = { id: entry.id, category: entry.category, name: entry.name, icon: entry.icon, levelMax: entry.levelMax, infusable: Boolean(entry.infusable),
+          form.replace[item.ref] = { id: entry.id, category: entry.category, name: entry.name, icon: entry.icon, picture: entry.picture, levelMax: entry.levelMax, infusable: Boolean(entry.infusable),
             infusions: entry.infusions, infusion, level: Math.min(was.level || 0, highestLevel(character, entry.levelMax || 0, infusion)) };
         });
       } }, box);
@@ -710,7 +710,7 @@
         const single = (character.separateCopies || []).includes(shown.category);
         const same = form.add.find(other => other.id === entry.id && other.level === (shown.level || undefined) && other.infusion === (shown.infusion || undefined));
         if (same && single) same.copies += 1;
-        else form.add.push({ id: entry.id, name: entry.name, category: shown.category, ...(entry.icon ? { icon: entry.icon } : {}), ...(single ? { copies: 1 } : { quantity: shown.quantity }),
+        else form.add.push({ id: entry.id, name: entry.name, category: shown.category, ...(entry.icon ? { icon: entry.icon } : {}), ...(entry.picture ? { picture: entry.picture } : {}), ...(single ? { copies: 1 } : { quantity: shown.quantity }),
           ...(shown.level ? { level: shown.level } : {}), ...(shown.infusion ? { infusion: shown.infusion } : {}), ...(shown.place === 'box' && !character.addTo && !character.addNote ? { to: 'box' } : {}) });
       });
     }
@@ -760,20 +760,26 @@
       return nodes;
     }
 
-    // Relics of Nightreign: their effects, chosen among the ones the game allows.
+    // A list can have 14,000 effects (Bloodborne): it is sorted once for each save.
+    function choicesOf(entry, pool, nameOf) {
+      const sorted = ctx.data.effectChoices ||= {};
+      const all = sorted[entry.pool] ||= pool.map(id => ({ id, name: nameOf(id, entry.pool) })).sort((left, right) => left.name.localeCompare(right.name));
+      return entry.optional ? (sorted[`${entry.pool} or none`] ||= [{ id: 0xFFFFFFFF, name: 'None' }, ...all]) : all;
+    }
+
+    // The effects of an item, chosen among the ones the game allows: relics of
+    // Nightreign, gems and runes of Bloodborne, enchantments of God of War.
     function effectsOf(item, shown) {
       const holder = el(document, 'div', 'se-effects');
       const value = entry => ctx.form.effects[item.ref]?.[entry.key] ?? entry.value;
-      const nameOf = id => ctx.data.effectNames?.[String(id)] || 'None';
+      const nameOf = (id, pool) => ctx.data.effectNames?.[`${pool}:${id}`] || ctx.data.effectNames?.[String(id)] || 'None';
       for (const entry of shown.effects) {
         const label = el(document, 'label', 'se-effect');
         label.append(el(document, 'span', 'se-field-label', entry.label));
         const pool = ctx.data.effectPools?.[entry.pool] || [];
-        if (pool.length < 2) label.append(el(document, 'span', 'se-effect-fixed', nameOf(value(entry))));
+        if (pool.length < 2 && !entry.free) label.append(el(document, 'span', 'se-effect-fixed', nameOf(value(entry), entry.pool)));
         else {
-          const choices = pool.map(id => ({ id, name: nameOf(id) })).sort((left, right) => left.name.localeCompare(right.name));
-          if (entry.optional) choices.unshift({ id: 0xFFFFFFFF, name: 'None' });
-          label.append(createPicker(document, { items: choices, value: value(entry), placeholder: 'Search an effect', label: `${entry.label} of ${item.name}`,
+          label.append(createPicker(document, { items: choicesOf(entry, pool, nameOf), value: value(entry), placeholder: 'Search an effect', label: `${entry.label} of ${item.name}`,
             onPick: picked => ctx.act(`${entry.label} of ${item.name}`, form => { (form.effects[item.ref] ||= {})[entry.key] = picked.id; }) }).box);
         }
         holder.append(label);

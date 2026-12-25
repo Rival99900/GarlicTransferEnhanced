@@ -78,7 +78,8 @@
   function pictureOf(item) {
     const added = own.get(slug(item.name));
     if (added) return added;
-    const name = bundled(item);
+    // Bloodborne: the editor names the picture (from Bloodborne Save Editor Enhanced).
+    const name = item.picture || bundled(item);
     return name ? `${FOLDER}${name}.webp` : '';
   }
 
