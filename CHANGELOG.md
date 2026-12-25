@@ -6,6 +6,35 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.6.3 (based on GarlicTransfer 0.4.31)
+
+### Additions
+- Save Editor, for every game: the saves of the Library are listed by account, with
+  the name of the PS5 user, and by slot ("Autosave", "Slot 3", "Valhalla, the
+  run") with the date of the save, instead of the name of the game on every line.
+  What is not a save (settings, profile) is folded at the end.
+- Save Editor home: **Support the people behind the editors**, with the Ko-fi of
+  Rival960, earthonion and Noxde, the Patreon and PayPal of bucanero, the
+  support page of Save Garage, and the GitHub pages of the other authors.
+- Library: an account without a saved name takes the name of its PS5 user.
+
+### Modifications
+- Smaller packages: pictures of the items (3.6 to 2 MB), GTA VI engine (3.4 to
+  2.1 MB once compressed), tables of the editors (3 to 0.3 MB in the app), parts of
+  the bundled Python that nothing uses, and a better compression of the portable
+  exe.
+- Save Editor: the numbers on the games count the saves only, whatever account the
+  Library page shows.
+
+### Fixes
+- Save Editor: "This save is still encrypted by the game" and the other messages of
+  a save no longer stay on the page of the next game.
+- Save Editor: a save that finishes opening after the player chose another game no
+  longer opens in the wrong editor.
+- Library: an account without a name showed its ID twice.
+- Translations: the "Working" status and the windows that add an Account ID and
+  resign the saves of a game were still in English.
+
 ## 0.6.2 (based on GarlicTransfer 0.4.31)
 
 ### Additions

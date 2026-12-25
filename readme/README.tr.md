@@ -238,6 +238,8 @@ sürüm **0.4.30**'dur.
   - **GTA VI**: garajdaki arabalar 3D (ekleme, parçalar, boya, plaka) ve başka
     karakterlerin görünümü. **God of War**: değerleri düzenlenebilen rünler.
     **Bloodborne**: kan taşları, Gem Forge, kadehler.
+  - Kitaplık'taki kayıtlar, PS5 kullanıcısının adıyla birlikte hesaba ve
+    yuvaya göre sıralanır.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Bu, resmî sürüm değil, değiştirilmiş bir sürümdür: yazarı onu yapmaz, denetlemez ve desteklemez.
 - **Rehberli kayıt** sayfası: bir PS5 kaydını topluluktan bir kayıtla
   (GarlicSaves Save DB) veya kendi kaydınla değiştir; önce orijinalin yedeği

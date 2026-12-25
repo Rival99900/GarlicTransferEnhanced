@@ -241,6 +241,8 @@ ensimmäinen on **0.4.30**.
   - **GTA VI**: autotallin autot 3D:nä (lisää, osat, maalipinta,
     rekisterikilpi) ja muiden hahmojen ulkonäkö. **God of War**: riimut,
     joiden arvoja voi muokata. **Bloodborne**: verikivet, Gem Forge, maljat.
+  - Kirjaston tallennukset on ryhmitelty tilin ja paikan mukaan, ja mukana on
+    PS5-käyttäjän nimi.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Tämä on muokattu versio, ei virallinen: alkuperäinen tekijä ei tee, tarkista eikä tue sitä.
 - **Ohjattu tallennus** -sivu: korvaa PS5-tallennus yhteisön tallennuksella
   (GarlicSavesin Save DB) tai omallasi, kun alkuperäisestä on ensin tehty

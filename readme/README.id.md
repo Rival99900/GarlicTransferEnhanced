@@ -241,6 +241,7 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   - **GTA VI**: mobil di garasi dalam 3D (tambah, suku cadang, lapisan cat,
     pelat) dan penampilan karakter lain. **God of War**: rune dengan statistik
     yang bisa diubah. **Bloodborne**: permata darah, Gem Forge, piala.
+  - Save di Pustaka dikelompokkan per akun dan slot, dengan nama pengguna PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Ini versi yang dimodifikasi, bukan yang resmi: pembuatnya tidak membuat, memeriksa, atau mendukungnya.
 - Halaman **Save terpandu**: ganti save PS5 dengan save komunitas (Save DB di
   GarlicSaves) atau milik Anda, setelah yang asli dicadangkan.

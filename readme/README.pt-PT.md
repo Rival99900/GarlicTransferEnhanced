@@ -239,6 +239,8 @@ primeira é a **0.4.30**.
   - **GTA VI**: os carros da garagem em 3D (adicionar, peças, acabamento,
     matrícula) e a aparência de outras personagens. **God of War**: runas com
     atributos editáveis. **Bloodborne**: gemas de sangue, Gem Forge, cálices.
+  - Os jogos guardados da Biblioteca aparecem por conta e por espaço, com o
+    nome do utilizador da PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Esta é uma versão modificada, não a oficial: o autor não a faz, não a verifica nem lhe dá suporte.
 - Página **Save guiado**: substitua um save da PS5 por um da comunidade (Save
   DB do GarlicSaves) ou pelo seu, depois de guardar uma cópia do original.

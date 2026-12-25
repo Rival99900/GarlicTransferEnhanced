@@ -243,6 +243,8 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   - **GTA VI**: de auto's van de garage in 3D (toevoegen, onderdelen, lak,
     kenteken) en het uiterlijk van andere personages. **God of War**: runen
     met aanpasbare waarden. **Bloodborne**: bloedstenen, Gem Forge, kelken.
+  - De saves uit de Bibliotheek staan per account en per slot, met de naam van
+    de PS5-gebruiker.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dit is een aangepaste versie, niet de officiële: de auteur maakt, controleert of ondersteunt deze niet.
 - Pagina **Begeleide save**: vervang een PS5-save door een van de community
   (Save DB van GarlicSaves) of door je eigen save, met eerst een back-up van

@@ -235,6 +235,8 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   - **GTA VI**: auta z garáže ve 3D (přidat, díly, lak, značka) a vzhled
     jiných postav. **God of War**: runy s upravitelnými statistikami.
     **Bloodborne**: krvavé drahokamy, Gem Forge, kalichy.
+  - Uložené pozice z Knihovny jsou seřazené podle účtu a pozice, se jménem
+    uživatele PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Toto je upravená verze, ne oficiální: její autor ji nevytváří, nekontroluje ani nepodporuje.
 - Stránka **Uložená hra s průvodcem**: nahraďte uloženou hru z PS5 hrou od
   komunity (Save DB na GarlicSaves) nebo vlastní, po záloze originálu.

@@ -60,6 +60,7 @@ from your own jailbroken PS5.
   <img src="docs/images/guided-save.webp" alt="Guided Save: the games of the PS5 and the community saves of the chosen game" width="49%">
 </p>
 <p align="center">
+  <img src="docs/images/save-editor-library.webp" alt="Save Editor: the GTA VI saves of the Library, by account and by slot" width="49%">
   <img src="docs/images/save-editor-garage.webp" alt="Save Editor: the garage of a GTA VI save, with a car in 3D, its finish, its parts and its plate" width="49%">
   <img src="docs/images/save-editor-storage.webp" alt="Save Editor: the inventory and the storage of a Sekiro save, side by side" width="49%">
 </p>
@@ -239,8 +240,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     reloading, difficulty, play time, bonuses, what a trophy asks for, and a
     repair for the Black Myth: Wukong saves whose values are out of the limits
     of the game.
-  - Each change is listed, and can be undone, before anything is written. A save
-    of the Library is decrypted for you.
+  - The saves of the Library are listed by account, with the name of the PS5 user,
+    and by slot, for every game. The one you choose is decrypted for you.
+  - Each change is listed, and can be undone, before anything is written.
   - Where each editor comes from: [save-editors](src-tauri/core/data/save-editors/README.md).
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) and
   community add-ins, see [SKINS.md](docs/SKINS.md).

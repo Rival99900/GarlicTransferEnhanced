@@ -172,6 +172,7 @@ The scripts are classic scripts that share globals, so their order in
 | `guided_mode.ts` | Guided Save page; its checks are in Rust (`core/src/guided.rs`). |
 | `status_strip.ts` | The strip at the top: running transfer or job, progress, time left. |
 | `enhanced/save_editor_page.ts`, `save_editor_items.ts`, `save_editor_views.ts` | Save Editor page. |
+| `enhanced/save_editor_library.ts`, `save_editor_support.ts` | Saves of the Library by account and slot (the names of the files of each game are there); the people behind the editors. |
 | `enhanced/save_editor_vice.ts`, `save_editor_cars.ts` | GTA VI: garage and looks; the cars in 3D (WebGL, our own shapes). |
 | `enhanced/save_editor_models.ts`, `save_editor_pictures.ts`, `save_editor_icons.ts` | Picture of each item, themes of the games. |
 | `enhanced/ui.ts`, `guide.ts`, `app_dialog.ts`, `release_notes.ts`, `private_text.ts`, … | Support card, guides, dialogs, What's new, privacy mode. |
@@ -263,12 +264,18 @@ Keeping them small:
   `tests/python/test_slim_python.py` fails then.
 - `scripts/shrink-packages.mjs`, after `tauri build` on Linux and macOS, packs
   the `.deb` (xz), the AppImage (zstd, 1 MB blocks) and the dmg (LZMA) again.
-- The portable exe holds one brotli file, unpacked at the first start.
+- `build/python/slim_engine.py` removes the comments of the GTA VI engine from the
+  packages, and checks that the code stays the same. The sources keep them.
+- `src-tauri/core/build.rs` packs `data/**/*.json` (3 MB) into one block of 0.3 MB,
+  read by `src/data.rs`.
+- The pictures of the items are 96 pixels WebP files, 2 KB each.
+- The portable exe holds one `.xz` file (`build/python/pack_resources.py`), unpacked
+  at the first start.
 - `node scripts/compress-titles.cjs` writes `data/titles.tsv.gz`, the only list
   of titles in the app, from the two `.tsv` files.
 
-The AppImage stays the largest (about 79 MB): it carries WebKitGTK, which the
-`.deb` (7 MB) takes from the system.
+The AppImage stays the largest (about 80 MB): it carries WebKitGTK, which the
+`.deb` (about 12 MB) takes from the system.
 
 `scripts/release-files.mjs` gives them the names of our releases and writes
 `latest.yml` and `latest-linux.yml`, which the versions before 0.6.0 read. The

@@ -242,6 +242,8 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   - **GTA VI**: a garázs autói 3D-ben (hozzáadás, alkatrészek, fényezés,
     rendszám) és más szereplők külseje. **God of War**: rúnák szerkeszthető
     értékekkel. **Bloodborne**: vérkövek, Gem Forge, kelyhek.
+  - A Könyvtár mentései fiók és mentési hely szerint vannak rendezve, a
+    PS5-felhasználó nevével.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Ez egy módosított változat, nem a hivatalos: a szerzője nem készíti, nem ellenőrzi és nem támogatja.
 - **Vezetett mentés** oldal: cserélj le egy PS5-mentést egy közösségire (a
   GarlicSaves Save DB-jéből) vagy a sajátodra, miután elkészült az eredeti

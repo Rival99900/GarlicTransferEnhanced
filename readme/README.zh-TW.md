@@ -182,6 +182,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - 存檔編輯器：解密、編輯檔案、加密、為其他帳號重新簽名、ReRegion。
 - **Save Editor** 頁面：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem（PS4 和 PS5 存檔）。屬性、附 3D 圖片的全部物品、儲物箱、首領、技能，以及快速變更：無敵、無限彈藥、獎盃所需條件。每項變更都會列出，寫入前可以復原。以 [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) 和 [@alfizari](https://github.com/alfizari) 的編輯器為基礎；其餘為我們自製，見 [save-editors](../src-tauri/core/data/save-editors/README.md)。
   - **GTA VI**：3D 顯示車庫裡的汽車（新增、改裝件、漆面、車牌），以及其他角色的外觀。**戰神**：可編輯屬性的符文。**血源詛咒**：血晶石、Gem Forge、聖杯。
+  - 收藏庫中的存檔按帳號和存檔位排列，並顯示 PS5 使用者的名稱。
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). 這是修改版，不是官方版本：原作者沒有製作、檢查或支援它。
 - **引導式存檔** 頁面：用社群存檔（GarlicSaves 的 Save DB）或自己的存檔替換 PS5 存檔，並先備份原存檔。
 - 皮膚（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）

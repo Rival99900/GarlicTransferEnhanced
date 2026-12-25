@@ -234,6 +234,8 @@ nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
   - **GTA VI**: garagens biler i 3D (tilføj, dele, lak, nummerplade) og andre
     figurers udseende. **God of War**: runer med værdier, der kan ændres.
     **Bloodborne**: blodsten, Gem Forge, kalke.
+  - Bibliotekets gemte spil er delt op efter konto og plads, med navnet på
+    PS5-brugeren.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dette er en ændret version, ikke den officielle: forfatteren laver, kontrollerer eller understøtter den ikke.
 - Siden **Guidet save**: erstat en PS5-save med en fra fællesskabet (Save DB
   hos GarlicSaves) eller din egen, efter en sikkerhedskopi af originalen.

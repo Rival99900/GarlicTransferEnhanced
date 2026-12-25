@@ -238,6 +238,8 @@ GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
   - **GTA VI**: samochody z garażu w 3D (dodawanie, części, lakier, tablica) i
     wygląd innych postaci. **God of War**: runy z edytowalnymi statystykami.
     **Bloodborne**: klejnoty krwi, Gem Forge, kielichy.
+  - Zapisy z Biblioteki są ułożone według konta i slotu, z nazwą użytkownika
+    PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). To zmodyfikowana wersja, nie oficjalna: jej autor jej nie tworzy, nie sprawdza ani nie wspiera.
 - Strona **Zapis z przewodnikiem**: zastąp zapis z PS5 zapisem społeczności
   (Save DB w GarlicSaves) lub własnym, po wykonaniu kopii oryginału.

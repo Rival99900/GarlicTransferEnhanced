@@ -239,6 +239,8 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
   - **GTA VI**: mașinile din garaj în 3D (adăugare, piese, finisaj, număr) și
     înfățișarea altor personaje. **God of War**: rune cu statistici editabile.
     **Bloodborne**: geme de sânge, Gem Forge, potire.
+  - Salvările din Bibliotecă sunt grupate după cont și slot, cu numele
+    utilizatorului PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Aceasta este o versiune modificată, nu cea oficială: autorul ei nu o face, nu o verifică și nu oferă asistență pentru ea.
 - Pagina **Salvare ghidată**: înlocuiește o salvare de pe PS5 cu una din
   comunitate (Save DB de la GarlicSaves) sau cu a ta, după o copie a

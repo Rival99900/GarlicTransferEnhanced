@@ -253,6 +253,8 @@ primera es la **0.4.30**.
     matrícula) y el aspecto de otros personajes. **God of War**: runas con
     estadísticas editables. **Bloodborne**: gemas de sangre, Gem Forge,
     cálices.
+  - Las partidas de la Biblioteca se muestran por cuenta y por ranura, con el
+    nombre del usuario de PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Esta es una versión modificada, no la oficial: su autor no la hace, ni la revisa, ni le da soporte.
 - Página **Guardado guiado**: reemplaza un guardado de la PS5 por uno de la
   comunidad (Save DB de GarlicSaves) o por el tuyo, con una copia previa del

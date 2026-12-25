@@ -317,6 +317,17 @@ Before each change, the save files are copied to
 `<app data>/save-editor/backups/`. The Save Editor keeps its own log, which
 **Help → Report a problem** adds with the activity log.
 
+### The saves of the Library
+
+Choose a game: its saves in the Library are listed there. Each account has its own part,
+with the name you gave it in **Settings → Saved accounts**, or else the one of the PS5
+user. The saves are in the order of their slots, with the date of the last save. What is
+not a save (settings, profile) is folded below. In Privacy mode the names are hidden, and
+the numbers of the accounts stay.
+
+At the bottom of the list of games, **Support the people behind the editors** opens the
+pages of their authors.
+
 ### Grand Theft Auto VI
 
 - Open one slot (`SARC0000` to `SARC0014`), or the folder above all of them and

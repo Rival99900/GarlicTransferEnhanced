@@ -200,6 +200,7 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - 세이브 편집기: 복호화, 파일 편집, 암호화, 다른 계정용 재서명, ReRegion.
 - **Save Editor** 페이지: Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 2, 3, 4, 7, Village, Requiem (PS4·PS5 세이브). 능력치, 3D 그림이 있는 모든 아이템, 보관함, 보스, 스킬, 그리고 무적·무한 탄약·트로피 조건 같은 빠른 변경. 모든 변경은 목록에 표시되고 쓰기 전에 되돌릴 수 있습니다. [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM)와 [@alfizari](https://github.com/alfizari)의 에디터를 바탕으로 했고 나머지는 직접 만들었습니다. [save-editors](../src-tauri/core/data/save-editors/README.md) 참고.
   - **GTA VI**: 3D로 보는 차고의 자동차(추가, 부품, 도장 마감, 번호판)와 다른 인물의 외모. **God of War**: 수치를 편집할 수 있는 룬. **Bloodborne**: 혈정석, Gem Forge, 성배.
+  - 라이브러리의 세이브는 PS5 사용자 이름과 함께 계정별, 슬롯별로 정리됩니다.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). 이것은 수정된 버전이며 공식 버전이 아닙니다. 원작자가 만들거나 확인하거나 지원하지 않습니다.
 - **안내형 세이브** 페이지: PS5 세이브를 커뮤니티 세이브(GarlicSaves의 Save DB)나 내 세이브로 바꿉니다. 먼저 원본을 백업합니다.
 - 스킨(Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)과

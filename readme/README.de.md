@@ -253,6 +253,8 @@ erste **0.4.30**.
   - **GTA VI**: die Autos der Garage in 3D (hinzufügen, Teile, Lack,
     Kennzeichen) und das Aussehen anderer Figuren. **God of War**: Runen mit
     änderbaren Werten. **Bloodborne**: Blutsteine, Gem Forge, Kelche.
+  - Die Spielstände der Bibliothek sind nach Konto und Speicherplatz geordnet,
+    mit dem Namen des PS5-Benutzers.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dies ist eine veränderte Version, nicht die offizielle: Ihr Autor erstellt, prüft und unterstützt sie nicht.
 - Seite **Geführter Spielstand**: Ersetze einen PS5-Spielstand durch einen aus
   der Community (Save DB von GarlicSaves) oder durch deinen eigenen; das
