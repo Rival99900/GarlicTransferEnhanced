@@ -448,7 +448,8 @@ def catalog():
         one = {"id": id, "name": item_name(entry, id), "max": 1}
         note = "Story item" if "story" in tags else "Edition item" if "edition" in tags else ""
         if entry["k"] == "weapon":
-            found[WEAPONS].append({**one, "kind": weapon_kind(entry.get("n")), "note": note})
+            homing = {"name": f"{one['name']} (Homing)"} if (entry.get("n") or "").endswith("_homing") else {}
+            found[WEAPONS].append({**one, **homing, "kind": weapon_kind(entry.get("n")), "note": note})
         elif entry["k"] in ("weapon_kit", "attachment", "camo", "finish"):
             if entry.get("b"):
                 continue
@@ -465,6 +466,13 @@ def catalog():
         found[CONSUMABLES].append({"id": hex8(id), "name": consumables.LABEL[id], "max": most, "kind": key})
     for entries in found.values():
         entries.sort(key=lambda entry: (entry["name"].startswith("Item "), entry["name"].lower()))
+        # The game has several versions of a few items under one name.
+        seen = {}
+        for entry in entries:
+            key = (entry["name"], entry.get("for"), entry.get("note"))
+            seen[key] = seen.get(key, 0) + 1
+            if seen[key] > 1:
+                entry["name"] += f" ({seen[key]})"
     return found
 
 

@@ -699,6 +699,7 @@
       }), shown.removed ? '' : 'se-danger'));
       else if (item.worn) actions.append(el(document, 'p', 'card-hint', 'It is worn: take it off in the game to store it or remove it.'));
       if (shown.changed && !shown.removed) add('reset', button(document, 'Undo the changes of this item', () => ctx.act(`Reset ${item.name}`, form => forget(form, item.ref)), 'se-small'));
+      if (!actions.childElementCount && nodes.length === 1) actions.append(el(document, 'p', 'card-hint', 'Nothing to change on this item.'));
       nodes.push(actions);
       return nodes;
     }
@@ -865,7 +866,8 @@
       const next = state.found.slice(state.shown, state.shown + STEP);
       state.shown += next.length;
       grid.append(...next.map(entry => {
-        const held = owned.get(`${entry.category}|${entry.name}`);
+        // A finish or a part has one entry for each gun, named in its note.
+        const held = owned.get(`${entry.category}|${entry.name}${String(entry.id).includes('@') ? `|${entry.note}` : ''}`);
         const node = tile(document, character, entry, { note: held ? `You have ${shortNumber(held)}` : '' });
         node.removeAttribute('aria-pressed');
         node.addEventListener('click', () => onPick(entry));
@@ -874,7 +876,7 @@
     }
 
     function draw() {
-      cats.replaceChildren(chips(document, [...(names().length > 1 ? [[ALL, undefined, '']] : []), ...names().map(name => [name, state.catalog[name].length, commonIcon(state.catalog[name].slice(0, 40).map(entry => ({ ...entry, category: name })))])],
+      cats.replaceChildren(chips(document, [...(names().length > 1 ? [[ALL, undefined, '']] : []), ...names().map(name => [name, state.catalog[name].length, commonIcon(state.catalog[name].slice(0, 400).map(entry => ({ ...entry, category: name })))])],
         state.category, name => { state.category = name; draw(); }, 'Categories to choose from'));
       const all = entries();
       // A search that finds nothing here looks in the other categories too.
@@ -929,7 +931,7 @@
     side.setAttribute('aria-label', 'Items to add');
     const single = name => (character.separateCopies || []).includes(name);
     const owned = new Map();
-    for (const item of character.inventory) owned.set(`${item.category}|${item.name}`, (owned.get(`${item.category}|${item.name}`) || 0) + (item.gun ? 1 : item.quantity || 1));
+    for (const item of character.inventory) for (const key of [`${item.category}|${item.name}`, `${item.category}|${item.name}|${item.note}`]) owned.set(key, (owned.get(key) || 0) + (item.gun ? 1 : item.quantity || 1));
     let listed = { found: [], searched: false, category: '' };
 
     // What the options say for one entry: only what applies to it.

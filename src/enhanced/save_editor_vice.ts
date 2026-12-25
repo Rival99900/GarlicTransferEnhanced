@@ -329,7 +329,7 @@
           const node = button(document, '', () => add(car), 'se-garage-model');
           node.dataset.model = car.id;
           node.disabled = free < 1;
-          node.append(cars.picture(document, { ...car, colour: COLOURS[(index * 3 + car.name.length) % COLOURS.length], second: '#19d3c5', paint: car.preset ? [0.5, 1, 0.3, 0.5] : [0.2, 1, 0, 0], plate: 'GTE  960', spoiler: Boolean(car.preset) }), el(document, 'strong', '', car.name),
+          node.append(cars.picture(document, { ...car, police: Boolean(car.variant), colour: COLOURS[(index * 3 + car.name.length) % COLOURS.length], second: '#19d3c5', paint: car.preset ? [0.5, 1, 0.3, 0.5] : [0.2, 1, 0, 0], plate: 'GTE  960', spoiler: Boolean(car.preset) }), el(document, 'strong', '', car.name),
             el(document, 'span', 'se-muted', car.variant ? 'Police and rescue' : car.preset ? 'Special build' : car.callable && !car.known ? `${car.class}, called from the phone` : car.class));
           return node;
         }));

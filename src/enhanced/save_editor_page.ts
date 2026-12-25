@@ -214,7 +214,7 @@
           const art = cover(card, editor.id);
           const text = el(document, 'span', 'se-tile-text');
           text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')),
-            el(document, 'span', 'se-tile-credit', isOurs(editor) ? t('Our own editor') : t`Editor by ${editor.author} (${editor.license})`));
+            el(document, 'span', 'se-tile-credit', isOurs(editor) ? t('Our own editor') : editor.notice ? t`Based on the editor of ${editor.author} (${editor.license}).` : t`Editor by ${editor.author} (${editor.license})`));
           card.append(art, text);
           const count = state.counts?.[editor.id];
           if (count) {
@@ -645,6 +645,8 @@
     function drawTabs() {
       const character = characterNow();
       const { form } = sheetOf(character);
+      const focused = parts.tabs.contains(document.activeElement);
+      const position = parts.tabs.scrollLeft;
       parts.tabs.replaceChildren(back(leaveEditor, 'Back'), ...tabs(character).map((tab: any) => {
         const node = button(document, tab.name, () => { if (state.tab === tab.id) return; state.tab = tab.id; drawBody(); drawTabs(); }, 'se-tab', tab.icon);
         const count = tab.id === 'add' ? form.add.length : tab.count;
@@ -654,6 +656,12 @@
         node.setAttribute('aria-selected', String(tab.id === state.tab));
         return node;
       }));
+      // In a narrow window the row of tabs scrolls: the open one stays in it, whole.
+      const open = parts.tabs.querySelector('[aria-selected="true"]');
+      if (!open) return;
+      const end = open.offsetLeft - parts.tabs.offsetLeft + open.offsetWidth - parts.tabs.clientWidth;
+      parts.tabs.scrollLeft = Math.max(Math.min(position, open.offsetLeft - parts.tabs.offsetLeft), end);
+      if (focused) open.focus({ preventScroll: true });
     }
 
     function drawDock() {
