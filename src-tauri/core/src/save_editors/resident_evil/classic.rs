@@ -14,7 +14,7 @@ fn names(save: &Save) -> &'static Names {
 
 fn table(two: bool) -> &'static Table {
     static TABLES: [OnceLock<Table>; 2] = [const { OnceLock::new() }; 2];
-    TABLES[usize::from(two)].get_or_init(|| Table::new(if two { include_str!("../../../data/save-editors/resident-evil/re2.json") } else { include_str!("../../../data/save-editors/resident-evil/re3.json") }))
+    TABLES[usize::from(two)].get_or_init(|| Table::new(if two { crate::data::text("save-editors/resident-evil/re2.json") } else { crate::data::text("save-editors/resident-evil/re3.json") }))
 }
 
 fn part<'a>(save: &'a Save, kind: &str) -> Option<&'a Class> {

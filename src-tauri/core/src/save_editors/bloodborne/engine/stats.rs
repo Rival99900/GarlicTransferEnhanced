@@ -21,7 +21,7 @@ impl Stat {
 }
 
 pub fn new(file: &FileData) -> Result<Vec<Stat>, Error> {
-    let offsets_str = include_str!("../../../../data/save-editors/bloodborne/offsets.json");
+    let offsets_str = crate::data::text("save-editors/bloodborne/offsets.json");
 
     // The bundled schema is static, but keep the failure controlled if it is
     // ever damaged in a future package.

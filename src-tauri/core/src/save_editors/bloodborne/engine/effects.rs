@@ -44,7 +44,7 @@ fn cut_effects() -> &'static HashMap<u32, UpgradeInfo> {
     static CELL: OnceLock<HashMap<u32, UpgradeInfo>> = OnceLock::new();
     CELL.get_or_init(|| {
         let catalogue: CutCatalogue =
-            serde_json::from_str(include_str!("../../../../data/save-editors/bloodborne/cut_effects.json"))
+            serde_json::from_str(crate::data::text("save-editors/bloodborne/cut_effects.json"))
                 .expect("cut_effects.json is valid");
         let regular = catalogs::upgrades();
         let mut map = HashMap::new();

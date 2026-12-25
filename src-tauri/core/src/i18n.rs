@@ -8,7 +8,7 @@ static LANGUAGE: Mutex<String> = Mutex::new(String::new());
 
 fn table() -> &'static Value {
     static TABLE: OnceLock<Value> = OnceLock::new();
-    TABLE.get_or_init(|| serde_json::from_str(include_str!("../data/texts.json")).expect("texts.json is valid"))
+    TABLE.get_or_init(|| serde_json::from_str(crate::data::text("texts.json")).expect("texts.json is valid"))
 }
 
 fn known(language: &str) -> bool {

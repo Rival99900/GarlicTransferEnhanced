@@ -71,13 +71,13 @@ const PANELS: [(&str, &str, &str, [&str; 2]); 5] = [
 
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/elden-ring/items.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/elden-ring/items.json")))
 }
 
 /// {panel: [[flag, name, offset, bit]...]}
 fn world() -> &'static Value {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    &TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/elden-ring/world.json"))).0
+    &TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/elden-ring/world.json"))).0
 }
 
 fn kind_of(category: &str) -> u32 {

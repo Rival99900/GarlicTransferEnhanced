@@ -227,7 +227,7 @@ const GOODS: [(&str, &str); 4] = [("Consumables", "potion"), ("Upgrade materials
 fn tables() -> &'static Tables {
     static TABLES: OnceLock<Tables> = OnceLock::new();
     TABLES.get_or_init(|| {
-        let data = Table::new(include_str!("../../data/save-editors/demons-souls/items.json")).0;
+        let data = Table::new(crate::data::text("save-editors/demons-souls/items.json")).0;
         let weapon = |row: &Value| Weapon { name: row[1].string(), category: weapon_group(row[2].text()), icon: row[2].string(), durability: number(row, 3).into(),
             runs: crate::js::list(&row[4]).iter().map(|run| std::array::from_fn(|index| number(run, index))).collect() };
         let mut others = HashMap::new();
@@ -247,7 +247,7 @@ fn tables() -> &'static Tables {
         }
         Tables {
             weapons: crate::js::list(&data["weapons"]).iter().map(|row| (number(row, 0), weapon(row))).collect(),
-            world: Table::new(include_str!("../../data/save-editors/demons-souls/world.json")).0,
+            world: Table::new(crate::data::text("save-editors/demons-souls/world.json")).0,
             others, data,
         }
     })

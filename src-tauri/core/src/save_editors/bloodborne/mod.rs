@@ -206,7 +206,7 @@ struct Offer { name: String, note: String, effects: Vec<u32>, shape: &'static st
 fn offers() -> &'static [Offer] {
     static OFFERS: OnceLock<Vec<Offer>> = OnceLock::new();
     OFFERS.get_or_init(|| {
-        let rows: Vec<(String, String, Vec<u32>)> = serde_json::from_str(include_str!("../../../data/save-editors/bloodborne/gem_presets.json")).expect("the gems are valid");
+        let rows: Vec<(String, String, Vec<u32>)> = serde_json::from_str(crate::data::text("save-editors/bloodborne/gem_presets.json")).expect("the gems are valid");
         let catalogue = catalogs::upgrades();
         let mut found: Vec<Offer> = rows.into_iter().map(|(name, note, effects)| {
             let info = &catalogue["gemEffects"][effects[0].to_string()];
@@ -388,7 +388,7 @@ struct Boss { name: String, flags: Vec<(usize, u8, u8, bool)> }
 fn boss_table() -> &'static [Boss] {
     static TABLE: OnceLock<Vec<Boss>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let rows: Value = serde_json::from_str(include_str!("../../../data/save-editors/bloodborne/bosses.json")).expect("the bosses are valid");
+        let rows: Value = serde_json::from_str(crate::data::text("save-editors/bloodborne/bosses.json")).expect("the bosses are valid");
         let small = |value: &Value| value.as_u64().unwrap_or(0) as u8;
         crate::js::list(&rows).iter().map(|row| Boss { name: row["name"].string(), flags: crate::js::list(&row["flags"]).iter()
             .map(|flag| (flag["rel_offset"].as_u64().unwrap_or(0) as usize, small(&flag["dead_value"]), small(&flag["alive_value"]), flag["_comment"] == "mp")).collect() }).collect()

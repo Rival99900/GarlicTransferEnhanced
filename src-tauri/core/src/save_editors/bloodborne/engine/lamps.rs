@@ -26,7 +26,7 @@ pub struct LampChange {
 pub fn catalogue() -> &'static [Lamp] {
     static LAMPS: OnceLock<Vec<Lamp>> = OnceLock::new();
     LAMPS.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../../data/save-editors/bloodborne/lamps.json"))
+        serde_json::from_str(crate::data::text("save-editors/bloodborne/lamps.json"))
             .expect("lamps.json is valid")
     })
 }

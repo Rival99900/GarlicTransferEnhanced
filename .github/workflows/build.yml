@@ -108,7 +108,7 @@ jobs:
         run: |
           apt-get update -q
           apt-get install -y -q --no-install-recommends build-essential ca-certificates curl file git pkg-config xdg-utils \
-            libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev squashfs-tools
+            libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev python3 squashfs-tools
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:

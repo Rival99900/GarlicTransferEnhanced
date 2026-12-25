@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../../data/save-editors/resident-evil/requiem.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/resident-evil/requiem.json")))
 }
 
 const HEADER: &str = "app.GameSaveSlotHeader";

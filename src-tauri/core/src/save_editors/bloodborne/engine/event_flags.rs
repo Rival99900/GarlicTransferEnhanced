@@ -170,7 +170,7 @@ struct RawQuests {
 pub fn npc_quests() -> &'static [NpcQuest] {
     static QUESTS: OnceLock<Vec<NpcQuest>> = OnceLock::new();
     QUESTS.get_or_init(|| {
-        serde_json::from_str::<RawQuests>(include_str!("../../../../data/save-editors/bloodborne/npc_quests.json"))
+        serde_json::from_str::<RawQuests>(crate::data::text("save-editors/bloodborne/npc_quests.json"))
             .expect("npc_quests.json is valid")
             .npcs
     })

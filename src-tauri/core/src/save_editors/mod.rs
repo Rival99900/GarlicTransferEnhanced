@@ -81,7 +81,7 @@ fn editor(id: &str) -> Result<&'static Editor> {
 /// The games and their editors, as the page shows them.
 pub fn editors() -> &'static Value {
     static LIST: OnceLock<Value> = OnceLock::new();
-    LIST.get_or_init(|| serde_json::from_str(include_str!("../../data/save-editors/editors.json")).expect("the list of the editors is valid"))
+    LIST.get_or_init(|| serde_json::from_str(crate::data::text("save-editors/editors.json")).expect("the list of the editors is valid"))
 }
 
 pub fn inspect(id: &str, target: &Path) -> Result {

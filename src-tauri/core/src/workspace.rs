@@ -814,7 +814,7 @@ pub fn wilds_inventory(root: &str, relative: &str) -> Result {
 fn read_wilds(file: &[u8]) -> Result {
     const POUCH: usize = 0xf60b0dac;
     static NAMES: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
-    let names = NAMES.get_or_init(|| serde_json::from_str(include_str!("../data/wilds_items.json")).unwrap());
+    let names = NAMES.get_or_init(|| serde_json::from_str(crate::data::text("wilds_items.json")).unwrap());
     if file.len() < 40 || &file[..4] != b"DSSS" || u32_at(file, 4) != 2 || u32_at(file, 8) != 8 {
         bail!("This file is not a supported decrypted Monster Hunter Wilds PS5 save.");
     }

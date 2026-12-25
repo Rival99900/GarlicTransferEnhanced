@@ -67,13 +67,13 @@ const SKILL_GOODS: [(u32, u32); 7] = [(640_200, 2470), (640_300, 2471), (640_400
 
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/sekiro/items.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/sekiro/items.json")))
 }
 
 /// {panel: [[flag, name, area, place, bit]]}
 fn world() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/sekiro/world.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/sekiro/world.json")))
 }
 const PANELS: [(&str, &str, &str); 4] = [("idols", "Sculptor's Idols", "An idol that is lit can be used for travel."), ("bosses", "Bosses", "On: defeated. Turn one off to fight it again."), ("minibosses", "Mini-bosses", "On: defeated."), ("endings", "Endings", "The endings already reached.")];
 

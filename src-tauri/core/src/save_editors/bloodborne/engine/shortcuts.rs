@@ -40,7 +40,7 @@ pub struct ShortcutChange {
 pub fn catalogue() -> &'static [Shortcut] {
     static SHORTCUTS: OnceLock<Vec<Shortcut>> = OnceLock::new();
     SHORTCUTS.get_or_init(|| {
-        serde_json::from_str::<RawTable>(include_str!("../../../../data/save-editors/bloodborne/shortcuts.json"))
+        serde_json::from_str::<RawTable>(crate::data::text("save-editors/bloodborne/shortcuts.json"))
             .expect("shortcuts.json is valid")
             .shortcuts
     })

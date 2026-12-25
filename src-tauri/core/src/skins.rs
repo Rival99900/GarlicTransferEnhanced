@@ -68,7 +68,7 @@ fn contrast(a: &str, b: &str) -> f64 {
 /// Colors, with the standard ones where the text would be hard to read.
 fn colors(raw: &Value, mode: &str, name: &str, warnings: &mut Vec<String>) -> Result<Map<String, Value>> {
     static DEFAULTS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
-    let standard = DEFAULTS.get_or_init(|| serde_json::from_str(include_str!("../data/skin_defaults.json")).unwrap())[mode].as_object().unwrap().clone();
+    let standard = DEFAULTS.get_or_init(|| serde_json::from_str(crate::data::text("skin_defaults.json")).unwrap())[mode].as_object().unwrap().clone();
     const TEXTS: [(&str, &str, &str); 4] = [("primary-text", "primary", "#ffffff"), ("primary-hover-text", "primary-hover", "#ffffff"),
         ("skin-hover-text", "skin-hover", ""), ("skin-selected-text", "skin-selected", "")];
     let mut colors = standard.clone();

@@ -23,7 +23,7 @@ const SINGLE: [&str; 12] = ["Chest Armour", "Wrist Armour", "Waist Armour", "Tal
 
 fn names() -> &'static Names {
     static NAMES: OnceLock<Names> = OnceLock::new();
-    NAMES.get_or_init(|| Names::new(include_str!("../../../data/save-editors/god-of-war/items-2018.json")))
+    NAMES.get_or_init(|| Names::new(crate::data::text("save-editors/god-of-war/items-2018.json")))
 }
 
 fn is_spare(id: &str) -> bool {

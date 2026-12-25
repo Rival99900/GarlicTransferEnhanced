@@ -136,7 +136,7 @@ struct Relics { relics: HashMap<u32, Relic>, effects: BTreeMap<u32, Effect>, nam
 fn relics() -> &'static Relics {
     static RELICS: OnceLock<Relics> = OnceLock::new();
     RELICS.get_or_init(|| {
-        let data = Table::new(include_str!("../../data/save-editors/nightreign/relics.json")).0;
+        let data = Table::new(crate::data::text("save-editors/nightreign/relics.json")).0;
         let rows = |name: &str| crate::js::list(&data[name]).to_vec();
         let numbers = |value: &Value| -> Vec<u32> { crate::js::list(value).iter().map(|value| value.as_u64().unwrap_or(0) as u32).collect() };
         let relic = |row: &Value| Relic { name: row[1].string(), color: row[2].string(), deep: row[3].truthy(), pools: std::array::from_fn(|index| row[4][index].string()) };
@@ -221,7 +221,7 @@ impl Relics {
 fn goods() -> &'static HashMap<u32, String> {
     static NAMES: OnceLock<HashMap<u32, String>> = OnceLock::new();
     NAMES.get_or_init(|| {
-        let table = Table::new(include_str!("../../data/save-editors/nightreign/items.json"));
+        let table = Table::new(crate::data::text("save-editors/nightreign/items.json"));
         crate::js::list(&table.0["Names only"]).iter().map(|row| (number(row, 0), row[1].string())).collect()
     })
 }

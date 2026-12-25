@@ -66,7 +66,7 @@ pub fn catalogue() -> &'static [Dungeon] {
     static DUNGEONS: OnceLock<Vec<Dungeon>> = OnceLock::new();
     DUNGEONS.get_or_init(|| {
         let raw: RawCatalogue =
-            serde_json::from_str(include_str!("../../../../data/save-editors/bloodborne/chalice_dungeons.json"))
+            serde_json::from_str(crate::data::text("save-editors/bloodborne/chalice_dungeons.json"))
                 .expect("chalice_dungeons.json is valid");
         let mut dungeons = Vec::new();
         for category in CATEGORIES {

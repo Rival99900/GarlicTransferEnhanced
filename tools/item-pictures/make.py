@@ -15,7 +15,7 @@ from PIL import Image
 
 HERE = pathlib.Path(__file__).parent
 ITEMS = HERE.parent.parent / "src" / "enhanced" / "items"
-LONGEST = 120  # pixels, for a slot shown at 60 on a screen at 200 %
+LONGEST = 96  # pixels, for a slot shown at 46 to 58: sharp on a screen at 200 %, and light
 
 with tempfile.TemporaryDirectory() as folder:
     program = pathlib.Path(folder) / "render"
@@ -29,4 +29,4 @@ with tempfile.TemporaryDirectory() as folder:
         image = image.crop(image.getbbox())
         ratio = LONGEST / max(image.size)
         image = image.resize([max(1, round(side * ratio)) for side in image.size], Image.LANCZOS).convert("RGBA")
-        image.save(ITEMS / f"{raw.stem}.webp", quality=72, alpha_quality=80, method=6)
+        image.save(ITEMS / f"{raw.stem}.webp", quality=74, alpha_quality=40, method=6)

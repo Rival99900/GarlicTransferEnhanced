@@ -1,10 +1,10 @@
 // Gathers the files the app reads next to its exe, in dist/resources:
 // the Python backend, the titles, the skins, the release notes, and Python
 // itself on Windows and macOS. `--pack` also packs them for the portable exe.
+import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brotliCompressSync, constants } from 'node:zlib';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const target = join(root, 'dist', 'resources');
@@ -12,11 +12,25 @@ const python = !process.argv.includes('--no-python');
 // Tauri says for which system it builds: it can be Windows from Linux.
 const windows = process.argv.includes('--windows') || process.env.TAURI_ENV_PLATFORM === 'windows' || process.platform === 'win32' && python;
 
+// The GTA VI engine without its comments (build/python/slim_engine.py). Only the
+// packages need it: a build without Python keeps the files as they are.
+function slimEngine() {
+  if (!process.argv.includes('--no-python')) runPython('build/python/slim_engine.py', join(target, 'poc/gta6'));
+}
+
+function runPython(script, ...args) {
+  for (const program of process.platform === 'win32' ? ['python', 'py'] : ['python3', 'python']) {
+    try { return execFileSync(program, [join(root, script), ...args], { stdio: 'inherit' }); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  throw new Error('Python 3 is needed to build the packages.');
+}
+
 rmSync(target, { recursive: true, force: true });
 function copy(from, to, keep = () => true) {
   cpSync(join(root, from), join(target, to), { recursive: true, dereference: true, filter: file => !/__pycache__|\.pyc$/.test(file) && (statSync(file).isDirectory() || keep(file.replaceAll('\\', '/'))) });
 }
 copy('poc', 'poc', file => /\/poc\/(?:dt_[^/]*\.py|gta6\/.*|templates\/single-save\.db|local_worker\/(?:BUILD-METADATA\.json|LICENSE|UPSTREAM\.md|README\.md))$/.test(file));
+slimEngine();
 copy('data/PlayStation-Titles-LICENSE.txt', 'data/PlayStation-Titles-LICENSE.txt'); // the lists are in the app
 copy('data/skins', 'data/skins');
 copy('.github/release-notes', 'release-notes', file => /\/v[^/]*\.md$/.test(file));
@@ -53,7 +67,9 @@ if (process.argv.includes('--pack')) {
   const list = Buffer.from(JSON.stringify(files.map((file, index) => [file, parts[index].length])));
   const size = Buffer.alloc(4);
   size.writeUInt32LE(list.length);
-  const { BROTLI_PARAM_QUALITY, BROTLI_PARAM_LGWIN } = constants;
-  writeFileSync(join(root, 'dist', 'resources.pack'), brotliCompressSync(Buffer.concat([size, list, ...parts]), { params: { [BROTLI_PARAM_QUALITY]: 11, [BROTLI_PARAM_LGWIN]: 24 } }));
+  const plain = join(root, 'dist', 'resources.tmp');
+  writeFileSync(plain, Buffer.concat([size, list, ...parts]));
+  runPython('build/python/pack_resources.py', plain, join(root, 'dist', 'resources.pack'));
+  rmSync(plain);
 }
 console.log(`Files of the app ready in dist/resources${windows ? ', with Python for Windows' : ''}.`);

@@ -54,13 +54,13 @@ const CATEGORIES: [(&str, &[&str]); 9] = [("Weapon handles", &[HANDLE]), ("Weapo
 
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/lies-of-p/items.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/lies-of-p/items.json")))
 }
 
 /// {"stargazers": [[code, spot]...], "bosses": [[spot, name]...]}
 fn world() -> &'static Value {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    &TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/lies-of-p/world.json"))).0
+    &TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/lies-of-p/world.json"))).0
 }
 
 fn boss_name(spot: &str) -> Option<&'static str> {

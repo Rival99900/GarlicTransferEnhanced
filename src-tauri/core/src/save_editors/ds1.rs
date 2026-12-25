@@ -89,7 +89,7 @@ impl Known {
 
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/dark-souls-1/items.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/dark-souls-1/items.json")))
 }
 
 fn kind_of(category: &str) -> Option<(&'static str, u32)> {

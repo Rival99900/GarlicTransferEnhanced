@@ -35,7 +35,7 @@ pub fn unpack() -> Option<PathBuf> {
 /// ([[path, size]...]), then the files.
 fn extract(folder: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let mut pack = Vec::new();
-    brotli::Decompressor::new(FILES, 64 * 1024).read_to_end(&mut pack)?;
+    lzma_rust2::XzReader::new(FILES, false).read_to_end(&mut pack)?;
     let (size, rest) = pack.split_at_checked(4).ok_or("the pack is empty")?;
     let (list, mut data) = rest.split_at_checked(u32::from_le_bytes(size.try_into()?) as usize).ok_or("the pack is cut")?;
     for (name, size) in serde_json::from_slice::<Vec<(String, usize)>>(list)? {

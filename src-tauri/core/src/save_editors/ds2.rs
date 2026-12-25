@@ -64,13 +64,13 @@ const BONFIRE_MAX: i64 = 99;
 
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/dark-souls-2/items.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/dark-souls-2/items.json")))
 }
 
 /// [ID, area, name]
 fn bonfires() -> &'static [Value] {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    crate::js::list(&TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/dark-souls-2/bonfires.json"))).0["bonfires"])
+    crate::js::list(&TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/dark-souls-2/bonfires.json"))).0["bonfires"])
 }
 
 fn items() -> &'static Items {

@@ -60,7 +60,7 @@ macro_rules! table {
     ($name:ident, $file:literal) => {
         fn $name() -> &'static Table {
             static TABLE: OnceLock<Table> = OnceLock::new();
-            TABLE.get_or_init(|| Table::new(include_str!(concat!("../../data/save-editors/wukong/", $file))))
+            TABLE.get_or_init(|| Table::new(crate::data::text(concat!("save-editors/wukong/", $file))))
         }
     };
 }
@@ -71,7 +71,7 @@ table!(world, "world.json");
 /// The experience needed to leave each level.
 fn steps() -> &'static [i64] {
     static STEPS: OnceLock<Vec<i64>> = OnceLock::new();
-    STEPS.get_or_init(|| serde_json::from_str(include_str!("../../data/save-editors/wukong/levels.json")).expect("the levels are valid"))
+    STEPS.get_or_init(|| serde_json::from_str(crate::data::text("save-editors/wukong/levels.json")).expect("the levels are valid"))
 }
 
 fn rows(name: &str) -> &'static [Value] {

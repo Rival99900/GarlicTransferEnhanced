@@ -39,13 +39,13 @@ const SINGLE: [&str; 5] = ["Weapons", "Phantom Edges", "Accessories", "Medicines
 
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../data/save-editors/phantom-blade-zero/items.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/phantom-blade-zero/items.json")))
 }
 
 /// [ID, name, region]
 fn bells() -> &'static [Value] {
     static WORLD: OnceLock<Table> = OnceLock::new();
-    crate::js::list(&WORLD.get_or_init(|| Table::new(include_str!("../../data/save-editors/phantom-blade-zero/world.json"))).0["bells"])
+    crate::js::list(&WORLD.get_or_init(|| Table::new(crate::data::text("save-editors/phantom-blade-zero/world.json"))).0["bells"])
 }
 
 fn row_of(id: &str) -> Option<(&'static str, &'static Value)> {

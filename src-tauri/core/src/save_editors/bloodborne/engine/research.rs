@@ -29,7 +29,7 @@ pub struct ResearchCatalogue {
 pub fn catalogue() -> &'static ResearchCatalogue {
     static CATALOGUE: OnceLock<ResearchCatalogue> = OnceLock::new();
     CATALOGUE.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../../data/save-editors/bloodborne/research.json"))
+        serde_json::from_str(crate::data::text("save-editors/bloodborne/research.json"))
             .expect("research.json is valid")
     })
 }

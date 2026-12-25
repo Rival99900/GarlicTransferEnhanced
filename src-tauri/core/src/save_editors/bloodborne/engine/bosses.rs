@@ -22,7 +22,7 @@ pub struct Boss {
 }
 
 pub fn new(file: &FileData) -> Result<Vec<Boss>, Error> {
-    let bosses_str = include_str!("../../../../data/save-editors/bloodborne/bosses.json");
+    let bosses_str = crate::data::text("save-editors/bloodborne/bosses.json");
 
     let mut bosses: Vec<Boss> = serde_json::from_str(bosses_str)
         .map_err(|_| Error::CustomError("Failed to parse the bundled boss schema."))?;

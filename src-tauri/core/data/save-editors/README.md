@@ -38,7 +38,8 @@ This is a modified version of Save Garage, not the official one: NotHGM does not
 `poc/gta6/engine/` holds the Python modules of the engine that read and write a save. What changed (December 2026):
 
 - no window, server, network access, artwork or 3D model of Save Garage: only the modules an edit needs;
-- `charlookscachex.py` keeps the looks our list offers, and `npcwearcache.py` is empty, to make the app lighter;
+- `charlookscachex.py` keeps the looks our list offers, `npcwearcache.py` is empty, and `charlookscache.py` is compressed another way, to make the app lighter;
+- the packages carry these files without their comments (`build/python/slim_engine.py`), with the license line of each one;
 - `container.py`, `editor.py`, `completion.py`, `shared.py` and `__main__.py`, next to the engine, are ours: they open the files, and turn what the engine reads into the page of this app;
 - the garage draws the cars with shapes of our own (`src/enhanced/save_editor_cars.ts`), one for each kind of vehicle. They are not the cars of the game.
 

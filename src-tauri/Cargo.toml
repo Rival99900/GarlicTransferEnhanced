@@ -1,6 +1,6 @@
 [package]
 name = "garlic-transfer-enhanced"
-version = "0.6.2"
+version = "0.6.3"
 edition = "2021"
 license = "GPL-3.0"
 description = "GarlicTransfer Enhanced: the window around gte-core"
@@ -11,14 +11,14 @@ members = ["core"]
 
 [features]
 # One exe that carries its files (resources.pack) and unpacks them once.
-portable = ["dep:brotli"]
+portable = ["dep:lzma-rust2"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-brotli = { version = "9", optional = true }
 gte-core = { path = "core" }
+lzma-rust2 = { version = "0.15", optional = true, default-features = false, features = ["std", "xz"] }
 rusty-leveldb = "3"
 serde_json = { version = "1", features = ["preserve_order"] }
 tauri = { version = "2", features = ["image-png"] }
@@ -34,6 +34,10 @@ lto = "thin"
 opt-level = "s"
 panic = "unwind"
 strip = true
+
+# It packs the tables of the core while the app is built (core/build.rs).
+[profile.release.package.brotli]
+opt-level = 3
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Globalization", "Win32_UI_WindowsAndMessaging"] }

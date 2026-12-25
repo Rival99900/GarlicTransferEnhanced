@@ -21,7 +21,7 @@ const CURRENCIES: [&str; 6] = ["AC284417EB53989C", "C72D3884CDCD71E3", "FC310960
 
 fn names() -> &'static Names {
     static NAMES: OnceLock<Names> = OnceLock::new();
-    NAMES.get_or_init(|| Names::new(include_str!("../../../data/save-editors/god-of-war/items-ragnarok.json")))
+    NAMES.get_or_init(|| Names::new(crate::data::text("save-editors/god-of-war/items-ragnarok.json")))
 }
 
 /// 0 to 19 are the slots of the story, 70 and 71 the ones of Valhalla.

@@ -12,6 +12,14 @@ UNUSED = {
     "lib2to3", "multiprocessing", "pydoc_data", "sqlite3/test", "test", "tkinter", "turtledemo", "unittest", "venv",
     "wsgiref", "xmlrpc",
     "__phello__", "antigravity", "cgi", "cgitb", "doctest", "ftplib", "imaplib", "mailbox", "mailcap", "nntplib",
+    # Tools for programmers, old formats, web pages, mail: found by following every import of the backend.
+    "aifc", "bdb", "cProfile", "chunk", "cmd", "code", "codeop", "colorsys", "compileall", "configparser", "crypt",
+    "email/mime", "filecmp", "fileinput", "getpass", "graphlib", "imghdr", "logging/config", "logging/handlers", "mimetypes",
+    "modulefinder", "msilib", "netrc", "optparse", "pickletools", "pipes", "profile", "pstats", "pty", "pyclbr", "sched",
+    "shelve", "sre_constants", "sunau", "symtable", "tabnanny", "timeit", "tomllib", "trace", "tty", "urllib/request",
+    "urllib/robotparser", "uu", "wave", "webbrowser", "xdrlib", "xml/dom", "xml/sax", "zipapp",
+    # The slow copies of _io, _decimal and _datetime.
+    "_pyio", "_pydecimal", "_pydatetime",
     "pdb", "poplib", "pydoc", "smtplib", "sndhdr", "socketserver", "ssl", "telnetlib", "this", "turtle",
 }
 # The compiled parts that go with them.

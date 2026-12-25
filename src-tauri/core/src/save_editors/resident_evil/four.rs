@@ -10,7 +10,7 @@ use std::sync::OnceLock;
 
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
-    TABLE.get_or_init(|| Table::new(include_str!("../../../data/save-editors/resident-evil/re4.json")))
+    TABLE.get_or_init(|| Table::new(crate::data::text("save-editors/resident-evil/re4.json")))
 }
 
 const INVENTORY: &str = "chainsaw.InventoryManager.GameSaveData";

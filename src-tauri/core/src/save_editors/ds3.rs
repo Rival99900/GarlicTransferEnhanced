@@ -56,13 +56,13 @@ const ARMOR_RECORD: [u8; 9] = [0x68, 1, 0, 0, 0, 0, 0, 0, 1];
 
 fn table() -> &'static super::common::Table {
     static TABLE: OnceLock<super::common::Table> = OnceLock::new();
-    TABLE.get_or_init(|| super::common::Table::new(include_str!("../../data/save-editors/dark-souls-3/items.json")))
+    TABLE.get_or_init(|| super::common::Table::new(crate::data::text("save-editors/dark-souls-3/items.json")))
 }
 
 /// {"bonfires"/"bosses": [[name, offset, bits, size]...]}
 fn world() -> &'static Value {
     static TABLE: OnceLock<super::common::Table> = OnceLock::new();
-    &TABLE.get_or_init(|| super::common::Table::new(include_str!("../../data/save-editors/dark-souls-3/world.json"))).0
+    &TABLE.get_or_init(|| super::common::Table::new(crate::data::text("save-editors/dark-souls-3/world.json"))).0
 }
 
 fn items() -> &'static Items {

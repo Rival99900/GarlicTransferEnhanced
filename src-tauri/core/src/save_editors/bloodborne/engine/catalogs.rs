@@ -12,20 +12,20 @@ fn cached(cell: &'static OnceLock<Value>, source: &str) -> &'static Value {
 
 pub fn items() -> &'static Value {
     static CELL: OnceLock<Value> = OnceLock::new();
-    cached(&CELL, include_str!("../../../../data/save-editors/bloodborne/items.json"))
+    cached(&CELL, crate::data::text("save-editors/bloodborne/items.json"))
 }
 
 pub fn armors() -> &'static Value {
     static CELL: OnceLock<Value> = OnceLock::new();
-    cached(&CELL, include_str!("../../../../data/save-editors/bloodborne/armors.json"))
+    cached(&CELL, crate::data::text("save-editors/bloodborne/armors.json"))
 }
 
 pub fn weapons() -> &'static Value {
     static CELL: OnceLock<Value> = OnceLock::new();
-    cached(&CELL, include_str!("../../../../data/save-editors/bloodborne/weapons.json"))
+    cached(&CELL, crate::data::text("save-editors/bloodborne/weapons.json"))
 }
 
 pub fn upgrades() -> &'static Value {
     static CELL: OnceLock<Value> = OnceLock::new();
-    cached(&CELL, include_str!("../../../../data/save-editors/bloodborne/upgrades.json"))
+    cached(&CELL, crate::data::text("save-editors/bloodborne/upgrades.json"))
 }

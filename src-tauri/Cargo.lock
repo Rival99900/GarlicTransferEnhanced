@@ -1423,10 +1423,10 @@ dependencies = [
 
 [[package]]
 name = "garlic-transfer-enhanced"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
- "brotli",
  "gte-core",
+ "lzma-rust2",
  "rusty-leveldb",
  "serde_json",
  "tauri",
@@ -1684,12 +1684,14 @@ dependencies = [
 
 [[package]]
 name = "gte-core"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "aes",
  "aes-gcm",
  "base64 0.22.1",
  "blowfish",
+ "brotli",
+ "brotli-decompressor",
  "chrono",
  "cityhasher",
  "fancy-regex",
@@ -2385,6 +2387,15 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "lzma-rust2"
+version = "0.15.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e20f57f9918e5bd7bc58c22cdd70a6afc7375d4dd9683af5f2b34bd3d2bba619"
+dependencies = [
+ "sha2 0.10.9",
+]
 
 [[package]]
 name = "mac-notification-sys"
