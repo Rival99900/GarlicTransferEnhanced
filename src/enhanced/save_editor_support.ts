@@ -41,6 +41,10 @@
     ['Resident Evil 0, HD, 4 (2005), 5, 6', ['SirCabby', 'DanCarrillo11', 'wwlckr', 'shinneider', 'uhTrance', 'lightningdotnet']],
     ['Resident Evil Code: Veronica X', ['AshfordFamily', 'IntelOrca']],
     ['Resident Evil 2, 3, 4, 7, Village, Requiem', ['distrix11', 'kvasszn', 'IntelOrca', 'Dekirai', 'pptt0778-boop', 'unknownv2']],
+    ['Devil May Cry 1, 2, 3', ['joaovitorbf', 'RyudoSynbios', 'serpentiem', 'xaM9I4uk', 'bucanero']],
+    ['The Witcher 3', ['awarebayes']],
+    ['GTA: The Trilogy', ['clokyyyy']],
+    ['GarlicTransfer iOS', ['jxzvyy']],
   ];
 
   // Function = Avatar

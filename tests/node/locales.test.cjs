@@ -58,6 +58,14 @@ for (const file of localeFiles) {
   });
 }
 
+test('Traditional Chinese has no simplified characters left', () => {
+  const table = fs.readFileSync(path.join(root, 'scripts', 'i18n-s2t.cjs'), 'utf8').match(/const pairs='([^']*)'/)[1];
+  const simplified = new Set(table.split(' ').map(pair => [...pair]).filter(([from, to]) => from !== to).map(([from]) => from));
+  const android = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main', 'res', 'values-zh-rTW', 'strings.xml'), 'utf8');
+  const left = [...Object.values(loadCatalog('zh-TW').messages).join('') + android].filter(char => simplified.has(char));
+  assert.deepEqual([...new Set(left)], []);
+});
+
 test('the window loads every language file', () => {
   const html = fs.readFileSync(path.join(root, 'dist', 'ui', 'index.html'), 'utf8');
   const addOns = fs.readdirSync(localesDir).filter(name => name.endsWith('.enhanced.js'));

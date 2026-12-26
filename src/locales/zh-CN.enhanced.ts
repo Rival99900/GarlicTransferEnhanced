@@ -1203,5 +1203,11 @@
     "The easy way: put the encrypted save of the PS5 in the Library, then press “{0}”. GarlicSaves opens both locks.": "简单的方法：把 PS5 的加密存档放入存档库，然后点击“{0}”。GarlicSaves 会打开两把锁。",
     "You already have a key file (gta6_save_tool.py, or a .json)? Choose it below. It stays on this computer, and this app cannot give you one.": "已经有密钥文件（gta6_save_tool.py 或 .json）？请在下方选择。它只保存在这台电脑上，本应用无法提供密钥文件。",
     "Their open-source work taught our editors a lot. A star on their project is a thank you too.": "我们的编辑器从他们的开源成果中学到了很多。给他们的项目点一颗星也是一种感谢。",
+    "Quick save": "快速存档",
+    "Checkpoint": "检查点",
+    "Locked by the game for now": "目前被游戏锁定",
+    "This game locks its saves with a key of its own, on top of the encryption of the console. Nobody has published that key yet, so no tool can edit them.": "除了主机的加密之外，这款游戏还用自己的密钥锁定存档。目前还没有人公开该密钥，因此没有任何工具可以编辑。",
+    "Everything else works: you can download these saves, re-sign them for another account and send them to your PS5. The editor will come here when the key is known.": "其他功能都可用：你可以下载这些存档、为另一个账号重新签名并发送到 PS5。密钥公布后，编辑器会在这里提供。",
+    "Edit the saves of GTA, God of War, Bloodborne, Sekiro, Elden Ring, The Witcher 3, Devil May Cry, Resident Evil and more: attributes, items, cars, bosses. Pick a game; a save of the Library is decrypted for you.": "编辑 GTA、战神、血源诅咒、只狼、艾尔登法环、巫师3、鬼泣、生化危机等游戏的存档：属性、物品、汽车、首领。选择一个游戏；库中的存档会自动为你解密。",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);
