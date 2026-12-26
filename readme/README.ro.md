@@ -228,7 +228,7 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
 - Pagina **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (salvări PS4
   și PS5). Atribute, toate obiectele cu o imagine 3D, depozit, bossi,
   abilități și modificări rapide: mod zeu, muniție infinită, ce cere un
@@ -275,7 +275,9 @@ Luați cea mai nouă versiune de pe [pagina de versiuni](https://github.com/Riva
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (încărcarea necesită root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, semnat ad hoc: instalați-l cu SideStore, AltStore, Sideloadly sau iloader) |
 
-Aplicația iOS este construită din [`ios/`](../ios/README.md). Autorul ei (înainte jxz4y) a revenit pe GitHub ca [@jxzvyy](https://github.com/jxzvyy) și continuă aplicația independentă în [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced construiește în continuare aici propria versiune: `ios/` urmează codul iOS din [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versiunea 0.4.31; commitul este în [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) cu modificările noastre. Pictograma implicită este pictograma Enhanced din `build/ios/overrides/` (în locul pictogramei sezoniere a GarlicTransfer); Angel Garlic și Enhanced Garlic rămân disponibile ca pictograme alternative în setările aplicației.
+Aplicația iOS este construită din [`ios/`](../ios/README.md). [@jxzvyy](https://github.com/jxzvyy) (înainte jxz4y) a început-o și a încetat să lucreze la ea în decembrie 2026: este întreținută aici de la versiunea 0.6.4 ([ghidul celui care o întreține](../ios/MAINTAINER_GUIDE.md)). Are același număr de versiune ca celelalte aplicații și își găsește actualizările în lansările acestui depozit. Angel Garlic și Enhanced Garlic sunt disponibile ca pictograme alternative.
+
+> **Ai versiunea 0.6.3 sau una mai veche?** Instalează o dată 0.6.4 peste ea: aplicația căuta actualizări într-un depozit care nu mai există. Salvările și setările rămân.
 
 Pentru a primi actualizările pe iPhone, deschideți pe iPhone unul dintre aceste
 butoane ca să adăugați sursa în aplicația de semnare:
@@ -454,7 +456,7 @@ Fiecare versiune îi menționează și ea.
 - [@SkillerCMP](https://github.com/SkillerCMP) (Skiller): teme, aspectul CMP, editorul de salvări și multe altele
   în upstream, plus [#71](https://github.com/earthonion/GarlicTransfer/pull/71) în
   Enhanced (Asociere / Reasociere / Uitare, fișierele editorului în afara AppData).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): a început aplicația iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copiată în `ios/` cu worker-ul JB local, actualizatorul, uneltele pentru salvări și pictogramele (Angel Garlic, Classic și Enhanced). A revenit pe GitHub și continuă aplicația în [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); versiunea de aici este întreținută de [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): aplicația iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)) până la versiunea 0.4.30 din [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) și ghidul pentru întreținerea ei; acum este întreținută de [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), folosit de aplicația iOS.
 - **nobunaga_ita** (Discord): testează workerul local pe un PS5 cu jailbreak.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

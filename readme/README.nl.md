@@ -231,7 +231,7 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
 - Pagina **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4- en
   PS5-saves). Attributen, alle voorwerpen met een 3D-afbeelding, opslagkist,
   bazen, vaardigheden en snelle wijzigingen: godmodus, oneindige munitie, wat
@@ -279,7 +279,9 @@ Haal de nieuwste versie op de [releasepagina](https://github.com/Rival99900/Garl
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (uploaden vereist root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad-hoc ondertekend: installeer met SideStore, AltStore, Sideloadly of iloader) |
 
-De iOS-app wordt gebouwd vanuit [`ios/`](../ios/README.md). De maker (voorheen jxz4y) is terug op GitHub als [@jxzvyy](https://github.com/jxzvyy) en ontwikkelt de losse app verder in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced bouwt hier nog steeds zijn eigen versie: `ios/` volgt de iOS-code van [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (versie 0.4.31; de commit staat in [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) met onze wijzigingen. Het standaardpictogram is het Enhanced-pictogram uit `build/ios/overrides/` (in plaats van het seizoenspictogram van GarlicTransfer); Angel Garlic en Enhanced Garlic blijven beschikbaar als alternatieve pictogrammen in de instellingen van de app.
+De iOS-app wordt gebouwd vanuit [`ios/`](../ios/README.md). [@jxzvyy](https://github.com/jxzvyy) (voorheen jxz4y) is ermee begonnen en stopte er in december 2026 mee: sinds versie 0.6.4 wordt de app hier onderhouden ([gids voor beheerders](../ios/MAINTAINER_GUIDE.md)). De app heeft hetzelfde versienummer als de andere apps en vindt updates in de releases van deze repository. Angel Garlic en Enhanced Garlic zijn beschikbaar als alternatieve pictogrammen.
+
+> **Heb je 0.6.3 of ouder?** Installeer 0.6.4 er één keer overheen: de app zocht updates in een repository die niet meer bestaat. Je saves en instellingen blijven staan.
 
 Om de updates op de iPhone te krijgen, open je op de iPhone een van deze knoppen
 om de bron aan je ondertekeningsapp toe te voegen:
@@ -459,7 +461,7 @@ Elke release noemt ze ook.
   upstream, plus [#71](https://github.com/earthonion/GarlicTransfer/pull/71) in
   Enhanced (Koppelen / Opnieuw koppelen / Vergeten, editorbestanden buiten
   AppData).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): begon de iOS-app ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), overgenomen in `ios/` met de lokale JB-worker, de updater, de save-tools en de app-pictogrammen (Angel Garlic, Classic en Enhanced). Is terug op GitHub en gaat verder met de app in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); de versie hier wordt onderhouden door [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): de iOS-app ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)) tot versie 0.4.30 van [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS), en de gids om de app te onderhouden; nu onderhouden door [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), gebruikt door de iOS-app.
 - **nobunaga_ita** (Discord): test de lokale worker op een gejailbreakte PS5.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

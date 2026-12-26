@@ -230,7 +230,7 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
 - **Save Editor** oldal: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4- és
   PS5-mentések). Tulajdonságok, minden tárgy 3D-képpel, tároló, főellenségek,
   képességek és gyors módosítások: istenmód, végtelen lőszer, amit egy trófea
@@ -279,7 +279,9 @@ A legújabb verziót a [kiadások oldalán](https://github.com/Rival99900/Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (a feltöltéshez root kell) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc aláírással: telepítse SideStore, AltStore, Sideloadly vagy iloader segítségével) |
 
-Az iOS-alkalmazás a(z) [`ios/`](../ios/README.md) mappából készül. Szerzője (korábban jxz4y) [@jxzvyy](https://github.com/jxzvyy) néven visszatért a GitHubra, és a [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) tárhelyen folytatja az önálló alkalmazást. A GarlicTransfer Enhanced itt továbbra is a saját változatát készíti: `ios/` a(z) [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS-kódját követi (0.4.31-as kiadás; a commit a(z) [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) fájlban van) a mi módosításainkkal. Az alapértelmezett ikon az Enhanced ikon a(z) `build/ios/overrides/` mappából (a GarlicTransfer szezonális ikonja helyett); az Angel Garlic és az Enhanced Garlic alternatív ikonként továbbra is elérhető az alkalmazás beállításaiban.
+Az iOS-alkalmazás a(z) [`ios/`](../ios/README.md) mappából készül. [@jxzvyy](https://github.com/jxzvyy) (korábban jxz4y) kezdte el, és 2026 decemberében hagyta abba: a 0.6.4-es verzió óta itt tartjuk karban ([karbantartói útmutató](../ios/MAINTAINER_GUIDE.md)). Ugyanaz a verziószáma, mint a többi alkalmazásnak, és ennek a tárolónak a kiadásaiban keresi a frissítéseit. Az Angel Garlic és az Enhanced Garlic alternatív ikonként választható.
+
+> **A 0.6.3-as vagy régebbi verziót használja?** Telepítse rá egyszer a 0.6.4-et: az alkalmazás egy már nem létező tárolóban kereste a frissítéseket. A mentések és a beállítások megmaradnak.
 
 A frissítések iPhone-on való megkapásához nyissa meg az iPhone-on az alábbi gombok
 egyikét, és adja hozzá a forrást az aláíró alkalmazásához:
@@ -464,7 +466,7 @@ létezik. Minden kiadás is felsorolja őket.
   más az upstreamben, valamint a
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) az Enhancedben
   (Párosítás / Újrapárosítás / Elfelejtés, a szerkesztő fájljai az AppDatán kívül).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): elindította az iOS-alkalmazást ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), amely a helyi JB workerrel, a frissítővel, a mentéskezelő eszközökkel és az ikonokkal (Angel Garlic, Classic és Enhanced) együtt került az `ios/` mappába. Visszatért a GitHubra, és a [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) tárhelyen folytatja az alkalmazást; az itteni változatot [@Rival99900](https://github.com/Rival99900) tartja karban.
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): az iOS-alkalmazás ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)) a [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 0.4.30-as verziójáig, és a karbantartási útmutató; most [@Rival99900](https://github.com/Rival99900) tartja karban.
 - [@m2k7m](https://github.com/m2k7m): a [ReRegion](https://github.com/m2k7m/re-region-web), amelyet az iOS-alkalmazás használ.
 - **nobunaga_ita** (Discord): a helyi workert teszteli egy jailbreakelt PS5-ön.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

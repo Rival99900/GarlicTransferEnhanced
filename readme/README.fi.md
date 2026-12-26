@@ -230,7 +230,7 @@ ensimmäinen on **0.4.30**.
 - **Save Editor** -sivu: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4- ja
   PS5-tallennukset). Ominaisuudet, kaikki esineet 3D-kuvineen, varasto, pomot,
   taidot ja pikamuutokset: jumalatila, loputtomat ammukset, trofeen
@@ -278,7 +278,9 @@ Hae uusin versio [julkaisusivulta](https://github.com/Rival99900/GarlicTransferE
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (lähetys vaatii rootin) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc -allekirjoitettu: asenna SideStorella, AltStorella, Sideloadlyllä tai iloaderilla) |
 
-iOS-sovellus käännetään kansiosta [`ios/`](../ios/README.md). Sen tekijä (aiemmin jxz4y) on palannut GitHubiin nimellä [@jxzvyy](https://github.com/jxzvyy) ja jatkaa erillistä sovellusta tietovarastossa [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced kääntää täällä edelleen oman versionsa: `ios/` seuraa [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)-projektin iOS-koodia (versio 0.4.31; commit on tiedostossa [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) meidän muutoksillamme. Oletuskuvake on Enhanced-kuvake kansiosta `build/ios/overrides/` (GarlicTransferin kausikuvakkeen sijaan); Angel Garlic ja Enhanced Garlic ovat yhä valittavissa vaihtoehtoisina kuvakkeina sovelluksen asetuksissa.
+iOS-sovellus käännetään kansiosta [`ios/`](../ios/README.md). Sen aloitti [@jxzvyy](https://github.com/jxzvyy) (aiemmin jxz4y), joka lopetti sen kehittämisen joulukuussa 2026: sitä ylläpidetään täällä versiosta 0.6.4 alkaen ([ylläpitäjän opas](../ios/MAINTAINER_GUIDE.md)). Sillä on sama versionumero kuin muilla sovelluksilla, ja se hakee päivitykset tämän repositorion julkaisuista. Angel Garlic ja Enhanced Garlic ovat valittavissa vaihtoehtoisiksi kuvakkeiksi.
+
+> **Onko käytössäsi 0.6.3 tai vanhempi?** Asenna 0.6.4 kerran sen päälle: sovellus etsi päivityksiä repositoriosta, jota ei enää ole. Tallennukset ja asetukset säilyvät.
 
 Saadaksesi päivitykset iPhoneen avaa iPhonella jokin näistä painikkeista ja lisää
 lähde allekirjoitussovellukseesi:
@@ -460,7 +462,7 @@ ihmisten ansiosta. Jokainen julkaisu mainitsee heidät myös.
   upstreamissa sekä [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   Enhancedissa (Pariuta / Pariuta uudelleen / Unohda, editorin tiedostot pois
   AppDatasta).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): aloitti iOS-sovelluksen ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), joka kopioitiin kansioon `ios/` paikallisen JB-workerin, päivittäjän, tallennustyökalujen ja kuvakkeiden (Angel Garlic, Classic ja Enhanced) kanssa. On palannut GitHubiin ja jatkaa sovellusta tietovarastossa [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); täällä olevaa versiota ylläpitää [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): iOS-sovellus ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)) versioon 0.4.30 asti ([jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS)) ja opas sen ylläpitoon; nyt sitä ylläpitää [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), jota iOS-sovellus käyttää.
 - **nobunaga_ita** (Discord): testaa paikallista workeria jailbreakatulla PS5:llä.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

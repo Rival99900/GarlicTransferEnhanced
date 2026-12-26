@@ -181,6 +181,9 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Android**: one signing key for every release (updates install in place
   from 0.5.0), its own app ID next to upstream's, **Back up everything** to a
   ZIP and back, downloads that go on with the screen off, and a 1.4 MB APK.
+- **Android with root**: the ports are opened for a transfer only and always put
+  back, even if Android ends the app; what Magisk, KernelSU or APatch answered is
+  in the log.
 - **Android**: the power button step works on PS5 firmware 14.40 and later,
   and **Technical details** in the session log (with **Copy log**) show where
   a transfer stops.
@@ -223,9 +226,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Save Editor** page: Grand Theft Auto VI, God of War (2018), Ragnarök with
   Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 and the remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and
-  PS5 saves.
+  Phantom Blade Zero, The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
+  (HD Collection), GTA III, Vice City and San Andreas (The Definitive Edition),
+  and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 and the
+  remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and PS5 saves.
   - Attributes, every item with a 3D picture (add, replace, upgrade, repair,
     remove), the storage box next to the inventory with drag and drop,
     bonfires, bosses, tendency, relics, skills.
@@ -237,6 +241,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - **Bloodborne**: blood gems and runes with their effects, the Gem Forge,
     chalice altars, lamps, shortcuts and quests, from
     [Bloodborne Save Editor Enhanced](https://github.com/Rival99900/Bloodborne-save-editor-enhanced).
+  - **The Witcher 3**: crowns, level, skill points, 1,200 items, the whole Gwent
+    collection. **GTA: The Trilogy**: money, weapons, collectibles, side
+    activities, garages, every statistic. **Devil May Cry**: orbs, weapons, styles,
+    moves, ranks.
   - Quick changes fill many values at once: god mode, infinite ammo without
     reloading, difficulty, play time, bonuses, what a trophy asks for, and a
     repair for the Black Myth: Wukong saves whose values are out of the limits
@@ -491,10 +499,13 @@ Every release lists them too.
 - Resident Evil 0, HD Remaster, 4 (2005), 5 and 6 save editors: places and tables of the PC saves from [RE0CabbyCodes](https://github.com/SirCabby/RE0CabbyCodes), [RE4OGCabbyCodes](https://github.com/SirCabby/RE4OGCabbyCodes), [RE5CabbyCodes](https://github.com/SirCabby/RE5CabbyCodes) and [RE6CabbyCodes](https://github.com/SirCabby/RE6CabbyCodes) by [@SirCabby](https://github.com/SirCabby) (GPL-3.0), [UniversalSaveEditor](https://github.com/DanCarrillo11/UniversalSaveEditor) by [@DanCarrillo11](https://github.com/DanCarrillo11) (GPL-3.0), [rehdsm](https://github.com/wwlckr/rehdsm) by [@wwlckr](https://github.com/wwlckr) (GPL-3.0),
   [RE5-Save-Editor](https://github.com/shinneider/RE5-Save-Editor) by [@shinneider](https://github.com/shinneider), [re5-new-game](https://github.com/uhTrance/re5-new-game) by [@uhTrance](https://github.com/uhTrance) and [resident-evil-6-save-editor](https://github.com/lightningdotnet/resident-evil-6-save-editor) by [@lightningdotnet](https://github.com/lightningdotnet) (MIT); PS4 checksums from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) and hzhreal (GPL-3.0).
 - Resident Evil Code: Veronica X save editor: the layout of a save and the rules of the items from [recvx-decomp](https://github.com/AshfordFamily/recvx-decomp) by [@AshfordFamily](https://github.com/AshfordFamily) (MIT), the names of the items from [BioRand](https://github.com/IntelOrca/biorand) by [@IntelOrca](https://github.com/IntelOrca) (MIT).
+- The Witcher 3 save editor: the save format from [another-life-w3](https://github.com/awarebayes/another-life-w3) by [@awarebayes](https://github.com/awarebayes) (MIT or Apache-2.0).
+- Devil May Cry save editors: [dmcsaveeditor](https://github.com/joaovitorbf/dmcsaveeditor) by [@joaovitorbf](https://github.com/joaovitorbf), [game-tools-collection](https://github.com/RyudoSynbios/game-tools-collection) by [@RyudoSynbios](https://github.com/RyudoSynbios) and [dmc3-save-converter](https://github.com/xaM9I4uk/dmc3-save-converter) by [@xaM9I4uk](https://github.com/xaM9I4uk) (MIT), [DDMK](https://github.com/serpentiem/ddmk) by [@serpentiem](https://github.com/serpentiem) (zlib), and the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0).
+- GTA: The Trilogy save editors: [GTA-Trilogy-Definitive-Edition-SE](https://github.com/clokyyyy/GTA-Trilogy-Definitive-Edition-SE) by [@clokyyyy](https://github.com/clokyyyy) (MIT).
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.
-- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, Rockstar Games). This project is not affiliated with them.
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

@@ -526,7 +526,7 @@ fn presets(save: &Save, fields: &[Value], items: &[Value], panels: &[Value]) -> 
     if save.alive().is_some() {
         const ARSENAL: [&str; 24] = ["Chainsaw", "Grenades", "Colt Python", "SPAS-12", "MP5", "M4", "Minigun", "PSG-1 laser scope", "Camera", "Brass knuckles", "Katana", "Desert Eagle", "Combat shotgun", "Micro SMG / Uzi", "Sniper rifle", "Satchel charges", "Spray can", "Parachute", "Flowers", "", "", "", "", ""];
         let known = weapons(save.game);
-        let missing: Vec<Value> = (0..save.game.slots().len()).filter(|slot| !items.iter().any(|item| item["ref"] == slot.to_string()))
+        let missing: Vec<Value> = (0..save.game.slots().len()).filter(|slot| !items.iter().any(|item| item["ref"] == *slot))
             .filter_map(|slot| ARSENAL.iter().find_map(|name| known.iter().find(|weapon| weapon.slot == slot && weapon.name == *name)))
             .map(|weapon| json!({ "id": weapon.id, "name": weapon.name, "category": "Weapons", "quantity": if weapon.ammo { 9999 } else { 1 } })).collect();
         if !missing.is_empty() { found.push(preset("arsenal", "A weapon in every slot", "sword", "Only in the slots that are empty.", json!({ "add": missing }))) }

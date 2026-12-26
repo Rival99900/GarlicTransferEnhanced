@@ -227,7 +227,7 @@ GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
 - Strona **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (zapisy z PS4
   i PS5). Atrybuty, wszystkie przedmioty z obrazem 3D, skrzynia, bossowie,
   umiejętności i szybkie zmiany: tryb boga, nieskończona amunicja, to, czego
@@ -273,7 +273,9 @@ Najnowszą wersję znajdziesz na [stronie wydań](https://github.com/Rival99900/
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (wysyłanie wymaga roota) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, podpisany ad hoc: zainstaluj przez SideStore, AltStore, Sideloadly lub iloader) |
 
-Aplikacja iOS jest budowana z [`ios/`](../ios/README.md). Jej autor (dawniej jxz4y) wrócił na GitHuba jako [@jxzvyy](https://github.com/jxzvyy) i dalej rozwija samodzielną aplikację w [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced nadal buduje tutaj własną wersję: `ios/` podąża za kodem iOS [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (wersja 0.4.31; commit jest w [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) z naszymi zmianami. Domyślna ikona to ikona Enhanced z `build/ios/overrides/` (zamiast sezonowej ikony GarlicTransfer); Angel Garlic i Enhanced Garlic pozostają dostępne jako ikony alternatywne w ustawieniach aplikacji.
+Aplikacja iOS jest budowana z [`ios/`](../ios/README.md). Zaczął ją [@jxzvyy](https://github.com/jxzvyy) (dawniej jxz4y), który w grudniu 2026 przestał nad nią pracować: od wersji 0.6.4 jest utrzymywana tutaj ([przewodnik opiekuna](../ios/MAINTAINER_GUIDE.md)). Ma ten sam numer wersji co pozostałe aplikacje i szuka aktualizacji w wydaniach tego repozytorium. Angel Garlic i Enhanced Garlic są dostępne jako alternatywne ikony.
+
+> **Masz wersję 0.6.3 lub starszą?** Zainstaluj raz 0.6.4 na wierzch: aplikacja szukała aktualizacji w repozytorium, które już nie istnieje. Zapisy i ustawienia zostaną.
 
 Aby otrzymywać aktualizacje na iPhonie, otwórz na nim jeden z tych przycisków i
 dodaj źródło do swojej aplikacji do podpisywania:
@@ -452,7 +454,7 @@ wydanie również je wymienia.
 - [@SkillerCMP](https://github.com/SkillerCMP) (Skiller): skórki, układ CMP, edytor zapisów i wiele więcej w
   upstreamie, a także [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   w Enhanced (Paruj / Paruj ponownie / Zapomnij, pliki edytora poza AppData).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): zaczął aplikację iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), skopiowaną do `ios/` z lokalnym workerem JB, aktualizatorem, narzędziami do zapisów i ikonami (Angel Garlic, Classic i Enhanced). Wrócił na GitHuba i kontynuuje aplikację w [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); tutejszą wersję utrzymuje [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): aplikacja iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)) do wersji 0.4.30 w [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) oraz przewodnik, jak ją utrzymywać; teraz utrzymuje ją [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), używany przez aplikację na iOS.
 - **nobunaga_ita** (Discord): testuje lokalnego workera na PS5 z jailbreakiem.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

@@ -287,8 +287,9 @@ records an edited GTA VI story slot sent back to the console, and the save layou
 The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Grand Theft Auto
 VI, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
-Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero and
-twelve Resident Evil games. Where each editor comes from:
+Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3,
+Devil May Cry 1 to 3 (HD Collection), GTA: The Trilogy and twelve Resident Evil games.
+Devil May Cry 5 and DmC are listed but locked: nobody has published their key yet. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
 1. Pick a game.

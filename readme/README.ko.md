@@ -198,7 +198,7 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - 고른 사용자에게 여러 세이브를 한꺼번에 업로드.
 - 검색, 가져오기, 내보내기, 복호화된 ZIP 내보내기가 되는 로컬 라이브러리.
 - 세이브 편집기: 복호화, 파일 편집, 암호화, 다른 계정용 재서명, ReRegion.
-- **Save Editor** 페이지: Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4·PS5 세이브). 능력치, 3D 그림이 있는 모든 아이템, 보관함, 보스, 스킬, 그리고 무적·무한 탄약·트로피 조건 같은 빠른 변경. 모든 변경은 목록에 표시되고 쓰기 전에 되돌릴 수 있습니다. [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM)와 [@alfizari](https://github.com/alfizari)의 에디터를 바탕으로 했고 나머지는 직접 만들었습니다. [save-editors](../src-tauri/core/data/save-editors/README.md) 참고.
+- **Save Editor** 페이지: Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4·PS5 세이브). 능력치, 3D 그림이 있는 모든 아이템, 보관함, 보스, 스킬, 그리고 무적·무한 탄약·트로피 조건 같은 빠른 변경. 모든 변경은 목록에 표시되고 쓰기 전에 되돌릴 수 있습니다. [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM)와 [@alfizari](https://github.com/alfizari)의 에디터를 바탕으로 했고 나머지는 직접 만들었습니다. [save-editors](../src-tauri/core/data/save-editors/README.md) 참고.
   - **GTA VI**: 3D로 보는 차고의 자동차(추가, 부품, 도장 마감, 번호판)와 다른 인물의 외모. **God of War**: 수치를 편집할 수 있는 룬. **Bloodborne**: 혈정석, Gem Forge, 성배.
   - 라이브러리의 세이브는 PS5 사용자 이름과 함께 계정별, 슬롯별로 정리됩니다.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). 이것은 수정된 버전이며 공식 버전이 아닙니다. 원작자가 만들거나 확인하거나 지원하지 않습니다.
@@ -231,7 +231,9 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 | Android | `GarlicTransferEnhanced-<version>-android.apk`(업로드에는 root 필요) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`(알파, ad-hoc 서명: SideStore, AltStore, Sideloadly, iloader로 설치) |
 
-iOS 앱은 [`ios/`](../ios/README.md)에서 빌드됩니다. 원작자(이전 jxz4y)는 [@jxzvyy](https://github.com/jxzvyy)(으)로 GitHub에 돌아와 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS)에서 독립 앱을 계속 개발하고 있습니다. GarlicTransfer Enhanced는 여기에서 자체 버전을 계속 빌드합니다. `ios/`는 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios)의 iOS 코드(릴리스 0.4.31, 커밋은 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)에 기록)에 저희 변경 사항을 더한 것입니다. 기본 아이콘은 `build/ios/overrides/`의 Enhanced 아이콘입니다(GarlicTransfer의 시즌 아이콘 대신). Angel Garlic과 Enhanced Garlic은 앱 설정에서 대체 아이콘으로 계속 선택할 수 있습니다.
+iOS 앱은 [`ios/`](../ios/README.md)에서 빌드됩니다. [@jxzvyy](https://github.com/jxzvyy)(이전 jxz4y)가 시작했고 2026년 12월에 작업을 중단했습니다. 버전 0.6.4부터 이곳에서 유지 관리합니다([관리자 가이드](../ios/MAINTAINER_GUIDE.md)). 다른 앱과 버전 번호가 같고, 업데이트는 이 저장소의 릴리스에서 찾습니다. Angel Garlic과 Enhanced Garlic은 대체 아이콘으로 선택할 수 있습니다.
+
+> **0.6.3 이하를 쓰고 있나요?** 그 위에 0.6.4를 한 번 설치하세요. 앱이 더 이상 존재하지 않는 저장소에서 업데이트를 찾고 있었습니다. 세이브와 설정은 그대로 유지됩니다.
 
 iPhone에서 업데이트를 받으려면 iPhone에서 아래 버튼 중 하나를 열어 서명 앱에
 소스를 추가하세요:
@@ -406,7 +408,7 @@ GarlicTransfer Enhanced는 GarlicTransfer와 아래 분들 덕분에 존재합�
 - [@SkillerCMP](https://github.com/SkillerCMP)(Skiller): 업스트림의 스킨, CMP 레이아웃, 세이브 편집기 등 많은 것,
   그리고 Enhanced의 [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   (페어링 / 다시 페어링 / 삭제, 편집기 파일을 AppData 밖으로).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): iOS 앱을 시작했습니다([#70](https://github.com/earthonion/GarlicTransfer/pull/70)). 로컬 JB 워커, 업데이터, 세이브 도구, 앱 아이콘(Angel Garlic, Classic, Enhanced)과 함께 `ios/`에 들어왔습니다. GitHub에 돌아와 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS)에서 앱을 계속 개발하고 있으며, 여기 있는 버전은 [@Rival99900](https://github.com/Rival99900)이(가) 관리합니다.
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): iOS 앱([#70](https://github.com/earthonion/GarlicTransfer/pull/70), [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 0.4.30까지)과 유지 관리 가이드를 만들었습니다. 현재는 [@Rival99900](https://github.com/Rival99900)이(가) 유지 관리합니다.
 - [@m2k7m](https://github.com/m2k7m): iOS 앱이 사용하는 [ReRegion](https://github.com/m2k7m/re-region-web).
 - **nobunaga_ita**(Discord): 탈옥 PS5에서 로컬 워커를 테스트합니다.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced([Ko-fi](https://ko-fi.com/rival960)).

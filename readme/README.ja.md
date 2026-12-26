@@ -214,7 +214,7 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
   ローカルライブラリ。
 - セーブエディター：復号、ファイル編集、暗号化、別アカウント用の再署名、
   ReRegion。
-- **Save Editor** ページ：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
+- **Save Editor** ページ：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
   - **GTA VI**：ガレージの車を3Dで表示（追加、パーツ、塗装の仕上げ、ナンバープレート）、ほかの人物の見た目。**God of War**：能力値を編集できるルーン。**Bloodborne**：血晶石、Gem Forge、聖杯。
   - ライブラリのセーブは、PS5ユーザーの名前付きで、アカウントとスロットごとに並びます。
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). これは改変版で、公式版ではありません。原作者は制作、確認、サポートを行っていません。
@@ -248,7 +248,9 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
 | Android | `GarlicTransferEnhanced-<version>-android.apk`（アップロードには root が必要） |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（アルファ、ad-hoc 署名：SideStore、AltStore、Sideloadly、iloader でインストール） |
 
-iOS アプリは [`ios/`](../ios/README.md) からビルドされます。作者（旧 jxz4y）は [@jxzvyy](https://github.com/jxzvyy) として GitHub に復帰し、単体のアプリを [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) で開発し続けています。GarlicTransfer Enhanced は引き続きここで独自のバージョンをビルドしています：`ios/` は [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) の iOS コード（リリース 0.4.31、コミットは [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) に記録）に私たちの変更を加えたものです。既定のアイコンは `build/ios/overrides/` の Enhanced アイコンです（GarlicTransfer の季節アイコンの代わり）。Angel Garlic と Enhanced Garlic もアプリの設定で別アイコンとして選べます。
+iOS アプリは [`ios/`](../ios/README.md) からビルドされます。[@jxzvyy](https://github.com/jxzvyy)（旧 jxz4y）が始めたもので、2026年12月に開発を終えました。バージョン 0.6.4 からはここで保守しています（[メンテナー向けガイド](../ios/MAINTAINER_GUIDE.md)）。バージョン番号はほかのアプリと同じで、更新はこのリポジトリのリリースから取得します。Angel Garlic と Enhanced Garlic は代替アイコンとして選べます。
+
+> **0.6.3 以前をお使いですか？** 一度だけ 0.6.4 を上書きインストールしてください。アプリはすでに存在しないリポジトリで更新を探していました。セーブデータと設定は残ります。
 
 iPhone でアップデートを受け取るには、iPhone で次のいずれかのボタンを開き、
 署名アプリにソースを追加してください：
@@ -427,7 +429,7 @@ GarlicTransfer Enhanced は GarlicTransfer と以下の方々のおかげで存�
 - [@SkillerCMP](https://github.com/SkillerCMP)（Skiller）：上流のスキン、CMP レイアウト、セーブエディターなど多数、
   さらに Enhanced の [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   （ペアリング / 再ペアリング / 削除、エディターのファイルを AppData の外へ）。
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y)：iOS アプリを始めた人です（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)）。ローカル JB ワーカー、アップデーター、セーブ用ツール、アプリアイコン（Angel Garlic、Classic、Enhanced）とともに `ios/` に取り込みました。GitHub に復帰し、[jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) でアプリの開発を続けています。ここにあるバージョンは [@Rival99900](https://github.com/Rival99900) が管理しています。
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y)：iOS アプリ（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)、[jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) の 0.4.30 まで）と保守ガイドの作者。現在は [@Rival99900](https://github.com/Rival99900) が保守しています。
 - [@m2k7m](https://github.com/m2k7m)：iOS アプリで使われている [ReRegion](https://github.com/m2k7m/re-region-web)。
 - **nobunaga_ita**（Discord）：脱獄済み PS5 でローカルワーカーをテスト。
 - [@Rival99900](https://github.com/Rival99900)：GarlicTransfer Enhanced（[Ko-fi](https://ko-fi.com/rival960)）。

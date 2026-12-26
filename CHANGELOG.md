@@ -6,6 +6,64 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.6.4 (based on GarlicTransfer 0.4.31)
+
+### Additions
+- Save Editor, seven more games, 34 in all:
+  - The Witcher 3: Wild Hunt, every edition with or without its expansions: crowns,
+    level, experience, skill points, 1,200 items to add, repairs, 99 uses for the
+    potions, oils and bombs, the Gwent collection and its decks;
+  - Devil May Cry 1, 2 and 3 (HD Collection), told apart by the size of
+    `FILENAME.DAT`: orbs, bars, weapons, styles, moves, items, ranks, enemy files,
+    secret missions, difficulties;
+  - GTA III, Vice City and San Andreas - The Definitive Edition: money, health,
+    armour, weapons, collectibles, side activities, safehouses, skills, garages,
+    every statistic. The missions of the story are counted and never changed.
+- Devil May Cry 5 and DmC Definitive Edition: listed as locked, with the reason. They
+  encrypt their saves with a key that nobody has published.
+- Save Editor, quick changes: every attribute at 99, 99 of each item, material and
+  arrow (Souls games, Elden Ring, Lies of P), every bonfire of Dark Souls II and III,
+  every Stargazer of Lies of P, and the time and number of saves of a perfect run for
+  Resident Evil 0 and HD Remaster.
+- Android: the root answers are in the upload log, which can be copied.
+- iOS: `ios/MAINTAINER_GUIDE.md`, from the guide of @jxzvyy.
+
+### Modifications
+- iOS: maintained in this repository. The app has the version of the other apps and a
+  build number that follows it (0.6.4 is 6040), reads its updates in the releases
+  here, and sends its reports here. `scripts/sync-ios.cjs`, `build/ios/patches` and
+  `build/ios/overrides` are gone: `ios/` is changed directly.
+- Save Editor home, Support: GitHub pictures in circles (shipped with the app), a card
+  for each person with a donation page, the thanks sorted by game.
+- Android: an upload and a pairing hold the CPU, the Wi-Fi and the broadcasts of the
+  PS5 with the screen off. The Wi-Fi lock of the downloads only worked with the
+  screen on before Android 14.
+- Android: the Back button goes back to Discover. "Don't show again" remembers whether
+  uploads use root.
+- Android: labels, checkboxes and the app name fit with large text and on 320 dp
+  screens.
+
+### Fixes
+- iOS: the wait asked by GarlicSaves (HTTP 429) was kept without a limit, so the app
+  could refuse to send saves for days, also after a restart. It is kept for an hour at
+  most, and forgotten as soon as a job is accepted. The message gives the minutes.
+- iOS: update check, legal pages and problem reports pointed to a repository that no
+  longer exists.
+- iOS: a public copy changed by hand blocks the deletion of its group instead of
+  being lost; exports are written aside, then moved; downloads that share an
+  identifier are kept and left out of the selection.
+- Android: ports opened with root are written down first and put back as they were, also
+  after Android ended the app. The service could be destroyed before closing them.
+- Android: "Stop transfer" left the page busy; "Cancel pairing" left the listener
+  open for up to 30 minutes; an upload and a pairing could open the same ports.
+- Android: the GarlicSaves key and the pairings are out of the cloud backup and of the
+  copy to a new phone.
+- Android: the comma of number keyboards is accepted in the IP address; a phone
+  without a browser no longer closes the app when connecting GarlicSaves.
+- Save Editor, Lies of P: the play time is written in its own number format.
+- Traditional Chinese: about a hundred texts still had simplified characters. A test
+  checks it now.
+
 ## 0.6.3 (based on GarlicTransfer 0.4.31)
 
 ### Additions

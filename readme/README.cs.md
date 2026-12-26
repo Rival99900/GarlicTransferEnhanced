@@ -224,7 +224,7 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
 - Stránka **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (uložené hry
   PS4 a PS5). Atributy, všechny předměty s 3D obrázkem, truhla, bossové,
   dovednosti a rychlé změny: režim boha, nekonečná munice, co vyžaduje trofej.
@@ -270,7 +270,9 @@ Nejnovější verzi najdete na [stránce vydání](https://github.com/Rival99900
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (nahrávání vyžaduje root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, podepsáno ad hoc: nainstalujte přes SideStore, AltStore, Sideloadly nebo iloader) |
 
-Aplikace pro iOS se sestavuje z [`ios/`](../ios/README.md). Její autor (dříve jxz4y) je zpět na GitHubu jako [@jxzvyy](https://github.com/jxzvyy) a samostatnou aplikaci dál vyvíjí v [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced zde nadále sestavuje vlastní verzi: `ios/` sleduje kód iOS z [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (verze 0.4.31; commit je v [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) s našimi úpravami. Výchozí ikona je ikona Enhanced z `build/ios/overrides/` (místo sezónní ikony GarlicTransfer); Angel Garlic a Enhanced Garlic zůstávají dostupné jako alternativní ikony v nastavení aplikace.
+Aplikace pro iOS se sestavuje z [`ios/`](../ios/README.md). Začal ji [@jxzvyy](https://github.com/jxzvyy) (dříve jxz4y), který s prací na ní v prosinci 2026 skončil: od verze 0.6.4 se udržuje zde ([průvodce správce](../ios/MAINTAINER_GUIDE.md)). Má stejné číslo verze jako ostatní aplikace a aktualizace hledá ve vydáních tohoto repozitáře. Angel Garlic a Enhanced Garlic jsou k dispozici jako alternativní ikony.
+
+> **Máte verzi 0.6.3 nebo starší?** Nainstalujte přes ni jednou verzi 0.6.4: aplikace hledala aktualizace v repozitáři, který už neexistuje. Uložené pozice i nastavení zůstanou.
 
 Chcete-li dostávat aktualizace na iPhonu, otevřete na něm jedno z těchto
 tlačítek a přidejte zdroj do své podepisovací aplikace:
@@ -448,7 +450,7 @@ je také uvádí.
   dalšího v upstreamu, k tomu
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) v Enhanced
   (Spárovat / Spárovat znovu / Zapomenout, soubory editoru mimo AppData).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): začal aplikaci pro iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), převzatou do `ios/` s místním JB workerem, aktualizátorem, nástroji pro uložené pozice a ikonami (Angel Garlic, Classic a Enhanced). Je zpět na GitHubu a v aplikaci pokračuje v [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); zdejší verzi udržuje [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): aplikace pro iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)) až do verze 0.4.30 v [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) a průvodce k její údržbě; nyní ji udržuje [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), který používá aplikace pro iOS.
 - **nobunaga_ita** (Discord): testuje místní worker na PS5 s jailbreakem.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

@@ -230,7 +230,7 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
 - Halaman **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (save PS4 dan
   PS5). Atribut, semua item dengan gambar 3D, kotak penyimpanan, bos,
   keterampilan, dan perubahan cepat: mode dewa, amunisi tak terbatas, syarat
@@ -275,7 +275,9 @@ Dapatkan versi terbaru di [halaman rilis](https://github.com/Rival99900/GarlicTr
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (unggah memerlukan root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ditandatangani ad hoc: pasang dengan SideStore, AltStore, Sideloadly, atau iloader) |
 
-Aplikasi iOS dibangun dari [`ios/`](../ios/README.md). Pembuatnya (dahulu jxz4y) kembali ke GitHub sebagai [@jxzvyy](https://github.com/jxzvyy) dan melanjutkan aplikasi mandirinya di [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced tetap membangun versinya sendiri di sini: `ios/` mengikuti kode iOS dari [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (rilis 0.4.31; commit-nya ada di [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) dengan perubahan kami. Ikon bawaannya adalah ikon Enhanced dari `build/ios/overrides/` (menggantikan ikon musiman GarlicTransfer); Angel Garlic dan Enhanced Garlic tetap tersedia sebagai ikon alternatif di pengaturan aplikasi.
+Aplikasi iOS dibangun dari [`ios/`](../ios/README.md). [@jxzvyy](https://github.com/jxzvyy) (dahulu jxz4y) memulainya dan berhenti mengerjakannya pada Desember 2026: aplikasi ini dirawat di sini sejak versi 0.6.4 ([panduan pengelola](../ios/MAINTAINER_GUIDE.md)). Nomor versinya sama dengan aplikasi lain dan pembaruannya dicari di rilis repositori ini. Angel Garlic dan Enhanced Garlic tersedia sebagai ikon alternatif.
+
+> **Dari versi 0.6.3 atau lebih lama?** Pasang 0.6.4 sekali di atasnya: aplikasi mencari pembaruan di repositori yang sudah tidak ada. Save dan pengaturan Anda tetap ada.
 
 Untuk menerima pembaruan di iPhone, buka salah satu tombol ini di iPhone untuk
 menambahkan sumber ke aplikasi penanda tangan Anda:
@@ -452,7 +454,7 @@ Setiap rilis juga mencantumkan mereka.
 - [@SkillerCMP](https://github.com/SkillerCMP) (Skiller): skin, tata letak CMP, editor save, dan banyak lagi di
   upstream, serta [#71](https://github.com/earthonion/GarlicTransfer/pull/71) di
   Enhanced (Pasangkan / Pasangkan ulang / Lupakan, file editor di luar AppData).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): memulai aplikasi iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), disalin ke `ios/` bersama worker JB lokal, pembaru, alat save, dan ikon aplikasinya (Angel Garlic, Classic, dan Enhanced). Sudah kembali ke GitHub dan melanjutkan aplikasinya di [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); versi di sini dipelihara oleh [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): aplikasi iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)) hingga versi 0.4.30 dari [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS), dan panduan untuk merawatnya; kini dirawat oleh [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), yang dipakai aplikasi iOS.
 - **nobunaga_ita** (Discord): menguji worker lokal di PS5 yang di-jailbreak.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

@@ -226,7 +226,7 @@ sürüm **0.4.30**'dur.
 - **Save Editor** sayfası: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4 ve PS5
   kayıtları). Özellikler, 3D resimleriyle tüm eşyalar, depo sandığı, boss'lar,
   yetenekler ve hızlı değişiklikler: tanrı modu, sınırsız mermi, bir kupanın
@@ -274,7 +274,9 @@ En son sürümü [sürümler sayfasından](https://github.com/Rival99900/GarlicT
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (yükleme root gerektirir) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc imzalı: SideStore, AltStore, Sideloadly veya iloader ile kurun) |
 
-iOS uygulaması [`ios/`](../ios/README.md) klasöründen derlenir. Yazarı (eski adıyla jxz4y) [@jxzvyy](https://github.com/jxzvyy) olarak GitHub'a döndü ve bağımsız uygulamayı [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) deposunda sürdürüyor. GarlicTransfer Enhanced burada kendi sürümünü derlemeye devam ediyor: `ios/`, [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) iOS kodunu (sürüm 0.4.31; commit [`ios/UPSTREAM.json`](../ios/UPSTREAM.json) içinde) bizim değişikliklerimizle izler. Varsayılan simge, `build/ios/overrides/` içindeki Enhanced simgesidir (GarlicTransfer'ın mevsimlik simgesi yerine); Angel Garlic ve Enhanced Garlic, uygulama ayarlarında alternatif simgeler olarak kalır.
+iOS uygulaması [`ios/`](../ios/README.md) klasöründen derlenir. Uygulamayı [@jxzvyy](https://github.com/jxzvyy) (eski adıyla jxz4y) başlattı ve Aralık 2026'da çalışmayı bıraktı: 0.6.4 sürümünden beri burada sürdürülüyor ([bakım kılavuzu](../ios/MAINTAINER_GUIDE.md)). Sürüm numarası diğer uygulamalarla aynıdır ve güncellemelerini bu deponun sürümlerinde bulur. Angel Garlic ve Enhanced Garlic alternatif simge olarak seçilebilir.
+
+> **0.6.3 veya daha eski bir sürüm mü kullanıyorsunuz?** Üzerine bir kez 0.6.4'ü kurun: uygulama güncellemeleri artık var olmayan bir depoda arıyordu. Kayıtlarınız ve ayarlarınız kalır.
 
 Güncellemeleri iPhone'da almak için iPhone'da bu düğmelerden birini açın ve
 kaynağı imzalama uygulamanıza ekleyin:
@@ -453,7 +455,7 @@ sürüm de onları listeler.
   çok daha fazlası, ayrıca Enhanced'de
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) (Eşleştir / Yeniden
   eşleştir / Unut, düzenleyici dosyaları AppData dışında).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): iOS uygulamasını başlattı ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)); yerel JB worker'ı, güncelleyicisi, kayıt araçları ve simgeleriyle (Angel Garlic, Classic ve Enhanced) `ios/` içine kopyalandı. GitHub'a döndü ve uygulamayı [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) deposunda sürdürüyor; buradaki sürümün bakımını [@Rival99900](https://github.com/Rival99900) yapıyor.
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): iOS uygulaması ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 0.4.30 sürümüne kadar, ve bakım kılavuzu; şimdi [@Rival99900](https://github.com/Rival99900) tarafından sürdürülüyor.
 - [@m2k7m](https://github.com/m2k7m): iOS uygulamasının kullandığı [ReRegion](https://github.com/m2k7m/re-region-web).
 - **nobunaga_ita** (Discord): yerel worker'ı jailbreak'li bir PS5'te test ediyor.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

@@ -231,7 +231,7 @@ GarlicTransfer и всегда выше его последней версии, 
 - Страница **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
   Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
+  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
   4 (2005 + remake), 5, 6, 7, Village, Requiem (сохранения
   PS4 и PS5). Характеристики, все предметы с 3D-картинкой, хранилище, боссы,
   навыки и быстрые изменения: режим бога, бесконечные патроны, условия
@@ -278,7 +278,9 @@ GarlicTransfer и всегда выше его последней версии, 
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (для загрузки нужен root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (альфа, ad-hoc подпись: устанавливайте через SideStore, AltStore, Sideloadly или iloader) |
 
-Приложение iOS собирается из [`ios/`](../ios/README.md). Его автор (ранее jxz4y) вернулся на GitHub как [@jxzvyy](https://github.com/jxzvyy) и продолжает отдельное приложение в [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). GarlicTransfer Enhanced по-прежнему собирает здесь собственную версию: `ios/` следует коду iOS из [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (версия 0.4.31; коммит указан в [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)) с нашими изменениями. Значок по умолчанию — значок Enhanced из `build/ios/overrides/` (вместо сезонного значка GarlicTransfer); Angel Garlic и Enhanced Garlic остаются доступны как альтернативные значки в настройках приложения.
+Приложение iOS собирается из [`ios/`](../ios/README.md). Его начал [@jxzvyy](https://github.com/jxzvyy) (ранее jxz4y) и прекратил работу над ним в декабре 2026 года: с версии 0.6.4 оно поддерживается здесь ([руководство для сопровождающего](../ios/MAINTAINER_GUIDE.md)). Номер версии тот же, что у других приложений, а обновления оно ищет в релизах этого репозитория. Angel Garlic и Enhanced Garlic доступны как альтернативные значки.
+
+> **У вас 0.6.3 или старше?** Один раз установите 0.6.4 поверх: приложение искало обновления в репозитории, которого больше нет. Сохранения и настройки останутся.
 
 Чтобы получать обновления на iPhone, откройте на нём одну из этих кнопок и
 добавьте источник в своё приложение для подписи:
@@ -456,7 +458,7 @@ GarlicTransfer Enhanced существует благодаря GarlicTransfer �
   другое в upstream, а также
   [#71](https://github.com/earthonion/GarlicTransfer/pull/71) в Enhanced
   (Сопряжение / Повторное сопряжение / Забыть, файлы редактора вне AppData).
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): начал приложение iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), перенесённое в `ios/` вместе с локальным JB-воркером, обновлением, инструментами для сохранений и значками (Angel Garlic, Classic и Enhanced). Вернулся на GitHub и продолжает приложение в [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); здешнюю версию поддерживает [@Rival99900](https://github.com/Rival99900).
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y): приложение iOS ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)) до версии 0.4.30 в [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) и руководство по его поддержке; теперь его поддерживает [@Rival99900](https://github.com/Rival99900).
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), который использует приложение для iOS.
 - **nobunaga_ita** (Discord): тестирует локальный воркер на PS5 с джейлбрейком.
 - [@Rival99900](https://github.com/Rival99900): GarlicTransfer Enhanced ([Ko-fi](https://ko-fi.com/rival960)).

@@ -449,7 +449,7 @@ pub mod third {
 
     /// The words of a part added together, taken from a fixed number.
     fn sum(data: &[u8], from: usize, to: usize, big: bool) -> u16 {
-        let words = data[from..to].chunks_exact(2).map(|pair| u64::from(if big { u16::from_be_bytes([pair[0], pair[1]]) } else { u16::from_le_bytes([pair[0], pair[1]]) })).sum::<u64>() % 0xFFFF;
+        let words = data[from..to].as_chunks::<2>().0.iter().map(|pair| u64::from(if big { u16::from_be_bytes([pair[0], pair[1]]) } else { u16::from_le_bytes([pair[0], pair[1]]) })).sum::<u64>() % 0xFFFF;
         ((if big { 0xFEFF } else { 0xFFFE } + 0xFFFF - words) % 0xFFFF) as u16
     }
 

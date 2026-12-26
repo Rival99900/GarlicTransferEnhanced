@@ -180,7 +180,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - 一次把多个存档上传给你选择的用户。
 - 本地存档库，支持搜索、导入、导出和解密后的 ZIP 导出。
 - 存档编辑器：解密、编辑文件、加密、为其他账号重新签名、ReRegion。
-- **Save Editor** 页面：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4 和 PS5 存档）。属性、带 3D 图片的全部物品、储物箱、首领、技能，以及快速更改：无敌、无限弹药、奖杯所需条件。每项更改都会列出，写入前可以撤销。基于 [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) 和 [@alfizari](https://github.com/alfizari) 的编辑器；其余为我们自制，见 [save-editors](../src-tauri/core/data/save-editors/README.md)。
+- **Save Editor** 页面：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4 和 PS5 存档）。属性、带 3D 图片的全部物品、储物箱、首领、技能，以及快速更改：无敌、无限弹药、奖杯所需条件。每项更改都会列出，写入前可以撤销。基于 [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) 和 [@alfizari](https://github.com/alfizari) 的编辑器；其余为我们自制，见 [save-editors](../src-tauri/core/data/save-editors/README.md)。
   - **GTA VI**：3D 显示车库里的汽车（添加、改装件、漆面、车牌），以及其他角色的外观。**战神**：可编辑属性的符文。**血源诅咒**：血晶石、Gem Forge、圣杯。
   - 库中的存档按账户和存档位排列，并显示 PS5 用户的名称。
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). 这是修改版，不是官方版本：原作者没有制作、检查或支持它。
@@ -213,7 +213,9 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 | Android | `GarlicTransferEnhanced-<version>-android.apk`（上传需要 root） |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`（alpha，ad-hoc 签名：用 SideStore、AltStore、Sideloadly 或 iloader 安装） |
 
-iOS 应用由 [`ios/`](../ios/README.md) 构建。其作者（原 jxz4y）已以 [@jxzvyy](https://github.com/jxzvyy) 的身份回到 GitHub，并在 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 继续开发独立应用。GarlicTransfer Enhanced 仍在此构建自己的版本：`ios/` 跟随 [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) 的 iOS 代码（版本 0.4.31，提交记录在 [`ios/UPSTREAM.json`](../ios/UPSTREAM.json)）并加入我们的修改。默认图标是 `build/ios/overrides/` 中的 Enhanced 图标（取代 GarlicTransfer 的节日图标）；Angel Garlic 和 Enhanced Garlic 仍可在应用设置中作为备用图标使用。
+iOS 应用由 [`ios/`](../ios/README.md) 构建。它由 [@jxzvyy](https://github.com/jxzvyy)（原 jxz4y）开创，作者已于 2026 年 12 月停止开发：从 0.6.4 版本起在此维护（[维护者指南](../ios/MAINTAINER_GUIDE.md)）。它与其他应用使用相同的版本号，并从本仓库的发行版获取更新。Angel Garlic 和 Enhanced Garlic 可作为备用图标。
+
+> **还在使用 0.6.3 或更早版本？** 请直接覆盖安装一次 0.6.4：旧版应用在一个已不存在的仓库中查找更新。你的存档和设置会保留。
 
 要在 iPhone 上获取更新，请在 iPhone 上打开以下任一按钮，把源添加到你的签名
 应用：
@@ -382,7 +384,7 @@ GarlicTransfer Enhanced 的存在离不开 GarlicTransfer 和以下各位。每�
 - [@SkillerCMP](https://github.com/SkillerCMP)（Skiller）：上游的皮肤、CMP 布局、存档编辑器等众多内容，
   以及 Enhanced 中的 [#71](https://github.com/earthonion/GarlicTransfer/pull/71)
   （配对 / 重新配对 / 移除配对，存档编辑器文件移出 AppData）。
-- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y)：开创了 iOS 应用（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)），连同本地 JB worker、更新程序、存档工具和应用图标（Angel Garlic、Classic 和 Enhanced）一起复制到 `ios/`。现已回到 GitHub，并在 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 继续开发该应用；此处的版本由 [@Rival99900](https://github.com/Rival99900) 维护。
+- **[@jxzvyy](https://github.com/jxzvyy)** (jxz4y)：iOS 应用（[#70](https://github.com/earthonion/GarlicTransfer/pull/70)，至 [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS) 的 0.4.30 版本）及其维护指南的作者；现由 [@Rival99900](https://github.com/Rival99900) 维护。
 - [@m2k7m](https://github.com/m2k7m)：[ReRegion](https://github.com/m2k7m/re-region-web)，供 iOS 应用使用。
 - **nobunaga_ita**（Discord）：在已越狱的 PS5 上测试本地工作程序。
 - [@Rival99900](https://github.com/Rival99900)：GarlicTransfer Enhanced（[Ko-fi](https://ko-fi.com/rival960)）。
