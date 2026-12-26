@@ -31,6 +31,7 @@ aes = "0.8"
 aes-gcm = "0.10"
 blowfish = "0.9"
 cityhasher = "0.1"
+lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-decode", "safe-encode"] }
 oozextract = { version = "0.5", default-features = false }
 num-bigint = "0.4"
 md-5 = "0.10"

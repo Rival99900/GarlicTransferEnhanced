@@ -130,10 +130,15 @@
     if (editor.id === 'gta-6') return 'SARC0000';
     if (editor.id === 'god-of-war-3') return 'SAVEDATA';
     if (editor.id === 'god-of-war-ragnarok') return 'GOWRSAVE';
-    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card'].includes(editor.files)) return editor.files;
+    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card', 'FILENAME.DAT'].includes(editor.files)) return editor.files;
+    if (editor.id === 'witcher-3') return 'Manual….sav';
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
   }
+
+  // Function = Is Locked
+  // A game whose own key is not known: its card says why.
+  function isLocked(editor) { return editor.status === 'locked'; }
 
   // Function = Is Ours
   function isOurs(editor) { return editor.author === 'Rival99900'; }
@@ -221,8 +226,10 @@
           card.dataset.editor = editor.id;
           const art = cover(card, editor.id);
           const text = el(document, 'span', 'se-tile-text');
+          const locked = isLocked(editor);
+          card.classList.toggle('se-tile-locked', locked);
           text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')),
-            el(document, 'span', 'se-tile-credit', isOurs(editor) ? t('Our own editor') : editor.notice ? t`Based on the editor of ${editor.author} (${editor.license}).` : t`Editor by ${editor.author} (${editor.license})`));
+            el(document, 'span', 'se-tile-credit', locked ? t('Locked by the game for now') : isOurs(editor) ? t('Our own editor') : editor.notice ? t`Based on the editor of ${editor.author} (${editor.license}).` : t`Editor by ${editor.author} (${editor.license})`));
           card.append(art, text);
           const count = state.counts?.[editor.id];
           if (count) {
@@ -270,6 +277,13 @@
       title.append(el(document, 'h3', 'se-heading', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')));
       banner.append(cover(banner, editor.id, 'se-cover se-banner-cover'), title);
       nodes.push(banner);
+      if (isLocked(editor)) {
+        const why = el(document, 'section', 'card se-source');
+        why.append(el(document, 'h4', '', t('Locked by the game for now')),
+          el(document, 'p', '', t('This game locks its saves with a key of its own, on top of the encryption of the console. Nobody has published that key yet, so no tool can edit them.')),
+          el(document, 'p', 'card-hint', t('Everything else works: you can download these saves, re-sign them for another account and send them to your PS5. The editor will come here when the key is known.')));
+        return [...nodes, why];
+      }
       const library = el(document, 'section', 'card se-source');
       library.append(el(document, 'h4', '', t('From your Library')));
       if (!state.saves) library.append(el(document, 'p', 'card-hint', t('Looking for this game in the Library…')));

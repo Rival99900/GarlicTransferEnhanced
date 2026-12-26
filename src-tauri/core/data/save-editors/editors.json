@@ -3,7 +3,7 @@
   "groups": [
     {
       "id": "gta-6",
-      "name": "Grand Theft Auto VI",
+      "name": "Grand Theft Auto",
       "editors": [
         {
           "id": "gta-6",
@@ -17,6 +17,45 @@
           "author": "NotHGM",
           "license": "GPL-3.0",
           "notice": "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)",
+          "status": "ready"
+        },
+        {
+          "id": "gta-3",
+          "name": "Grand Theft Auto III - The Definitive Edition",
+          "short": "GTA III",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA23501", "CUSA26613", "CUSA26614", "CUSA29855", "CUSA40383", "PPSA03527", "PPSA03528", "PPSA03529", "PPSA13438"],
+          "titleName": "Grand Theft Auto III",
+          "files": "ue4savegame.ps4.sav, GTA3sf1.sav",
+          "upstream": "https://github.com/clokyyyy/GTA-Trilogy-Definitive-Edition-SE",
+          "author": "clokyyyy",
+          "license": "MIT",
+          "status": "ready"
+        },
+        {
+          "id": "gta-vice-city",
+          "name": "Grand Theft Auto: Vice City - The Definitive Edition",
+          "short": "GTA: Vice City",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA26615", "CUSA26616", "CUSA26617", "CUSA29854", "CUSA40382", "PPSA03530", "PPSA03531", "PPSA03532", "PPSA13437"],
+          "titleName": "Vice City – The Definitive",
+          "files": "ue4savegame.ps4.sav, GTAVCsf1.sav",
+          "upstream": "https://github.com/clokyyyy/GTA-Trilogy-Definitive-Edition-SE",
+          "author": "clokyyyy",
+          "license": "MIT",
+          "status": "ready"
+        },
+        {
+          "id": "gta-san-andreas",
+          "name": "Grand Theft Auto: San Andreas - The Definitive Edition",
+          "short": "GTA: San Andreas",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA26618", "CUSA26619", "CUSA26620", "CUSA29853", "CUSA40381", "PPSA03524", "PPSA03525", "PPSA03526", "PPSA13436"],
+          "titleName": "San Andreas – The Definitive",
+          "files": "ue4savegame.ps4.sav, GTASAsf1.sav",
+          "upstream": "https://github.com/clokyyyy/GTA-Trilogy-Definitive-Edition-SE",
+          "author": "clokyyyy",
+          "license": "MIT",
           "status": "ready"
         }
       ]
@@ -249,6 +288,96 @@
           "author": "Rival99900",
           "license": "GPL-3.0",
           "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "witcher",
+      "name": "The Witcher",
+      "editors": [
+        {
+          "id": "witcher-3",
+          "name": "The Witcher 3: Wild Hunt and its two expansions",
+          "short": "The Witcher 3",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA00527", "CUSA01313", "CUSA01439", "CUSA01440", "CUSA01441", "CUSA01470", "CUSA01490", "CUSA02349", "CUSA05571", "CUSA05572", "CUSA05573", "CUSA05574", "CUSA05644", "CUSA05725", "PPSA03972", "PPSA03977", "PPSA04018", "PPSA04019", "PPSA04021", "PPSA10407", "PPSA10408", "PPSA10409", "PPSA10410", "PPSA10412"],
+          "titleName": "The Witcher 3",
+          "files": "Manual….sav, AutoSave.0.sav",
+          "upstream": "https://github.com/awarebayes/another-life-w3",
+          "author": "awarebayes",
+          "license": "MIT",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "devil-may-cry",
+      "name": "Devil May Cry",
+      "editors": [
+        {
+          "id": "devil-may-cry-1",
+          "name": "Devil May Cry (HD Collection)",
+          "short": "Devil May Cry",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA09261", "CUSA09263", "CUSA09407"],
+          "titleName": "",
+          "files": "FILENAME.DAT",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "devil-may-cry-2",
+          "name": "Devil May Cry 2 (HD Collection)",
+          "short": "Devil May Cry 2",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA09261", "CUSA09263", "CUSA09407"],
+          "titleName": "",
+          "files": "FILENAME.DAT",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "devil-may-cry-3",
+          "name": "Devil May Cry 3 Special Edition (HD Collection)",
+          "short": "Devil May Cry 3",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA09261", "CUSA09263", "CUSA09407"],
+          "titleName": "",
+          "files": "FILENAME.DAT",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "dmc-definitive-edition",
+          "name": "DmC Devil May Cry: Definitive Edition",
+          "short": "DmC Definitive Edition",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA01013", "CUSA01022"],
+          "titleName": "DmC Devil May Cry",
+          "files": "SAVE-00",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked"
+        },
+        {
+          "id": "devil-may-cry-5",
+          "name": "Devil May Cry 5",
+          "short": "Devil May Cry 5",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA08161", "CUSA08216", "CUSA08222", "PPSA01442", "PPSA01443", "PPSA01444"],
+          "titleName": "Devil May Cry 5",
+          "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked"
         }
       ]
     },

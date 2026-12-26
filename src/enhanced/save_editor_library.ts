@@ -31,6 +31,9 @@
   // The games before the RE Engine keep every slot in one save.
   const everySlot = (folder): [RegExp, (found: RegExpMatchArray) => any][] => [[folder, () => ({ name: t('All slots'), order: 0 })]];
 
+  // GTA: The Trilogy: one folder for each slot, and the ninth is the autosave.
+  const trilogy = (folder): [RegExp, (found: RegExpMatchArray) => any][] => [[folder, found => (found[1] === '9' ? autosave(0) : slot(Number(found[1])))]];
+
   // Each game names its folders its own way: [pattern, what it is]. The numbers
   // are the ones the game shows, and the ones of the editor.
   const NAMES: Record<string, [RegExp, (found: RegExpMatchArray) => any][]> = {
@@ -56,6 +59,17 @@
       if (number < 70) return slot(number - 9);
       return { name: number === 70 ? 'Valhalla, the shore' : number === 71 ? 'Valhalla, the run' : `Valhalla ${number - 69}`, order: 1000 + number };
     }]],
+    'gta-3': trilogy(/^GTA3sf(\d)$/i),
+    'gta-vice-city': trilogy(/^GTAVCsf(\d)$/i),
+    'gta-san-andreas': trilogy(/^GTASAsf(\d)$/i),
+    'devil-may-cry-1': everySlot(/^SAVEDATA\d+$/i),
+    'devil-may-cry-2': everySlot(/^SAVEDATA\d+$/i),
+    'devil-may-cry-3': everySlot(/^SAVEDATA\d+$/i),
+    'witcher-3': [
+      [/^autosave/i, () => autosave(0)],
+      [/^quicksave/i, () => ({ name: t('Quick save'), order: -50 })],
+      [/^checkpoint/i, () => ({ name: t('Checkpoint'), order: -40 })],
+    ],
     'resident-evil-0': everySlot(/^BH0HD\d+$/i),
     'resident-evil-hd': everySlot(/^SAVEDATA\d+$/i),
     'resident-evil-code-veronica': everySlot(/^SL[A-Z]{2}-\d+$/i),

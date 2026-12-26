@@ -249,6 +249,54 @@
     return first(ASHINA, name) || (/key/i.test(category) ? 'm_chest' : 'm_sack');
   }
 
+  // ── What only GTA: The Trilogy has ──
+  const TRILOGY: Rule[] = [
+    [/knuckles/, 'm_knuckles'], [/screwdriver/, 'm_screwdriver'], [/golf/, 'm_golf'], [/pool cue|cane|dildo|vibrator/, 'm_baton'], [/nightstick/, 'm_baton'], [/baseball/, 'm_bat'], [/cleaver|machete/, 'm_curved'], [/katana/, 'm_katana'], [/chainsaw/, 'm_saw'], [/knife/, 'm_dagger'], [/hammer|shovel/, 'm_hammer'],
+    [/remote|satchel|detonator/, 'm_remote'], [/tear gas/, 'm_grenade'], [/molotov/, 'm_firebomb'], [/grenade/, 'grenade_hand'], [/rocket|rpg/, 'rocket_launcher'], [/flame/, 'm_flamer'], [/minigun/, 'm_minigun'], [/m60/, 'm_machinegun'], [/python|eagle/, 'm_revolver'], [/pistol|9mm/, 'm_pistol'],
+    [/sawn/, 'sawed_off'], [/spas|combat/, 'riot_gun'], [/shotgun/, 'm_shotgun'], [/tec|uzi|smg|ingram|mp5/, 'm_smg'], [/sniper|psg/, 'm_sniper'], [/country/, 'm1903'], [/ak-47|m4|ruger/, 'm_rifle'], [/camera/, 'camera'], [/spray/, 'm_spray_green'], [/extinguisher/, 'm_spray'], [/flowers/, 'm_flower_red'], [/goggles/, 'm_shades'], [/parachute/, 'm_sack'],
+  ];
+
+  // ── What only Devil May Cry has ──
+  const DEMONS: Rule[] = [
+    [/handgun/, 'm_pistol'], [/shotgun/, 'm_shotgun'], [/needlegun/, 'm_needle'], [/grenadegun/, 'm_launcher'], [/nightmare/, 'm_cannon'], [/alastor/, 'm_sword_frost'], [/ifrit/, 'm_gauntlet'], [/sparda/, 'm_scythe'], [/yamato/, 'm_katana'], [/force edge/, 'm_sword'],
+    [/vital star/, 'm_shard_green'], [/devil star/, 'm_shard_dark'], [/untouchable/, 'm_shard_gold'], [/holy water/, 'm_vial_blue'], [/bangle/, 'm_bangle'], [/luminite/, 'm_orb_white'], [/rusty key/, 'key_rust'], [/staff/, 'm_staff_wood'], [/amulet/, 'm_amulet'], [/shield/, 'm_shield'], [/death sentence|portrait/, 'm_book'], [/soul/, 'm_soul_blue'],
+    [/trident/, 'm_trident'], [/guiding light/, 'lantern'], [/pride of lion/, 'head_lion'], [/^sign/, 'm_medal'], [/chalice/, 'chalice'], [/lances/, 'm_lance'], [/wheel/, 'halo_wheel'], [/egg/, 'egg_gold'], [/elixir/, 'm_potion_red'], [/quicksilver/, 'm_vial'], [/philosopher's stone/, 'm_gem_red'],
+  ];
+
+  // ── What only The Witcher 3 has ──
+  const CONTINENT: Rule[] = [
+    [/apple|pear\b|plum|berr(y|ies)|cherry$|grape|banana|lemon|fruit|olive/, name => (/banana|lemon|pear|golden/.test(name) ? 'm_fruit_yellow' : /blueberr/.test(name) ? 'm_berries_blue' : /berr|grape|cherry/.test(name) ? 'm_berries' : /apple/.test(name) ? 'm_apple' : 'm_fruit')],
+    [/bread|bun\b|brioche|baguette|sandwich|cookies|dumpling|toffee|candy/, 'm_cake'], [/cheese|camembert/, 'm_cheese'], [/fish/, 'm_meat_white'], [/meat|pork|ham\b|mutton|chicken|canard|pate|rillettes/, 'm_meat'], [/egg/, 'egg_white'], [/water$/, 'm_vial_blue'], [/lager|stout|kriek|beer/, 'm_beer'], [/honey/, 'm_jar'],
+    [/chardonnay|merlot|noir|shiraz|cabernet|valjean|rouge|blanc|erveluce|est est|white$/, 'm_jug'], [/spirit|vodka|cordial|herbal|rye|alcohest|gull|drink/, 'm_med_bottle'], [/pepper|onion|cucumber|potato/, 'm_root'],
+    [/necklace/, 'necklace'], [/\bring\b/, name => (/emerald/.test(name) ? 'm_ring_green' : /ruby/.test(name) ? 'm_ring_red' : /sapphire/.test(name) ? 'm_ring_blue' : 'm_ring_iron')], [/dust|powder/, name => (/gold|amber/.test(name) ? 'm_dust_gold' : /sapphire|infused/.test(name) ? 'm_dust_blue' : 'm_dust')],
+    [/ingot/, name => (/copper|orichalcum/.test(name) ? 'm_ingots_copper' : /gold/.test(name) ? 'm_ingots_gold' : /dark|meteor/.test(name) ? 'm_ingots_dark' : 'm_ingots')], [/ore$|mineral|meteorite|coal|sulfur|quebrith|calcium|saltpetre|wine stone/, name => (/gold/.test(name) ? 'm_chunk_gold' : /green|malachite/.test(name) ? 'm_chunk_green' : /coal/.test(name) ? 'm_coal' : 'm_chunk')],
+    [/diamond/, 'm_gem_white'], [/emerald/, 'm_gem_green'], [/ruby/, 'm_gem_red'], [/amber/, 'm_gem_orange'], [/pearl/, 'm_pearl'], [/crystal/, 'm_crystal_blue'], [/shard/, 'm_shard_blue'],
+    [/leather|hide|pelt|skin|fur\b/, 'm_hide'], [/linen|silk|cotton|cloth|vest|suit/, 'm_cloth'], [/thread|string|twine|rope|wire|fiber/, 'm_spool'], [/timber|haft|wood/, 'm_timber'], [/parchment|note|letter|book|journal|diary|necronomicon|contract|notice/, 'm_scroll'], [/feather/, 'm_feather'], [/scale|plate|carapace/, 'm_scale'],
+    [/eyes?$/, 'm_eye'], [/tooth|teeth|fang|claw|talon|pincer|mandible/, 'm_fang'], [/bone/, 'm_bone'], [/heart|liver|brain|tongue|stomach|ear$|cords/, 'm_meat'], [/blood/, 'm_vial'], [/venom|saliva|extract|discharge/, 'm_vial_green'], [/essence|aether|albedo|rebis|nigredo|rubedo|vermilion|hydragenum|vitriol/, 'm_orb_blue'], [/hair/, 'm_rope'],
+    [/moss|mold/, 'm_moss'], [/mushroom|puffball|cortinarius|sewant/, 'm_mushroom_brown'], [/lotus/, 'm_lotus'], [/petals|blossoms|flowers|verbena|arenaria|myrtle|celandine/, 'm_flower_white'], [/seeds/, 'm_seeds'], [/root/, 'm_root'], [/doll/, 'm_teddy'], [/jug|bottle/, 'm_jug_white'], [/spoon|ladle|cup|mug|teapot|platter|candelabra/, 'm_cup'], [/torch/, 'm_torch'], [/tools/, 'm_hammer'], [/lute/, 'm_pipa'], [/nails|whetstone/, 'm_stone'],
+  ];
+  function continentOf(item) {
+    const [category, name] = [String(item.category || ''), String(item.name || '').toLowerCase()];
+    if (/^weapons$/i.test(category)) return /mace|club/.test(name) ? 'm_mace' : /axe/.test(name) ? 'm_axe' : /silver|aerondight/.test(name) ? 'm_sword_frost' : 'm_sword';
+    if (/^crossbows$/i.test(category)) return 'm_crossbow';
+    if (/^armour$/i.test(category)) return /gloves|gauntlet/.test(name) ? 'm_gauntlet' : /boots|shoes/.test(name) ? 'm_boots' : /pants|trousers/.test(name) ? 'm_trousers' : /elegant|casual|suit/.test(name) ? 'm_jacket' : 'm_lamellar';
+    if (/^horse/i.test(category)) return /bag/i.test(name) ? 'm_sack' : /blind/i.test(name) ? 'm_mask_beast' : 'm_hide';
+    if (/^potions$/i.test(category)) return tinted('m_potion_', { red: 'red', blue: 'blue', green: 'green', yellow: 'yellow', purple: 'purple' }, ['red', 'blue', 'green', 'yellow', 'purple'][name.replace(/ \(.*/, '').length % 5])(name);
+    if (/^oils$/i.test(category)) return ['m_vial', 'm_vial_blue', 'm_vial_green'][name.replace(/ \(.*/, '').length % 3];
+    if (/^bombs$/i.test(category)) return /snow|frost/.test(name) ? 'm_orb_blue' : 'm_firebomb';
+    if (/^decoctions$/i.test(category)) return 'm_potion_dark';
+    if (/^bolts$/i.test(category)) return 'm_bolt';
+    if (/^repair kits$/i.test(category)) return 'm_hammer';
+    if (/^runes/i.test(category)) return /^glyph/.test(name) ? 'm_runestone_gold' : /greater/.test(name) ? 'm_runestone_red' : 'm_runestone_blue';
+    if (/^mutagens$/i.test(category)) return /blue/.test(name) ? 'm_orbs_blue' : /green/.test(name) ? 'm_orbs_green' : /red/.test(name) ? 'm_orbs_red' : 'm_soul_green';
+    if (/^dyes$/i.test(category)) return tinted('m_spray', { red: '', blue: '_blue', green: '_green', yellow: '_gold', purple: '_purple', white: '_white' }, '')(name);
+    if (/^recipes|^letters/i.test(category)) return 'm_scroll';
+    if (/^gwent/i.test(category)) return 'm_cards';
+    if (/^trophies$/i.test(category)) return 'm_skull';
+    if (/^quest/i.test(category)) return first(CONTINENT, name) || 'm_chest';
+    return first(CONTINENT, name) || (/ingredients/i.test(category) ? 'm_leaf' : /food/i.test(category) ? 'm_jug' : 'm_sack');
+  }
+
   // Function = Modern Of
   // A picture for what distrix11 did not draw, or nothing.
   function modernOf(item) {
@@ -266,6 +314,9 @@
   // The picture of an item: a name that always exists among our models.
   function modelOf(item, game = '') {
     if (game === 'gta-6') return cityOf(item);
+    if (game.startsWith('gta-')) return first(TRILOGY, String(item.name || '').toLowerCase()) || 'm_pistol';
+    if (game.startsWith('devil-may-cry')) return first(DEMONS, String(item.name || '').toLowerCase()) || 'm_sack';
+    if (game === 'witcher-3') return continentOf(item);
     if (game.startsWith('god-of-war')) return norseOf(item);
     if (game === 'sekiro') return ashinaOf(item);
     const [category, name] = [String(item.category || '').toLowerCase(), String(item.name || '').toLowerCase()];

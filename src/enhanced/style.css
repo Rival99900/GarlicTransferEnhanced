@@ -2665,6 +2665,11 @@ table td,
   font-size: 12px;
 }
 
+/* A game that keeps its saves closed. */
+.se-tile-locked .se-cover img {
+  filter: grayscale(0.75) brightness(0.72);
+}
+
 .se-tile-count {
   position: absolute;
   top: 8px;
@@ -2890,53 +2895,111 @@ table td,
 .se-support-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-  gap: 10px 12px;
-  padding: 14px;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-card);
+  border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--se-accent) 12%, var(--bg-card)), var(--bg-card) 58%);
 }
 
 .se-support-main {
   border-color: color-mix(in srgb, var(--se-accent) 55%, var(--border));
-  background: linear-gradient(120deg, color-mix(in srgb, var(--se-accent) 18%, var(--bg-card)), var(--bg-card) 65%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--se-accent) 26%, var(--bg-card)), var(--bg-card) 72%);
 }
 
-.se-support-badge {
+/* A round GitHub picture; the letter shows when there is none. */
+.se-avatar {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--se-accent) 30%, var(--bg-input));
+  background: var(--bg-input);
   color: var(--text);
+  font-size: 11px;
   font-weight: 700;
 }
 
-.se-support-text {
+.se-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.se-support-card .se-avatar {
+  width: 56px;
+  height: 56px;
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--se-accent);
+  font-size: 22px;
+}
+
+.se-support-person {
   display: grid;
-  align-content: start;
-  gap: 2px;
+  justify-items: start;
+  gap: 1px;
   min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.se-support-person strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15.5px;
+  text-overflow: ellipsis;
+}
+
+.se-support-person span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.se-support-person:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
 }
 
 .se-support-made {
+  grid-column: 1 / -1;
+  align-self: start;
+  margin: 4px 0 0;
   color: var(--text-2);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .se-support-links {
   display: flex;
   flex-wrap: wrap;
-  grid-column: 2;
+  grid-column: 1 / -1;
   gap: 8px;
 }
 
+.se-support-links button {
+  flex: 1 1 120px;
+}
+
+.se-support-thanks {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
 .se-support-thanks h4 {
-  margin: 4px 0 2px;
-  font-size: 14px;
+  margin: 0 0 2px;
+  font-size: 15px;
 }
 
 .se-support-thanks p {
@@ -2945,32 +3008,44 @@ table td,
 
 .se-support-games {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
-  gap: 12px 20px;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
 }
 
 .se-support-game {
   display: grid;
-  align-content: start;
-  gap: 6px;
+  grid-template-columns: minmax(0, 230px) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 16px;
   min-width: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 1080px) {
+  .se-support-game {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .se-support-game dt {
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .se-support-game dd {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
   margin: 0;
 }
 
 .se-support-name {
-  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 3px 11px 3px 4px;
   border-radius: 999px;
   font-size: 12.5px;
 }

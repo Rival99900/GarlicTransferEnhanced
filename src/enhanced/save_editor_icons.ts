@@ -77,6 +77,9 @@
     sekiro: ['!M5 5.5h14c0 7-2 12-7 15-5-3-7-8-7-15z', 'M5 5.5h14c0 7-2 12-7 15-5-3-7-8-7-15zM8 10l3 1.5M16 10l-3 1.5M10 16h4M14.5 3.5l3 12'],
     'god-of-war': ['!M12.5 4.5c3-1.5 6.5-1 8 1.5-1 3-1 6 .5 8.5-3 1-6 0-8-2.5z', 'M12.5 4.5c3-1.5 6.5-1 8 1.5-1 3-1 6 .5 8.5-3 1-6 0-8-2.5zM9.5 3 13 12l3.5 9M9.5 3 7.5 4M12.7 6.8l-3-1.2M13.5 11.5 10.7 12.2'],
     'gta-6': ['!M4 17.5c2.5-1.5 5.5-1.5 8 0s5.5 1.5 8 0V21H4z', 'M4 17.5c2.5-1.5 5.5-1.5 8 0s5.5 1.5 8 0M12 17c-.5-4 0-7 1-9M13 8c-2-3-5-3.500-7-1.500M13 8c-3 0-5 1.500-5.500 4M13 8c1-3.500 4-4.500 6.500-3M13 8c3-.5 5.500 1 6 4'],
+    // A horned mask, two swords crossed, and a car.
+    'devil-may-cry': ['!M4 3.5c.2 3.500 1.800 5.500 4.500 6.500h7C18.200 9 19.800 7 20 3.500c2 4 1.500 8-1 10.500-.5 3.500-3 6-7 7-4-1-6.500-3.500-7-7C2.500 11.500 2 7.500 4 3.500z', 'M4 3.500c.2 3.500 1.800 5.500 4.500 6.500h7c2.700-1 4.300-3 4.500-6.500 2 4 1.500 8-1 10.500-.5 3.500-3 6-7 7-4-1-6.500-3.500-7-7-2.500-2.500-3-6.500-1-10.500zM8 13.500l2.500 1.200M16 13.500l-2.500 1.200M10 18h4'],
+    'witcher': ['!M4 3l1.800.3L16.500 14l-2.300 2.300L3.700 5z', 'M4 3 16.500 15.500M20 3 7.500 15.500M14 18l4-4M10 18l-4-4M17 17l3.500 3.500M7 17l-3.500 3.500'],
     'resident-evil': ['!M12 13.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z', 'M12 9.8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM8.7 9.5a4.2 4.2 0 1 1 6.6 0M7.6 8.6C4.6 9.3 3 12 3.7 14.8M16.4 8.6c3 .7 4.6 3.4 3.9 6.2M9 13.6a4.3 4.3 0 1 0 2.6 5.4M15 13.6a4.3 4.3 0 1 1-2.6 5.4M10 4.6C8.6 5.3 7.8 6.8 7.9 8.6M14 4.6c1.4.7 2.2 2.2 2.1 4'],
   };
 
@@ -105,6 +108,8 @@
     [/^weapon finishes$/i, 'star'], [/^weapon camos$/i, 'gem'], [/^(tops|underwear|other clothes)$/i, 'body'], [/^bottoms$|^shoes$|^waist armour$/i, 'legs'], [/^hats and masks$|^glasses$|^hairstyles$/i, 'head'], [/^(jewellery|piercings)$/i, 'ring'], [/^bags$/i, 'bag'], [/^make-up/i, 'heart'], [/^phone$/i, 'map'],
     [/^(chest armour|valhalla armour)$/i, 'body'], [/^wrist armour$/i, 'arms'], [/pommels$/i, 'sword'], [/^(runes|enchantments)$/i, 'gem'], [/^runic attacks$|^valhalla$/i, 'spell'], [/^atreus$/i, 'bow'], [/^(skills|combat arts|ninjutsu)$/i, 'star'], [/^(resources|stats)$/i, 'ore'], [/^hero upgrades$/i, 'heart'], [/^experience$/i, 'level'], [/^artifacts$|^lore$/i, 'spell'], [/^prosthetic/i, 'arms'], [/^memories$/i, 'soul'],
     [/^blood gems$/i, 'gem'], [/^caryll runes$/i, 'relic'], [/^chalices$/i, 'soul'], [/^gestures/i, 'gesture'],
+    // The Witcher 3.
+    [/^crossbows$/i, 'crossbow'], [/^horse gear$/i, 'chest'], [/^(potions|oils|decoctions)$/i, 'potion'], [/^bombs$/i, 'bomb'], [/^repair kits$/i, 'hammer'], [/^runes and glyphs$/i, 'gem'], [/^mutagens$/i, 'soul'], [/^dyes$/i, 'star'], [/^letters/i, 'spell'], [/^trophies$/i, 'trophy'], [/^gwent/i, 'relic'],
     [/^(headgear)$/i, 'head'], [/^armour$/i, 'body'], [/^bracers$/i, 'arms'], [/^leg armour$/i, 'legs'], [/^(gourds|drinks|medicines|soaks)$/i, 'potion'], [/^curios$|^accessories$|^vessels$/i, 'amulet'], [/^spirits$/i, 'soul'], [/^(ingredients|seeds)$/i, 'herb'], [/^phantom edges$/i, 'sword'], [/^(quest items|books and records)$/i, 'map'],
     [/^ammo/i, 'ammo'], [/^healing/i, 'med'], [/^maps/i, 'map'], [/^recipes/i, 'spell'], [/^treasures/i, 'gem'], [/^charms/i, 'amulet'], [/weapon parts|attachments/i, 'gear'], [/^crafting/i, 'ore'], [/^food/i, 'meat'], [/body armor/i, 'body'], [/bonus items|special items/i, 'relic'],
     [/shield/i, 'shield'], [/arrow|bolts/i, 'arrow'], [/ring/i, 'ring'], [/talisman|amulet/i, 'amulet'], [/relic/i, 'relic'],
@@ -169,7 +174,8 @@
     'demons-souls': ['demons-souls', '#8fa9dc'], 'dark-souls': ['dark-souls', '#e08a3c'], 'dark-souls-1': ['dark-souls', '#e08a3c'], 'dark-souls-2': ['dark-souls', '#5fb0a8'],
     'dark-souls-3': ['dark-souls', '#d9604a'], 'elden-ring': ['elden-ring', '#dcb65c'], nightreign: ['nightreign', '#7f95f0'], 'lies-of-p': ['lies-of-p', '#4fb3c4'],
     'black-myth-wukong': ['black-myth-wukong', '#d8a13c'], 'phantom-blade-zero': ['phantom-blade-zero', '#8fa3b5'],
-    bloodborne: ['bloodborne', '#c4a46a'], sekiro: ['sekiro', '#d2683c'], 'god-of-war-2018': ['god-of-war', '#c8413a'], 'god-of-war-ragnarok': ['god-of-war', '#5a9fd8'], 'god-of-war-3': ['god-of-war', '#d99a3a'], 'gta-6': ['gta-6', '#e86fb0'],
+    bloodborne: ['bloodborne', '#c4a46a'], sekiro: ['sekiro', '#d2683c'], 'god-of-war-2018': ['god-of-war', '#c8413a'], 'god-of-war-ragnarok': ['god-of-war', '#5a9fd8'], 'god-of-war-3': ['god-of-war', '#d99a3a'], 'gta-6': ['gta-6', '#e86fb0'], 'gta-3': ['car', '#8fa7b8'], 'gta-vice-city': ['car', '#e58ac0'], 'gta-san-andreas': ['car', '#c9a24a'],
+    'witcher-3': ['witcher', '#5fa9b0'], 'devil-may-cry-1': ['devil-may-cry', '#d0393a'], 'devil-may-cry-2': ['devil-may-cry', '#b9525f'], 'devil-may-cry-3': ['devil-may-cry', '#e0342f'], 'devil-may-cry-5': ['devil-may-cry', '#3fb3b8'], 'dmc-definitive-edition': ['devil-may-cry', '#4f9fd6'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
     'resident-evil-0': ['resident-evil', '#6fa3a8'], 'resident-evil-hd': ['resident-evil', '#c9a45c'], 'resident-evil-code-veronica': ['resident-evil', '#4f86c9'], 'resident-evil-4-2005': ['resident-evil', '#a88a5c'], 'resident-evil-5': ['resident-evil', '#e0762f'], 'resident-evil-6': ['resident-evil', '#7a7fe0'],
     'resident-evil-7': ['resident-evil', '#8fae5a'], 'resident-evil-village': ['resident-evil', '#b79a6a'], 'resident-evil-requiem': ['resident-evil', '#d2563f'],

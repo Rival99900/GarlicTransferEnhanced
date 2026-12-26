@@ -358,6 +358,12 @@ test('any item of any game shows one of our 3D pictures, whatever its name and i
   for (const category of ['Weapons', 'Armour', 'Head', 'Legs', 'Arrows', 'Rings', 'Talismans', 'Curios', 'Accessories', 'Spells', 'Incantations', 'Spirit Ashes', 'Spirits', 'Souls', 'Gems', 'Drinks', 'Gourds', 'Goods', 'Key Items', 'Phantom Edges', 'Defense Parts', 'Legion Arms', 'Relics', 'Books and Records', 'Upgrade Materials', '']) {
     for (const name of words) { const picture = pictures.bundled({ name, category }); if (!there.has(picture)) missing.add(`${picture} (${name})`); }
   }
+  for (const game of ['witcher-3', 'gta-vice-city', 'devil-may-cry-1']) {
+    pictures.useGame(game);
+    for (const category of ['Weapons', 'Crossbows', 'Armour', 'Horse gear', 'Potions', 'Oils', 'Bombs', 'Runes and glyphs', 'Mutagens', 'Dyes', 'Trophies', 'Items', 'Key items', 'Other', '']) {
+      for (const name of words) { const picture = pictures.bundled({ name, category }); if (!there.has(picture)) missing.add(`${game}: ${picture} (${name})`); }
+    }
+  }
   assert.deepEqual([...missing], []);
   pictures.useGame('');
 });

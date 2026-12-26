@@ -18,9 +18,9 @@
   }
 
   // The addresses are in project.rs (support_link): the window only sends an id.
-  // [name, what this person made, accent, [[id, name of the button]...]]
+  // { name, login: the GitHub name, made: what this person made, accent, pages: [[id, name of the button]...] }
   const people = () => [
-    { name: 'Rival960', accent: '#e05c6b', main: true, made: t('GarlicTransfer Enhanced, this page and the editors marked “Our own editor”.'), pages: [['rival960', 'Ko-fi']] },
+    { name: 'Rival960', login: 'Rival99900', accent: '#e05c6b', main: true, made: t('GarlicTransfer Enhanced, this page and the editors marked “Our own editor”.'), pages: [['rival960', 'Ko-fi']] },
     { name: 'earthonion', accent: '#4aa3df', made: t('GarlicTransfer, the app this one is built on, and GarlicSaves, which decrypts your saves.'), pages: [['earthonion', 'Ko-fi']] },
     { name: 'Noxde', accent: '#c9a75d', made: t('The Bloodborne save editor ours comes from.'), pages: [['noxde', 'Ko-fi']] },
     { name: 'bucanero', accent: '#58b57a', made: t('Apollo, and the save patches the God of War III and Resident Evil editors learned from.'), pages: [['bucanero-patreon', 'Patreon'], ['bucanero-paypal', 'PayPal']] },
@@ -43,6 +43,23 @@
     ['Resident Evil 2, 3, 4, 7, Village, Requiem', ['distrix11', 'kvasszn', 'IntelOrca', 'Dekirai', 'pptt0778-boop', 'unknownv2']],
   ];
 
+  // Function = Avatar
+  // The GitHub picture of a person, in a circle. It ships with the app (56 or
+  // 112 px WebP in enhanced/people): opening this page contacts nobody. The
+  // first letter stays when a picture is missing.
+  function avatar(document, login, name) {
+    const badge = el(document, 'span', 'se-avatar');
+    badge.setAttribute('aria-hidden', 'true');
+    const picture = document.createElement('img');
+    picture.alt = '';
+    picture.loading = 'lazy';
+    picture.decoding = 'async';
+    picture.addEventListener('error', () => { badge.textContent = name[0].toUpperCase(); });
+    picture.src = `enhanced/people/${login.toLowerCase()}.webp`;
+    badge.append(picture);
+    return badge;
+  }
+
   // Function = Support View
   function view(document, api) {
     const box = el(document, 'section', 'se-support');
@@ -64,12 +81,14 @@
     for (const person of people()) {
       const card = el(document, 'article', `se-support-card${person.main ? ' se-support-main' : ''}`);
       card.style.setProperty('--se-accent', person.accent);
-      const badge = el(document, 'span', 'se-support-badge', person.name[0].toUpperCase());
-      badge.setAttribute('aria-hidden', 'true');
-      const text = el(document, 'div', 'se-support-text');
-      const name = el(document, 'strong', '', person.name);
+      const login = person.login || person.name;
+      const name = el(document, 'button', 'se-support-person');
+      name.type = 'button';
+      name.title = `github.com/${login}`;
       name.dataset.i18nSkip = '';
-      text.append(name, el(document, 'span', 'se-support-made', person.made));
+      name.append(el(document, 'strong', '', person.name), el(document, 'span', '', `@${login}`));
+      name.addEventListener('click', () => { void open(name, () => api.openLink?.(`https://github.com/${login}`)); });
+      const made = el(document, 'p', 'se-support-made', person.made);
       const row = el(document, 'div', 'se-support-links');
       for (const [id, label] of person.pages) {
         const button = el(document, 'button', person.main ? 'btn-primary' : '', label);
@@ -79,7 +98,7 @@
         button.addEventListener('click', () => { void open(button, () => api.openSupport?.(id)); });
         row.append(button);
       }
-      card.append(badge, text, row);
+      card.append(avatar(document, login, person.name), name, made, row);
       grid.append(card);
     }
     const thanks = el(document, 'section', 'se-support-thanks');
@@ -92,7 +111,8 @@
       title.dataset.i18nSkip = '';
       people.dataset.i18nSkip = '';
       for (const name of names) {
-        const link = el(document, 'button', 'se-support-name', name);
+        const link = el(document, 'button', 'se-support-name');
+        link.append(avatar(document, name, name), el(document, 'span', '', name));
         link.type = 'button';
         link.title = `github.com/${name}`;
         link.addEventListener('click', () => { void open(link, () => api.openLink?.(`https://github.com/${name}`)); });

@@ -47,9 +47,12 @@ class CatalogueTests(unittest.TestCase):
                          {"demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p",
                           "black-myth-wukong", "phantom-blade-zero", "bloodborne", "sekiro", "god-of-war-3", "god-of-war-2018", "god-of-war-ragnarok", "gta-6",
                           "resident-evil-0", "resident-evil-hd", "resident-evil-code-veronica", "resident-evil-4-2005", "resident-evil-5", "resident-evil-6",
-                       "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem"})
+                       "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem",
+                       "gta-3", "gta-vice-city", "gta-san-andreas", "devil-may-cry-1", "devil-may-cry-2", "devil-may-cry-3", "witcher-3",
+                       "dmc-definitive-edition", "devil-may-cry-5"})
+        self.assertEqual({editor["id"] for editor in editors if editor["status"] == "locked"}, {"dmc-definitive-edition", "devil-may-cry-5"})
         for editor in editors:
-            folder = DATA / editor["id"]
+            folder = DATA / ("gta-trilogy" if editor["id"] in ("gta-3", "gta-vice-city", "gta-san-andreas") else editor["id"])
             if editor["author"] != "Rival99900":  # ours is under the license of the app
                 self.assertTrue((folder / "LICENSE").is_file() or (ROOT / "poc" / editor["id"].replace("-", "") / "LICENSE").is_file(), editor["id"])
             self.assertTrue(editor["titleIds"], editor["id"])
@@ -57,7 +60,8 @@ class CatalogueTests(unittest.TestCase):
                 self.assertRegex(title, r"^(?:CUSA|PPSA)\d{5}$")
 
     def test_every_catalog_loads(self):
-        for editor in ("demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p",
+        for editor in ("gta-3", "gta-vice-city", "gta-san-andreas", "devil-may-cry-1", "devil-may-cry-2", "devil-may-cry-3", "witcher-3",
+                       "demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p",
                        "black-myth-wukong", "phantom-blade-zero", "bloodborne", "sekiro", "god-of-war-2018", "god-of-war-ragnarok", "gta-6",
                        "resident-evil-0", "resident-evil-hd", "resident-evil-code-veronica", "resident-evil-4-2005", "resident-evil-5", "resident-evil-6",
                        "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem"):

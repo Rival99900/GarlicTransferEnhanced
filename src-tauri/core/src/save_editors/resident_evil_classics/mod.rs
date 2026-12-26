@@ -33,14 +33,14 @@ pub fn owns(id: &str) -> bool {
 }
 
 /// The save in a folder, or the file itself.
-fn save_file(path: &Path, name: &str) -> Result<PathBuf> {
+pub(super) fn save_file(path: &Path, name: &str) -> Result<PathBuf> {
     if files::is_file(path) { return Ok(path.into()) }
     if !path.is_dir() { bail!("{} does not exist.", path.display()) }
     files::entries(path)?.into_iter().find(|entry| entry.file && entry.name.eq_ignore_ascii_case(name)).map(|entry| entry.path).ok_or_else(|| Error::new(format!("No {name} here: choose the decrypted save of the game.")))
 }
 
 /// Writes the edited save, unless reading it again gives something else.
-fn finish(file: &Path, data: &[u8], check: impl Fn(&[u8]) -> Result<()>, done: Vec<String>) -> Result {
+pub(super) fn finish(file: &Path, data: &[u8], check: impl Fn(&[u8]) -> Result<()>, done: Vec<String>) -> Result {
     check(data).map_err(|error| Error::new(format!("The edited save could not be checked, nothing was written. {error}")))?;
     write(file, data)?;
     Ok(json!({ "written": [files::name_of(file)], "changes": done }))
@@ -49,7 +49,7 @@ fn finish(file: &Path, data: &[u8], check: impl Fn(&[u8]) -> Result<()>, done: V
 // ── Numbers ──
 
 #[derive(Clone, Copy, PartialEq)]
-enum Size {
+pub(super) enum Size {
     Short,
     Word,
     /// Seconds, with a decimal point or not.
@@ -58,14 +58,14 @@ enum Size {
 }
 
 /// A number at a fixed place.
-struct Number { key: &'static str, label: &'static str, group: &'static str, at: usize, size: Size, highest: i64, note: &'static str }
+pub(super) struct Number { pub(super) key: &'static str, pub(super) label: &'static str, pub(super) group: &'static str, pub(super) at: usize, pub(super) size: Size, pub(super) highest: i64, pub(super) note: &'static str }
 
-const fn stat(key: &'static str, label: &'static str, group: &'static str, at: usize, size: Size, highest: i64, note: &'static str) -> Number {
+pub(super) const fn stat(key: &'static str, label: &'static str, group: &'static str, at: usize, size: Size, highest: i64, note: &'static str) -> Number {
     Number { key, label, group, at, size, highest, note }
 }
 
 impl Number {
-    fn read(&self, data: &[u8], base: usize) -> Result<i64> {
+    pub(super) fn read(&self, data: &[u8], base: usize) -> Result<i64> {
         let at = base + self.at;
         Ok(match self.size {
             Size::Short => i64::from(data.u16(at)?),
@@ -74,14 +74,14 @@ impl Number {
         })
     }
 
-    fn show(&self, data: &[u8], base: usize) -> Result<Value> {
+    pub(super) fn show(&self, data: &[u8], base: usize) -> Result<Value> {
         let value = self.read(data, base)?;
         let shown = if matches!(self.size, Size::Seconds | Size::Time) { time_field(self.key, value, self.group) } else { field(self.key, value, self.group, 0, self.highest.max(value)) };
         let shown = labeled(shown, self.label);
         Ok(if self.note.is_empty() { shown } else { noted(shown, self.note) })
     }
 
-    fn edit(&self, data: &mut [u8], base: usize, value: &Value, done: &mut Vec<String>) -> Result<()> {
+    pub(super) fn edit(&self, data: &mut [u8], base: usize, value: &Value, done: &mut Vec<String>) -> Result<()> {
         let (at, time) = (base + self.at, matches!(self.size, Size::Seconds | Size::Time));
         let value = clamp(value, 0, if time { LONGEST } else { self.highest.max(self.read(data, base)?) }, self.label)?;
         match self.size {
@@ -94,19 +94,19 @@ impl Number {
     }
 }
 
-fn show_all(numbers: &[Number], data: &[u8], base: usize) -> Result<Vec<Value>> {
+pub(super) fn show_all(numbers: &[Number], data: &[u8], base: usize) -> Result<Vec<Value>> {
     numbers.iter().map(|number| number.show(data, base)).collect()
 }
 
 /// One value among a few, shown as a list. The place of a name is its value.
-fn choice_field(key: &str, label: &str, group: &str, names: &[&str], at: Option<usize>, value: u32) -> Value {
+pub(super) fn choice_field(key: &str, label: &str, group: &str, names: &[&str], at: Option<usize>, value: u32) -> Value {
     let mut names: Vec<String> = names.iter().map(|name| (*name).into()).collect();
     let at = at.unwrap_or_else(|| { names.push(format!("Unknown ({value})")); names.len() - 1 });
     labeled(merge(&field(key, at, group, 0, names.len() as i64 - 1), json!({ "options": names })), label)
 }
 
 /// What a list was put on: nothing when it stays on a value we have no name for.
-fn chosen(value: &Value, names: &[&str], label: &str, done: &mut Vec<String>) -> Result<Option<usize>> {
+pub(super) fn chosen(value: &Value, names: &[&str], label: &str, done: &mut Vec<String>) -> Result<Option<usize>> {
     let at = clamp(value, 0, names.len() as i64, label)? as usize;
     Ok(names.get(at).map(|name| { done.push(format!("{label} = {name}")); at }))
 }
@@ -114,15 +114,15 @@ fn chosen(value: &Value, names: &[&str], label: &str, done: &mut Vec<String>) ->
 // ── Yes and no ──
 
 /// Names of one bit each, from the lowest bit of the first byte.
-struct Bits { id: &'static str, title: &'static str, note: &'static str, at: usize, names: &'static [&'static str] }
+pub(super) struct Bits { pub(super) id: &'static str, pub(super) title: &'static str, pub(super) note: &'static str, pub(super) at: usize, pub(super) names: &'static [&'static str] }
 
 impl Bits {
-    fn show(&self, data: &[u8]) -> Result<Value> {
+    pub(super) fn show(&self, data: &[u8]) -> Result<Value> {
         let entries = self.names.iter().enumerate().filter(|(_, name)| !name.is_empty()).map(|(bit, name)| Ok(toggle(bit, name, data.byte(self.at + bit / 8)? >> (bit % 8) & 1 == 1))).collect::<Result<_>>()?;
         Ok(panel(self.id, self.title, entries, self.note))
     }
 
-    fn edit(&self, data: &mut [u8], changes: &Value, done: &mut Vec<String>) -> Result<()> {
+    pub(super) fn edit(&self, data: &mut [u8], changes: &Value, done: &mut Vec<String>) -> Result<()> {
         let mut count = 0;
         for (key, value) in each(changes, self.id) {
             let bit = key.parse::<usize>().ok().filter(|bit| self.names.get(*bit).is_some_and(|name| !name.is_empty())).ok_or_else(|| Error::new(format!("{} has no line {key}.", self.title)))?;
@@ -137,12 +137,12 @@ impl Bits {
 }
 
 /// The lines of a panel that are not ticked yet, ready for a preset.
-fn left_in(panel: &Value) -> Map<String, Value> {
+pub(super) fn left_in(panel: &Value) -> Map<String, Value> {
     crate::js::list(&panel["entries"]).iter().filter(|entry| entry["toggle"] == true && entry["value"] == 0).map(|entry| (entry["key"].string(), 1.into())).collect()
 }
 
 /// A preset that ticks every line left in some panels.
-fn tick_all(id: &str, name: &str, icon: &str, note: &str, panels: &[Value], wanted: &[&str]) -> Option<Value> {
+pub(super) fn tick_all(id: &str, name: &str, icon: &str, note: &str, panels: &[Value], wanted: &[&str]) -> Option<Value> {
     let left: Map<String, Value> = panels.iter().filter(|panel| wanted.contains(&panel["id"].text())).filter_map(|panel| Some((panel["id"].string(), left_in(panel))).filter(|(_, left)| !left.is_empty()).map(|(id, left)| (id, left.into()))).collect();
     (!left.is_empty()).then(|| preset(id, name, icon, note, json!({ "panels": left })))
 }
@@ -164,12 +164,12 @@ fn wanted(table: &'static Table, offered: &[&str], change: &Value) -> Result<(u3
 }
 
 /// "box:12" is the line 12 of the box.
-fn at_ref(at: &str) -> Result<(&str, usize)> {
+pub(super) fn at_ref(at: &str) -> Result<(&str, usize)> {
     at.split_once(':').and_then(|(place, line)| Some((place, line.parse().ok()?))).ok_or_else(|| Error::new("This item is no longer in the inventory."))
 }
 
 /// {ref: value} for the items a preset changes.
-fn values(items: &[Value], wanted: impl Fn(&Value) -> bool, value: impl Fn(&Value) -> i64) -> Map<String, Value> {
+pub(super) fn values(items: &[Value], wanted: impl Fn(&Value) -> bool, value: impl Fn(&Value) -> i64) -> Map<String, Value> {
     items.iter().filter(|item| item["editable"] == true && wanted(item) && item["quantity"].as_i64().is_some_and(|now| now < value(item))).map(|item| (item["ref"].string(), value(item).into())).collect()
 }
 

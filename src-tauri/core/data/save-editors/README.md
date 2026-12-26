@@ -164,6 +164,13 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **Nightreign**: the size of a record depends on the game version (weapon 80 or 88, relic 72 or 80), and the editor picks the layout whose number of items is right.
 - **All**: numbers and quantities go up to 999999999. A value the save keeps on two bytes stops at the highest one it can hold, and the answer says so. Attributes stay between 1 and 99, because the game refuses more. Each file is written in one step (temporary file, then rename). Before each change, the page copies the save files to `<app data>/save-editor/backups/<editor>/<time>/`.
 
+## The Witcher 3, Devil May Cry and GTA: The Trilogy (0.6.4)
+
+- **The Witcher 3** (`Manual.….sav`, `AutoSave.0.sav`): every edition, on PS4, PS5 and PC, writes the same save, with or without the expansions. `witcher/engine` reads it (from another-life-w3, MIT or Apache-2.0). `items.json` holds item names met in real saves only: a name the game does not know would be an empty line in the bag. The level stops at the last line of the level table of the save itself.
+- **Devil May Cry HD Collection** (`FILENAME.DAT`): the three games use the same name, and the size of the file says which one it is (24,420, 10,504 and 18,992 bytes). The first game keeps the sum of its bytes, the second has no checksum, the third has one for each summary, each slot and the header, in an order that matters.
+- **GTA: The Trilogy** (`ue4savegame.ps4.sav`, `GTA3sf1.sav`, `GTAVCsf1.sav`, `GTASAsf1.sav`): an MD5 of the file, inverted in GTA III. The script variables are found by their names, which the game keeps in the save. The missions of the story are counted and never changed: a mission skipped that way can leave the story without its next call.
+- **DmC Definitive Edition** and **Devil May Cry 5** encrypt their saves with a key of their own that nobody has published. Their status is `locked`: the page explains it, and there is no editor behind it.
+
 ## Running an editor by hand
 
 ```

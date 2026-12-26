@@ -7,12 +7,14 @@
 mod bloodborne;
 mod common;
 mod des;
+mod devil_may_cry;
 mod ds1;
 mod ds2;
 mod ds3;
 mod er;
 mod god_of_war;
 pub(crate) mod gta6;
+mod gta_trilogy;
 mod gvas;
 mod lop;
 mod nr;
@@ -23,6 +25,7 @@ mod proto;
 mod resident_evil;
 mod resident_evil_classics;
 mod sekiro;
+mod witcher;
 mod wukong;
 
 use crate::app::{path_of, unknown, App};
@@ -51,14 +54,21 @@ macro_rules! resident_evil {
     };
 }
 
-const EDITORS: [Editor; 27] = [
+const EDITORS: [Editor; 34] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
+    Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
+    Editor { id: "gta-vice-city", inspect: gta_trilogy::vice::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::vice::catalog },
+    Editor { id: "gta-san-andreas", inspect: gta_trilogy::andreas::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::andreas::catalog },
     Editor { id: "bloodborne", inspect: bloodborne::inspect, apply: bloodborne::apply, catalog: bloodborne::catalog },
+    Editor { id: "devil-may-cry-1", inspect: devil_may_cry::first::inspect, apply: devil_may_cry::first::apply, catalog: devil_may_cry::first::catalog },
+    Editor { id: "devil-may-cry-2", inspect: devil_may_cry::second::inspect, apply: devil_may_cry::second::apply, catalog: devil_may_cry::second::catalog },
+    Editor { id: "devil-may-cry-3", inspect: devil_may_cry::third::inspect, apply: devil_may_cry::third::apply, catalog: devil_may_cry::third::catalog },
     Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
     Editor { id: "dark-souls-1", inspect: ds1::inspect, apply: ds1::apply, catalog: ds1::catalog },
     Editor { id: "dark-souls-2", inspect: ds2::inspect, apply: ds2::apply, catalog: ds2::catalog },
     Editor { id: "dark-souls-3", inspect: ds3::inspect, apply: ds3::apply, catalog: ds3::catalog },
     Editor { id: "sekiro", inspect: sekiro::inspect, apply: sekiro::apply, catalog: sekiro::catalog },
+    Editor { id: "witcher-3", inspect: witcher::inspect, apply: witcher::apply, catalog: witcher::catalog },
     Editor { id: "elden-ring", inspect: er::inspect, apply: er::apply, catalog: er::catalog },
     Editor { id: "nightreign", inspect: nr::inspect, apply: nr::apply, catalog: nr::catalog },
     Editor { id: "lies-of-p", inspect: lop::inspect, apply: lop::apply, catalog: lop::catalog },
@@ -113,10 +123,11 @@ pub fn catalog(id: &str) -> Result {
 /// (data000.bin, data001Slot.bin, data00-1.bin), God of War (memory.dat,
 /// GOWRSAVE10, SAVEDATA), GTA VI (SARC0000, memory.dat), the first Resident Evil
 /// games (SYSTEM.DAT, DATA0.DAT, savegame00.sav, savedata.bin,
-/// VMC0.card).
+/// VMC0.card), The Witcher 3 (Manual….sav), Devil May Cry (FILENAME.DAT), GTA:
+/// The Trilogy (GTA3sf1.sav).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || devil_may_cry::is_save(&name) || gta_trilogy::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {
@@ -331,7 +342,7 @@ impl App {
             return self.pick(Pick { title: crate::i18n::t("Choose the key file"), filters, ..Default::default() }).into_iter().next();
         }
         // userdata files have no extension: every file is shown for them.
-        let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" | "savegame00.sav" => Some("sav"), "data….bin" | "savedata.bin" => Some("bin"), "SYSTEM.DAT" | "DATA0.DAT" => Some("dat"), "VMC0.card" => Some("card"), _ => None };
+        let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" | "savegame00.sav" | "Manual….sav" => Some("sav"), "data….bin" | "savedata.bin" => Some("bin"), "SYSTEM.DAT" | "DATA0.DAT" | "FILENAME.DAT" => Some("dat"), "VMC0.card" => Some("card"), _ => None };
         let mut filters: Vec<(String, Vec<&'static str>)> = known.map(|extension| (kind.into(), vec![extension])).into_iter().collect();
         filters.push((crate::i18n::t("All files"), Vec::new()));
         let title = crate::i18n::t("Choose the decrypted {0} file").replace("{0}", if kind.is_empty() { "save" } else { kind });
