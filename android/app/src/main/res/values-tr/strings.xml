@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">Etkin VPN yok.</string>
     <string name="net_vpn_on">Etkin bir VPN var: PS5\'i gizleyebilir. Aktarımlar sırasında kapat.</string>
     <string name="net_vpn_settings">VPN ayarlarını aç</string>
+    <string name="log_empty">Henüz etkinlik yok.</string>
+    <string name="ports_busy">Başka bir aktarım veya eşleştirme PS5 bağlantı noktalarını zaten kullanıyor. Bitmesini bekleyin ya da önce durdurun.</string>
+    <string name="upload_state_done">Yükleme tamamlandı</string>
+    <string name="upload_state_error">Yükleme başarısız oldu</string>
 </resources>

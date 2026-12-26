@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">Niciun VPN activ.</string>
     <string name="net_vpn_on">Un VPN este activ: poate ascunde PS5. Oprește-l în timpul transferurilor.</string>
     <string name="net_vpn_settings">Deschide setările VPN</string>
+    <string name="log_empty">Încă nu există activitate.</string>
+    <string name="ports_busy">Un transfer sau o asociere folosește deja porturile PS5. Așteaptă să se termine sau oprește-l mai întâi.</string>
+    <string name="upload_state_done">Încărcare terminată</string>
+    <string name="upload_state_error">Încărcarea a eșuat</string>
 </resources>

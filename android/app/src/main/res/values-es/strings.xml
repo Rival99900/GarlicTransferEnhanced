@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">No hay VPN activa.</string>
     <string name="net_vpn_on">Hay una VPN activa: puede ocultar la PS5. Apágala durante las transferencias.</string>
     <string name="net_vpn_settings">Abrir ajustes de VPN</string>
+    <string name="log_empty">Aún no hay actividad.</string>
+    <string name="ports_busy">Una transferencia o un emparejamiento ya usa los puertos de la PS5. Espera a que termine o deténlo primero.</string>
+    <string name="upload_state_done">Subida terminada</string>
+    <string name="upload_state_error">Subida fallida</string>
 </resources>

@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">Ingen VPN är aktiv.</string>
     <string name="net_vpn_on">En VPN är aktiv: den kan dölja PS5:an. Stäng av den under överföringar.</string>
     <string name="net_vpn_settings">Öppna VPN-inställningar</string>
+    <string name="log_empty">Ingen aktivitet ännu.</string>
+    <string name="ports_busy">En överföring eller parkoppling använder redan PS5-portarna. Vänta tills den är klar, eller stoppa den först.</string>
+    <string name="upload_state_done">Sändning klar</string>
+    <string name="upload_state_error">Sändning misslyckades</string>
 </resources>

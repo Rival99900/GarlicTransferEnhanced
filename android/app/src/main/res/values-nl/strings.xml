@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">Geen VPN actief.</string>
     <string name="net_vpn_on">Er is een VPN actief: die kan de PS5 verbergen. Zet hem uit tijdens overdrachten.</string>
     <string name="net_vpn_settings">VPN-instellingen openen</string>
+    <string name="log_empty">Nog geen activiteit.</string>
+    <string name="ports_busy">Een overdracht of koppeling gebruikt de PS5-poorten al. Wacht tot die klaar is, of stop die eerst.</string>
+    <string name="upload_state_done">Upload voltooid</string>
+    <string name="upload_state_error">Upload mislukt</string>
 </resources>

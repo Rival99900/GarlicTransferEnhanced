@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">VPN ei ole käytössä.</string>
     <string name="net_vpn_on">VPN on käytössä: se voi piilottaa PS5:n. Sammuta se siirtojen ajaksi.</string>
     <string name="net_vpn_settings">Avaa VPN-asetukset</string>
+    <string name="log_empty">Ei vielä toimintaa.</string>
+    <string name="ports_busy">Siirto tai laiteparin muodostus käyttää jo PS5-portteja. Odota sen päättymistä tai pysäytä se ensin.</string>
+    <string name="upload_state_done">Lähetys valmis</string>
+    <string name="upload_state_error">Lähetys epäonnistui</string>
 </resources>

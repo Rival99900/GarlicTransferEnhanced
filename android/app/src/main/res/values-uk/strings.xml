@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">VPN не активний.</string>
     <string name="net_vpn_on">Активний VPN: він може приховати PS5. Вимикайте його під час передавання.</string>
     <string name="net_vpn_settings">Відкрити налаштування VPN</string>
+    <string name="log_empty">Поки що немає активності.</string>
+    <string name="ports_busy">Порти для PS5 вже зайняті іншою передачею або спарюванням. Дочекайтеся завершення або спершу зупиніть його.</string>
+    <string name="upload_state_done">Надсилання на PS5 завершено</string>
+    <string name="upload_state_error">Помилка надсилання на PS5</string>
 </resources>

@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">Nincs aktív VPN.</string>
     <string name="net_vpn_on">Aktív VPN van: elrejtheti a PS5-öt. Kapcsold ki az átvitelek idejére.</string>
     <string name="net_vpn_settings">VPN-beállítások megnyitása</string>
+    <string name="log_empty">Még nincs tevékenység.</string>
+    <string name="ports_busy">Egy átvitel vagy párosítás már használja a PS5 portjait. Várja meg a végét, vagy előbb állítsa le.</string>
+    <string name="upload_state_done">A feltöltés befejeződött</string>
+    <string name="upload_state_error">A feltöltés sikertelen</string>
 </resources>

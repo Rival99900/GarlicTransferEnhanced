@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">Tidak ada VPN aktif.</string>
     <string name="net_vpn_on">Ada VPN aktif: bisa menyembunyikan PS5. Matikan saat transfer.</string>
     <string name="net_vpn_settings">Buka pengaturan VPN</string>
+    <string name="log_empty">Belum ada aktivitas.</string>
+    <string name="ports_busy">Transfer atau pemasangan lain sudah memakai port PS5. Tunggu sampai selesai, atau hentikan dulu.</string>
+    <string name="upload_state_done">Unggahan selesai</string>
+    <string name="upload_state_error">Unggahan gagal</string>
 </resources>

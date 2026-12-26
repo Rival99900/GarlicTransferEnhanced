@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">有効な VPN はありません。</string>
     <string name="net_vpn_on">VPN が有効です: PS5 が見えなくなることがあります。転送中はオフにしてください。</string>
     <string name="net_vpn_settings">VPN 設定を開く</string>
+    <string name="log_empty">まだアクティビティはありません。</string>
+    <string name="ports_busy">別の転送またはペアリングが PS5 用ポートを使用中です。終わるまで待つか、先に停止してください。</string>
+    <string name="upload_state_done">アップロード完了</string>
+    <string name="upload_state_error">アップロード失敗</string>
 </resources>

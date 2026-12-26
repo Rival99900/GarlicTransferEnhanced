@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">没有启用的 VPN。</string>
     <string name="net_vpn_on">VPN 已启用：可能会让 PS5 不可见。传输时请关闭。</string>
     <string name="net_vpn_settings">打开 VPN 设置</string>
+    <string name="log_empty">暂无活动。</string>
+    <string name="ports_busy">已有传输或配对正在使用 PS5 端口。请等待其结束，或先将其停止。</string>
+    <string name="upload_state_done">上传完成</string>
+    <string name="upload_state_error">上传失败</string>
 </resources>

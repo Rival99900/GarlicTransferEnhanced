@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">Žádná VPN není aktivní.</string>
     <string name="net_vpn_on">Je aktivní VPN: může skrýt PS5. Během přenosů ji vypněte.</string>
     <string name="net_vpn_settings">Otevřít nastavení VPN</string>
+    <string name="log_empty">Zatím žádná aktivita.</string>
+    <string name="ports_busy">Porty pro PS5 už používá jiný přenos nebo párování. Počkejte, až skončí, nebo jej nejprve zastavte.</string>
+    <string name="upload_state_done">Nahrávání dokončeno</string>
+    <string name="upload_state_error">Nahrávání selhalo</string>
 </resources>

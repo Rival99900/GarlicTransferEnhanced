@@ -181,4 +181,8 @@
     <string name="net_vpn_ok">Κανένα ενεργό VPN.</string>
     <string name="net_vpn_on">Υπάρχει ενεργό VPN: μπορεί να κρύψει το PS5. Απενεργοποιήστε το στις μεταφορές.</string>
     <string name="net_vpn_settings">Άνοιγμα ρυθμίσεων VPN</string>
+    <string name="log_empty">Καμία δραστηριότητα ακόμη.</string>
+    <string name="ports_busy">Μια μεταφορά ή σύζευξη χρησιμοποιεί ήδη τις θύρες του PS5. Περιμένετε να τελειώσει ή σταματήστε την πρώτα.</string>
+    <string name="upload_state_done">Η αποστολή ολοκληρώθηκε</string>
+    <string name="upload_state_error">Η αποστολή απέτυχε</string>
 </resources>
