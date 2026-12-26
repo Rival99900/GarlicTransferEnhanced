@@ -1,6 +1,10 @@
 // Guided Save page: a save of the community (Save DB of GarlicSaves), or a
 // file of the player, in place of a save of the PS5. Connect, choose, upload:
 // the original save is always downloaded first.
+//
+// The worker of Settings makes the keys and signs the save: GarlicSaves, or a
+// jailbroken PS5 of the player. With the second one, nothing goes to
+// GarlicSaves until the player asks for the community saves.
 (function (root) {
   'use strict';
   const uiText = (source, ...values) => (root.GarlicI18n ? root.GarlicI18n.t(source, ...values)
@@ -17,11 +21,14 @@
     let phase: string = 'setup';
     let session = null, entries = [], users = [], selected = null, choice = null;
     let matches = [], generation = 0, downloaded = false, message = '';
-    let available = new Set(), showAll = false, checking = false, incomplete = false, choosing = false;
+    let available = new Set(), showAll = false, checking = false, incomplete = false, choosing = false, community = false;
     // Asked again after each wait: a cancel changes it.
     const at = name => phase === name;
     const running = () => RUNNING.includes(phase);
     const ownsTransfer = () => Boolean(session) && !['complete', 'error'].includes(phase);
+    const local = () => actions.worker().useRemoteOracle === false;
+    // The local worker needs no GarlicSaves account.
+    const allowed = () => actions.authorized() || local();
     const userName = user => (root.YouTubeMode?.enabled ? '' : user?.name) || uiText('PS5 user');
 
     // Function = Games
@@ -48,6 +55,21 @@
 
     // ---- Page ----
 
+    // Where the save goes, before anything is sent.
+    function renderWorker() {
+      const host = root.YouTubeMode?.enabled ? '' : actions.worker().oracleHost;
+      $('guidedWorker').classList.toggle('local', local());
+      $('guidedWorkerName').textContent = !local() ? uiText('Processed by GarlicSaves')
+        : host ? uiText`Processed on your network, by the jailbroken PS5 ${host}` : uiText('Processed on your network, by your jailbroken PS5');
+      $('guidedWorkerHint').textContent = local()
+        ? uiText('It makes the transfer keys, then decrypts and signs the replacement. Your saves and account IDs are not sent to GarlicSaves.')
+        : uiText('It receives the save to import and the PSN account ID, to sign the replacement and make the transfer keys. To keep everything on your network, turn off “Use remote oracle” in Settings and use a jailbroken PS5.');
+      $('guidedWorkerSettings').hidden = ownsTransfer();
+      $('guidedCommunity').hidden = !session || !local() || community || !games().length;
+      $('guidedCommunityBtn').textContent = actions.authorized() ? uiText('Look for community saves') : uiText('Sign in to GarlicSaves');
+      $('guidedCommunityBtn').disabled = actions.busy() || choosing;
+    }
+
     function renderConsoles() {
       const consoles = actions.consoles().filter(console => console.type === 'PS5');
       const target = actions.target();
@@ -69,12 +91,15 @@
     function renderGames() {
       const all = games();
       const matched = entry => available.has(entry.title.toUpperCase());
-      const visible = showAll ? [...all].sort((a, b) => Number(matched(b)) - Number(matched(a))) : all.filter(matched);
+      // Without the community saves, only an import can replace a save.
+      const every = showAll || !community;
+      const visible = every ? [...all].sort((a, b) => Number(matched(b)) - Number(matched(a))) : all.filter(matched);
       $('guidedGameList').replaceChildren(...visible.map(entry => {
         const user = users.find(user => same(user.id, entry.owner));
         const name = entry.name || entry.title;
         const game = choiceButton(name, `${entry.title} · ${userName(user)}`, () => selectGame(entry, user), selected?.entry.id === entry.id);
         game.disabled = !matched(entry) || choosing;
+        game.classList.toggle('fixed', !community);
         const own = document.createElement('button');
         own.type = 'button';
         own.textContent = uiText('Import my own save');
@@ -86,7 +111,7 @@
         row.append(game, own);
         return row;
       }));
-      $('guidedShowAll').hidden = !all.length;
+      $('guidedShowAll').hidden = !all.length || !community;
       $('guidedShowAll').textContent = showAll ? uiText('Show Save DB matches only') : uiText('Show all games');
       $('guidedShowAll').setAttribute('aria-pressed', String(showAll));
       $('guidedEmptyGames').hidden = visible.length > 0;
@@ -98,6 +123,8 @@
 
     function renderMatches() {
       $('guidedImportNotice').hidden = !choice?.inputs;
+      $('guidedImportNotice').textContent = local() ? uiText('Your jailbroken PS5 will process your file and resign it for this PS5 user.')
+        : uiText('GarlicSaves will process your file and resign it for this PS5 user.');
       $('guidedGameTitle').textContent = selected ? `${selected.entry.name || selected.entry.title} · ${selected.entry.title}` : '';
       $('guidedMatchList').replaceChildren(...matches.map(entry => choiceButton(entry.title,
         [entry.description || uiText('Community save'), uiText`${entry.score} points`].join(' · '), () => { choice = entry; render(); }, choice?.id === entry.id)));
@@ -106,14 +133,14 @@
     }
 
     function render() {
-      const authorized = actions.authorized();
       const step = !session || phase === 'browsing' ? 'Connect' : ['ready', 'uploading', 'complete'].includes(phase) ? 'Upload' : 'Choose';
       for (const name of ['Connect', 'Choose', 'Upload']) $(`guidedStep${name}`).setAttribute('aria-current', name === step ? 'step' : 'false');
-      $('guidedAuth').hidden = authorized;
-      $('guidedConsole').hidden = !authorized || Boolean(session);
+      $('guidedAuth').hidden = allowed();
+      $('guidedConsole').hidden = !allowed() || Boolean(session);
       $('guidedSignin').disabled = $('guidedFind').disabled = actions.busy();
       $('guidedGames').hidden = !session || !CHOOSING.includes(phase);
       $('guidedMatches').hidden = !['catalog', 'matches'].includes(phase);
+      renderWorker();
       renderConsoles();
       renderGames();
       renderMatches();
@@ -141,7 +168,7 @@
     // ---- Connect ----
 
     async function readGames() {
-      if (!actions.authorized() || actions.busy() || session || phase !== 'setup') return;
+      if (!allowed() || actions.busy() || session || phase !== 'setup') return;
       const target = actions.target();
       if (!target) return;
       if (target.pairing !== 'paired') {
@@ -178,6 +205,7 @@
 
     async function checkMatches() {
       const current = session;
+      community = true;
       checking = true;
       render();
       let result;
@@ -187,6 +215,14 @@
       incomplete = result.incomplete;
       checking = false;
       render();
+    }
+
+    /** Only on request with a local worker: the page says what is sent. */
+    async function lookForCommunity() {
+      if (!session || community || actions.busy()) return;
+      if (!actions.authorized()) { actions.signIn(); return; }
+      showAll = true;
+      await checkMatches();
     }
 
     async function selectImport(entry, user) {
@@ -240,7 +276,7 @@
       show('preparing', choice.inputs ? uiText('Verifying and resigning your imported save…')
         : uiText('Downloading and resigning the community save for your PS5 account…'));
       try {
-        const { slotCount } = await api.guidedPrepare(session.id, choice.id, choice.inputs);
+        const { slotCount } = await api.guidedPrepare(session.id, choice.id, choice.inputs, actions.worker());
         if (at('preparing')) show('ready', uiText`${slotCount} save slot(s) ready for your PS5 account. Other slots will be restored from your backup.`);
       } catch (error) { if (at('preparing')) fail(error); }
     }
@@ -271,7 +307,7 @@
           users = event.users || users;
           phase = 'games';
           message = '';
-          void checkMatches();
+          if (local()) render(); else void checkMatches();
         } else if (phase === 'backing' && downloaded) void finishBackup();
       }
       if (event.type === 'downloaded' && phase === 'backing' && event.entryIds?.includes(selected.entry.id)) downloaded = true;
@@ -281,7 +317,7 @@
       if (stopped && (running() || CHOOSING.includes(phase))) fail(event.message);
     }
 
-    /** The steps of the preparation at GarlicSaves. */
+    /** The steps of the preparation, at GarlicSaves or on the local worker. */
     function status(event) {
       if (phase === 'preparing' && ['status', 'error'].includes(event.type) && event.message) show(phase, said(event.message));
     }
@@ -300,7 +336,7 @@
       session = selected = choice = null;
       entries = []; users = []; matches = [];
       available = new Set();
-      showAll = checking = incomplete = downloaded = false;
+      showAll = checking = incomplete = downloaded = community = false;
       show('setup', '');
     }
 
@@ -308,6 +344,7 @@
       guidedSignin: actions.signIn, guidedFind: actions.discover, guidedPair: () => void readGames(), guidedBackup: () => void backup(),
       guidedUpload: () => void upload(), guidedReset: () => void reset(), guidedCancel: () => void cancel(),
       guidedShowAll: () => { showAll = !showAll; render(); },
+      guidedCommunityBtn: () => void lookForCommunity(), guidedWorkerSettings: actions.openWorkerSettings,
       guidedBackupLocation: () => { if (session) actions.openBackup(session.root); },
     })) $(id).addEventListener('click', action);
     return { render, handle, ownsTransfer, status };

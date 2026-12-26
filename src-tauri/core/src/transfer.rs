@@ -734,7 +734,11 @@ impl App {
                     add(&["--other"]);
                 }
                 add(&["--source", &files::text(&source)]);
-                if !external && kind != "other" {
+                // A save of another user is signed again at GarlicSaves: never
+                // when the person chose the local worker.
+                if !external && kind != "other" && *options.key("useRemoteOracle") == false {
+                    add(&["--local-worker"]);
+                } else if !external && kind != "other" {
                     for (flag, name) in [("--server-url", "serverUrl"), ("--worker-key", "workerKey")] {
                         if options.key(name).truthy() {
                             add(&[flag, &text(name)]);

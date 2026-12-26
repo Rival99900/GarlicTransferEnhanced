@@ -219,8 +219,11 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - Save editor: decrypt, edit files, encrypt, resign for another account,
   ReRegion.
 - **Guided Save** page: replace a save of the PS5 with one of the community
-  (the Save DB of GarlicSaves) or with your own file, step by step. The original
-  is backed up and checked first. From GarlicTransfer 0.4.31.
+  (the Save DB of GarlicSaves) or with your own file, step by step. The
+  original is backed up and checked first. From GarlicTransfer 0.4.31. With a
+  local worker (a jailbroken PS5), everything stays on your network and no
+  GarlicSaves account is needed; only the search for community saves asks
+  GarlicSaves, and only when you start it.
 - A **status strip** on every page: the transfer or the save job that runs, its
   progress, its speed and the time left.
 - **Save Editor** page: Grand Theft Auto VI, God of War (2018), Ragnarök with

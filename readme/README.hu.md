@@ -248,7 +248,9 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Ez egy módosított változat, nem a hivatalos: a szerzője nem készíti, nem ellenőrzi és nem támogatja.
 - **Vezetett mentés** oldal: cserélj le egy PS5-mentést egy közösségire (a
   GarlicSaves Save DB-jéből) vagy a sajátodra, miután elkészült az eredeti
-  másolata.
+  másolata. Helyi workerrel (jailbreakelt PS5) minden a hálózatodon marad,
+  GarlicSaves-fiók nélkül; csak a közösségi mentések keresése fordul a
+  GarlicSaveshez, és csak akkor, ha te kéred.
 - Témák (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) és a
   közösség bővítményei, lásd: [SKINS.md](../docs/SKINS.md).
 - Felület 25 nyelven: English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi,

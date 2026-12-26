@@ -240,7 +240,10 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
     uživatele PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Toto je upravená verze, ne oficiální: její autor ji nevytváří, nekontroluje ani nepodporuje.
 - Stránka **Uložená hra s průvodcem**: nahraďte uloženou hru z PS5 hrou od
-  komunity (Save DB na GarlicSaves) nebo vlastní, po záloze originálu.
+  komunity (Save DB na GarlicSaves) nebo vlastní, po záloze originálu. S
+  lokálním workerem (PS5 s jailbreakem) zůstane vše ve vaší síti a účet
+  GarlicSaves není potřeba; s GarlicSaves se spojí jen hledání komunitních
+  uložených her, a až poté, co o něj požádáte.
 - Vzhledy (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) a
   doplňky komunity, viz [SKINS.md](../docs/SKINS.md).
 - Rozhraní ve 25 jazycích: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,

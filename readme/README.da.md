@@ -239,7 +239,10 @@ nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
     PS5-brugeren.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dette er en ændret version, ikke den officielle: forfatteren laver, kontrollerer eller understøtter den ikke.
 - Siden **Guidet save**: erstat en PS5-save med en fra fællesskabet (Save DB
-  hos GarlicSaves) eller din egen, efter en sikkerhedskopi af originalen.
+  hos GarlicSaves) eller din egen, efter en sikkerhedskopi af originalen. Med
+  en lokal worker (en jailbreaket PS5) bliver alt på dit netværk, uden
+  GarlicSaves-konto; kun søgningen efter fællesskabets saves kontakter
+  GarlicSaves, og først når du beder om det.
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) og
   tilføjelser fra fællesskabet, se [SKINS.md](../docs/SKINS.md).
 - Brugerflade på 25 sprog: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,

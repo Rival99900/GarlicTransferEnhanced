@@ -259,7 +259,10 @@ erste **0.4.30**.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dies ist eine veränderte Version, nicht die offizielle: Ihr Autor erstellt, prüft und unterstützt sie nicht.
 - Seite **Geführter Spielstand**: Ersetze einen PS5-Spielstand durch einen aus
   der Community (Save DB von GarlicSaves) oder durch deinen eigenen; das
-  Original wird vorher gesichert.
+  Original wird vorher gesichert. Mit einem lokalen Worker (gejailbreakte PS5)
+  bleibt alles in deinem Netzwerk, ganz ohne GarlicSaves-Konto; nur die Suche
+  nach Community-Spielständen fragt GarlicSaves, und erst, wenn du sie
+  startest.
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)
   und Community-Add-ins, siehe [SKINS.md](../docs/SKINS.md).
 - Oberfläche in 25 Sprachen: English, Čeština, Dansk, Deutsch, Ελληνικά,

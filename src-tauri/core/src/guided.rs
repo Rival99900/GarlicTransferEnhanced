@@ -135,15 +135,18 @@ fn download(settings: &Value, title: &str, id: u64, output: &Path, cancel: &Canc
     })
 }
 
-/// The save slots of a decrypted archive: name in lower case, folder.
-fn slots(folder: &Path, title: &str, platform: &str, cancel: &Cancel) -> Result<Vec<(String, PathBuf)>> {
+/// A save slot of a decrypted archive: `key` finds it again among others,
+/// `name` is the one of its encrypted file.
+struct Slot { key: String, name: String, root: PathBuf }
+
+fn slots(folder: &Path, title: &str, platform: &str, cancel: &Cancel) -> Result<Vec<Slot>> {
     let scan = workspace::scan(folder, cancel)?.checked()?;
     let roots = scan.exact_saves();
     let metadata = scan.files.iter().filter(|(path, _)| files::name_of(path).eq_ignore_ascii_case("param.sfo")).count();
     if roots.is_empty() || roots.len() != metadata {
         bail!("Each save slot needs its own sce_sys/param.sfo.");
     }
-    let mut slots: Vec<(String, PathBuf)> = Vec::new();
+    let mut slots: Vec<Slot> = Vec::new();
     for root in &roots {
         let sfo = workspace::read_sfo(&root.join("sce_sys/param.sfo"))?;
         let mut name = sfo.directory;
@@ -154,15 +157,17 @@ fn slots(folder: &Path, title: &str, platform: &str, cancel: &Cancel) -> Result<
         }
         if details.key("encrypted_name").truthy() {
             name = details["encrypted_name"].string();
+        } else if platform == "ps5" && !name.to_lowercase().starts_with("sdimg_") {
+            name = format!("sdimg_{name}");
         }
         let key = slot_key(&name);
         if !layout::save_name(&name) || key.is_empty() || platform == "ps4" && key.ends_with(".bin") {
             bail!("The archive does not identify a valid save slot name.");
         }
-        if slots.iter().any(|(other, _)| *other == key) {
+        if slots.iter().any(|slot| slot.key == key) {
             bail!("The archive contains duplicate save slot names.");
         }
-        slots.push((key, root.clone()));
+        slots.push(Slot { key, name, root: root.clone() });
     }
     if scan.files.iter().any(|(path, _)| roots.iter().filter(|root| path.starts_with(root)).count() != 1) {
         bail!("Keep each save slot in its own folder with its metadata and files.");
@@ -216,12 +221,25 @@ impl App {
         }
     }
 
+    /// The worker that the page shows: the GarlicSaves volunteers, or the
+    /// jailbroken PS5 of the person. Its choice wins over the saved settings.
+    fn guided_worker(&self, shown: &Value) -> Value {
+        let mut settings = self.load();
+        for name in ["useRemoteOracle", "oracleHost"] {
+            if !shown.key(name).is_null() {
+                settings[name] = shown[name].clone();
+            }
+        }
+        settings
+    }
+
     fn guided_begin(&self, host: &Value) -> Result {
         if !crate::console::valid_id(host) {
             bail!("Select a paired PS5 with a known console ID.");
         }
         let settings = self.load();
-        if !settings.key("workerKey").truthy() || !settings.key("installationId").truthy() {
+        // A local worker needs no account: only the community saves do.
+        if settings["useRemoteOracle"] != false && (!settings.key("workerKey").truthy() || !settings.key("installationId").truthy()) {
             bail!("Sign in to GarlicSaves first.");
         }
         let backups = self.library()?.root.join("Guided Backups");
@@ -268,7 +286,7 @@ impl App {
         self.change_guided(id, |session| session.prepared = None);
         let folder = files::temporary_folder(&session.root, "replacement-")?;
         let result = self.operation(None, |cancel| {
-            let made = self.replacement(&backup, entry, &inputs, &folder, cancel);
+            let made = self.replacement(&self.guided_worker(options.key("worker")), &backup, entry, &inputs, &folder, cancel);
             made.inspect_err(|error| if !cancel.stopped() { self.host.emit(CHANNEL, json!({ "type": "error", "message": error.message })) })
         });
         for name in ["workspace", "result"] {
@@ -285,17 +303,17 @@ impl App {
 
     /// Gets the replacement, then signs each of its slots for the account of
     /// the original; the files to send end in `folder`/encrypted.
-    fn replacement(&self, backup: &Backup, entry: Option<u64>, inputs: &[PathBuf], folder: &Path, cancel: &Cancel) -> Result {
-        let settings = self.load();
+    fn replacement(&self, settings: &Value, backup: &Backup, entry: Option<u64>, inputs: &[PathBuf], folder: &Path, cancel: &Cancel) -> Result {
+        let local = settings["useRemoteOracle"] == false;
         let platform = title_platform(&backup.title).unwrap_or("ps5");
-        let setup = Setup::read(&merge(&settings, json!({ "useRemoteOracle": true, "accountId": backup.account, "useCurrentAccount": false,
+        let setup = Setup::read(&merge(settings, json!({ "accountId": backup.account, "useCurrentAccount": false,
             "targetTitleId": "", "replacementKeystone": null })))?.on(CHANNEL);
         let mut source = folder.join("workspace");
         // Keeps the temporary folder of a decryption until the end.
         let mut decrypted = None;
         if let Some(entry) = entry {
             let archive = folder.join("community.zip");
-            download(&settings, &backup.title, entry, &archive, cancel)?;
+            download(settings, &backup.title, entry, &archive, cancel)?;
             self.zip(cancel, "extract-community", &[&archive, &source])?;
         } else {
             let zips = inputs.iter().filter(|file| files::name_of(file).to_lowercase().ends_with(".zip")).count();
@@ -321,18 +339,19 @@ impl App {
         let slots = slots(&source, &backup.title, platform, cancel)?;
         let images = folder.join("encrypted");
         std::fs::create_dir(&images)?;
-        for (slot, root) in &slots {
+        for slot in &slots {
             let (archive, result) = (folder.join("encrypted.zip"), folder.join("result"));
-            self.encrypt(&setup, root, None, &archive, true, cancel)?;
+            // GarlicSaves finds the name by itself, the local worker is told.
+            self.encrypt(&setup, &slot.root, local.then_some(slot.name.as_str()), &archive, true, cancel)?;
             self.zip(cancel, "extract", &[&archive, &result])?;
             let (image, key) = encrypted_result(&result, platform)?;
-            if slot_key(&files::name_of(&image)) != *slot {
-                bail!("GarlicSaves returned a different save slot.");
+            if slot_key(&files::name_of(&image)) != slot.key {
+                bail!("The save worker returned a different save slot.");
             }
             for file in std::iter::once(&image).chain(&key) {
                 let name = files::name_of(file);
                 if !layout::save_name(&name) {
-                    bail!("GarlicSaves returned an invalid save filename.");
+                    bail!("The save worker returned an invalid save filename.");
                 }
                 files::copy_new(file, &images.join(name))?;
             }
@@ -350,7 +369,8 @@ impl App {
             bail!("The receiving PS5 changed. Start again.");
         }
         let (backup, profile, root) = (session.still_there()?, session.profile()?, files::text(&session.root));
-        self.transfer_command("transfer:upload", &merge(options, json!({ "useRemoteOracle": true, "consoleManifest": true, "profileRoot": root, "libraryRoot": root,
+        let worker = self.guided_worker(options);
+        self.transfer_command("transfer:upload", &merge(options, json!({ "useRemoteOracle": worker["useRemoteOracle"], "oracleHost": worker["oracleHost"], "consoleManifest": true, "profileRoot": root, "libraryRoot": root,
             "metadata": files::text(profile.join("manifest.json")), "output": files::text(profile), "assets": files::text(session.root.join(layout::SAVES)),
             "storage": false, "userId": backup.user, "userName": "user", "entryIds": [backup.entry], "uploadKind": "external",
             "externalImage": files::text(images), "externalAccountId": backup.account, "titleId": backup.title, "historyTitles": [backup.title] })), &Value::Null)

@@ -27,6 +27,8 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   Resident Evil 0 and HD Remaster.
 - Android: the root answers are in the upload log, which can be copied.
 - iOS: `ios/MAINTAINER_GUIDE.md`, from the guide of @jxzvyy.
+- Guided Save: a line at the top says who processes the save, GarlicSaves or the local
+  worker, and what is sent.
 
 ### Modifications
 - iOS: maintained in this repository. The app has the version of the other apps and a
@@ -40,10 +42,18 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   screen on before Android 14.
 - Android: the Back button goes back to Discover. "Don't show again" remembers whether
   uploads use root.
+- Guided Save with a local worker: community saves are looked for only after **Look for
+  community saves**, which says what goes to GarlicSaves (the game IDs and the key).
+  Importing a save needs no GarlicSaves account.
 - Android: labels, checkboxes and the app name fit with large text and on 320 dp
   screens.
 
 ### Fixes
+- Guided Save follows "Use remote oracle": with it off, the pairing, the transfer keys,
+  the decryption, the signature and the upload go through the jailbroken PS5. They
+  always went to GarlicSaves (earthonion/GarlicTransfer#124).
+- Upload: with a local worker, a save of another user found by its old metadata is no
+  longer signed again at GarlicSaves without asking. The upload stops and says so.
 - iOS: the wait asked by GarlicSaves (HTTP 429) was kept without a limit, so the app
   could refuse to send saves for days, also after a restart. It is kept for an hour at
   most, and forgotten as soon as a job is accepted. The message gives the minutes.

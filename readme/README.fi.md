@@ -247,7 +247,9 @@ ensimmäinen on **0.4.30**.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Tämä on muokattu versio, ei virallinen: alkuperäinen tekijä ei tee, tarkista eikä tue sitä.
 - **Ohjattu tallennus** -sivu: korvaa PS5-tallennus yhteisön tallennuksella
   (GarlicSavesin Save DB) tai omallasi, kun alkuperäisestä on ensin tehty
-  varmuuskopio.
+  varmuuskopio. Paikallisella workerilla (jailbreakattu PS5) kaikki pysyy
+  verkossasi ilman GarlicSaves-tiliä; vain yhteisön tallennusten haku ottaa
+  yhteyttä GarlicSavesiin, ja vasta kun pyydät sitä.
 - Teemat (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) ja
   yhteisön lisäosat, katso [SKINS.md](../docs/SKINS.md).
 - Käyttöliittymä 25 kielellä: English, Čeština, Dansk, Deutsch, Ελληνικά,

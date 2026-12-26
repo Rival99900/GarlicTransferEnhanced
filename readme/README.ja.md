@@ -218,7 +218,7 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
   - **GTA VI**：ガレージの車を3Dで表示（追加、パーツ、塗装の仕上げ、ナンバープレート）、ほかの人物の見た目。**God of War**：能力値を編集できるルーン。**Bloodborne**：血晶石、Gem Forge、聖杯。
   - ライブラリのセーブは、PS5ユーザーの名前付きで、アカウントとスロットごとに並びます。
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). これは改変版で、公式版ではありません。原作者は制作、確認、サポートを行っていません。
-- **ガイド付きセーブ** ページ：PS5のセーブデータを、コミュニティのもの（GarlicSavesのSave DB）や自分のものに置き換えます。先に元のデータをバックアップします。
+- **ガイド付きセーブ** ページ：PS5のセーブデータを、コミュニティのもの（GarlicSavesのSave DB）や自分のものに置き換えます。先に元のデータをバックアップします。ローカルワーカー（ジェイルブレイク済みPS5）を使うと、GarlicSavesアカウントなしですべてがネットワーク内で完結します。GarlicSavesに接続するのは、自分でコミュニティのセーブデータを検索したときだけです。
 - スキン（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）と
   コミュニティのアドイン。[SKINS.md](../docs/SKINS.md) を参照。
 - 25 言語のインターフェース：English、Čeština、Dansk、Deutsch、Ελληνικά、

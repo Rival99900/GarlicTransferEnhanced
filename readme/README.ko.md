@@ -202,7 +202,9 @@ GarlicTransfer 0.4.28과 비교한 내용입니다. Enhanced 버전은 GarlicTra
   - **GTA VI**: 3D로 보는 차고의 자동차(추가, 부품, 도장 마감, 번호판)와 다른 인물의 외모. **God of War**: 수치를 편집할 수 있는 룬. **Bloodborne**: 혈정석, Gem Forge, 성배.
   - 라이브러리의 세이브는 PS5 사용자 이름과 함께 계정별, 슬롯별로 정리됩니다.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). 이것은 수정된 버전이며 공식 버전이 아닙니다. 원작자가 만들거나 확인하거나 지원하지 않습니다.
-- **안내형 세이브** 페이지: PS5 세이브를 커뮤니티 세이브(GarlicSaves의 Save DB)나 내 세이브로 바꿉니다. 먼저 원본을 백업합니다.
+- **안내형 세이브** 페이지: PS5 세이브를 커뮤니티 세이브(GarlicSaves의 Save DB)나 내 세이브로 바꿉니다. 먼저
+  원본을 백업합니다. 로컬 워커(탈옥한 PS5)를 쓰면 GarlicSaves 계정 없이 모든 작업이 내 네트워크 안에서 끝납니다.
+  GarlicSaves에는 커뮤니티 세이브 찾기를 직접 눌렀을 때만 연결합니다.
 - 스킨(Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)과
   커뮤니티 애드인, [SKINS.md](../docs/SKINS.md) 참고.
 - 25개 언어 인터페이스: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,

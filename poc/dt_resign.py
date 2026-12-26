@@ -437,6 +437,10 @@ def auto_resign_entry_if_needed(root, metadata_path, entry_id, dest_user_id, ser
     if existing is not None:
         return existing
 
+    # The local worker is chosen: the save does not go to GarlicSaves by itself.
+    if not worker_key:
+        raise ResignError("The selected save belongs to another PSN account. Decrypt, resign and encrypt it before uploading.")
+
     dest_account = account_id_hex(metadata_path, dest_user_id)
     _, entry = read_manifest_entry(root, entry_id)
 

@@ -244,7 +244,9 @@ sürüm **0.4.30**'dur.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Bu, resmî sürüm değil, değiştirilmiş bir sürümdür: yazarı onu yapmaz, denetlemez ve desteklemez.
 - **Rehberli kayıt** sayfası: bir PS5 kaydını topluluktan bir kayıtla
   (GarlicSaves Save DB) veya kendi kaydınla değiştir; önce orijinalin yedeği
-  alınır.
+  alınır. Yerel bir worker ile (jailbreak yapılmış PS5) her şey ağında kalır,
+  GarlicSaves hesabı gerekmez; GarlicSaves'e yalnızca topluluk kayıtlarını
+  aradığında bağlanılır.
 - Temalar (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) ve
   topluluk eklentileri, bkz. [SKINS.md](../docs/SKINS.md).
 - 25 dilde arayüz: English, Čeština, Dansk, Deutsch, Ελληνικά, Español, Suomi,

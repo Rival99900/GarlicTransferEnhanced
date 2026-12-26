@@ -19,6 +19,8 @@ function fixture() {
   const $ = id => doc.getElementById(id);
   return { doc, $ };
 }
+const ONLINE = { useRemoteOracle: true, oracleHost: '' };
+const LOCAL = { useRemoteOracle: false, oracleHost: '192.168.1.30' };
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 test('guided page only enables PS5 upload after a verified backup and prepared replacement', async () => {
@@ -36,7 +38,7 @@ test('guided page only enables PS5 upload after a verified backup and prepared r
     guidedPrepare: async (_id, entryId) => { assert.equal(entryId, 7); events.push('prepared'); return { slotCount: 1 }; },
   };
   const actions = {
-    authorized: () => true, busy: () => false, consoles: () => [],
+    authorized: () => true, worker: () => ONLINE, busy: () => false, consoles: () => [],
     target: () => ({ hostId: 'AABBCCDDEEFF', pairing: 'paired' }),
     browse: async () => { events.push('browse'); return true; },
     download: async ids => { assert.deepEqual(ids, [3]); events.push('download'); return true; },
@@ -83,7 +85,7 @@ test('a game without a community match can import a user-selected file', async (
     guidedBackup: async () => {},
     guidedPrepare: async (...args) => { prepared = args; return { slotCount: 1 }; },
   }, actions: {
-    authorized: () => true, busy: () => false, consoles: () => [],
+    authorized: () => true, worker: () => ONLINE, busy: () => false, consoles: () => [],
     target: () => ({ hostId: 'AABBCCDDEEFF', pairing: 'paired' }),
     browse: async () => true, chooseImport: async () => inputs, download: async () => true, finish: async () => {},
   } });
@@ -101,6 +103,55 @@ test('a game without a community match can import a user-selected file', async (
   view.handle({ type: 'entries', entries: [{ ...game, libraryEntryId: 12 }], users: [user] });
   view.handle({ type: 'ready' }); await tick();
   view.handle({ type: 'done' }); await tick();
-  assert.deepEqual(prepared, ['local-source', undefined, inputs]);
+  assert.deepEqual(prepared, ['local-source', undefined, inputs, ONLINE]);
+  assert.equal($('guidedUpload').disabled, false);
+});
+
+test('with a local worker nothing goes to GarlicSaves until the player asks for community saves', async () => {
+  const { doc, $ } = fixture();
+  const user = { id: 'aabbccdd', accountId: '0102030405060708' };
+  const game = { id: 9, owner: user.id, kind: 'save', title: 'PPSA54321' };
+  const inputs = ['/synthetic/personal-save'];
+  const asked = [];
+  let account = false, prepared;
+  const view = create({ document: doc, api: {
+    guidedBegin: async () => ({ id: 'local-worker' }),
+    guidedAvailableTitles: async titles => { asked.push(...titles); return { titles }; },
+    guidedCatalog: async () => assert.fail('no catalog without a chosen game'),
+    guidedBackup: async () => {},
+    guidedPrepare: async (...args) => { prepared = args; return { slotCount: 1 }; },
+  }, actions: {
+    authorized: () => account, worker: () => LOCAL, signIn: () => { asked.push('sign in'); }, busy: () => false, consoles: () => [],
+    target: () => ({ hostId: 'AABBCCDDEEFF', pairing: 'paired' }),
+    browse: async () => true, chooseImport: async () => inputs, download: async () => true, finish: async () => {},
+  } });
+  view.render();
+  // No GarlicSaves account is needed, and the page says who works.
+  assert.equal($('guidedAuth').hidden, true);
+  assert.equal($('guidedConsole').hidden, false);
+  assert.match($('guidedWorkerName').textContent, /192\.168\.1\.30/);
+  $('guidedPair').click(); await tick();
+  view.handle({ type: 'entries', entries: [game], users: [user] });
+  view.handle({ type: 'ready', users: [user] }); await tick();
+  assert.deepEqual(asked, []);
+  // Every game is there, ready for an import.
+  const [open, own] = $('guidedGameList').children[0].children;
+  assert.deepEqual([open.disabled, own.disabled, $('guidedCommunity').hidden], [true, false, false]);
+
+  $('guidedCommunityBtn').click(); await tick();
+  assert.deepEqual(asked, ['sign in']);
+  account = true;
+  $('guidedCommunityBtn').click(); await tick();
+  assert.deepEqual(asked, ['sign in', game.title]);
+  assert.equal($('guidedCommunity').hidden, true);
+  assert.equal($('guidedGameList').children[0].children[0].disabled, false);
+
+  $('guidedGameList').children[0].children[1].click(); await tick();
+  $('guidedBackup').click(); await tick();
+  view.handle({ type: 'downloaded', entryIds: [9] });
+  view.handle({ type: 'entries', entries: [{ ...game, libraryEntryId: 12 }], users: [user] });
+  view.handle({ type: 'ready' }); await tick();
+  view.handle({ type: 'done' }); await tick();
+  assert.deepEqual(prepared, ['local-worker', undefined, inputs, LOCAL]);
   assert.equal($('guidedUpload').disabled, false);
 });

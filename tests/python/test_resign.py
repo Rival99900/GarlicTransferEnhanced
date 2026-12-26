@@ -245,6 +245,21 @@ class ResignTests(unittest.TestCase):
                     )
             resign.assert_not_called()
 
+    def test_a_local_worker_never_sends_a_save_of_another_user_to_garlicsaves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            metadata = self.make_library(root)
+            self.set_console_row(metadata, 162)
+            with patch("poc.dt_resign.resign_file") as resign:
+                with self.assertRaisesRegex(ValueError, "^The selected save belongs to another PSN account"):
+                    create_filtered_metadata(
+                        root / "upload.db", metadata, DEST_USER, "tester", [162], root, root / "upload.json", local_worker=True,
+                    )
+                create_filtered_metadata(
+                    root / "own.db", metadata, SOURCE_USER, "tester", [162], root, root / "own.json", local_worker=True,
+                )
+            resign.assert_not_called()
+
     def test_require_wellformed_rejects_malformed_file_lists(self):
         good = {"path": f"/user/home/{SOURCE_USER}/savedata_prospero/{TITLE_ID}/sdimg_TEST", "file": "sdimg_TEST"}
         _require_wellformed({"files": [good]}, IDENTITY)

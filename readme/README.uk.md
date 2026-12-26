@@ -243,7 +243,10 @@ GarlicTransfer і завжди вищі за його останню версі�
     іменем користувача PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Це змінена версія, а не офіційна: її автор не робить, не перевіряє й не підтримує її.
 - Сторінка **Покрокова заміна**: замініть збереження PS5 збереженням спільноти
-  (Save DB на GarlicSaves) або власним; спершу робиться копія оригіналу.
+  (Save DB на GarlicSaves) або власним; спершу робиться копія оригіналу. З
+  локальним воркером (PS5 із джейлбрейком) усе залишається у вашій мережі, без
+  облікового запису GarlicSaves; до GarlicSaves звертається лише пошук
+  збережень спільноти, і лише на ваш запит.
 - Теми (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) і
   доповнення спільноти, див. [SKINS.md](../docs/SKINS.md).
 - Інтерфейс 25 мовами: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,

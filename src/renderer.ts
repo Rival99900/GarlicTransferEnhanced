@@ -2485,12 +2485,12 @@ function pairingActionAllowed(console) {
 }
 
 // Function = Pair Console
-async function pairLocatedConsole(console, forceRemote = false) {
+async function pairLocatedConsole(console) {
   const current = currentPairingConsole(console);
   if (!pairingActionAllowed(current) || !['unpaired', 'previous'].includes(current.pairing)) return;
   selectTransferConsole(current);
   const request = ++pairingActionVersion;
-  const selected = { ...options(), ...(forceRemote ? { useRemoteOracle: true } : {}) };
+  const selected = options();
   activeTransfer = 'pair';
   showPairingModal();
   busy(true);
@@ -3277,6 +3277,12 @@ if (window.GarlicGuidedMode && window.saveTransfer.guidedBegin) {
     document, api: window.saveTransfer,
     actions: {
       authorized: () => Boolean(controls.workerKey.value.trim() && controls.installationId.value),
+      worker: () => ({ useRemoteOracle: controls.useRemoteOracle.checked, oracleHost: controls.oracleHost.value.trim() }),
+      openWorkerSettings: () => {
+        showPage('settings');
+        controls.useRemoteOracle.scrollIntoView({ block: 'center' });
+        controls.useRemoteOracle.focus({ preventScroll: true });
+      },
       busy: () => Boolean(activeTransfer || transferStartLocked() || discoveryPending || deviceAuthorizationPending),
       sessionOpen: () => browseSessionActive,
       consoles: () => locatedConsoles,
@@ -3284,9 +3290,9 @@ if (window.GarlicGuidedMode && window.saveTransfer.guidedBegin) {
       select: console => { selectTransferConsole(console); guidedMode.render(); },
       discover: () => controls.discoverBtn.click(),
       signIn: () => showAuthorizationRequired(),
-      pair: console => pairLocatedConsole(console, true),
+      pair: console => pairLocatedConsole(console),
       browse: session => browseSaves(false, {
-        ...options(), useRemoteOracle: true, consoleManifest: true, profileRoot: session.root, libraryRoot: session.root,
+        ...options(), consoleManifest: true, profileRoot: session.root, libraryRoot: session.root,
         output: session.output, metadata: session.metadata, assets: session.assets,
       }),
       download: ids => startDownload(ids),

@@ -243,7 +243,10 @@ GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
     PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). To zmodyfikowana wersja, nie oficjalna: jej autor jej nie tworzy, nie sprawdza ani nie wspiera.
 - Strona **Zapis z przewodnikiem**: zastąp zapis z PS5 zapisem społeczności
-  (Save DB w GarlicSaves) lub własnym, po wykonaniu kopii oryginału.
+  (Save DB w GarlicSaves) lub własnym, po wykonaniu kopii oryginału. Z
+  lokalnym workerem (PS5 z jailbreakiem) wszystko zostaje w twojej sieci, bez
+  konta GarlicSaves; z GarlicSaves łączy się tylko szukanie zapisów
+  społeczności i tylko na twoje żądanie.
 - Skórki (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) i
   dodatki społeczności, zobacz [SKINS.md](../docs/SKINS.md).
 - Interfejs w 25 językach: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,

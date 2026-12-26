@@ -513,3 +513,92 @@ fn a_community_save_replaces_the_original_only_after_its_backup() {
     std::fs::rename(&original, original.with_file_name("sdimg_OTHER")).unwrap();
     assert!(prepare(json!({ "entryId": 7 })).unwrap_err().starts_with("The original backup has changed"));
 }
+
+/// The helper of a jailbroken PS5: the save jobs of its port 9023.
+fn local_worker(orders: Arc<Mutex<Vec<String>>>) {
+    fn send(socket: &mut TcpStream, message: Value) {
+        let body = message.to_string();
+        let _ = socket.write_all(&[&(body.len() as u32).to_be_bytes()[..], body.as_bytes()].concat());
+    }
+    fn read(socket: &mut TcpStream) -> Option<Value> {
+        let mut size = [0; 4];
+        socket.read_exact(&mut size).ok()?;
+        let mut data = vec![0; u32::from_be_bytes(size) as usize];
+        socket.read_exact(&mut data).ok()?;
+        serde_json::from_slice(&data).ok()
+    }
+    let listener = TcpListener::bind("127.0.0.1:9023").unwrap();
+    std::thread::spawn(move || for socket in listener.incoming() {
+        let mut socket = socket.unwrap();
+        send(&mut socket, json!({ "type": "hello", "protocol": "garlic-local-v1", "platform": "ps5", "capabilities": ["ps4"] }));
+        // A probe reads the greeting only.
+        let Some(job) = read(&mut socket) else { continue };
+        send(&mut socket, json!({ "type": "file_request", "job_id": job["id"] }));
+        let mut data = vec![0; read(&mut socket).unwrap()["size"].as_u64().unwrap() as usize];
+        socket.read_exact(&mut data).unwrap();
+        let sent = unzipped(&data);
+        let made = if job["operation"] == "decrypt" {
+            zipped(&saved(&sent[0].1))
+        } else {
+            let mut made = image(&sent, &account_of(job["params"]["account_id"].as_str().unwrap()));
+            made.resize(1_048_576, 0);
+            zipped(&vec![(job["params"]["savename"].as_str().unwrap().into(), made)])
+        };
+        orders.lock().unwrap().push(format!("{} {}", job["operation"].as_str().unwrap(), job["params"]["savename"].as_str().unwrap_or("")));
+        send(&mut socket, json!({ "type": "result_start", "job_id": job["id"], "size": made.len() }));
+        socket.write_all(&made).unwrap();
+        assert_eq!(read(&mut socket).unwrap()["type"], "result_ok");
+        send(&mut socket, json!({ "type": "status", "job_id": job["id"], "status": "done" }));
+    });
+}
+
+#[test]
+fn a_local_worker_keeps_guided_save_on_the_network() {
+    let f = Fixture::new();
+    let jobs = Arc::<Mutex<Vec<String>>>::default();
+    local_worker(jobs.clone());
+    let mut settings = f.call("settings:get", Value::Null).unwrap();
+    settings["serverUrl"] = json!(f.address);
+    f.call("settings:set", settings).unwrap();
+    f.call("settings:worker-mode", false.into()).unwrap();
+
+    // No GarlicSaves account: the original is backed up all the same.
+    let session = f.call("guided:begin", "AABBCCDDEEFF".into()).unwrap();
+    let manifest = PathBuf::from(session["metadata"].as_str().unwrap());
+    std::fs::create_dir_all(manifest.parent().unwrap()).unwrap();
+    let info = json!({ "user_id": 0xaabbccddu32, "user_name": "Test", "trophy_sync": 0, "account_id": 0, "login_id": "", "online_id": "Test", "avatar": "", "uuid": OWNER });
+    let device = json!({ "bd_drive": 1, "platform": "ps5", "device_id": "test", "network_type": 0, "direct_access": 0, "device_model": 0, "product_sub_code": 0 });
+    let user = json!({ "userId": "aabbccdd", "accountId": OWNER, "userInfo": info, "registry": {} });
+    std::fs::write(&manifest, json!({ "format": "garlic-console-manifest", "version": 2, "consoleId": "AABBCCDDEEFF", "deviceInfo": [device], "users": { "aabbccdd": user } }).to_string()).unwrap();
+    let original = PathBuf::from(session["assets"].as_str().unwrap()).join(OWNER).join(TITLE).join("sdimg_SLOT1");
+    std::fs::create_dir_all(original.parent().unwrap()).unwrap();
+    std::fs::write(&original, image(&save("sdimg_SLOT1", "mine"), OWNER)).unwrap();
+    f.call("guided:backup", json!({ "id": session["id"], "selection": { "libraryEntryId": gte_core::layout::save_id(OWNER, TITLE), "titleId": TITLE, "userId": "aabbccdd" } })).unwrap();
+
+    let own = f.root.join("sdimg_SLOT1");
+    std::fs::write(&own, image(&save("sdimg_SLOT1", "own"), TARGET)).unwrap();
+    let prepare = |more: Value| {
+        let mut options = json!({ "id": session["id"], "worker": { "useRemoteOracle": false, "oracleHost": "127.0.0.1" } });
+        options.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        f.call("guided:prepare", options)
+    };
+    assert_eq!(prepare(json!({ "inputs": [own] })).unwrap()["slotCount"], 1);
+    assert_eq!(*jobs.lock().unwrap(), ["decrypt ", "encrypt sdimg_SLOT1"]);
+    let made = files::entries(Path::new(session["root"].as_str().unwrap())).unwrap().into_iter().find(|entry| entry.name.starts_with("replacement-")).unwrap();
+    assert_eq!(content(&files::read(made.path.join("encrypted/sdimg_SLOT1")).unwrap()), (OWNER.into(), "own".into()));
+
+    // The transfer takes its keys from the same PS5.
+    let keys = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = keys.local_addr().unwrap().port();
+    let (asked, answer) = std::sync::mpsc::channel();
+    std::thread::spawn(move || { let _ = keys.accept(); let _ = asked.send(()); });
+    let options = json!({ "hostId": "AABBCCDDEEFF", "clientHost": "127.0.0.1", "useRemoteOracle": false, "oracleHost": "127.0.0.1", "oraclePort": port });
+    f.call("guided:upload", json!({ "id": session["id"], "options": options })).unwrap();
+    let heard = answer.recv_timeout(std::time::Duration::from_secs(20));
+    assert!(heard.is_ok(), "the upload asks the local worker for its keys: {:?}", f.host.calls("transfer:event"));
+    let _ = f.call("transfer:cancel", Value::Null);
+
+    // Only a community save asks GarlicSaves, and only with an account.
+    assert!(prepare(json!({ "entryId": 7 })).unwrap_err().starts_with("Sign in to GarlicSaves"));
+    assert_eq!(*f.orders.lock().unwrap(), Vec::<String>::new(), "nothing goes to GarlicSaves");
+}

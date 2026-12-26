@@ -127,7 +127,7 @@ function connect() {
     ...group('local', { localSaves: 'inventory', localProfiles: 'profiles', exportLocalSave: 'export', importLocalSave: 'import' }),
     ...group('guided', { guidedBegin: 'begin', guidedCatalog: 'catalog', guidedAvailableTitles: 'available-titles' }),
     guidedBackup: (id: string, selection: object) => call('guided:backup')({ id, selection }),
-    guidedPrepare: (id: string, entryId?: number, inputs?: string[]) => call('guided:prepare')({ id, entryId, inputs }),
+    guidedPrepare: (id: string, entryId?: number, inputs?: string[], worker?: object) => call('guided:prepare')({ id, entryId, inputs, worker }),
     guidedUpload: (id: string, options: object) => call('guided:upload')({ id, options }),
     onGuidedEvent: on('guided:event'),
     ...group('storage', { storageState: 'state', storageInventory: 'inventory', tempUsage: 'temp-usage', cleanTemp: 'temp-clean' }),

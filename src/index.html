@@ -102,6 +102,13 @@
             <li id="guidedStepUpload">Upload</li>
           </ol>
         </header>
+        <div id="guidedWorker" class="guided-worker" role="note">
+          <div>
+            <strong id="guidedWorkerName"></strong>
+            <p id="guidedWorkerHint" class="card-hint"></p>
+          </div>
+          <button id="guidedWorkerSettings" type="button">Change in Settings</button>
+        </div>
         <div class="guided-flow">
           <div id="guidedAuth" class="card guided-card">
             <h3>Sign in to GarlicSaves</h3>
@@ -119,6 +126,10 @@
           </div>
           <div id="guidedGames" class="card guided-card" hidden>
             <div class="guided-card-heading"><h3>Games on your PS5</h3><button id="guidedShowAll" type="button">Show all games</button></div>
+            <div id="guidedCommunity" class="guided-community" hidden>
+              <p class="card-hint">Community saves are on GarlicSaves. Looking for them sends the game IDs of this list and your GarlicSaves key, never your saves or your account IDs.</p>
+              <button id="guidedCommunityBtn" type="button"></button>
+            </div>
             <p id="guidedEmptyGames" class="guided-empty" hidden>No saved games with a linked PSN account were found.</p>
             <div id="guidedGameList" class="guided-choices"></div>
           </div>
@@ -126,7 +137,7 @@
             <h3 id="guidedGameTitle">Community saves</h3>
             <p id="guidedEmptyMatches" class="guided-empty" hidden>No community saves for this game ID.</p>
             <div id="guidedMatchList" class="guided-choices"></div>
-            <p id="guidedImportNotice" class="card-hint" hidden>GarlicSaves will process your file and resign it for this PS5 user.</p>
+            <p id="guidedImportNotice" class="card-hint" hidden></p>
             <p class="card-hint">The PS5 will restart after GarlicTransfer backs up the original save files.</p>
             <div class="guided-card-actions"><button id="guidedBackup" class="btn-primary" type="button" disabled>Back up &amp; prepare replacement</button></div>
           </div>

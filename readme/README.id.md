@@ -245,7 +245,10 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   - Save di Pustaka dikelompokkan per akun dan slot, dengan nama pengguna PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Ini versi yang dimodifikasi, bukan yang resmi: pembuatnya tidak membuat, memeriksa, atau mendukungnya.
 - Halaman **Save terpandu**: ganti save PS5 dengan save komunitas (Save DB di
-  GarlicSaves) atau milik Anda, setelah yang asli dicadangkan.
+  GarlicSaves) atau milik Anda, setelah yang asli dicadangkan. Dengan worker
+  lokal (PS5 yang di-jailbreak) semuanya tetap di jaringan Anda, tanpa akun
+  GarlicSaves; hanya pencarian save komunitas yang menghubungi GarlicSaves,
+  dan hanya saat Anda memintanya.
 - Skin (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic) dan
   add-in komunitas, lihat [SKINS.md](../docs/SKINS.md).
 - Antarmuka dalam 25 bahasa: English, Čeština, Dansk, Deutsch, Ελληνικά, Español,

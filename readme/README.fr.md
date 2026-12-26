@@ -260,7 +260,9 @@ première est donc la **0.4.30**.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). C’est une version modifiée, pas l’officielle : son auteur ne la fait pas, ne la vérifie pas et n’en assure pas le support.
 - Page **Save guidée** : remplacez une save de la PS5 par une save de la
   communauté (Save DB de GarlicSaves) ou par la vôtre, avec une sauvegarde de
-  l'originale d'abord.
+  l'originale d'abord. Avec un worker local (une PS5 jailbreakée), tout reste
+  sur votre réseau, sans compte GarlicSaves ; seule la recherche des saves de
+  la communauté contacte GarlicSaves, et seulement quand vous la demandez.
 - Skins (Spicy Garlic, Chill Onion, Onion, Green Onion, Evil Onion, Classic)
   et modules de la communauté, voir [SKINS.md](../docs/SKINS.md).
 - Interface en 25 langues : English, Čeština, Dansk, Deutsch, Ελληνικά,

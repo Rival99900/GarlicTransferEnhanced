@@ -184,7 +184,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
   - **GTA VI**：3D 显示车库里的汽车（添加、改装件、漆面、车牌），以及其他角色的外观。**战神**：可编辑属性的符文。**血源诅咒**：血晶石、Gem Forge、圣杯。
   - 库中的存档按账户和存档位排列，并显示 PS5 用户的名称。
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). 这是修改版，不是官方版本：原作者没有制作、检查或支持它。
-- **引导式存档** 页面：用社区存档（GarlicSaves 的 Save DB）或自己的存档替换 PS5 存档，并先备份原存档。
+- **引导式存档** 页面：用社区存档（GarlicSaves 的 Save DB）或自己的存档替换 PS5 存档，并先备份原存档。使用本地工作机（已越狱的 PS5）时，一切都留在你的网络中，无需 GarlicSaves 账号；只有在你主动查找社区存档时才会连接 GarlicSaves。
 - 皮肤（Spicy Garlic、Chill Onion、Onion、Green Onion、Evil Onion、Classic）
   和社区插件，见 [SKINS.md](../docs/SKINS.md)。
 - 界面支持 25 种语言：English、Čeština、Dansk、Deutsch、Ελληνικά、Español、

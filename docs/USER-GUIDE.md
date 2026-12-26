@@ -387,7 +387,7 @@ keeps every slot, and the list at the top chooses the slot.
 
 The **Guided Save** page (Alt+9) replaces a save of the PS5 in four steps:
 
-1. sign in to GarlicSaves;
+1. sign in to GarlicSaves (not needed with a local worker);
 2. choose your PS5, and pair it if needed;
 3. read its games, then choose a save of the community (Save DB) or your own;
 4. **Back up & prepare replacement**: the original is downloaded to its own
@@ -395,6 +395,25 @@ The **Guided Save** page (Alt+9) replaces a save of the PS5 in four steps:
 
 The PS5 can ask you to delete its copy of the save first. The backup of the original
 stays in its folder: **Open original backup** shows it.
+
+The page follows **Settings → Oracle → Use remote oracle**, and says at the top who
+processes the save:
+
+| | Use remote oracle on | Use remote oracle off (local worker) |
+|---|---|---|
+| Transfer keys | GarlicSaves | your jailbroken PS5 (port 9022) |
+| Decrypt and sign the replacement | GarlicSaves | your jailbroken PS5 (port 9023) |
+| GarlicSaves receives | the save to import, the PSN account ID | nothing |
+| GarlicSaves account | needed | not needed |
+| Community saves | looked for at once | only after **Look for community saves** |
+
+Community saves only exist on GarlicSaves. Looking for them sends the game IDs of the
+list and your GarlicSaves key, never your saves or your account IDs; the chosen one is
+then signed by your own PS5.
+
+The PS5 whose save is replaced restarts during the backup, and a restart ends a
+jailbreak: use another PS5 as the local worker. The app and the local worker talk
+without a password or encryption, so keep them on a network you trust.
 
 ## Android port
 
