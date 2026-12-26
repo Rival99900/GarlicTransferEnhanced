@@ -139,6 +139,8 @@ impl Props {
                 debug_assert_eq!(raw.len(), 4);
                 Data::Number((value.u64(0).unwrap_or(0) as i64 as f32).to_le_bytes().to_vec())
             }
+            // The play time of Lies of P.
+            (Data::Number(_), Data::Number(value)) if prop.kind.value == "DoubleProperty" => Data::Number((value.u64(0).unwrap_or(0) as i64 as f64).to_le_bytes().to_vec()),
             (Data::Number(raw), Data::Number(value)) => Data::Number(value[..raw.len()].to_vec()),
             (_, value) => value,
         };

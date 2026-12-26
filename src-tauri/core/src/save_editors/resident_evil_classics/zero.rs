@@ -124,6 +124,8 @@ fn sheet(data: &[u8], base: usize, slot: usize) -> Result<Value> {
     if !endless.is_empty() { presets.push(preset("ammo", "Infinite ammo and ribbons", "ammo", "The number the game itself uses for its infinite weapons.", json!({ "quantities": endless }))) }
     let stacked = values(&items, |item| item["stack"] == true && item["id"] != RIBBON, |_| 255);
     if !stacked.is_empty() { presets.push(preset("stacks", "Fill every stack", "bag", "255 of each, the most a place holds in the game.", json!({ "quantities": stacked }))) }
+    let run: Map<String, Value> = [("PlayTime", 7200), ("Saves", 0)].into_iter().filter(|(key, most)| fields.iter().any(|field| field["key"] == *key && field["value"].as_i64().is_some_and(|now| now > *most))).map(|(key, most)| (key.into(), most.into())).collect();
+    if !run.is_empty() && point != FINISHED { presets.push(preset("trophies", "Trophies: a perfect run", "trophy", "Two hours and no save: what the rank S and \"Save Your Prayers\" look at when the game ends.", json!({ "fields": run }))) }
     let mode = if data.byte(base + WESKER)? == 1 { "Wesker mode" } else { "Main game" };
     let warnings: Vec<&str> = if point == FINISHED { vec!["This slot is a finished game: \"Once Again\" starts a new one from it. Health and items only matter in a game in progress."] } else { vec![] };
     Ok(json!({ "id": slot.to_string(), "file": FILE, "name": if mode == "Main game" { "Rebecca and Billy" } else { "Wesker and Rebecca" }, "place": format!("Slot {}", slot + 1), "slot": slot + 1, "fields": fields, "inventory": items, "canAdd": OFFERED,

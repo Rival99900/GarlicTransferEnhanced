@@ -132,6 +132,8 @@ fn sheet(data: &[u8], base: usize, slot: usize) -> Result<Value> {
         if !add.is_empty() && add.len() <= free { presets.push(preset(id, name, icon, note, json!({ "add": add }))) }
     }
     if value("Daggers") < 99 { presets.push(preset("defense", "99 daggers and flash grenades", "dagger", "To break free each time.", json!({ "fields": { "Daggers": 99, "Flash": 99 } }))) }
+    let run: Map<String, Value> = [("PlayTime", 7200), ("Saves", 0)].into_iter().filter(|(key, most)| value(key) > *most).map(|(key, most)| (key.into(), most.into())).collect();
+    if !run.is_empty() { presets.push(preset("trophies", "Trophies: a perfect run", "trophy", "Two hours and no save: what \"Don't Stop Running\" and \"Ink is for Squids\" look at when the game ends.", json!({ "fields": run }))) }
     let warnings: Vec<&str> = if mode == 1 { vec!["In Real Survival, each item box holds its own items: this save can keep the ones of the other boxes elsewhere."] } else { vec![] };
     let saves = data.u32(base + SAVES)?;
     Ok(json!({ "id": slot.to_string(), "file": FILE, "name": name, "place": format!("Slot {}", slot + 1), "slot": slot + 1, "fields": fields, "inventory": items, "canAdd": OFFERED, "separateCopies": ["Weapons", "Healing", "Key items"],

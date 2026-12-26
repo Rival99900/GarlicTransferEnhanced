@@ -23,7 +23,7 @@ use Goal::{All, Named, Panel, Some as These};
 /// (editor, preset, name, note, what it needs)
 type Trophy = (&'static str, &'static str, &'static str, &'static str, &'static [Goal]);
 
-const TROPHIES: [Trophy; 17] = [
+const TROPHIES: [Trophy; 20] = [
     ("demons-souls", "trophy-rings", "Trophy: every ring", "King of Rings. Adds the rings you do not have.", &[All("Rings")]),
     ("demons-souls", "trophy-spells", "Trophies: every spell and miracle", "Sage's Trophy and Saint's Trophy.", &[Panel("spells"), Panel("miracles")]),
     ("dark-souls-1", "trophy-weapons", "Trophy: Knight's Honor", "Adds the rare weapons and shields you do not have.", &[These(&["Weapons", "Shields"], &KNIGHTS_HONOR)]),
@@ -40,6 +40,9 @@ const TROPHIES: [Trophy; 17] = [
     ("lies-of-p", "trophy-arms", "Trophy: every Legion Arm", "Legion Arm Collector.", &[All("Legion arms")]),
     ("lies-of-p", "trophy-gestures", "Trophy: every gesture", "Learning about Emotions.", &[These(&["Gestures"], &GESTURES)]),
     ("lies-of-p", "trophy-records", "Trophy: every record", "Golden Melody. Then play each one at the Hotel Krat.", &[Named("Key items and collectibles", "Record ")]),
+    ("dark-souls-2", "explore", "Every bonfire", "The whole map open for travel. Some lead past the story: keep the order you want.", &[Panel("bonfires")]),
+    ("dark-souls-3", "explore", "Every bonfire", "The whole map open for travel, except the end of the story.", &[Panel("bonfires")]),
+    ("lies-of-p", "explore", "Every Stargazer", "All of them repaired, for fast travel.", &[Panel("stargazers")]),
     ("elden-ring", "explore", "The whole map", "Every site of grace and every map fragment.", &[Panel("graces"), Panel("maps")]),
 ];
 
@@ -56,6 +59,33 @@ const LEGENDARY_SPELLS: [&str; 7] = ["Flame of the Fell God", "Greyoll's Roar", 
 const LEGENDARY_TALISMANS: [&str; 8] = ["Radagon Icon", "Radagon's Soreseal", "Godfrey Icon", "Moon of Nokstella", "Dragoncrest Greatshield Talisman", "Marika's Soreseal", "Old Lord's Talisman", "Erdtree's Favor +2"];
 /// The other gestures of the list are tests the game never gives.
 const GESTURES: [&str; 14] = ["Anger", "Boast", "Clap", "Fear", "Hi", "Joy", "Praise", "Pray", "Provoke", "Sad", "Show Cloth", "Sitdown", "Sword Salute", "Test Apology"];
+
+/// What each game lets you carry by dozens: "Fill every stack" stops at 99 of each.
+const STACKS: [(&str, &[&str]); 6] = [
+    ("demons-souls", &["Consumables", "Upgrade materials", "Arrows and bolts"]),
+    ("dark-souls-1", &["Consumables", "Upgrade materials", "Arrows and bolts"]),
+    ("dark-souls-2", &["Goods", "Upgrade materials", "Arrows and bolts"]),
+    ("dark-souls-3", &["Consumables", "Upgrade materials", "Arrows and bolts", "Gems", "Covenant items"]),
+    ("elden-ring", &["Consumables", "Arrows and bolts", "Smithing Stones", "Somber Smithing Stones", "Grave Glovewort", "Ghost Glovewort", "Crafting: Plant", "Crafting: Animal", "Crafting: Inorganic", "Throwables", "Meats", "Grease"]),
+    ("lies-of-p", &["Consumables"]),
+];
+/// One is all the game knows for these, or their number means something else.
+const ONE_ONLY: [&str; 21] = ["monad", "flask", "estus", "darksign", "orb", "separation crystal", "binoculars", "bottomless box", "repairbox", "lordvessel", "ember", "finger", "sign", "carving", "pulse cell", "grinder", "effigy bowl", "covenant", "soapstone", "unknown item", "tablet"];
+
+fn stacks(editor: &str, character: &Value) -> Option<Value> {
+    let categories = STACKS.iter().find(|(id, _)| *id == editor)?.1;
+    let low: Map<String, Value> = list(&character["inventory"]).iter().filter(|item| item["editable"] == true && categories.contains(&item["category"].text()))
+        .filter(|item| { let name = item["name"].text().to_lowercase(); !ONE_ONLY.iter().any(|word| name.contains(word)) })
+        .filter(|item| item["quantity"].as_i64().is_some_and(|now| now < 99) && item["max"].as_i64().is_some_and(|most| most >= 99))
+        .map(|item| (item["ref"].string(), 99.into())).collect();
+    (!low.is_empty()).then(|| preset("stacks", "Fill every stack", "bag", "99 of each item, material and arrow you carry.", json!({ "quantities": low })))
+}
+
+/// Every attribute at 99, where that is the highest one of the game.
+fn attributes(character: &Value) -> Option<Value> {
+    let low: Map<String, Value> = list(&character["fields"]).iter().filter(|field| field["group"] == "Attributes" && field["editable"] == true && field["max"] == 99 && field["value"] != 99).map(|field| (field["key"].string(), 99.into())).collect();
+    (!low.is_empty()).then(|| preset("attributes", "Every attribute at 99", "level", "The level follows.", json!({ "fields": low })))
+}
 
 fn owns(character: &Value, category: &str, name: &str) -> bool {
     list(&character["inventory"]).iter().any(|item| item["name"] == name && (item["category"] == category || item["category"].is_null()))
@@ -82,7 +112,8 @@ fn missing(character: &Value, catalog: &Value, goals: &[Goal]) -> Value {
             Named(category, start) => take(&[category], &|name| name.starts_with(start)),
             Panel(id) => {
                 let left: Map<String, Value> = list(&character["panels"]).iter().filter(|panel| panel["id"] == *id).flat_map(|panel| list(&panel["entries"]))
-                    .filter(|entry| entry["toggle"] == true && entry["value"] == 0).map(|entry| (entry["key"].string(), 1.into())).collect();
+                    // The bonfires of the end of Dark Souls III wait for the last fight.
+                    .filter(|entry| (entry["toggle"] == true || *id == "bonfires") && entry["value"] == 0 && !["thrones", "Kiln of the First Flame"].iter().any(|word| entry["label"].text().contains(word))).map(|entry| (entry["key"].string(), 1.into())).collect();
                 if !left.is_empty() { panels.insert((*id).into(), left.into()); }
             }
         }
@@ -107,25 +138,33 @@ fn presets(editor: &str, character: &Value, catalog: &Value) -> Vec<Value> {
             found.push(preset("money", &format!("All the {}", money["label"].text().to_lowercase()), "soul", "The highest number the game shows.", json!({ "fields": { money["key"].text(): most } })));
         }
     }
+    found.extend(attributes(character));
+    found.extend(stacks(editor, character));
     let levels: Map<String, Value> = list(&character["inventory"]).iter().filter(|item| item["level"].as_i64().is_some_and(|level| level < highest(character, item))).map(|item| (item["ref"].string(), highest(character, item).into())).collect();
     if !levels.is_empty() {
         found.push(preset("upgrades", "Upgrade everything", "ore", "Every weapon and shield you own at its highest upgrade.", json!({ "levels": levels })));
     }
-    for (_, id, name, note, goals) in TROPHIES.iter().filter(|trophy| trophy.0 == editor) {
-        let changes = missing(character, catalog, goals);
-        if changes.as_object().is_some_and(|changes| !changes.is_empty()) {
-            found.push(preset(id, name, if *id == "explore" { "map" } else { "trophy" }, note, changes));
-        }
-    }
+    found.extend(trophies(editor, character, catalog));
     found
+}
+
+fn trophies(editor: &str, character: &Value, catalog: &Value) -> Vec<Value> {
+    TROPHIES.iter().filter(|trophy| trophy.0 == editor).filter_map(|(_, id, name, note, goals)| {
+        let changes = missing(character, catalog, goals);
+        changes.as_object().is_some_and(|changes| !changes.is_empty()).then(|| preset(id, name, if *id == "explore" { "map" } else { "trophy" }, note, changes))
+    }).collect()
 }
 
 /// Adds the quick changes to what an editor read.
 pub fn with_presets(editor: &str, mut read: Value, catalog: fn() -> Value) -> Value {
     let catalog = catalog();
-    for character in read["characters"].as_array_mut().into_iter().flatten().filter(|character| character["presets"].is_null()) {
-        let presets = presets(editor, character, &catalog);
-        character["presets"] = presets.into();
+    for character in read["characters"].as_array_mut().into_iter().flatten() {
+        if character["presets"].is_null() {
+            character["presets"] = presets(editor, character, &catalog).into();
+        } else {
+            let more = trophies(editor, character, &catalog);
+            if let Some(presets) = character["presets"].as_array_mut() { presets.extend(more) }
+        }
     }
     read
 }
