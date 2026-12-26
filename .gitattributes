@@ -33,7 +33,6 @@ data/*.tsv linguist-vendored=true -diff
 ios/App/Resources/*.tsv linguist-vendored=true -diff
 src-tauri/core/data/save-editors/** linguist-vendored=true
 poc/local_worker/src/** linguist-vendored=true
-build/ios/patches/** linguist-vendored=true
 
 # Documentation.
 docs/** linguist-documentation=true

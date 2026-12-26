@@ -274,15 +274,16 @@ Get the latest build from the [releases page](https://github.com/Rival99900/Garl
 | Android | `GarlicTransferEnhanced-<version>-android.apk` (upload needs root) |
 | iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, ad-hoc signed: install it with SideStore, AltStore, Sideloadly or iloader) |
 
-The iOS app is built from [`ios/`](ios/README.md). Its author
-(formerly jxz4y) is back on GitHub as [@jxzvyy](https://github.com/jxzvyy) and continues the
-standalone app in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS).
-GarlicTransfer Enhanced still builds its own version here: `ios/` follows the iOS
-code of [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/tree/main/ios) (release 0.4.31; the commit is
-in [`ios/UPSTREAM.json`](ios/UPSTREAM.json)) with our changes. Its default icon is the
-Enhanced icon from `build/ios/overrides/` (in place of GarlicTransfer's seasonal
-icon); Angel Garlic and Enhanced Garlic stay available as alternate icons in the
-app's settings.
+The iOS app is built from [`ios/`](ios/README.md). [@jxzvyy](https://github.com/jxzvyy)
+(formerly jxz4y) started it and stopped working on it in December 2026: it is
+maintained here since version 0.6.4 ([maintainer guide](ios/MAINTAINER_GUIDE.md)).
+It has the same version number as the other apps, and finds its updates in the
+releases of this repository. Angel Garlic and Enhanced Garlic are available as
+alternate icons in the app's settings.
+
+> **Coming from an older version?** Up to 0.6.3 the app looked for updates in a
+> repository that no longer exists. Install 0.6.4 over it once (your saves and
+> settings stay), then **Settings → Updates** works again.
 
 To get its updates on the iPhone, open one of these buttons on the iPhone to add the source
 to your signing app:
@@ -462,9 +463,9 @@ Every release lists them too.
   (Pair / Re-Pair / Forget, save editor files out of AppData).
 - **[@jxzvyy](https://github.com/jxzvyy)** (formerly jxz4y): started the iOS app ([#70](https://github.com/earthonion/GarlicTransfer/pull/70)), copied into `ios/` with
   its local JB worker, updater, save tools and app icons (Angel Garlic, Classic
-  and Enhanced). Back on GitHub, they continue the app in
-  [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS); the version
-  here is maintained by [@Rival99900](https://github.com/Rival99900).
+  and Enhanced), up to version 0.4.30 of
+  [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS), and wrote the guide
+  to maintain it. [@Rival99900](https://github.com/Rival99900) maintains it now.
 - [@m2k7m](https://github.com/m2k7m): [ReRegion](https://github.com/m2k7m/re-region-web), used by the
   iOS app.
 - **nobunaga_ita** (Discord): tests the local worker on a jailbroken PS5.

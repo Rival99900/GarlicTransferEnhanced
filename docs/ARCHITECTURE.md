@@ -195,16 +195,12 @@ The scripts are classic scripts that share globals, so their order in
 
 - `android/`: Kotlin port. `:core` is a pure-Kotlin protocol library tested
   on the JVM against an emulated console; `:app` is the Jetpack Compose app.
-- `ios/`: Swift/SwiftUI app started by jxz4y (upstream pull request #70).
-  Their first account and repository are gone; they are back as [@jxzvyy](https://github.com/jxzvyy)
-  with a new standalone repository, [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS).
-  GarlicTransfer Enhanced maintains its own version: `ios/` is a copy of the `ios/` folder of earthonion/GarlicTransfer.
-  `node scripts/sync-ios.cjs <GarlicTransfer checkout>` refreshes it, applies
-  `build/ios/overrides/` (the Enhanced icon as `Branding/ChristmasGarlic.png`, the
-  app's default icon) and our patches (`build/ios/patches/`), and writes the
-  commit, the `project.yml` version and the GarlicTransfer release in
-  `ios/UPSTREAM.json`. `ios.yml` builds with that release version
-  (`MARKETING_VERSION`) and runs the app's `VerifyAppIcons.py`. It cannot be built or tested on Linux; see `ios/README.md`.
+- `ios/`: Swift/SwiftUI app started by [@jxzvyy](https://github.com/jxzvyy) (upstream
+  pull request #70) and maintained here since 0.6.4. Change its files directly:
+  `ios/MAINTAINER_GUIDE.md` explains the code, the tests and the IPA, and
+  `ios/UPSTREAM.json` names the commits it started from. `Sources/GarlicCore`
+  builds and tests on Linux too (`swift test`); the SwiftUI app needs a Mac.
+  `ios.yml` builds it with the version of `package.json`.
 
 ## Tests and checks
 
@@ -294,5 +290,5 @@ npm ci && npm run verify
 `poc/`, `android/` and `data/` merge as before. Upstream's desktop app is
 still in `electron/`, which no longer exists here: each change there conflicts
 as "deleted by us" and is carried over by hand to `src/` (interface) or
-`src-tauri/core/src/` (the `.cjs` files). `scripts/sync-ios.cjs` refreshes
-`ios/`. Then update `UPSTREAM_VERSION` in `src-tauri/core/src/project.rs`.
+`src-tauri/core/src/` (the `.cjs` files). `ios/` is maintained here: carry over
+by hand what is useful. Then update `UPSTREAM_VERSION` in `src-tauri/core/src/project.rs`.

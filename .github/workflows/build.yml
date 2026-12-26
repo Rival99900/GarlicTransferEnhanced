@@ -57,25 +57,10 @@ jobs:
           IFS=. read -r major minor patch <<< "$version"
           expected=$(( major * 10000 + minor * 100 + patch ))
           [[ "$code" == "$expected" ]] || { echo "::error::Android versionCode $code is not $expected for $version"; exit 1; }
-          # iOS: ios/ synced with GarlicTransfer iOS (scripts/sync-ios.cjs), its
-          # release version for the IPA, and our icon override applied.
-          ios="$(node -e '
-            const fs = require("fs");
-            const record = JSON.parse(fs.readFileSync("ios/UPSTREAM.json", "utf8"));
-            const ios = record.release || record.version;
-            if (!/^\d+\.\d+\.\d+$/.test(ios || "")) { console.log("::error::ios/UPSTREAM.json has no release version"); process.exit(1); }
-            for (const file of record.overrides || []) {
-              const ours = fs.readFileSync("build/ios/overrides/" + file);
-              if (!ours.equals(fs.readFileSync("ios/" + file))) { console.log(`::error::ios/${file} differs from build/ios/overrides: run scripts/sync-ios.cjs`); process.exit(1); }
-            }
-            console.log(ios);
-          ')"
-          # Our iOS changes (build/ios/patches/, listed in ios/UPSTREAM.json)
-          # are applied on top of the synced port.
-          for patch in $(node -p '(require("./ios/UPSTREAM.json").patches || []).join(" ")'); do
-            git apply --reverse --check "build/ios/patches/$patch" \
-              || { echo "::error::build/ios/patches/$patch is not applied to ios/: run scripts/sync-ios.cjs"; exit 1; }
-          done
+          # iOS: the same version, and a build number that follows it (0.6.4 -> 6040).
+          ios="$(grep -oE 'MARKETING_VERSION: [0-9.]+' ios/project.yml | cut -d' ' -f2)"
+          [[ "$ios" == "$version" ]] || { echo "::error::ios/project.yml MARKETING_VERSION $ios is not $version"; exit 1; }
+          grep -qx " *CURRENT_PROJECT_VERSION: $(( expected * 10 ))" ios/project.yml || { echo "::error::ios/project.yml CURRENT_PROJECT_VERSION is not $(( expected * 10 ))"; exit 1; }
           # The translated READMEs in readme/ link back to the English one.
           for readme in readme/README.*.md; do
             grep -q '(../README.md)' "$readme" || { echo "::error::$readme has no link to the English README"; exit 1; }
@@ -90,7 +75,7 @@ jobs:
           # The CHANGELOG section and the release notes name the same GarlicTransfer version.
           grep -Eq "^## ${version//./\\.} \(based on GarlicTransfer ${upstream//./\\.}\)" CHANGELOG.md || { echo "::error::CHANGELOG.md section $version is not based on GarlicTransfer $upstream"; exit 1; }
           head -n 1 "$notes" | grep -qF "[GarlicTransfer](https://github.com/earthonion/GarlicTransfer) $upstream " || { echo "::error::$notes does not say GarlicTransfer $upstream on its first line"; exit 1; }
-          echo "Version $version, Android $name ($code), iOS $ios, based on GarlicTransfer $upstream"
+          echo "Version $version, Android $name ($code), iOS $ios ($(( expected * 10 ))), based on GarlicTransfer $upstream"
 
   build-linux:
     needs: check-version

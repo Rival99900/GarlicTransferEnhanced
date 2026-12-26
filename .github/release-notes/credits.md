@@ -4,7 +4,7 @@ GarlicTransfer Enhanced is a fork of [GarlicTransfer](https://github.com/earthon
 
 - @earthonion: GarlicTransfer, GarlicSaves and the volunteer worker network. Support: [Ko-fi](https://ko-fi.com/earthonion), [GarlicSaves priority queue](https://garlicsaves.com/donate/priority).
 - @SkillerCMP (Skiller): skins, CMP layout, save editor and much more upstream.
-- @jxzvyy (formerly jxz4y): started the iOS app, its app icons and updater, and continues the standalone app in [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS). The version of GarlicTransfer Enhanced is maintained by @Rival99900, from the iOS code of GarlicTransfer.
+- @jxzvyy (formerly jxz4y): the iOS app, its app icons and updater, up to version 0.4.30 of [jxzvyy/GarlicTransfer-iOS](https://github.com/jxzvyy/GarlicTransfer-iOS), and the guide to maintain it. @Rival99900 maintains the iOS app now.
 - @alfizari: the Dark Souls I, II, III, Elden Ring and Nightreign save editors (Apache-2.0 and MIT) behind the Save Editor page.
 - @distrix11 (items and 3D pictures, MIT), @kvasszn and @bucanero (save format, GPL-3.0), @IntelOrca, @Dekirai, @pptt0778-boop (MIT) and @unknownv2 (GPL-3.0): the work behind the Resident Evil save editors.
 - @SirCabby, @DanCarrillo11, @wwlckr, @bucanero and hzhreal (GPL-3.0), @shinneider, @uhTrance and @lightningdotnet (MIT): the work behind the editors of Resident Evil 0, HD Remaster, 4 (2005), 5 and 6. @AshfordFamily and @IntelOrca (MIT): the one behind Code: Veronica X.

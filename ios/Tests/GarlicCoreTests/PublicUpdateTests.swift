@@ -24,7 +24,7 @@ final class PublicUpdateTests:XCTestCase {
             try AppUpdateCheck.latestPublicBuild(JSONSerialization.data(withJSONObject:rows),trustedSigningKeys:pins ?? keys)
         }
         XCTAssertEqual(try parse([release()])?.version.build,503)
-        let fields=["garlictransfer-ios-update-v1","jxz4y/GarlicTransfer-iOS","dev.garlictransfer.ios","v0.4.23","0.4.23","503","42",String(repeating:"b",count:40),name,"1024",String(repeating:"a",count:64)]
+        let fields=["garlictransfer-ios-update-v1","Rival99900/GarlicTransferEnhanced","dev.garlictransfer.ios","v0.4.23","0.4.23","503","42",String(repeating:"b",count:40),name,"1024",String(repeating:"a",count:64)]
         let prepared=try XCTUnwrap(PreparedPublicUpdate.parse(Data((fields.joined(separator:"\n")+"\n").utf8)))
         XCTAssertTrue(AppUpdateCheck.publishedReleaseMatches(try JSONSerialization.data(withJSONObject:release()),prepared:prepared,signature:signature,keys:keys))
         XCTAssertFalse(AppUpdateCheck.publishedReleaseMatches(try JSONSerialization.data(withJSONObject:release(run:43)),prepared:prepared,signature:signature,keys:keys))
@@ -81,10 +81,10 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertNil(try ActionsUpdateCheck.changelogSourceSHA(Data("[]".utf8),version:"0.4.23",type:.stable))
     }
     func testDeveloperIdentityAuthorization()throws {
-        XCTAssertTrue(ActionsUpdateCheck.developerIdentityAllowed(login:"JXZ4Y",repositoryMetadata:nil))
+        XCTAssertTrue(ActionsUpdateCheck.developerIdentityAllowed(login:"RIVAL99900",repositoryMetadata:nil))
         XCTAssertFalse(ActionsUpdateCheck.developerIdentityAllowed(login:"random-user",repositoryMetadata:nil))
         XCTAssertFalse(ActionsUpdateCheck.developerIdentityAllowed(login:"",repositoryMetadata:nil))
-        func metadata(_ permissions:[String:Bool],repo:String="jxz4y/GarlicTransfer-iOS")throws->Data {
+        func metadata(_ permissions:[String:Bool],repo:String="Rival99900/GarlicTransferEnhanced")throws->Data {
             try JSONSerialization.data(withJSONObject:["full_name":repo,"permissions":permissions])
         }
         for role in ["push","maintain","admin"] {
@@ -125,7 +125,7 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertEqual(result.version,AppBuildVersion(version:"0.4.97",build:109))
         XCTAssertEqual(result.assetName,"GarlicTransfer-iOS-0.4.97.ipa")
         XCTAssertEqual(result.tag,"ios-build-3-b109")
-        XCTAssertEqual(result.downloadURL.path,"/jxz4y/GarlicTransfer-iOS/releases/download/ios-build-3-b109/GarlicTransfer-iOS-0.4.97.ipa")
+        XCTAssertEqual(result.downloadURL.path,"/Rival99900/GarlicTransferEnhanced/releases/download/ios-build-3-b109/GarlicTransfer-iOS-0.4.97.ipa")
     }
     func testPublicUpdateNoticeOnlyForNewStableRelease()throws {
         let installed=try XCTUnwrap(AppBuildVersion(version:"0.4.23",build:503))
@@ -172,11 +172,11 @@ final class PublicUpdateTests:XCTestCase {
 
     func testDistributionIdentityAndLegacySourceNotice() {
         let revision=String(repeating:"a",count:40)
-        XCTAssertEqual(AppDistribution.resolve(repository:"jxz4y/GarlicTransfer-iOS"),.standalone)
+        XCTAssertEqual(AppDistribution.resolve(repository:"Rival99900/GarlicTransferEnhanced"),.standalone)
         XCTAssertEqual(AppDistribution.resolve(repository:"earthonion/GarlicTransfer"),.upstream)
-        XCTAssertEqual(AppDistribution.resolve(repository:nil,sourceNotice:"Corresponding source: https://github.com/jxz4y/GarlicTransfer-iOS/tree/\(revision)\n"),.standalone)
+        XCTAssertEqual(AppDistribution.resolve(repository:nil,sourceNotice:"Corresponding source: https://github.com/Rival99900/GarlicTransferEnhanced/tree/\(revision)\n"),.standalone)
         XCTAssertEqual(AppDistribution.resolve(repository:"unknown",sourceNotice:"Corresponding source: https://github.com/earthonion/GarlicTransfer/tree/\(revision)/ios\n"),.upstream)
-        XCTAssertEqual(AppDistribution.resolve(repository:"other/fork",sourceNotice:"Corresponding source: https://github.com/jxz4y/GarlicTransfer-iOS/tree/\(revision)"),.unknown)
+        XCTAssertEqual(AppDistribution.resolve(repository:"other/fork",sourceNotice:"Corresponding source: https://github.com/Rival99900/GarlicTransferEnhanced/tree/\(revision)"),.unknown)
         XCTAssertEqual(AppDistribution.resolve(repository:nil,sourceNotice:"Corresponding source: https://github.com/earthonion/GarlicTransfer/tree/main/ios"),.unknown)
         XCTAssertEqual(AppDistribution.resolve(repository:nil),.unknown)
     }
@@ -232,7 +232,7 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertTrue(try XCTUnwrap(parse([beta])).isPrerelease)
         XCTAssertEqual(try parse([beta,stable,legacy])?.version.build,121)
         XCTAssertEqual(try parse([stable])?.runID,61)
-        XCTAssertEqual(try parse([stable])?.downloadURL.path,"/jxz4y/GarlicTransfer-iOS/releases/download/v0.4.23/GarlicTransfer-iOS-0.4.23.ipa")
+        XCTAssertEqual(try parse([stable])?.downloadURL.path,"/Rival99900/GarlicTransferEnhanced/releases/download/v0.4.23/GarlicTransfer-iOS-0.4.23.ipa")
         XCTAssertFalse(try XCTUnwrap(parse([stable])).isPrerelease)
         XCTAssertEqual(try parse([legacy,stable])?.tag,"v0.4.23")
         XCTAssertEqual(try parse([stable,legacy])?.tag,"v0.4.23")
@@ -273,7 +273,7 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertTrue(result.isNewer(than:try XCTUnwrap(AppBuildVersion(version:"0.4.23",build:367))))
     }
     func testPreparedSigningMetadataAndReadOnlyDispatch()throws {
-        let fields=["garlictransfer-ios-update-v1","jxz4y/GarlicTransfer-iOS","dev.garlictransfer.ios","v0.4.23","0.4.23","503","42",String(repeating:"b",count:40),"GarlicTransfer-iOS-0.4.23.ipa","1024",String(repeating:"a",count:64)]
+        let fields=["garlictransfer-ios-update-v1","Rival99900/GarlicTransferEnhanced","dev.garlictransfer.ios","v0.4.23","0.4.23","503","42",String(repeating:"b",count:40),"GarlicTransfer-iOS-0.4.23.ipa","1024",String(repeating:"a",count:64)]
         let data=Data((fields.joined(separator:"\n")+"\n").utf8)
         let prepared=try XCTUnwrap(PreparedPublicUpdate.parse(data))
         XCTAssertEqual(prepared.metadata,data)
@@ -304,14 +304,14 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertThrowsError(try ActionsUpdateCheck.signedPromotionCheckRequest(runID:42,signature:"bad",token:"synthetic-token"))
     }
     func testDispatchReceiptAndExactWorkflowIdentity()throws {
-        let receipt=["workflow_run_id":51,"run_url":"https://api.github.com/repos/jxz4y/GarlicTransfer-iOS/actions/runs/51","html_url":"https://github.com/jxz4y/GarlicTransfer-iOS/actions/runs/51"] as [String:Any]
+        let receipt=["workflow_run_id":51,"run_url":"https://api.github.com/repos/Rival99900/GarlicTransferEnhanced/actions/runs/51","html_url":"https://github.com/Rival99900/GarlicTransferEnhanced/actions/runs/51"] as [String:Any]
         func json(_ object:Any)throws->Data {try JSONSerialization.data(withJSONObject:object)}
         XCTAssertEqual(try ActionsUpdateCheck.dispatchedRunID(json(receipt)),51)
-        for (key,value) in [("workflow_run_id",0 as Any),("html_url","https://github.com/other/repo/actions/runs/51"),("run_url","https://api.github.com/repos/jxz4y/GarlicTransfer-iOS/actions/runs/52")] {
+        for (key,value) in [("workflow_run_id",0 as Any),("html_url","https://github.com/other/repo/actions/runs/51"),("run_url","https://api.github.com/repos/Rival99900/GarlicTransferEnhanced/actions/runs/52")] {
             var changed=receipt;changed[key]=value
             XCTAssertThrowsError(try ActionsUpdateCheck.dispatchedRunID(json(changed)))
         }
-        var run:[String:Any]=["id":51,"event":"workflow_dispatch","path":".github/workflows/ios.yml","head_branch":"release-candidate","head_sha":String(repeating:"a",count:40),"run_attempt":1,"status":"queued","repository":["full_name":"jxz4y/GarlicTransfer-iOS"],"head_repository":["full_name":"jxz4y/GarlicTransfer-iOS"]]
+        var run:[String:Any]=["id":51,"event":"workflow_dispatch","path":".github/workflows/ios.yml","head_branch":"release-candidate","head_sha":String(repeating:"a",count:40),"run_attempt":1,"status":"queued","repository":["full_name":"Rival99900/GarlicTransferEnhanced"],"head_repository":["full_name":"Rival99900/GarlicTransferEnhanced"]]
         XCTAssertEqual(try ActionsUpdateCheck.publishingRunState(json(run),runID:51),.queued)
         run["status"]="in_progress"
         XCTAssertEqual(try ActionsUpdateCheck.publishingRunState(json(run),runID:51),.running)
@@ -340,7 +340,7 @@ final class PublicUpdateTests:XCTestCase {
 
     func testFailedPromotionRecoveryRequiresExactTerminalRunAndNoRelease()throws {
         func json(_ value:Any)throws->Data {try JSONSerialization.data(withJSONObject:value)}
-        var run:[String:Any]=["id":51,"event":"workflow_dispatch","path":".github/workflows/promote-public.yml","head_branch":"main","head_sha":String(repeating:"a",count:40),"run_attempt":1,"status":"completed","conclusion":"failure","repository":["full_name":"jxz4y/GarlicTransfer-iOS"],"head_repository":["full_name":"jxz4y/GarlicTransfer-iOS"]]
+        var run:[String:Any]=["id":51,"event":"workflow_dispatch","path":".github/workflows/promote-public.yml","head_branch":"main","head_sha":String(repeating:"a",count:40),"run_attempt":1,"status":"completed","conclusion":"failure","repository":["full_name":"Rival99900/GarlicTransferEnhanced"],"head_repository":["full_name":"Rival99900/GarlicTransferEnhanced"]]
         let job=["name":"ipa-release","status":"completed","conclusion":"failure"]
         let jobs=try json(["total_count":1,"jobs":[job]])
         XCTAssertTrue(ActionsUpdateCheck.failedPromotionEvidence(run:try json(run),jobs:jobs,runID:51))
@@ -366,10 +366,10 @@ final class PublicUpdateTests:XCTestCase {
     }
 
     func testSignedPromotionReceiptAndConfirmationAreExact()throws {
-        let fields=["garlictransfer-ios-update-v1","jxz4y/GarlicTransfer-iOS","dev.garlictransfer.ios","v0.4.23","0.4.23","503","42",String(repeating:"b",count:40),"GarlicTransfer-iOS-0.4.23.ipa","1024",String(repeating:"a",count:64)]
+        let fields=["garlictransfer-ios-update-v1","Rival99900/GarlicTransferEnhanced","dev.garlictransfer.ios","v0.4.23","0.4.23","503","42",String(repeating:"b",count:40),"GarlicTransfer-iOS-0.4.23.ipa","1024",String(repeating:"a",count:64)]
         let prepared=try XCTUnwrap(PreparedPublicUpdate.parse(Data((fields.joined(separator:"\n")+"\n").utf8)))
         let signature="pDLKax/ZqELCA9vaM2V1Dlw7rszYAWp8MpdEiYdZEBJlhshMGlnnCgbfvTJbtJhGn0kG8KxgIRVfQTcgzm0vBg=="
-        let receipt:[String:Any]=["schema":1,"repository":"jxz4y/GarlicTransfer-iOS","check_run":"51","prepared_run":"42","source":prepared.source,"ipa_sha256":prepared.sha256,"signature":signature,"result":"signed-read-only-passed"]
+        let receipt:[String:Any]=["schema":1,"repository":"Rival99900/GarlicTransferEnhanced","check_run":"51","prepared_run":"42","source":prepared.source,"ipa_sha256":prepared.sha256,"signature":signature,"result":"signed-read-only-passed"]
         func parse(_ row:[String:Any])throws->SignedPreparedPreflight? {
             ActionsUpdateCheck.signedPromotionReceipt(try JSONSerialization.data(withJSONObject:row),prepared:prepared,signature:signature,checkRunID:51)
         }
@@ -418,7 +418,7 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertEqual(ActionsBuildChannel.persisted("release-candidate"),.candidate)
     }
     func testCandidateDiscoveryFiltersAndOrdersRepositoryRuns()throws {
-        func run(_ id:Int,_ number:Int,_ path:String=".github/workflows/ios.yml",_ branch:String="release-candidate",_ event:String="push",_ conclusion:String="success",_ repo:String="jxz4y/GarlicTransfer-iOS")->[String:Any] {
+        func run(_ id:Int,_ number:Int,_ path:String=".github/workflows/ios.yml",_ branch:String="release-candidate",_ event:String="push",_ conclusion:String="success",_ repo:String="Rival99900/GarlicTransferEnhanced")->[String:Any] {
             ["id":id,"run_number":number,"path":path,"head_branch":branch,"event":event,"conclusion":conclusion,"head_repository":["full_name":repo],"head_sha":String(repeating:"a",count:40)]
         }
         let data=try JSONSerialization.data(withJSONObject:["workflow_runs":[
@@ -460,7 +460,7 @@ final class PublicUpdateTests:XCTestCase {
         XCTAssertTrue(result.isPrerelease)
         XCTAssertEqual(InstalledReleaseStatus.resolve(installed:version,latest:result),.devBuild)
         XCTAssertEqual(InstalledReleaseStatus.resolve(installed:AppBuildVersion(version:"0.4.97",build:108),latest:result),.outdated)
-        XCTAssertEqual(result.page.path,"/jxz4y/GarlicTransfer-iOS/actions/runs/4")
+        XCTAssertEqual(result.page.path,"/Rival99900/GarlicTransferEnhanced/actions/runs/4")
         XCTAssertThrowsError(try ActionsUpdateCheck.validatedStorageURL("https://example.org/archive"))
         XCTAssertNoThrow(try ActionsUpdateCheck.validatedStorageURL("https://example.blob.core.windows.net/archive?sig=example"))
     }

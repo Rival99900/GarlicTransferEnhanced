@@ -1,10 +1,8 @@
 name: Build GarlicTransfer iOS
-# The iOS app of GarlicTransfer Enhanced (ios/). Its author continues the
-# standalone app in jxzvyy/GarlicTransfer-iOS; this one follows the ios/
-# folder of earthonion/GarlicTransfer (scripts/sync-ios.cjs, ios/UPSTREAM.json)
-# with our patches (build/ios/patches/). Steps follow GarlicTransfer's own
-# ios.yml. This workflow never runs by itself: build.yml calls it for a
-# release tag, or start it by hand from the Actions tab.
+# The iOS app of GarlicTransfer Enhanced (ios/), started by jxzvyy and now
+# maintained here (ios/MAINTAINER_GUIDE.md). This workflow never runs by
+# itself: build.yml calls it for a release tag, or start it by hand from the
+# Actions tab.
 on:
   workflow_dispatch:
   workflow_call:
@@ -161,13 +159,13 @@ jobs:
       - name: Calculate monotonic build number
         run: |
           set -euo pipefail
-          offset="$(awk '$1 == "GARLIC_CI_BUILD_OFFSET:" {print $2}' project.yml)"
-          [[ "$offset" =~ ^[0-9]+$ && "$GITHUB_RUN_NUMBER" =~ ^[0-9]+$ ]]
-          number=$((offset + GITHUB_RUN_NUMBER))
-          # Version recorded by sync-ios.cjs in UPSTREAM.json (the GarlicTransfer
-          # release the iOS code comes from), else project.yml's.
-          version="$(python3 -c 'import json; d = json.load(open("UPSTREAM.json")); print(d.get("release") or d["version"])')"
+          # The app carries the version of the release (package.json). The build
+          # number follows it (0.6.4 -> 6040), so a newer version is always a
+          # higher build: AppBuildVersion(release:) in the app does the same.
+          version="$(python3 -c 'import json; print(json.load(open("../package.json"))["version"])')"
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          IFS=. read -r major minor patch <<< "$version"
+          number=$(( (major * 10000 + minor * 100 + patch) * 10 ))
           echo "GARLIC_MARKETING_VERSION=$version" >> "$GITHUB_ENV"
           echo "GARLIC_BUILD_NUMBER=$number" >> "$GITHUB_ENV"
           echo "Version: $version, build number: $number"
