@@ -263,8 +263,6 @@ When visible credits or licensing change, compare the bundled legal text with ro
 
 ### Appearance and app icons
 
-The primary icon is Angel Garlic. Christmas Garlic is the seasonal default from December 1 through 25 inclusive using the device's local Gregorian calendar. Enhanced Garlic remains a manual alternate. Native iOS uses `nil` for the primary icon and the names `ChristmasIcon` and `EnhancedIcon` for the alternates.
-
 The default icon is the Enhanced garlic (`Branding/ChristmasGarlic.png`, the file name of the original port); Angel Garlic and Enhanced Garlic are alternates. `AppIconSettingsRows` displays and verifies the selection. `Scripts/GenerateAppIcon.swift` writes the PNG sizes and `Scripts/VerifyAppIcons.py` checks them in the built app.
 
 The artwork under `Branding` has SVG and WebP assets. `GenerateAppIcon.swift` reads the WebP sources to generate the native icon sets, previews and explicit PNG fallbacks. Editing an SVG alone does not change the packaged app icon. Keep artwork, previews, asset names, generated PNGs, plist declarations and tests synchronized. Preserve the original compositions. Check both phone and tablet declarations after third-party signing as well as before it.
