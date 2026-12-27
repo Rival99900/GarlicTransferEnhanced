@@ -6017,9 +6017,15 @@ private struct HandoffDraft: Identifiable {
         return choices
     }
     private func groups(_ choices:[Choice])->[ChoiceGroup] {
-        Dictionary(grouping:choices){$0.kind+"|"+$0.titleKey+"|"+$0.ownerKey+"|"+$0.batch}.map{id,entries in
-            ChoiceGroup(id:id,entries:entries.sorted{$0.filename.localizedStandardCompare($1.filename) == .orderedAscending})
-        }.sorted{lhs,rhs in
+        // Three steps with their types: as one expression, Xcode 26.6 gives up on it.
+        let byBatch:[String:[Choice]]=Dictionary(grouping:choices){(choice:Choice)->String in
+            [choice.kind,choice.titleKey,choice.ownerKey,choice.batch].joined(separator:"|")
+        }
+        let found:[ChoiceGroup]=byBatch.map{(id:String,entries:[Choice])->ChoiceGroup in
+            let sorted=entries.sorted{(lhs:Choice,rhs:Choice)->Bool in lhs.filename.localizedStandardCompare(rhs.filename) == .orderedAscending}
+            return ChoiceGroup(id:id,entries:sorted)
+        }
+        return found.sorted{(lhs:ChoiceGroup,rhs:ChoiceGroup)->Bool in
             let a=lhs.entries.first!,b=rhs.entries.first!
             if a.title != b.title {return a.title.localizedStandardCompare(b.title) == .orderedAscending}
             if a.ownerKey != b.ownerKey {return a.ownerKey<b.ownerKey}
