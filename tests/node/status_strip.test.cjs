@@ -30,6 +30,33 @@ test('an upload shows the file, its progress, the speed and the time left', t =>
   assert.deepEqual(s.read(), ['done', 'Upload to PS5', 'Save upload completed.', '5 s']);
 });
 
+test('repeat cloud uploads finish only after the server confirms each backup', t => {
+  const s = strip(t);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    s.saveJob({ type: 'job', operation: 'cloud-upload' });
+    s.saveJob({ type: 'status', message: 'Preparing cloud backup…' });
+    s.saveJob({ type: 'status', message: 'Uploading to cloud · 99%' });
+    s.saveJob({ type: 'status', message: 'Finalizing cloud backup…' });
+    assert.deepEqual(s.read().slice(0, 3), ['active', 'Upload to cloud', 'Finalizing cloud backup…']);
+    const message = 'Uploaded to My Backups on GarlicSaves.';
+    s.saveJob({ type: 'done', message });
+    s.page(message);
+    assert.deepEqual(s.read().slice(0, 3), ['done', 'Upload to cloud', message]);
+  }
+});
+
+test('cloud errors and cancellations clear the active status', t => {
+  const s = strip(t);
+  s.saveJob({ type: 'job', operation: 'cloud-upload' });
+  s.saveJob({ type: 'status', message: 'Finalizing cloud backup…' });
+  s.saveJob({ type: 'error', message: 'Backup unavailable.' });
+  assert.deepEqual(s.read().slice(0, 3), ['error', 'Upload to cloud', 'Backup unavailable.']);
+  s.saveJob({ type: 'job', operation: 'cloud-restore' });
+  s.saveJob({ type: 'status', message: 'Verifying cloud backup…' });
+  s.saveJob({ type: 'error', message: 'Save operation canceled.' });
+  assert.deepEqual(s.read().slice(0, 3), ['canceled', 'Restore from cloud', 'Canceled']);
+});
+
 test('a GarlicSaves job goes from the queue to the result', t => {
   const s = strip(t);
   s.saveJob({ type: 'status', message: 'Preparing decrypt…' });

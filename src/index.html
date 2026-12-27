@@ -557,6 +557,13 @@
               <div id="cmpLibraryTree" class="cmp-only"></div>
               <div id="classicLibraryTree" class="cmp-tree classic-library-tree"></div>
             </section>
+            <section id="cloudCard" class="card cloud-card" hidden aria-labelledby="cloudHeading">
+              <div class="section-heading">
+                <h3 id="cloudHeading">Cloud backups</h3>
+                <button id="cloudRefreshBtn" type="button">Refresh</button>
+              </div>
+              <div class="cloud-body"></div>
+            </section>
           </div>
 
           <!-- Step 1: Selected save -->
@@ -1382,6 +1389,18 @@
     </form>
   </dialog>
 
+  <dialog id="cloudRestoreDialog" class="modal" aria-labelledby="cloudRestoreHeading">
+    <form method="dialog">
+      <h2 id="cloudRestoreHeading">Restore from cloud</h2>
+      <label>Backup<select id="cloudRestoreList"></select></label>
+      <p class="modal-hint">GarlicTransfer checks the game and PSN account before restoring. It backs up the local files it replaces and keeps other slots.</p>
+      <div class="modal-actions">
+        <button type="submit" value="cancel">Cancel</button>
+        <button class="btn-primary" type="submit" value="restore">Restore to Save storage</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="resignDialog" class="modal resign-modal" aria-labelledby="resignHeading" aria-describedby="resignStatus">
     <form id="resignForm" novalidate>
       <h2 id="resignHeading">Resign save</h2>
@@ -1591,6 +1610,7 @@
   <script src="save_inspector.js"></script>
   <script src="enhanced/save_notes.js"></script>
   <script src="enhanced/library_filters.js"></script>
+  <script src="enhanced/cloud_backups.js"></script>
   <script src="my_saves.js"></script>
   <script src="enhanced/garlic_stats_view.js"></script>
   <script src="enhanced/priority_queue_view.js"></script>

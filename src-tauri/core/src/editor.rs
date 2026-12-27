@@ -894,6 +894,87 @@ impl App {
                 let Some(chosen) = self.pick_save(&held.name, Some(("ZIP archive", "zip"))) else { return Ok(Value::Null) };
                 self.export_archive(&held.originals, &chosen, |output| self.zip(cancel, "pack", &[&held.workspace, output]).map(drop)).map(Value::from)
             }),
+            "upload-cloud-selection" | "restore-cloud-selection" => self.operation(None, |cancel| {
+                let restore = name == "restore-cloud-selection";
+                let operation = if restore { "cloud-restore" } else { "cloud-upload" };
+                self.emit_editor("job", json!({"operation": operation}));
+                let preparing = if restore { "Verifying cloud backup…" } else { "Preparing cloud backup…" };
+                self.emit_editor("status", json!({"message": preparing}));
+                let client = crate::cloud::Client::new(&self.load()).ok_or_else(|| Error::new("Sign in to GarlicSaves first."))?;
+                let access = client.list()?;
+                if access.key("write") != &Value::Bool(true) {
+                    bail!("Cloud backups are unavailable for this account.");
+                }
+                let used: u64 = list(access.key("backups")).iter().filter_map(|item| item.key("size_bytes").as_u64()).sum();
+                self.with_storage(options.key("entryId"), options.key("storageRoot"), |library| {
+                    let folder = self.editor.folder("cloud-")?;
+                    let account = options.key("entryId").text().split_once('/').map(|(owner, _)| owner)
+                        .filter(|owner| options.key("localSource").text() == "pc" && storage::account_name(owner));
+                    let progress = |percent| {
+                        let message = if percent == 100 {
+                            if restore { "Verifying cloud backup…".to_string() } else { "Finalizing cloud backup…".to_string() }
+                        } else if restore {
+                            format!("Downloading cloud backup · {percent}%")
+                        } else {
+                            format!("Uploading to cloud · {percent}%")
+                        };
+                        self.emit_editor("status", json!({"message": message}));
+                    };
+                    let backup = options.key("backupId").text();
+                    let restored = |saves: Vec<Import>| {
+                        let paths = self.import(library, &saves, true, cancel)?;
+                        let entry = crate::layout::save_id(&saves[0].account, &saves[0].title);
+                        Ok(json!({"saveCount": saves.len(), "paths": paths, "entryId": entry, "accountId": saves[0].account}))
+                    };
+                    // From the list of backups: the game may no longer be on this PC,
+                    // the backup says which of the known accounts made it.
+                    if restore && options.key("entryId").is_null() {
+                        let mut accounts: Vec<String> = files::entries(&library.saves)?.into_iter().map(|entry| entry.name.to_lowercase())
+                            .chain(crate::layout::account_names(&library.root).into_keys())
+                            .filter(|name| storage::account_name(name)).collect();
+                        accounts.sort();
+                        accounts.dedup();
+                        return restored(client.restore(backup, &accounts, options.key("titleId").text(), &folder.path, cancel, progress)?);
+                    }
+                    let chosen = self.chosen(options, library, false, cancel)?;
+                    if restore {
+                        let account = account.ok_or_else(|| Error::new("Choose a game in an account folder."))?;
+                        let saves = client.restore(backup, &[account.to_lowercase()], &chosen.title, &folder.path, cancel, progress)?;
+                        unchanged(&chosen.originals)?;
+                        return restored(saves);
+                    }
+                    let size: u64 = chosen.originals.iter().filter_map(|file| files::stat(&file.path)).map(|stat| stat.len()).sum();
+                    if used + size > crate::cloud::MAX {
+                        bail!("Your cloud space is full. Delete an old backup first.");
+                    }
+                    let sources: Vec<_> = chosen.originals.iter().map(|file| file.path.clone()).collect();
+                    unchanged(&chosen.originals)?;
+                    if let Some(account) = account {
+                        let archive = folder.path.join("backup.gsbackup");
+                        crate::cloud::pack(account, &chosen.title, &sources, &archive, cancel)?;
+                        unchanged(&chosen.originals)?;
+                        return client.upload(&archive, &format!("{}.gsbackup", chosen.title), &chosen.title, cancel, progress);
+                    }
+                    // LocalFolder files have no verified account. Keep an existing ZIP intact.
+                    if sources.len() == 1 && files::extension(&files::name_of(&sources[0])).eq_ignore_ascii_case(".zip") {
+                        return client.upload(&sources[0], &files::name_of(&sources[0]), &chosen.title, cancel, progress);
+                    }
+                    let archive = folder.path.join("originals.zip");
+                    let mut paths = vec![archive.as_path()];
+                    paths.extend(sources.iter().map(PathBuf::as_path));
+                    self.zip(cancel, "original-inputs", &paths)?;
+                    unchanged(&chosen.originals)?;
+                    let title = if chosen.title.is_empty() { "LocalFolder" } else { &chosen.title };
+                    client.upload(&archive, &format!("{title}.zip"), &chosen.title, cancel, progress)
+                })
+            }).inspect(|_| {
+                let message = if name == "restore-cloud-selection" {
+                    "Cloud backup restored. Previous saves are backed up locally."
+                } else {
+                    "Uploaded to My Backups on GarlicSaves."
+                };
+                self.emit_editor("done", json!({"message": message}));
+            }).inspect_err(|error| self.emit_editor("error", json!({"message": error.message}))),
             "export-original-selection" => self.operation(None, |cancel| self.with_storage(options.key("entryId"), options.key("storageRoot"), |library| {
                 let found = self.chosen(options, library, false, cancel)?;
                 let names: HashSet<String> = found.originals.iter().map(|file| files::name_of(&file.path).to_lowercase()).collect();

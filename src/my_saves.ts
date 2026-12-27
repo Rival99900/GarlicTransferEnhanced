@@ -710,6 +710,122 @@ function myTitleCount(saves) {
   return new Set(saves.map(save => save.entry.title || save.entry.name)).size;
 }
 
+async function refreshCloudAccess() {
+  const request = ++cloudRequest;
+  let backups = null;
+  try {
+    const cloud = await window.saveTransfer.cloudList?.();
+    if (request === cloudRequest) cloudAnswer = cloud || null;
+    if (cloud?.write && Array.isArray(cloud.backups)) backups = cloud.backups;
+  } catch { if (request === cloudRequest) cloudAnswer = null; /* Offline libraries still work. */ }
+  if (request !== cloudRequest) return;
+  cloudBackups = backups;
+  renderMySaves();
+  renderCloudCard();
+}
+
+// ── GarlicTransfer Enhanced: the card with every backup ──
+
+// Function = Cloud Card
+function renderCloudCard() {
+  const card = document.getElementById('cloudCard');
+  if (!card || !window.GarlicCloudView) return;
+  window.GarlicCloudView.render(card, cloudAnswer, {
+    t: uiText, language: document.documentElement.lang, busy: saveControlsBlocked(),
+    // In thousands, like the 25 GB of GarlicSaves: the sizes add up to the space used.
+    size: bytes => window.GarlicSize ? window.GarlicSize.format(bytes * (bytes >= 1e9 ? 2 ** 30 / 1e9 : 2 ** 20 / 1e6)) : `${(bytes / 1e6).toFixed(1)} MB`,
+    name: title => mySaves.find(save => String(save.entry.title).toUpperCase() === title)?.entry.name || cloudAnswer?.names?.[title] || '',
+    onRestore: (item, title) => void restoreCloudBackup(item, title),
+    onDelete: item => void deleteCloudBackup(item),
+    onPlans: () => void window.garlicEnhanced?.priorityOpen('get'),
+  });
+}
+
+// Function = Restore Cloud Backup
+// Also of a game that is no longer on this PC: the backup names its account.
+async function restoreCloudBackup(item, titleId) {
+  if (!await confirmSaveAction(uiText('Restore this backup to Save storage? The files it replaces are backed up first.'))) return;
+  const result = await runMyOperation(async () => {
+    myStatus(uiText('Verifying cloud backup…'));
+    const restored = await window.saveEditor.restoreCloudSelection({ backupId: item.id, titleId, storageRoot: storageInventory.root });
+    await loadSaveStorage();
+    myStatus(uiText('Cloud backup restored. Previous saves are backed up locally.'));
+    return restored;
+  });
+  if (!result) return;
+  const save = mySaves.find(entry => entry.entry.localSource === 'pc' && String(entry.entry.title).toUpperCase() === titleId
+    && String(entry.entry.owner).toLowerCase() === result.accountId);
+  if (!save || !await confirmSaveAction(uiText('Upload this game from Save storage to your PS5 now?'))) return;
+  document.querySelector('[data-page="upload"]').click();
+  await startUpload({ entryIds: [save.entry.id], storage: true, storageRoot: storageInventory.root, accountId: result.accountId });
+}
+
+// Function = Delete Cloud Backup
+async function deleteCloudBackup(item) {
+  if (!await confirmSaveAction(uiText('Delete this backup from GarlicSaves? This cannot be undone. Your saves on this PC stay.'))) return;
+  await runMyOperation(async () => {
+    await window.saveTransfer.cloudDelete(item.id);
+    myStatus(uiText('Cloud backup deleted.'));
+    await refreshCloudAccess();
+  });
+  renderCloudCard();
+}
+
+document.getElementById('cloudRefreshBtn')?.addEventListener('click', () => void refreshCloudAccess());
+
+let cloudRequest = 0;
+let cloudAnswer: any = null;
+let cloudBackups: any[] | null = null;
+
+async function uploadCloudSelection(selection) {
+  return runMyOperation(async () => {
+    myStatus(uiText('Preparing cloud backup…'));
+    const result = await window.saveEditor.uploadCloudSelection(selection);
+    if (!result?.id) return;
+    const message = uiText('Uploaded to My Backups on GarlicSaves.');
+    myStatus(message);
+    myLog(message);
+    showStatus(message);
+    void refreshCloudAccess();
+  });
+}
+
+function gameBackups(title) {
+  return (cloudBackups || []).filter(item => item.state === 'ready' && item.title_id === title
+    && item.name?.endsWith('.gsbackup'));
+}
+
+async function restoreCloudGame(snapshot) {
+  const selection = gameSelection(snapshot);
+  const choices = gameBackups(selection.scope.titleId);
+  if (!choices.length) return;
+  const dialog = document.getElementById('cloudRestoreDialog') as HTMLDialogElement;
+  const list = document.getElementById('cloudRestoreList') as HTMLSelectElement;
+  list.replaceChildren(...choices.map(item => {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.textContent = item.created_at.slice(0, 16).replace('T', ' ') + ' UTC · '
+      + (item.size_bytes / 1048576).toFixed(1) + ' MiB';
+    return option;
+  }));
+  dialog.returnValue = '';
+  openSaveDialog(dialog);
+  await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+  if (dialog.returnValue !== 'restore' || saveControlsBlocked()) return;
+  const result = await runMyOperation(async () => {
+    currentGame(snapshot);
+    myStatus(uiText('Verifying cloud backup…'));
+    const restored = await window.saveEditor.restoreCloudSelection({ ...selection, backupId: list.value });
+    await loadSaveStorage();
+    myStatus(uiText('Cloud backup restored. Previous saves are backed up locally.'));
+    return restored;
+  });
+  if (!result || !await confirmSaveAction(uiText('Upload this game from Save storage to your PS5 now?'))) return;
+  document.querySelector('[data-page="upload"]').click();
+  await startUpload({ entryIds: [selection.entryId], storage: true,
+    storageRoot: selection.storageRoot, accountId: selection.scope.owner });
+}
+
 // Function = Save Actions
 function localSaveActions(save) {
   const action = (label, control?) => ({
@@ -725,6 +841,8 @@ function localSaveActions(save) {
     action('Select save'),
     action('Decrypt & edit', 'mySaveDecryptBtn'),
     { ...action('Upload to PS5', 'uploadSaveBtn'), disabled: localFolderSave(save) },
+    ...(cloudBackups ? [{ id: 'save-cloud', label: 'Upload to cloud', disabled: Boolean(save.entry.orphanCompanion),
+      run: () => uploadCloudSelection(localSaveOptions(save)) }] : []),
     action('Decrypt and export', 'decryptExportBtn'),
     action('Export', 'mySaveExportBtn'),
     action('Replace', 'mySaveImportBtn'),
@@ -768,8 +886,10 @@ function localGameActions(saves) {
     if (saveControlsBlocked()) return;
     try {
       const first = currentGame(snapshot).saves[0];
-      if (!await selectMySave(first) || saveControlsBlocked()) return;
-      currentGame(snapshot);
+      if (id !== 'game-cloud' && id !== 'game-restore-cloud') {
+        if (!await selectMySave(first) || saveControlsBlocked()) return;
+        currentGame(snapshot);
+      }
       await run(snapshot);
     } catch (error) { myStatus(uiText(error.message)); myLog(`Game action: ${error.message}`); }
   } });
@@ -778,6 +898,10 @@ function localGameActions(saves) {
     action('game-decrypt-export', 'Decrypt all and export', value => decryptGame(value, true), !usable, cryptoReason),
     action('game-resign', 'Resign all', value => openResignAccount(null, value), !usable, cryptoReason),
     action('game-export', 'Export all', exportGame),
+    ...(cloudBackups ? [action('game-cloud', 'Upload to cloud',
+      value => uploadCloudSelection(gameSelection(value)), !usable, cryptoReason)] : []),
+    ...(upload && gameBackups(String(saves[0].entry.title).toUpperCase()).length
+      ? [action('game-restore-cloud', 'Restore from cloud', restoreCloudGame)] : []),
     action('game-upload', 'Upload all to PS5', uploadGame, !upload, upload ? '' : 'Only recognized saves in an Account ID folder can be uploaded together.'),
   ];
 }
@@ -936,6 +1060,7 @@ async function loadSaveStorage({ background = false }: any = {}) {
   controls.assets.value = loadedLocalPath;
   controls.metadata.value = '';
   await refreshMySaves(inventory);
+  if (!background) void refreshCloudAccess();
   if (!background) myStatus(mySaves.length ? uiText`Save storage: ${mySaves.length} save file(s).` : emptyLocalMessage());
   return true;
 }
@@ -2560,7 +2685,11 @@ async function refreshPublishedSaves() {
 document.addEventListener('save-storage-updated', () => { void refreshPublishedSaves(); });
 
 function saveOperationStatus(message) {
-  let match = /^(Preparing) (decrypt|encrypt|resign)…$/.exec(message);
+  let match = /^Uploading to cloud · (\d+)%$/.exec(message);
+  if (match) return uiText`Uploading to cloud · ${match[1]}%`;
+  match = /^Downloading cloud backup · (\d+)%$/.exec(message);
+  if (match) return uiText`Downloading cloud backup · ${match[1]}%`;
+  match = /^(Preparing) (decrypt|encrypt|resign)…$/.exec(message);
   if (match) return uiText`Preparing ${uiText(match[2])}…`;
   match = /^Uploading (encrypted save|save files)…$/.exec(message);
   if (match) return uiText`Uploading ${uiText(match[1])}…`;

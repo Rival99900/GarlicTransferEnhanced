@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::files;
 use crate::i18n;
 use crate::js::{list, merge, Js};
-use crate::{bail, console, extras, garlic, migration, network, pairings, project, report, session_log, updates};
+use crate::{bail, console, extras, garlic, migration, network, pairings, project, report, session_log, titles, updates};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -90,6 +90,19 @@ impl App {
                 Ok(result)
             }
             // ---- GarlicSaves ----
+            "garlic:cloud-list" => match crate::cloud::Client::new(&self.load()) {
+                Some(client) => client.list().map(|mut answer| {
+                    let names: serde_json::Map<String, Value> = list(answer.key("backups")).iter()
+                        .map(|item| item.key("title_id").text().to_uppercase()).filter(|title| !title.is_empty())
+                        .map(|title| (title.clone(), titles::title_name(&title))).filter(|(_, name)| name != "Unknown title")
+                        .map(|(title, name)| (title, name.into())).collect();
+                    if answer.is_object() { answer["names"] = names.into() }
+                    answer
+                }),
+                None => Ok(Value::Null),
+            },
+            "garlic:cloud-delete" => crate::cloud::Client::new(&self.load())
+                .ok_or_else(|| Error::new("Sign in to GarlicSaves first."))?.delete(first.text()),
             "enhanced:garlic-status" => Ok(self.garlic_status(first.key("force") == &Value::Bool(true))),
             "enhanced:garlic-status-watch" => Ok(self.watch_garlic(*first.key("on") == Value::Bool(true)).into()),
             "enhanced:priority-status" => Ok(garlic::read_account(&self.load())),

@@ -11,6 +11,7 @@
     browse: () => uiText('Download from PS5'), download: () => uiText('Download from PS5'), upload: () => uiText('Upload to PS5'), 'upload-metadata': () => uiText('Upload to PS5'),
     pair: () => uiText('Pairing'), finish: () => uiText('Disconnect'), local: () => uiText('PS5 transfer'),
     decrypt: () => uiText('Decrypt'), encrypt: () => uiText('Encrypt'), resign: () => uiText('Resign'),
+    'cloud-upload': () => uiText('Upload to cloud'), 'cloud-restore': () => uiText('Restore from cloud'),
   };
   const ENDED = ['done', 'error', 'canceled'];
   const WINDOW = 10000;
@@ -218,6 +219,7 @@
 
     function saveJob(event) {
       if (event.type === 'job') job = OPERATIONS[event.operation] ? event.operation : job;
+      else if (event.type === 'done') end('done', uiText(event.message), 'job');
       else if (event.type === 'progress') {
         const stage = event.phase === 'upload' ? uiText('Uploading to GarlicSaves') : uiText('Downloading the result');
         if (state.source !== 'job' || state.status !== 'active' || state.stage !== stage) step('job', jobName(), stage, state.source === 'job' ? state.detail : '');

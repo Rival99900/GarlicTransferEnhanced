@@ -93,13 +93,23 @@ impl<'a> Request<'a> {
     }
 
     pub fn send(self) -> Result<Response> {
+        self.send_with_redirects(true)
+    }
+
+    pub fn send_without_redirect(self) -> Result<Response> {
+        self.send_with_redirects(false)
+    }
+
+    fn send_with_redirects(self, follow: bool) -> Result<Response> {
         let proxy = match proxy_address(self.proxy)?.as_str() {
             "" => None,
             address => Some(ureq::Proxy::new(address).map_err(network_error)?),
         };
         // `timeout` covers the wait for the answer; a body that keeps coming
         // is never cut (downloads are large).
-        let agent: ureq::Agent = ureq::Agent::config_builder()
+        let config = ureq::Agent::config_builder();
+        let config = if follow { config } else { config.max_redirects(0) };
+        let agent: ureq::Agent = config
             // The certificates of the system: an antivirus or a company can add its own.
             .tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build())
             .proxy(proxy).http_status_as_error(false).user_agent("GarlicTransferEnhanced")

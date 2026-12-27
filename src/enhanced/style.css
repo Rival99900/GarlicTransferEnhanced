@@ -5037,3 +5037,82 @@ body[data-layout="cmp"] .sidebar > .nav {
     grid-auto-flow: column;
   }
 }
+
+/* Library: the backups on GarlicSaves (cloud_backups.js). */
+.cloud-card .cloud-body {
+  display: grid;
+  gap: 14px;
+}
+
+.cloud-card .cloud-offer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cloud-card .cloud-offer p {
+  flex: 1 1 320px;
+  max-width: 70ch;
+  margin: 0;
+}
+
+.cloud-card .cloud-space {
+  display: grid;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cloud-card .cloud-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--border);
+}
+
+.cloud-card .cloud-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.cloud-card .cloud-space[data-level="low"] .cloud-bar span {
+  background: var(--gold);
+}
+
+.cloud-card .cloud-space[data-level="full"] .cloud-bar span {
+  background: var(--danger-border);
+}
+
+.cloud-card .cloud-game h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.cloud-card .cloud-game h4 small {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.cloud-card .cloud-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.cloud-card .cloud-when {
+  flex: 1 1 180px;
+}
+
+.cloud-card .cloud-size {
+  min-width: 72px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}

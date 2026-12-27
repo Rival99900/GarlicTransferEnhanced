@@ -6,6 +6,7 @@
 pub mod accounts;
 pub mod app;
 pub mod cancel;
+pub mod cloud;
 pub mod console;
 pub mod data;
 pub mod editor;
