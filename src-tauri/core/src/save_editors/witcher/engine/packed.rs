@@ -15,7 +15,8 @@ use super::reader::Reader;
 /// longer than normal; anything past this is corruption, not data.
 const MAX_LEN: usize = 1 << 20;
 
-pub fn read(r: &mut Reader) -> Result<String> {
+/// (one byte per character, the bytes of the characters)
+fn span<'a>(r: &mut Reader<'a>) -> Result<(bool, &'a [u8])> {
     let b0 = r.u8()?;
     let ansi = b0 & 0x80 != 0;
     let mut len = (b0 & 0x3F) as usize;
@@ -36,22 +37,47 @@ pub fn read(r: &mut Reader) -> Result<String> {
     if len > MAX_LEN {
         return Err(Error::Payload(format!("packed string length {len} is implausible")));
     }
+    Ok((ansi, r.bytes(if ansi { len } else { len * 2 })?))
+}
+
+fn text(ansi: bool, raw: &[u8]) -> Result<String> {
     if ansi {
         // Latin-1: each byte is the code point of the same value.
-        Ok(r.bytes(len)?.iter().map(|&b| b as char).collect())
-    } else {
-        let raw = r.bytes(len * 2)?;
-        let units: Vec<u16> = raw
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
-            .collect();
-        String::from_utf16(&units).map_err(|e| Error::Payload(format!("bad UTF-16 in packed string: {e}")))
+        return Ok(raw.iter().map(|&b| b as char).collect());
     }
+    let units: Vec<u16> = raw.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    String::from_utf16(&units).map_err(|e| Error::Payload(format!("bad UTF-16 in packed string: {e}")))
+}
+
+pub fn read(r: &mut Reader) -> Result<String> {
+    let (ansi, raw) = span(r)?;
+    text(ansi, raw)
+}
+
+/// Marks an identifier that is kept as its own bytes (see [`read_id`]).
+const EXACT: char = '\u{10FFFF}';
+
+/// The identifier of a fact. The game sometimes stores a name that is not text (a real save
+/// of the Complete Edition holds one of 327 random characters): such a name becomes the bytes
+/// themselves, so that the table can still be read and [`write`] puts back the same bytes.
+pub fn read_id(r: &mut Reader, body: &[u8]) -> Result<String> {
+    let start = r.pos();
+    let (ansi, raw) = span(r)?;
+    if let Ok(name) = text(ansi, raw) {
+        let mut again = Vec::new();
+        write(&mut again, &name);
+        if again == body[start..r.pos()] {
+            return Ok(name);
+        }
+    }
+    Ok(std::iter::once(EXACT).chain(body[start..r.pos()].iter().flat_map(|b| [b >> 4, b & 15]).map(|n| char::from_digit(n.into(), 16).unwrap_or('0'))).collect())
 }
 
 pub fn write(out: &mut Vec<u8>, s: &str) {
+    if let Some(exact) = s.strip_prefix(EXACT) {
+        out.extend(exact.as_bytes().chunks(2).map(|two| two.iter().fold(0, |sum, n| sum << 4 | char::from(*n).to_digit(16).unwrap_or(0) as u8)));
+        return;
+    }
     let ansi = s.chars().all(|c| (c as u32) <= 0xFF);
     let len = s.chars().count();
     let mut first = (len & 0x3F) as u8;
@@ -77,5 +103,22 @@ pub fn write(out: &mut Vec<u8>, s: &str) {
         for u in s.encode_utf16() {
             out.extend_from_slice(&u.to_le_bytes());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_that_is_not_text_keeps_its_bytes() {
+        // Two characters of random memory (a lone surrogate), then a normal name.
+        for body in [&[0x02, 0x87, 0xD8, 0x41, 0x00][..], &[0x01, 0x41, 0x00], &[0x83, b'a', b'b', b'c']] {
+            let name = read_id(&mut Reader::new(body), body).unwrap();
+            let mut again = Vec::new();
+            write(&mut again, &name);
+            assert_eq!(again, body);
+        }
+        assert!(read_id(&mut Reader::new(&[0x85, b'a']), &[0x85, b'a']).is_err());
     }
 }

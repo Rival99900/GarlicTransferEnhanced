@@ -272,7 +272,7 @@
         field.append(timeInput(document, { value: Number(now), max: entry.max, label: entry.label, name: entry.key, onChange: send }));
       } else if (entry.options) {
         const names = entry.options.map((name, index) => [index, name]);
-        if (Number(entry.value) < 0) names.unshift([-1, 'Not met yet']);
+        if (Number(entry.value) < 0) names.unshift([-1, entry.none || 'Not met yet']);
         const input = select(document, names, now, entry.label);
         input.name = entry.key;
         input.addEventListener('change', () => send(Number(input.value)));

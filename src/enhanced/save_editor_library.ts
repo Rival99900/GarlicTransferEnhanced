@@ -34,6 +34,9 @@
   // GTA: The Trilogy: one folder for each slot, and the ninth is the autosave.
   const trilogy = (folder): [RegExp, (found: RegExpMatchArray) => any][] => [[folder, found => (found[1] === '9' ? autosave(0) : slot(Number(found[1])))]];
 
+  // The wraps and the banners of the last Need for Speed games are not a save.
+  const wraps: [RegExp, (found: RegExpMatchArray) => any][] = [[/^(?:wraps|banners)$/i, () => ({ other: true })]];
+
   // Each game names its folders its own way: [pattern, what it is]. The numbers
   // are the ones the game shows, and the ones of the editor.
   const NAMES: Record<string, [RegExp, (found: RegExpMatchArray) => any][]> = {
@@ -41,6 +44,10 @@
       [/^SAVEDATASARC(\d+)$/i, found => slot(Number(found[1]) + 1)],
       [/^sce_sdmemory$/i, () => autosave(0)],
       [/^SAVEDATA(Player|Settings)/i, () => ({ other: true })],
+    ],
+    'gta-5': [
+      [/^SAVEDATASGTA5(\d{4})$/i, found => (Number(found[1]) === 15 ? autosave(0) : slot(Number(found[1]) + 1))],
+      [/^SAVEDATA(?!SGTA5)/i, () => ({ other: true })],
     ],
     'demons-souls': [[/^SAVEDATA(\d+)PlayerProfile(\d+)$/i, found => slot(Number(found[2]) * 100 + Number(found[1]) + 1)]],
     'phantom-blade-zero': [[/^PBZSaveGame ?(\d*)$/i, found => ({ name: t`Save ${Number(found[1] || 1)}`, order: Number(found[1] || 1) })]],
@@ -65,6 +72,11 @@
     'devil-may-cry-1': everySlot(/^SAVEDATA\d+$/i),
     'devil-may-cry-2': everySlot(/^SAVEDATA\d+$/i),
     'devil-may-cry-3': everySlot(/^SAVEDATA\d+$/i),
+    'devil-may-cry-4': everySlot(/^SAVEDATA\d+$/i),
+    'nfs-rivals': everySlot(/^[0-9a-f]{8}$/i),
+    'nfs-payback': wraps,
+    'nfs-heat': wraps,
+    'nfs-unbound': wraps,
     'witcher-3': [
       [/^autosave/i, () => autosave(0)],
       [/^quicksave/i, () => ({ name: t('Quick save'), order: -50 })],

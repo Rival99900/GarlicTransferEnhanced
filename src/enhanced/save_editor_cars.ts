@@ -40,8 +40,12 @@
     [/tank|rhino/i, 'tank'], [/lazer|hydra|raiju|jet/i, 'plane'], [/ambulance|stockade|pumper|brute|mule|boxville/i, 'truck'], [/bmx|bicycle|cruiser bike|quad|blazer|bike/i, 'bike'],
   ];
 
+  // The classes of GTA V say enough on their own: a Jetmax is a boat, not a plane.
+  const SURE = { Boats: 'boat', Helicopters: 'helicopter', Planes: 'plane', Motorcycles: 'bike', Super: 'super', 'Open Wheel': 'super', Muscle: 'muscle', 'Sports Classics': 'coupe', Compacts: 'coupe', 'Off-Road': 'offroad', Commercial: 'truck', Service: 'van' };
+
   // Function = Body Of
   function bodyOf(car) {
+    if (SURE[car?.class]) return SURE[car.class];
     const named = NAMED.find(([words]) => words.test(car?.name || ''));
     return named ? named[1] : CLASSES[car?.class] || 'sedan';
   }

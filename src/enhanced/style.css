@@ -2587,6 +2587,15 @@ table td,
   gap: 14px;
 }
 
+.se-hub-tools {
+  margin-bottom: 12px;
+}
+
+.se-hub-tools .se-search {
+  flex: 1 1 260px;
+  max-width: 520px;
+}
+
 .se-tile {
   display: flex;
   flex-direction: column;
@@ -4949,6 +4958,114 @@ body[data-layout="cmp"] .sidebar > .nav {
   font-size: 11px;
 }
 
+/* ── Paint of a vehicle (GTA V) ── */
+.se-car-none {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--border);
+  color: var(--text-secondary);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.se-garage-main > .se-cats {
+  flex: none;
+  margin-top: 10px;
+}
+
+.se-stage-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.se-paint {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 12px;
+}
+
+.se-paint-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 6px;
+}
+
+.se-paint-part {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 9px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+}
+
+.se-paint-part[aria-pressed="true"] {
+  border-color: var(--se-accent);
+  background: color-mix(in srgb, var(--se-accent) 14%, var(--bg-input));
+}
+
+.se-paint-part .se-muted {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.se-paint-dot {
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: var(--se-swatch);
+}
+
+.se-paint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 6px;
+}
+
+.se-paint-swatch {
+  min-width: 0;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--se-swatch) 35%, var(--se-swatch-end));
+}
+
+.se-paint-swatch:hover:not(:disabled) {
+  border-color: #fff;
+  filter: none;
+}
+
+.se-paint-swatch[aria-pressed="true"] {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--se-accent);
+}
+
+.se-line .se-colour {
+  flex: none;
+  width: 42px;
+  min-width: 0;
+  height: 34px;
+  padding: 3px;
+}
+
 /* ── Look (GTA VI) ── */
 .se-look {
   display: flex;
@@ -5105,6 +5222,11 @@ body[data-layout="cmp"] .sidebar > .nav {
   gap: 8px 12px;
   padding: 8px 0;
   border-top: 1px solid var(--border);
+}
+
+.cloud-card .cloud-note {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .cloud-card .cloud-when {

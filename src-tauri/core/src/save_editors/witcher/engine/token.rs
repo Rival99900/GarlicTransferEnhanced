@@ -312,15 +312,15 @@ impl From<&FactTable> for FactsBlock {
     }
 }
 
-fn packed_len(s: &str) -> usize {
+fn packed_bytes(s: &str) -> Vec<u8> {
     let mut v = Vec::new();
     packed::write(&mut v, s);
-    v.len()
+    v
 }
 
 impl FactsBlock {
     pub fn encoded_len(&self) -> usize {
-        4 + 4 + self.facts.iter().map(|f| packed_len(&f.id) + 4 + f.records.len() * 10).sum::<usize>() + 4
+        4 + 4 + self.facts.iter().map(|f| packed_bytes(&f.id).len() + 4 + f.records.len() * 10).sum::<usize>() + 4
     }
 
     pub fn write(&self, out: &mut Vec<u8>) {
@@ -351,11 +351,7 @@ impl FactsBlock {
         }
         let mut facts = Vec::with_capacity(count);
         for _ in 0..count {
-            let at = r.pos();
-            let id = packed::read(&mut r).ok()?;
-            if data[at..r.pos()] != packed_bytes(&id)[..] {
-                return None; // not the canonical encoding of this id: keep raw bytes
-            }
+            let id = packed::read_id(&mut r, data).ok()?;
             let counter = r.u16().ok()?;
             let n = r.u16().ok()? as usize;
             if n * 10 > r.remaining() {
@@ -370,12 +366,6 @@ impl FactsBlock {
         r.expect_tag(b"EBDF").ok()?;
         (r.remaining() == 0).then_some(Self { facts })
     }
-}
-
-fn packed_bytes(s: &str) -> Vec<u8> {
-    let mut v = Vec::new();
-    packed::write(&mut v, s);
-    v
 }
 
 /// `MANU`: the NM name table, as raw one-byte-length Latin-1 names.

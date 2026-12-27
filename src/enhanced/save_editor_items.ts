@@ -249,7 +249,7 @@
 
   // Function = Empty Form
   function emptyForm() {
-    return { fields: {}, quantities: {}, levels: {}, infusions: {}, effects: {}, replace: {}, repair: {}, move: {}, remove: {}, add: [], panels: {}, garage: null, look: null };
+    return { fields: {}, quantities: {}, levels: {}, infusions: {}, effects: {}, replace: {}, repair: {}, move: {}, remove: {}, add: [], panels: {}, garage: null, look: null, parking: {} };
   }
 
   // Function = View State
@@ -388,7 +388,7 @@
       const chip = button(document, name, () => onChoose(name), 'se-cat', kind);
       chip.dataset.category = name;
       chip.setAttribute('aria-pressed', String(name === chosen));
-      if (count !== undefined) chip.append(el(document, 'span', 'se-cat-count', String(count)));
+      if (count !== undefined && count !== '') chip.append(el(document, 'span', 'se-cat-count', String(count)));
       if (kind) chip.style.setProperty('--se-hue', String(icons.hueOf(kind)));
       box.append(chip);
     }

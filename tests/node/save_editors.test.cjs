@@ -375,3 +375,13 @@ test('every game of the hub has its image', () => {
     assert.notEqual(icons.themeOf(id).emblem, 'misc', id);
   }
 });
+
+test('a game is found by its short name, its number and its title ID', () => {
+  const { groups } = JSON.parse(fs.readFileSync(path.join(DATA, 'editors.json'), 'utf8'));
+  const all = text => groups.flatMap(group => group.editors.map(editor => ({ id: editor.id, name: editor.name, group: group.name, note: page.findable(editor, text) })));
+  const found = text => items.matching(all(text), text).map(one => one.id);
+  assert.deepEqual(found('gta 5'), ['gta-5']);
+  assert.deepEqual(found('god of war 3'), ['god-of-war-3']);
+  assert.deepEqual(found('cusa00411'), ['gta-5']);
+  assert.equal(found('need for speed').length, 5);
+});

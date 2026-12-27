@@ -160,8 +160,8 @@ pub struct FactTable {
 impl FactTable {
     /// Parse the body of the facts `SS` variable (from `SXAP` to the end of `EBDF`, i.e.
     /// without the `SS` tag and its u32 length). Strict: the declared count must match,
-    /// nothing may be left over, names must be unique and every name must be in the
-    /// canonical packed-string form so that [`FactTable::to_bytes`] is byte-exact.
+    /// nothing may be left over and names must be unique. A name that is not text is kept as
+    /// its bytes, so [`FactTable::to_bytes`] is byte-exact.
     pub fn parse(body: &[u8]) -> Result<FactTable> {
         let mut r = Reader::new(body);
         r.expect_tag(SXAP)?;
@@ -174,18 +174,8 @@ impl FactTable {
         }
         let mut facts = Vec::with_capacity(count);
         let mut index = HashMap::with_capacity(count);
-        let mut scratch = Vec::new();
         for i in 0..count {
-            let start = r.pos();
-            let name = packed::read(&mut r)?;
-            // Byte-exact guarantee: our writer must reproduce what the game wrote.
-            scratch.clear();
-            packed::write(&mut scratch, &name);
-            if scratch != body[start..r.pos()] {
-                return Err(Error::Payload(format!(
-                    "fact #{i} {name:?}: name is not in canonical packed-string form (a round trip would change bytes)"
-                )));
-            }
+            let name = packed::read_id(&mut r, body)?;
             let c1 = r.u16()?;
             let n = r.u16()? as usize;
             if n * RECORD_LEN > r.remaining() {

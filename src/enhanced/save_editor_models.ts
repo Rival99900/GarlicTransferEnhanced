@@ -256,6 +256,14 @@
     [/sawn/, 'sawed_off'], [/spas|combat/, 'riot_gun'], [/shotgun/, 'm_shotgun'], [/tec|uzi|smg|ingram|mp5/, 'm_smg'], [/sniper|psg/, 'm_sniper'], [/country/, 'm1903'], [/ak-47|m4|ruger/, 'm_rifle'], [/camera/, 'camera'], [/spray/, 'm_spray_green'], [/extinguisher/, 'm_spray'], [/flowers/, 'm_flower_red'], [/goggles/, 'm_shades'], [/parachute/, 'm_sack'],
   ];
 
+  // ── What only GTA V has: the name first, then the kind of weapon ──
+  const LOS_SANTOS: Rule[] = [
+    [/^knife/, 'knife_combat'], [/nightstick/, 'm_baton'], [/hammer/, 'm_hammer'], [/bat$/, 'm_bat'], [/crowbar/, 'm_crowbar'], [/golf/, 'm_golf'], [/bottle/, 'm_beer'], [/dagger/, 'm_dagger'], [/knuckles/, 'm_knuckles'], [/machete/, 'm_curved'], [/hatchet/, 'm_axe'],
+    [/stun gun/, 'm_battery'], [/revolver|marksman pistol/, 'm_revolver'], [/pistol \.50|heavy pistol/, 'handcannon'], [/vintage/, 'm1903'], [/gusenberg/, 'chicago'], [/machine pistol|micro/, 'tmp'], [/combat mg|^mg/, 'm_machinegun'], [/sawed/, 'sawed_off'], [/musket/, 'm1903'], [/assault shotgun|heavy shotgun/, 'striker'], [/pump/, 'w870'], [/special carbine|advanced/, 'm_rifle_tan'],
+    [/grenade launcher/, 'm_launcher'], [/^rpg|homing/, 'rocket_launcher'], [/firework/, 'm_firecracker'], [/minigun/, 'm_minigun'], [/railgun/, 'm_railgun'], [/^grenade$/, 'grenade_hand'], [/sticky/, 'm_sticky'], [/gas$/, 'm_grenade'], [/molotov/, 'm_firebomb'], [/mine$/, 'mine'], [/jerry/, 'boat_fuel'], [/parachute/, 'm_sack'], [/^baseball$/, 'm_pearl'],
+  ];
+  const LOS_SANTOS_KINDS = { Melee: 'm_baton', Pistols: 'm_pistol', 'SMGs & MGs': 'm_smg', Rifles: 'm_rifle', Shotguns: 'm_shotgun', 'Sniper Rifles': 'm_sniper', Heavy: 'm_launcher', Thrown: 'm_grenade' };
+
   // ── What only Devil May Cry has ──
   const DEMONS: Rule[] = [
     [/handgun/, 'm_pistol'], [/shotgun/, 'm_shotgun'], [/needlegun/, 'm_needle'], [/grenadegun/, 'm_launcher'], [/nightmare/, 'm_cannon'], [/alastor/, 'm_sword_frost'], [/ifrit/, 'm_gauntlet'], [/sparda/, 'm_scythe'], [/yamato/, 'm_katana'], [/force edge/, 'm_sword'],
@@ -314,6 +322,7 @@
   // The picture of an item: a name that always exists among our models.
   function modelOf(item, game = '') {
     if (game === 'gta-6') return cityOf(item);
+    if (game === 'gta-5') return first(LOS_SANTOS, String(item.name || '').toLowerCase()) || LOS_SANTOS_KINDS[item.category] || 'm_sack';
     if (game.startsWith('gta-')) return first(TRILOGY, String(item.name || '').toLowerCase()) || 'm_pistol';
     if (game.startsWith('devil-may-cry')) return first(DEMONS, String(item.name || '').toLowerCase()) || 'm_sack';
     if (game === 'witcher-3') return continentOf(item);

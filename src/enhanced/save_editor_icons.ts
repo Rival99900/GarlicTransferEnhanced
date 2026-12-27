@@ -104,6 +104,8 @@
     [/claw|fist|caestus|cestus|knuckle|manikin|hookclaws/i, 'fist'],
   ];
   const BY_CATEGORY: [RegExp, string][] = [
+    // GTA V.
+    [/^melee$/i, 'dagger'], [/^pistols$/i, 'pistol'], [/^(smgs & mgs|rifles|shotguns|sniper rifles|heavy)$/i, 'rifle'], [/^thrown$/i, 'bomb'], [/^other$/i, 'bag'],
     // GTA VI, God of War and Sekiro.
     [/^weapon finishes$/i, 'star'], [/^weapon camos$/i, 'gem'], [/^(tops|underwear|other clothes)$/i, 'body'], [/^bottoms$|^shoes$|^waist armour$/i, 'legs'], [/^hats and masks$|^glasses$|^hairstyles$/i, 'head'], [/^(jewellery|piercings)$/i, 'ring'], [/^bags$/i, 'bag'], [/^make-up/i, 'heart'], [/^phone$/i, 'map'],
     [/^(chest armour|valhalla armour)$/i, 'body'], [/^wrist armour$/i, 'arms'], [/pommels$/i, 'sword'], [/^(runes|enchantments)$/i, 'gem'], [/^runic attacks$|^valhalla$/i, 'spell'], [/^atreus$/i, 'bow'], [/^(skills|combat arts|ninjutsu)$/i, 'star'], [/^(resources|stats)$/i, 'ore'], [/^hero upgrades$/i, 'heart'], [/^experience$/i, 'level'], [/^artifacts$|^lore$/i, 'spell'], [/^prosthetic/i, 'arms'], [/^memories$/i, 'soul'],
@@ -175,7 +177,8 @@
     'dark-souls-3': ['dark-souls', '#d9604a'], 'elden-ring': ['elden-ring', '#dcb65c'], nightreign: ['nightreign', '#7f95f0'], 'lies-of-p': ['lies-of-p', '#4fb3c4'],
     'black-myth-wukong': ['black-myth-wukong', '#d8a13c'], 'phantom-blade-zero': ['phantom-blade-zero', '#8fa3b5'],
     bloodborne: ['bloodborne', '#c4a46a'], sekiro: ['sekiro', '#d2683c'], 'god-of-war-2018': ['god-of-war', '#c8413a'], 'god-of-war-ragnarok': ['god-of-war', '#5a9fd8'], 'god-of-war-3': ['god-of-war', '#d99a3a'], 'gta-6': ['gta-6', '#e86fb0'], 'gta-3': ['car', '#8fa7b8'], 'gta-vice-city': ['car', '#e58ac0'], 'gta-san-andreas': ['car', '#c9a24a'],
-    'witcher-3': ['witcher', '#5fa9b0'], 'devil-may-cry-1': ['devil-may-cry', '#d0393a'], 'devil-may-cry-2': ['devil-may-cry', '#b9525f'], 'devil-may-cry-3': ['devil-may-cry', '#e0342f'], 'devil-may-cry-5': ['devil-may-cry', '#3fb3b8'], 'dmc-definitive-edition': ['devil-may-cry', '#4f9fd6'],
+    'nfs-hot-pursuit': ['car', '#d8574a'], 'nfs-rivals': ['car', '#4aa3d8'], 'nfs-payback': ['car', '#d99a3a'], 'nfs-heat': ['car', '#c55ad0'], 'nfs-unbound': ['car', '#8ecb3c'], 'gta-5': ['car', '#5fae62'],
+    'witcher-3': ['witcher', '#5fa9b0'], 'devil-may-cry-1': ['devil-may-cry', '#d0393a'], 'devil-may-cry-2': ['devil-may-cry', '#b9525f'], 'devil-may-cry-3': ['devil-may-cry', '#e0342f'], 'devil-may-cry-4': ['devil-may-cry', '#4f8fe0'], 'devil-may-cry-5': ['devil-may-cry', '#3fb3b8'], 'dmc-definitive-edition': ['devil-may-cry', '#4f9fd6'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
     'resident-evil-0': ['resident-evil', '#6fa3a8'], 'resident-evil-hd': ['resident-evil', '#c9a45c'], 'resident-evil-code-veronica': ['resident-evil', '#4f86c9'], 'resident-evil-4-2005': ['resident-evil', '#a88a5c'], 'resident-evil-5': ['resident-evil', '#e0762f'], 'resident-evil-6': ['resident-evil', '#7a7fe0'],
     'resident-evil-7': ['resident-evil', '#8fae5a'], 'resident-evil-village': ['resident-evil', '#b79a6a'], 'resident-evil-requiem': ['resident-evil', '#d2563f'],

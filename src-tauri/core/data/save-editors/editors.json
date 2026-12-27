@@ -20,6 +20,19 @@
           "status": "ready"
         },
         {
+          "id": "gta-5",
+          "name": "Grand Theft Auto V",
+          "short": "GTA V",
+          "platforms": ["PS4", "PS5"],
+          "titleIds": ["CUSA00411", "CUSA00419", "CUSA00880", "CUSA01436", "CUSA29862", "PPSA01721", "PPSA03420", "PPSA03421", "PPSA04263", "PPSA04264", "PPSA04265"],
+          "titleName": "Grand Theft Auto V",
+          "files": "SGTA50000",
+          "upstream": "https://github.com/nikankad/GtaVEditor",
+          "author": "nikankad",
+          "license": "Apache-2.0",
+          "status": "ready"
+        },
+        {
           "id": "gta-3",
           "name": "Grand Theft Auto III - The Definitive Edition",
           "short": "GTA III",
@@ -57,6 +70,77 @@
           "author": "clokyyyy",
           "license": "MIT",
           "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "need-for-speed",
+      "name": "Need for Speed",
+      "editors": [
+        {
+          "id": "nfs-hot-pursuit",
+          "name": "Need for Speed: Hot Pursuit Remastered",
+          "short": "NFS Hot Pursuit",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA23264", "CUSA23265"],
+          "titleName": "Need for Speed™ Hot Pursuit Remastered",
+          "files": "MUD64.8.NFS11Save",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "nfs-rivals",
+          "name": "Need for Speed Rivals",
+          "short": "NFS Rivals",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA00113", "CUSA00156", "CUSA00168", "CUSA01396"],
+          "titleName": "Need for Speed™ Rivals",
+          "files": "DATA",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "nfs-payback",
+          "name": "Need for Speed Payback",
+          "short": "NFS Payback",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA05986", "CUSA05999", "CUSA06008", "CUSA07629"],
+          "titleName": "Need for Speed™ Payback",
+          "files": "memory.dat",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked"
+        },
+        {
+          "id": "nfs-heat",
+          "name": "Need for Speed Heat",
+          "short": "NFS Heat",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA15081", "CUSA15090", "CUSA17035", "CUSA19627"],
+          "titleName": "Need for Speed™ Heat",
+          "files": "memory.dat",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked"
+        },
+        {
+          "id": "nfs-unbound",
+          "name": "Need for Speed Unbound",
+          "short": "NFS Unbound",
+          "platforms": ["PS5"],
+          "titleIds": ["PPSA01716", "PPSA01717"],
+          "titleName": "Need for Speed™ Unbound",
+          "files": "savegame",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked"
         }
       ]
     },
@@ -348,6 +432,19 @@
           "titleIds": ["CUSA09261", "CUSA09263", "CUSA09407"],
           "titleName": "",
           "files": "FILENAME.DAT",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "devil-may-cry-4",
+          "name": "Devil May Cry 4 Special Edition",
+          "short": "Devil May Cry 4",
+          "platforms": ["PS4"],
+          "titleIds": ["CUSA01599", "CUSA01671", "CUSA01708"],
+          "titleName": "",
+          "files": "DevilMayCry4.DAT",
           "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
           "author": "Rival99900",
           "license": "GPL-3.0",

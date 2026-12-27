@@ -4,6 +4,7 @@
 //! The format is read by `engine` (awarebayes, MIT or Apache-2.0). Around it: the
 //! items by the names the game itself keeps in the save (items.json, taken from
 //! the name tables of real saves), and the Gwent collection (gwent.json).
+mod cheats;
 mod engine;
 
 use super::common::*;
@@ -303,7 +304,8 @@ fn sheet(path: &Path, save: &Save) -> Result<Value> {
         noted(toggle("repair", "Repair every weapon and armour", worn == 0), &if worn == 0 { "Everything is in perfect condition.".into() } else { format!("{worn} to repair.") }),
         noted(toggle("refill", "99 uses for every potion, oil, bomb and decoction", potions == 0), &if potions == 0 { "Everything is full.".into() } else { format!("{potions} to fill.") }),
     ];
-    let mut panels = vec![panel("care", "Equipment", care, "")];
+    let mut panels: Vec<Value> = cheats::shown(&save.document).into_iter().collect();
+    panels.push(panel("care", "Equipment", care, ""));
     let mut trophies = Map::new();
     if let Some((missing, locked)) = gwent(&save.document) {
         panels.push(panel("gwent", "Gwent", vec![
@@ -314,6 +316,15 @@ fn sheet(path: &Path, save: &Save) -> Result<Value> {
         if locked > 0 { trophies.insert("decks".into(), 1.into()); }
     }
     let mut presets = Vec::new();
+    let off = |some: &[&str]| -> Map<String, Value> { cheats::read(&save.document).into_iter().filter(|(key, on)| !on && some.contains(key)).map(|(key, _)| (key.into(), 1.into())).collect() };
+    for (id, title, icon, note, keys) in [
+        ("god", "God mode", "heart", "Geralt cannot be hurt, and his stamina never runs out.", &["god", "stamina"][..]),
+        ("horse", "Roach never gets tired", "level", "Gallop for as long as you like.", &["horse"]),
+        ("ammo", "Infinite bombs and bolts", "ammo", "Every bomb and every crossbow bolt.", &["bombs", "bolts"]),
+    ] {
+        let missing = off(keys);
+        if !missing.is_empty() { presets.push(preset(id, title, icon, note, json!({ "panels": { "cheats": missing } }))) }
+    }
     if crowns < 1_000_000 && read.crowns().is_some() { presets.push(preset("money", "1,000,000 crowns", "soul", "Enough for the grandmaster gear, the runewright and Corvo Bianco.", json!({ "fields": { "Crowns": 1_000_000 } }))) }
     let ready: Map<String, Value> = [("repair", worn), ("refill", potions)].into_iter().filter(|(_, left)| *left > 0).map(|(key, _)| (key.into(), 1.into())).collect();
     if !ready.is_empty() { presets.push(preset("ready", "Ready for a fight", "heart", "Repairs everything and gives 99 uses to every potion, oil, bomb and decoction.", json!({ "panels": { "care": ready } }))) }
@@ -328,7 +339,7 @@ fn sheet(path: &Path, save: &Save) -> Result<Value> {
     let name = files::name_of(path);
     let kind = if name.to_lowercase().starts_with("auto") { "Autosave" } else if name.to_lowercase().starts_with("quick") { "Quick save" } else if name.to_lowercase().starts_with("check") { "Checkpoint" } else { "Manual save" };
     let singles: Vec<&str> = known().iter().filter(|item| item.single()).map(|item| item.category).fold(Vec::new(), |mut found, category| { if !found.contains(&category) { found.push(category) } found });
-    Ok(json!({ "id": name, "file": name, "name": "Geralt", "place": kind, "level": level, "fields": fields, "inventory": items, "canAdd": categories(), "separateCopies": singles, "panels": panels, "places": [], "groups": [], "presets": presets, "warnings": [],
+    Ok(json!({ "id": name, "file": name, "panelsName": "Cheats and gear", "name": "Geralt", "place": kind, "level": level, "fields": fields, "inventory": items, "canAdd": categories(), "separateCopies": singles, "panels": panels, "places": [], "groups": [], "presets": presets, "warnings": [],
         "about": [["Save", kind], ["Level", level.to_string()], ["Items", items.len().to_string()]] }))
 }
 
@@ -505,6 +516,7 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
         character::set_crowns(&mut save.document, crowns as u32)?;
         done.push(format!("Crowns = {crowns}"));
     }
+    cheats::change(&mut save.document, changes.key("panels").key("cheats"), &mut done)?;
     let asked = |panel: &str, key: &str| on(changes.key("panels").key(panel).key(key));
     if asked("care", "repair") || asked("care", "refill") { care(&mut save.document, asked("care", "repair"), asked("care", "refill"), &mut done)? }
     if asked("gwent", "cards") || asked("gwent", "decks") {

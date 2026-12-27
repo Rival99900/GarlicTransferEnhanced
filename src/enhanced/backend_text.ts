@@ -13,6 +13,16 @@
 
   // Backend and main-process texts shown as they are.
   const KEYS = Object.freeze([
+    // cloud.rs: the backups on GarlicSaves
+    'Select saves from a recognized account and game.',
+    'This backup exceeds the 25 GB limit.',
+    'This file is not a GarlicTransfer backup.',
+    'This backup belongs to another game or PS5 account.',
+    'Backup integrity check failed.',
+    'Could not upload this backup. Check your connection and try again.',
+    'Could not download the cloud backup.',
+    'This backup is unavailable for this game.',
+    'Cloud backup unavailable.',
     // guided.rs and guided_mode.ts: what stops a guided save
     'Choose a valid PS4 or PS5 game.',
     'Sign in to GarlicSaves first.',

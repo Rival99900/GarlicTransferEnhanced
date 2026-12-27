@@ -23,7 +23,7 @@
     { name: 'Rival960', login: 'Rival99900', accent: '#e05c6b', main: true, made: t('GarlicTransfer Enhanced, this page and the editors marked “Our own editor”.'), pages: [['rival960', 'Ko-fi']] },
     { name: 'earthonion', accent: '#4aa3df', made: t('GarlicTransfer, the app this one is built on, and GarlicSaves, which decrypts your saves.'), pages: [['earthonion', 'Ko-fi']] },
     { name: 'Noxde', accent: '#c9a75d', made: t('The Bloodborne save editor ours comes from.'), pages: [['noxde', 'Ko-fi']] },
-    { name: 'bucanero', accent: '#58b57a', made: t('Apollo, and the save patches the God of War III and Resident Evil editors learned from.'), pages: [['bucanero-patreon', 'Patreon'], ['bucanero-paypal', 'PayPal']] },
+    { name: 'bucanero', accent: '#58b57a', made: t('Apollo, and the save patches the GTA V, Need for Speed, God of War III and Resident Evil editors learned from.'), pages: [['bucanero-patreon', 'Patreon'], ['bucanero-paypal', 'PayPal']] },
     { name: 'NotHGM', accent: '#e58b4a', made: t('Save Garage, the original GTA VI editor. This is its own support page.'), pages: [['nothgm', t('Support page')]] },
   ];
 
@@ -41,8 +41,10 @@
     ['Resident Evil 0, HD, 4 (2005), 5, 6', ['SirCabby', 'DanCarrillo11', 'wwlckr', 'shinneider', 'uhTrance', 'lightningdotnet']],
     ['Resident Evil Code: Veronica X', ['AshfordFamily', 'IntelOrca']],
     ['Resident Evil 2, 3, 4, 7, Village, Requiem', ['distrix11', 'kvasszn', 'IntelOrca', 'Dekirai', 'pptt0778-boop', 'unknownv2']],
-    ['Devil May Cry 1, 2, 3', ['joaovitorbf', 'RyudoSynbios', 'serpentiem', 'xaM9I4uk', 'bucanero']],
-    ['The Witcher 3', ['awarebayes']],
+    ['Devil May Cry 1, 2, 3, 4', ['joaovitorbf', 'RyudoSynbios', 'serpentiem', 'xaM9I4uk', 'bucanero']],
+    ['The Witcher 3', ['awarebayes', 'Atvaark', 'tmentink', 'ehguo']],
+    ['GTA V', ['nikankad', 'bucanero']],
+    ['Need for Speed', ['bucanero']],
     ['GTA: The Trilogy', ['clokyyyy']],
     ['GarlicTransfer iOS', ['jxzvyy']],
   ];

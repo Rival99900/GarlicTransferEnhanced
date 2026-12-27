@@ -25,6 +25,7 @@
   const items = root?.GarlicSaveEditorItems || require('./save_editor_items.js');
   const views = root?.GarlicSaveEditorViews || require('./save_editor_views.js');
   const vice = root?.GarlicSaveEditorVice || require('./save_editor_vice.js');
+  const five = root?.GarlicSaveEditorFive || require('./save_editor_five.js');
   const libraryList = root?.GarlicSaveEditorLibrary || require('./save_editor_library.js');
   const support = root?.GarlicSaveEditorSupport || require('./save_editor_support.js');
   const { el, button } = items;
@@ -63,12 +64,12 @@
   // Function = Changes
   // What the editor view changed, in the format of the save editors
   // (src-tauri/core/src/save_editors/common.rs).
-  function collectChanges(character, form) {
+  function collectChanges(character, form, data: any = {}) {
     const fields: any = {};
     for (const entry of character.fields) {
       if (!entry.editable || !(entry.key in form.fields)) continue;
       const value = form.fields[entry.key];
-      if (String(value) !== String(entry.value)) fields[entry.key] = entry.key === 'Name' ? String(value) : Number(value);
+      if (String(value) !== String(entry.value)) fields[entry.key] = typeof entry.value === 'string' || entry.key === 'Name' ? String(value) : Number(value);
     }
     const removed = form.remove || {};
     const replaced = form.replace || {};
@@ -114,6 +115,8 @@
     if (remove.length) changes.remove = remove;
     const garage = vice.collectGarage(form);
     if (garage) changes.garage = garage;
+    const parking = character.parking && five.collectParking(data, character, form);
+    if (parking) changes.parking = parking;
     if (form.look) changes.look = { id: form.look.id, parts: form.look.parts };
     if (form.add?.length) changes.add = form.add.map(({ icon, ...item }) => item);
     return changes;
@@ -128,12 +131,24 @@
   // What to call the file to open: every editor also opens its save folder.
   function fileKind(editor) {
     if (editor.id === 'gta-6') return 'SARC0000';
+    if (editor.id === 'gta-5') return 'SGTA50000';
+    if (editor.id === 'nfs-rivals') return 'DATA';
+    if (editor.id === 'nfs-hot-pursuit') return 'MUD64…NFS11Save';
     if (editor.id === 'god-of-war-3') return 'SAVEDATA';
     if (editor.id === 'god-of-war-ragnarok') return 'GOWRSAVE';
     if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card', 'FILENAME.DAT'].includes(editor.files)) return editor.files;
     if (editor.id === 'witcher-3') return 'Manual….sav';
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
+  }
+
+  // Function = Findable
+  // The other ways to look for a game: its short name, "GTA 5" for GTA V, or its
+  // title ID (only for a text like one, or the 5 of "GTA 5" is in every ID).
+  const NUMERALS = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+  function findable(editor, text = '') {
+    const names = `${editor.name} ${editor.short || ''}`;
+    return `${names} ${names.replace(/\b(?:I{1,3}|IV|VI?)\b/g, sign => NUMERALS[sign])}${/^\s*(?:cusa|ppsa)/i.test(text) ? ` ${editor.titleIds.join(' ')}` : ''}`;
   }
 
   // Function = Is Locked
@@ -146,7 +161,7 @@
   // Function = Listed Changes
   // One line for each change, with what undoes it.
   function listChanges(character, form, data: any = {}) {
-    const changes = collectChanges(character, form);
+    const changes = collectChanges(character, form, data);
     const lines = [];
     for (const [key, value] of Object.entries(changes.fields || {})) {
       const entry = character.fields.find(other => other.key === key);
@@ -176,7 +191,7 @@
         lines.push({ text: `${panel.title}: ${entry.label} → ${entry.toggle ? (value ? 'on' : 'off') : entry.time ? items.hours(value) : entry.options ? entry.options[value] : value}`, icon: 'gear', undo: now => { delete now.panels[id][key]; } });
       }
     }
-    return [...lines, ...vice.listVice(data, form)];
+    return [...lines, ...vice.listVice(data, form), ...(character.parking ? five.listParking(data, character, form) : [])];
   }
 
   // Function = Create Page
@@ -219,6 +234,7 @@
     // ── Hub ──
     function hubView() {
       const grid = el(document, 'div', 'se-grid');
+      const cards: any[] = [];
       for (const group of state.catalogue.groups) {
         for (const editor of group.editors) {
           const card = button(document, '', () => { state.group = group; void openSource(editor); }, 'se-tile');
@@ -237,10 +253,32 @@
             badge.title = t`${count} saves in your Library`;
             art.append(badge);
           }
+          cards.push({ card, editor, name: editor.name, group: group.name });
           grid.append(card);
         }
       }
-      return [grid, support.view(document, api), el(document, 'p', 'card-hint se-trademarks', t('Game names and images belong to their publishers. This app is not affiliated with them.'))];
+      const tools = el(document, 'div', 'se-toolbar se-hub-tools');
+      const search = el(document, 'input', 'se-search');
+      const mine = el(document, 'label', 'se-check');
+      const only = el(document, 'input');
+      const none = el(document, 'p', 'se-empty', t('No game matches your search.'));
+      search.type = 'search'; search.value = state.hubFilter || ''; search.placeholder = t('Search a game');
+      search.setAttribute('aria-label', search.placeholder);
+      only.type = 'checkbox'; only.checked = Boolean(state.hubMine);
+      mine.hidden = !Object.values(state.counts || {}).some(Boolean);
+      mine.append(only, el(document, 'span', '', t('Only the games of my Library')));
+      const filter = () => {
+        state.hubFilter = search.value;
+        state.hubMine = only.checked && !mine.hidden;
+        const found = new Set(items.matching(cards.map(one => Object.assign(one, { note: findable(one.editor, search.value) })), search.value).filter(({ card }) => !state.hubMine || state.counts?.[card.dataset.editor]));
+        for (const one of cards) one.card.hidden = !found.has(one);
+        none.hidden = found.size > 0;
+      };
+      search.addEventListener('input', filter);
+      only.addEventListener('change', filter);
+      filter();
+      tools.append(search, mine);
+      return [tools, grid, none, support.view(document, api), el(document, 'p', 'card-hint se-trademarks', t('Game names and images belong to their publishers. This app is not affiliated with them.'))];
     }
 
     const allEditors = () => state.catalogue.groups.flatMap(group => group.editors);
@@ -531,7 +569,7 @@
     const redo = () => travel('future', 'past');
 
     function changedCharacters() {
-      return state.data.characters.filter(character => state.sheets.has(character.id) && hasChanges(collectChanges(character, state.sheets.get(character.id).form)));
+      return state.data.characters.filter(character => state.sheets.has(character.id) && hasChanges(collectChanges(character, state.sheets.get(character.id).form, state.data)));
     }
 
     // ── Editor (English, like the original editors) ──
@@ -540,6 +578,7 @@
       if (character.inventory.length) list.push({ id: 'items', name: 'Items', icon: 'bag', count: character.inventory.length } as any);
       if (character.canAdd?.length) list.push({ id: 'add', name: 'Add items', icon: 'chest' });
       if (state.data.garage) list.push({ id: 'garage', name: 'Garage', icon: 'car', count: state.data.garage.cars.length } as any);
+      if (character.parking?.length) list.push({ id: 'parking', name: 'Garage', icon: 'car', count: character.parking.filter(place => place.model).length } as any);
       if (character.look) list.push({ id: 'look', name: 'Look', icon: 'head' });
       if (character.panels?.length) list.push({ id: 'world', name: character.panels.length === 1 ? character.panels[0].title : character.panelsName || 'World', icon: 'key' });
       return list;
@@ -590,7 +629,7 @@
     }
 
     function drawBody() {
-      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, look: vice.lookView }[state.tab];
+      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, parking: five.parkingView, look: vice.lookView }[state.tab];
       parts.content = build(document, context());
       parts.body.replaceChildren(parts.content);
       parts.wrap.dataset.tab = state.tab;
@@ -774,7 +813,7 @@
       const done = { changes: [], written: [], putBack: [] };
       try {
         for (const character of changed) {
-          const result = await api.apply({ editor: state.editor.id, target: state.target, changes: collectChanges(character, sheetOf(character).form) });
+          const result = await api.apply({ editor: state.editor.id, target: state.target, changes: collectChanges(character, sheetOf(character).form, state.data) });
           done.changes.push(...result.changes.map(change => (changed.length > 1 ? `${character.name}: ${change}` : change)));
           for (const key of ['written', 'putBack']) done[key] = [...new Set([...done[key], ...(result[key] || [])])];
           Object.assign(sheetOf(character), { form: items.emptyForm(), past: [], future: [], typing: '' });
@@ -848,5 +887,5 @@
     return { load, render, state, openEditor, openSource, undo, redo };
   }
 
-  return { createPage, collectChanges, hasChanges, listChanges, matchingSaves, fileKind };
+  return { createPage, collectChanges, hasChanges, listChanges, matchingSaves, fileKind, findable };
 });
