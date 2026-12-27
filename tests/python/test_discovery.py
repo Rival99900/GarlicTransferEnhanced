@@ -35,6 +35,11 @@ class ChannelHostTests(unittest.TestCase):
             "192.168.1.20",
         )
 
+    def test_an_empty_or_local_address_never_becomes_the_channel(self):
+        for address in ("::", "::1", "ff02::1"):
+            self.assertEqual(channel_host("192.168.1.20", "14", discovery_address(address), True), "192.168.1.20")
+        self.assertEqual(channel_host("192.168.1.20", "14", b"host-address:0000\n", True), "192.168.1.20")
+
     def test_global_ipv6_does_not_need_a_scope(self):
         self.assertEqual(
             channel_host("192.168.1.20", "", discovery_address("2001:db8::1234"), True),

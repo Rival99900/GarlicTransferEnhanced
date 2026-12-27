@@ -34,6 +34,10 @@ object ChannelHost {
         val address = runCatching { InetAddress.getByAddress(hex.hexToBytes()) }.getOrNull()
         // An IPv4-mapped address comes back as Inet4Address.
         if (address !is Inet6Address) return Choice(ipv4Host, "IPv4 (the PS5 sent an IPv4 address)")
+        // Some consoles send zeros ("::") instead of an address: that one is this device.
+        if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isMulticastAddress) {
+            return Choice(ipv4Host, "IPv4 (the PS5 sent an empty IPv6 address)")
+        }
         if (!address.isLinkLocalAddress) return Choice(address.hostAddress, "IPv6 ${address.hostAddress}")
         val nic = runCatching { interfaceFor(ipv4Host) }.getOrNull()
             ?: return Choice(ipv4Host, "IPv4 (no network interface with IPv6 reaches the PS5)")

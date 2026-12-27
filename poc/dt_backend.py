@@ -157,8 +157,13 @@ def channel_host(client, interface, response, prefer_ipv6=False):
     if prefer_ipv6:
         for line in response.splitlines():
             if line.startswith(b"host-address:"):
-                address = ipaddress.IPv6Address(bytes.fromhex(line.split(b":", 1)[1].decode()))
-                if address.ipv4_mapped:
+                try:
+                    address = ipaddress.IPv6Address(bytes.fromhex(line.split(b":", 1)[1].decode()))
+                except ValueError:
+                    return client
+                # Some consoles send zeros ("::") instead of an address: that
+                # one is this computer, which refuses the connection.
+                if address.ipv4_mapped or address.is_unspecified or address.is_loopback or address.is_multicast:
                     return client
                 if not address.is_link_local:
                     return address.compressed
@@ -174,6 +179,21 @@ def channel_host(client, interface, response, prefer_ipv6=False):
                     return client
                 return f"{address.compressed}%{scope}"
     return client
+
+
+def open_command_channel(host, client, oracle_host, oracle_port, protocol_version):
+    """Open the 1004 command channel and return it with the host that answered.
+
+    The PS5 can announce an IPv6 address that this network does not carry:
+    its IPv4 address, which just answered the discovery, is tried next.
+    """
+    try:
+        return DtChannel(host, 1004, oracle_host, oracle_port, version=protocol_version), host
+    except OSError as error:
+        if host == client:
+            raise
+        emit("log", message=f"Command channel failed over IPv6 ({error}); using IPv4.")
+    return DtChannel(client, 1004, oracle_host, oracle_port, version=protocol_version), client
 
 
 DATA_PORT_WAIT_SECONDS = 120
@@ -436,7 +456,7 @@ def download_session(options):
             body = build_power_request_body(
                 firmware_version, hardware, host_id_hex, prefix,
             )
-            command = DtChannel(host, 1004, oracle_host, oracle_port, version=protocol_version)
+            command, host = open_command_channel(host, client, oracle_host, oracle_port, protocol_version)
             sub = command.request(0x91, body)
             result, _ = command.response(0x91, sub)
             if result == 33:

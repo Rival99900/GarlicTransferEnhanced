@@ -40,6 +40,13 @@ class ChannelHostTest {
     }
 
     @Test
+    fun `zeros instead of an address keep the channel on IPv4`() {
+        for (empty in listOf("0".repeat(32), "0".repeat(31) + "1")) {
+            assertEquals("192.168.50.64", ChannelHost.choose("192.168.50.64", response(empty), true, ::field).host)
+        }
+    }
+
+    @Test
     fun `a global IPv6 address is used as it is`() {
         val global = "2a0102d8000000000000000000000005"
         assertEquals("2a01:2d8:0:0:0:0:0:5", ChannelHost.choose("192.168.50.64", response(global), true, ::field).host)

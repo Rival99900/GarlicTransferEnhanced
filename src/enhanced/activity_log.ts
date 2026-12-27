@@ -25,7 +25,7 @@
   const TECHNICAL_LINES = [
     /^Encrypted channel:/, /^Protocol version:/, /^Power request /, /^Automatic channel:/,
     /^Account registry value /, /^Reusing Data Transfer approval/, /^Data port not open yet/,
-    /^IPv6 channel unavailable/, /^Data channel refused over IPv6/, /\b(?:cmd|sub|key|body)=/,
+    /^IPv6 channel unavailable/, /^(?:Command|Data) channel (?:refused|failed) over IPv6/, /\b(?:cmd|sub|key|body)=/,
     /^[0-9a-f]{32,}$/i,
     // Addresses and caches of the key derivation, only useful in bug reports.
     /^deriving keys via /, /^using [0-9A-Fa-f.:[\]]+:\d+$/, /^cached console approval/,

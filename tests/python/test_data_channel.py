@@ -19,6 +19,18 @@ class DataChannelTests(unittest.TestCase):
         self.assertIs(result, opened)
         self.assertEqual([call.args[0] for call in channel.call_args_list], ["fe80::1%14", "192.0.2.10"])
 
+    def test_the_command_channel_goes_back_to_ipv4(self):
+        opened = object()
+        for failure in (ConnectionRefusedError(61, "Connection refused"), OSError(65, "No route to host")):
+            with patch.object(dt_backend, "DtChannel", side_effect=[failure, opened]), patch.object(dt_backend, "emit"):
+                self.assertEqual(
+                    dt_backend.open_command_channel("2001:db8::1", "192.0.2.10", "192.0.2.20", 9022, 0x140),
+                    (opened, "192.0.2.10"),
+                )
+        with patch.object(dt_backend, "DtChannel", side_effect=ConnectionRefusedError), patch.object(dt_backend, "emit"):
+            with self.assertRaises(ConnectionRefusedError):
+                dt_backend.open_command_channel("192.0.2.10", "192.0.2.10", "192.0.2.20", 9022, 0x140)
+
     def test_retries_until_data_port_opens(self):
         opened = object()
         attempts = [ConnectionRefusedError(61, "Connection refused"), opened]
