@@ -31,7 +31,32 @@ test('each platform is published alone, once built and checked', () => {
 test('one platform can be built and published again without the others', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '../../.github/workflows/build.yml'), 'utf8');
   const only = [...workflow.matchAll(/^  build-(\w+):\n(?:.+\n)*?    if: (.+)$/gm)].map(match => [match[1], /fromJSON\('(.+?)'\)/.exec(match[2])?.[1]]);
-  assert.deepEqual(only.map(([name, list]) => [name, JSON.parse(list)]), ['linux', 'windows', 'macos', 'ios', 'android'].map(name => [name, ['', 'all', name]]));
+  assert.deepEqual(only.map(([name, list]) => [name, JSON.parse(list)]), ['linux', 'windows', 'macos', 'ios', 'android'].map(name => [name, ['', 'all', name, ...(['macos', 'ios'].includes(name) ? ['apple'] : [])]]));
+});
+
+test('the jobs that got no Mac are asked again, each in its turn', { skip: process.platform === 'win32' }, () => {
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gte-ask-again-'));
+  // [id, machine, name, message]; `gh` answers what the --jq of the script would give.
+  const ask = (jobs, { files = '', attempt = 1 } = {}) => {
+    const answers = jobs.map(([id, , , message]) => `*checks/${id}/annotations*) echo '${message}' ;;`).join('\n');
+    fs.writeFileSync(path.join(folder, 'gh'), `#!/bin/bash\ncase "$*" in\n*POST*) echo "$4" > '${folder}/asked' ;;\n${answers}\n*release*) printf '${files}' ;;\n*jobs*) printf '${jobs.map(job => job.slice(0, 3).join('\\t')).join('\\n')}\\n' ;;\nesac\n`, { mode: 0o755 });
+    fs.rmSync(path.join(folder, 'asked'), { force: true });
+    const { status, stderr } = require('node:child_process').spawnSync('bash', [path.join(__dirname, '../../.github/scripts/ask-again.sh')], { encoding: 'utf8', env: { ...process.env, PATH: `${folder}:${process.env.PATH}`, RUN: 'run', CHECKS: 'checks', JOBS: 'jobs', RELEASE: 'release', ATTEMPT: String(attempt) } });
+    assert.equal(status, 0, stderr);
+    return fs.existsSync(path.join(folder, 'asked')) ? fs.readFileSync(path.join(folder, 'asked'), 'utf8').trim() : '';
+  };
+  const lost = 'The job was not acquired by Runner of type hosted';
+  const linux = [1, 'yes', 'build-linux', ''];
+  const mac = [2, 'no', 'build-macos', lost];
+  const ios = [3, 'no', 'build-ios / build', '']; // copied from the attempt before: no message
+  try {
+    assert.equal(ask([mac, ios]), 'run/rerun-failed-jobs');
+    assert.deepEqual([1, 2].map(attempt => ask([linux, mac, ios], { attempt })), ['jobs/3/rerun', 'jobs/2/rerun']);
+    assert.equal(ask([mac, ios], { files: 'app.dmg' }), 'jobs/3/rerun');
+    assert.equal(ask([mac, ios], { files: 'app.dmg app.ipa' }), '');
+    assert.equal(ask([linux]), '');
+    assert.equal(ask([[2, 'no', 'build-macos', 'The run was canceled by somebody.'], ios]), '');
+  } finally { fs.rmSync(folder, { recursive: true, force: true }); }
 });
 
 test('a build starts again after a failed download, never after a real error', { skip: process.platform === 'win32' }, () => {

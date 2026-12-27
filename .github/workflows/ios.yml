@@ -38,7 +38,8 @@ jobs:
           if-no-files-found: error
   build:
     needs: personal-helper
-    runs-on: macos-15-intel
+    # Another kind of Mac at each attempt, like build-macos in build.yml.
+    runs-on: ${{ (endsWith(github.run_attempt, '1') || endsWith(github.run_attempt, '4') || endsWith(github.run_attempt, '7') || endsWith(github.run_attempt, '0')) && 'macos-26' || (endsWith(github.run_attempt, '2') || endsWith(github.run_attempt, '5') || endsWith(github.run_attempt, '8')) && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

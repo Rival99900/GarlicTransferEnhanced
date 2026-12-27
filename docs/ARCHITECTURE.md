@@ -235,12 +235,9 @@ hand.
 What keeps them quick:
 
 - **Macs**: GitHub needs 5 to 15 minutes to find one, or gives up. The dmg is
-  checked by the job that built it, and `retry.yml` asks again, for about ten
-  hours, when no Mac was found (never after a real failure).
-- **Downloads**: `.github/scripts/build-app.sh` starts the packaging again when a tool of
-  the bundler could not be downloaded (GitHub answered 502 for the 0.6.5 on Linux).
-- **One platform only**: run `build.yml` by hand on `main` with the release tag and the
-  platform. The other files of the release stay as they are.
+  checked by the job that built it. When no Mac was found, `retry.yml` asks again
+  for about ten hours (never after a real failure), each time for another kind:
+  `macos-26`, `macos-15`, then `macos-15-intel`.
 - **Compiled dependencies**: a tag can only read the cache of `main`, which a
   manual run of `build.yml` on `main` fills. GitHub drops it after 7 days
   without use; the builds then take about twice as long.

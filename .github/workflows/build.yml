@@ -13,11 +13,11 @@ on:
         required: false
         default: ''
       platform:
-        description: 'Build and publish only this platform. The files of the others stay as they are in the release.'
+        description: 'Build and publish only this platform (apple: macOS and iOS). The files of the others stay as they are in the release.'
         required: false
         type: choice
         default: all
-        options: [all, linux, windows, macos, android, ios]
+        options: [all, linux, windows, macos, android, ios, apple]
 
 env:
   # Tag of the release: the pushed tag, or the release_tag input of a manual run.
@@ -225,10 +225,11 @@ jobs:
 
   build-macos:
     needs: check-version
-    if: ${{ contains(fromJSON('["", "all", "macos"]'), inputs.platform || '') }}
-    # Intel runner: the build downloads both Python runtimes and makes a
-    # universal app, and GitHub's arm64 macOS runners are often out of capacity.
-    runs-on: macos-15-intel
+    if: ${{ contains(fromJSON('["", "all", "macos", "apple"]'), inputs.platform || '') }}
+    # The build downloads both Python runtimes and makes a universal app: any Mac
+    # will do. GitHub can have none of a kind for hours (v0.6.5), so that each
+    # attempt asks for another kind: Apple silicon twice, then Intel.
+    runs-on: ${{ (endsWith(github.run_attempt, '1') || endsWith(github.run_attempt, '4') || endsWith(github.run_attempt, '7') || endsWith(github.run_attempt, '0')) && 'macos-26' || (endsWith(github.run_attempt, '2') || endsWith(github.run_attempt, '5') || endsWith(github.run_attempt, '8')) && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -252,9 +253,9 @@ jobs:
       - run: bash .github/scripts/build-app.sh --target universal-apple-darwin
       - run: node scripts/shrink-packages.mjs src-tauri/target/universal-apple-darwin/release
       - run: node scripts/release-files.mjs src-tauri/target/universal-apple-darwin/release
-      # Here and not in a job of its own: GitHub can take 15 minutes to find an
-      # Intel Mac, or give up. There is no arm64 run for the same reason; the
-      # check looks at both Pythons and both architectures of the app.
+      # Here and not in a job of its own: GitHub can take 15 minutes to find a
+      # Mac, or give up. The app runs on the kind of Mac that built it; the check
+      # looks at both Pythons and both architectures.
       - name: Open the app of the dmg from another folder
         timeout-minutes: 10
         shell: bash
@@ -266,7 +267,7 @@ jobs:
           hdiutil attach dist/release/*.dmg -mountpoint "$mount" -nobrowse -readonly < /dev/null
           trap 'hdiutil detach "$mount" || true' EXIT
           ditto "$mount/GarlicTransferEnhanced.app" "$relocated/GarlicTransferEnhanced.app"
-          python build/python/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch x64
+          python build/python/verify_macos_bundle.py "$relocated/GarlicTransferEnhanced.app" --arch "$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)"
           lipo -archs "$relocated/GarlicTransferEnhanced.app/Contents/MacOS/GarlicTransferEnhanced" | grep -q 'x86_64 arm64'
           # The app opens and stays open.
           export GTE_DATA="$RUNNER_TEMP/data"
@@ -293,7 +294,7 @@ jobs:
   build-ios:
     needs: check-version
     # Unsigned IPA (iOS port, alpha). Same build as ios.yml, named like the other downloads.
-    if: ${{ github.server_url == 'https://github.com' && contains(fromJSON('["", "all", "ios"]'), inputs.platform || '') }}
+    if: ${{ github.server_url == 'https://github.com' && contains(fromJSON('["", "all", "ios", "apple"]'), inputs.platform || '') }}
     uses: ./.github/workflows/ios.yml
     with:
       release: true

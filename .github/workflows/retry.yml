@@ -3,8 +3,9 @@ name: Ask for a Mac again
 # GitHub sometimes finds no Mac for 15 minutes and gives the job up ("The job
 # was not acquired by Runner"). Nothing is wrong then: only the jobs that did
 # not pass start again, for about ten hours (40 attempts; GitHub allows 50).
-# Any other failure is left alone, and does not stop the ones that wait for a
-# Mac: they start again one after the other then.
+# A job that really failed does not start again, and does not stop the others:
+# GitHub only takes one job at a time then, so that they take turns. A job is
+# also left alone when another run has put its file in the release.
 on:
   workflow_run:
     workflows: [Build, Data Transfer identity checks]
@@ -13,6 +14,7 @@ on:
 permissions:
   actions: write
   checks: read
+  contents: read
 
 jobs:
   retry:
@@ -20,6 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
       - name: Start the jobs without a machine again
         shell: bash
         env:
@@ -27,23 +32,6 @@ jobs:
           RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
           CHECKS: repos/${{ github.repository }}/check-runs
           JOBS: repos/${{ github.repository }}/actions/jobs
-        run: |
-          set -euo pipefail
-          lost=()
-          broken=0
-          for job in $(gh api "$RUN/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id'); do
-            why="$(gh api "$CHECKS/$job/annotations" --jq '.[].message')"
-            if [[ "$why" == *'was not acquired by Runner'* ]]; then
-              lost+=("$job")
-            else
-              echo "Job $job really failed: it does not start again."
-              broken=$((broken + 1))
-            fi
-          done
-          if [ "${#lost[@]}" -eq 0 ]; then echo 'No job was waiting for a machine.'; exit 0; fi
-          if [ "$broken" -eq 0 ]; then
-            gh api -X POST "$RUN/rerun-failed-jobs"
-          else
-            gh api -X POST "$JOBS/${lost[0]}/rerun"
-          fi
-          echo "${#lost[@]} job(s) without a machine: asked again."
+          RELEASE: repos/${{ github.repository }}/releases/tags/${{ github.event.workflow_run.head_branch }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: bash .github/scripts/ask-again.sh
