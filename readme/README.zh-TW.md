@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -61,7 +61,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 
 ## Enhanced 新增的內容
 
-與 GarlicTransfer 0.4.28 相比。Enhanced 的版本號沿用 GarlicTransfer 的編號，
+與 GarlicTransfer 0.4.32 相比。Enhanced 的版本號沿用 GarlicTransfer 的編號，
 並始終高於其最新版本，因此第一個版本是 **0.4.30**。
 
 - **為新手設計**
@@ -180,8 +180,10 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - 一次把多個存檔上傳給你選擇的使用者。
 - 本地存檔庫，支援搜尋、匯入、匯出和解密後的 ZIP 匯出。
 - 存檔編輯器：解密、編輯檔案、加密、為其他帳號重新簽名、ReRegion。
-- **Save Editor** 頁面：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4 和 PS5 存檔）。屬性、附 3D 圖片的全部物品、儲物箱、首領、技能，以及快速變更：無敵、無限彈藥、獎盃所需條件。每項變更都會列出，寫入前可以復原。以 [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) 和 [@alfizari](https://github.com/alfizari) 的編輯器為基礎；其餘為我們自製，見 [save-editors](../src-tauri/core/data/save-editors/README.md)。
+- **雲端備份**：GarlicSaves Priority Queue 會員可獲得 25 GB 空間線上保存加密存檔，無需 PlayStation Plus。檔案只傳送到 GarlicSaves，絕不會傳給索尼。
+- **Save Editor** 頁面：Grand Theft Auto VI, V, Need for Speed Rivals, Hot Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4 和 PS5 存檔）。屬性、附 3D 圖片的全部物品、儲物箱、首領、技能，以及快速變更：無敵、無限彈藥、獎盃所需條件。每項變更都會列出，寫入前可以復原。以 [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) 和 [@alfizari](https://github.com/alfizari) 的編輯器為基礎；其餘為我們自製，見 [save-editors](../src-tauri/core/data/save-editors/README.md)。
   - **GTA VI**：3D 顯示車庫裡的汽車（新增、改裝件、漆面、車牌），以及其他角色的外觀。**戰神**：可編輯屬性的符文。**血源詛咒**：血晶石、Gem Forge、聖杯。
+  - **GTA V**：金錢、武器、服裝、809 輛載具（含 GTA 線上模式的載具）的噴漆與改裝件、任務、Strangers and Freaks、導演模式。
   - 收藏庫中的存檔按帳號和存檔位排列，並顯示 PS5 使用者的名稱。
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). 這是修改版，不是官方版本：原作者沒有製作、檢查或支援它。
 - **引導式存檔** 頁面：用社群存檔（GarlicSaves 的 Save DB）或自己的存檔替換 PS5 存檔，並先備份原存檔。使用本地工作機（已越獄的 PS5）時，一切都留在你的網路中，無需 GarlicSaves 帳號；只有在你主動查找社群存檔時才會連接 GarlicSaves。

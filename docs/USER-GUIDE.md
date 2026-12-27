@@ -282,17 +282,33 @@ A [macOS / PS5 14.22 field report](reports/macos-ps5-14.22-report.md) records a 
 backend workflow and its validation limits. A [macOS / PS5 14.23 GTA VI report](reports/macos-ps5-14.23-gta6-report.md)
 records an edited GTA VI story slot sent back to the console, and the save layout behind it.
 
+## Cloud backups
+
+For members of the GarlicSaves Priority Queue, signed in to GarlicSaves in the app. The
+files are kept on GarlicSaves, not on the servers of Sony, and need no PlayStation Plus.
+
+- **Send**: in the **Library**, right-click a game or a save, or open its **Actions**, then
+  **Upload to cloud**. The save goes as it is, encrypted for your PS5 account.
+- **Cloud backups**, under the list, shows the space used out of 25 GB and each backup.
+  **Restore** checks the game and the account, keeps a copy of the files it replaces, then
+  asks whether to send the game to the PS5. **Delete** cannot be undone.
+- A file you sent from the website has no **Restore** button: the app does not know which
+  save it holds.
+- Without the Priority Queue, the card only says what it is.
+
 ## Save Editor
 
 The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Grand Theft Auto
-VI, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne,
+VI and V, Need for Speed Rivals and Hot Pursuit Remastered, God of War (2018), Ragnarök
+with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
 Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3,
-Devil May Cry 1 to 3 (HD Collection), GTA: The Trilogy and twelve Resident Evil games.
-Devil May Cry 5 and DmC are listed but locked: nobody has published their key yet. Where each editor comes from:
+Devil May Cry 1 to 3 (HD Collection) and 4 Special Edition, GTA: The Trilogy and twelve Resident Evil games.
+Devil May Cry 5, DmC, Need for Speed Payback, Heat and Unbound are listed but locked:
+nobody has published their key yet. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
-1. Pick a game.
+1. Pick a game. The search field also takes a short name (`GTA 5`) or a title ID.
 2. **From your Library** lists the saves of that game. **Decrypt and edit**
    decrypts one, as the Decrypt button of the Library does, and opens it.
    **Already decrypted** opens a decrypted file (`userdata0001`, `memory.dat`,
@@ -346,6 +362,35 @@ pages of their authors.
   - If you already have a key file (`gta6_save_tool.py`, or a `.json` with the same
     keys), choose it on the page. The app neither ships nor downloads these keys.
 - Play offline with an edited save.
+
+### Grand Theft Auto V
+
+- Open one save (`SGTA50000` to `SGTA50015`, the last one is the Autosave). Michael,
+  Franklin, Trevor and the city each have their own part: choose it under the title.
+- **Garage**: the two places of each safehouse, the hangars, the docks and the helipads.
+  Empty a place, park any of the 809 vehicles, or change the paint, the rims, the neon,
+  the windows, the plate and every part. **Every upgrade** takes the best engine, brakes,
+  transmission, armour and suspension of that vehicle.
+- A car made for GTA Online can disappear in the story, depending on the version of the
+  game: try one first.
+- **Clothes and shop**: what each character wears, the wardrobe and what Ammu-Nation sells.
+- **Los Santos**: missions, Strangers and Freaks, collectibles, the rest of the 100% list,
+  businesses, the crew of the heists, Director Mode. A mission marked as done does not
+  give its money, and a story set out of order can leave the game without its next call.
+- The save has no god mode and no infinite ammo: ammo goes to 9,999,999, and the game can
+  bring it back to its own limit.
+- A save that another tool opened (Apollo, Save Wizard) has to be encrypted again before
+  the game reads it: **Encrypt it for the console**, on the page of Los Santos. A save
+  decrypted from the Library keeps its encryption by itself.
+- Play offline with an edited save.
+
+### Need for Speed
+
+- **Rivals** (`DATA`): the cars are only numbers in the save, so the garage is changed as a
+  whole: every racer car, every police car, every upgrade, every pursuit tech.
+- **Hot Pursuit Remastered** (`MUD64.8.NFS11Save`): bounty, records and paint. The file
+  ends with 16 bytes that may be a signature: if the game refuses it, put the backup back.
+- Neither keeps the nitro in the save: no editor can make it infinite.
 
 ### God of War
 

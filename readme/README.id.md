@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicSaves atau dari PS5 Anda sendiri yang sudah di-jailbreak.
 
 ## Yang ditambahkan Enhanced
 
-Dibandingkan GarlicTransfer 0.4.28. Versi Enhanced mengikuti penomoran
+Dibandingkan GarlicTransfer 0.4.32. Versi Enhanced mengikuti penomoran
 GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
 **0.4.30**.
 
@@ -227,21 +227,29 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   didekripsi.
 - Editor save: dekripsi, edit file, enkripsi, tanda tangan ulang untuk akun lain,
   ReRegion.
-- Halaman **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (save PS4 dan
-  PS5). Atribut, semua item dengan gambar 3D, kotak penyimpanan, bos,
-  keterampilan, dan perubahan cepat: mode dewa, amunisi tak terbatas, syarat
-  sebuah trofi. Setiap perubahan dicantumkan dan bisa dibatalkan sebelum
-  ditulis. Berdasarkan editor [@sekhnat](https://github.com/sekhnat),
+- **Cadangan cloud**: anggota Priority Queue GarlicSaves mendapat 25 GB untuk
+  menyimpan save terenkripsi secara online, tanpa PlayStation Plus. File
+  dikirim ke GarlicSaves, tidak pernah ke Sony.
+- Halaman **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (save PS4 dan PS5). Atribut,
+  semua item dengan gambar 3D, kotak penyimpanan, bos, keterampilan, dan
+  perubahan cepat: mode dewa, amunisi tak terbatas, syarat sebuah trofi.
+  Setiap perubahan dicantumkan dan bisa dibatalkan sebelum ditulis.
+  Berdasarkan editor [@sekhnat](https://github.com/sekhnat),
   [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) dan
   [@alfizari](https://github.com/alfizari); yang lain buatan kami, lihat
   [save-editors](../src-tauri/core/data/save-editors/README.md).
   - **GTA VI**: mobil di garasi dalam 3D (tambah, suku cadang, lapisan cat,
     pelat) dan penampilan karakter lain. **God of War**: rune dengan statistik
     yang bisa diubah. **Bloodborne**: permata darah, Gem Forge, piala.
+  - **GTA V**: uang, senjata, pakaian, 809 kendaraan (termasuk dari GTA
+    Online) dengan cat dan suku cadang, misi, Strangers and Freaks, Director
+    Mode.
   - Save di Pustaka dikelompokkan per akun dan slot, dengan nama pengguna PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Ini versi yang dimodifikasi, bukan yang resmi: pembuatnya tidak membuat, memeriksa, atau mendukungnya.
 - Halaman **Save terpandu**: ganti save PS5 dengan save komunitas (Save DB di

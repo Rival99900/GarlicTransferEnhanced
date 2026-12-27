@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -66,7 +66,7 @@ GarlicSaves önkéntes workereitől vagy a saját jailbreakelt PS5-jéről érke
 
 ## Amit az Enhanced hozzáad
 
-A GarlicTransfer 0.4.28-hoz képest. Az Enhanced verziói a GarlicTransfer
+A GarlicTransfer 0.4.32-hoz képest. Az Enhanced verziói a GarlicTransfer
 számozását követik, és mindig a legújabb verziója fölött maradnak, ezért az első a
 **0.4.30**.
 
@@ -227,14 +227,19 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   exportálásával.
 - Mentésszerkesztő: visszafejtés, fájlok szerkesztése, titkosítás, újraaláírás
   másik fiókhoz, ReRegion.
-- **Save Editor** oldal: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4- és
-  PS5-mentések). Tulajdonságok, minden tárgy 3D-képpel, tároló, főellenségek,
-  képességek és gyors módosítások: istenmód, végtelen lőszer, amit egy trófea
-  kér. Minden módosítás listában látszik, és írás előtt visszavonható.
+- **Felhőmentések**: a GarlicSaves Priority Queue tagjai 25 GB-ot kapnak
+  titkosított mentéseik online tárolására, PlayStation Plus nélkül. A fájlok a
+  GarlicSaveshez kerülnek, soha nem a Sonyhoz.
+- **Save Editor** oldal: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (PS4- és PS5-mentések).
+  Tulajdonságok, minden tárgy 3D-képpel, tároló, főellenségek, képességek és
+  gyors módosítások: istenmód, végtelen lőszer, amit egy trófea kér. Minden
+  módosítás listában látszik, és írás előtt visszavonható.
   [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
   [@NotHGM](https://github.com/NotHGM) és
   [@alfizari](https://github.com/alfizari) szerkesztői alapján; a többi a
@@ -243,6 +248,9 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   - **GTA VI**: a garázs autói 3D-ben (hozzáadás, alkatrészek, fényezés,
     rendszám) és más szereplők külseje. **God of War**: rúnák szerkeszthető
     értékekkel. **Bloodborne**: vérkövek, Gem Forge, kelyhek.
+  - **GTA V**: pénz, fegyverek, ruhák, 809 jármű (a GTA Online járművei is)
+    fényezéssel és alkatrészekkel, küldetések, Strangers and Freaks, Director
+    Mode.
   - A Könyvtár mentései fiók és mentési hely szerint vannak rendezve, a
     PS5-felhasználó nevével.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Ez egy módosított változat, nem a hivatalos: a szerzője nem készíti, nem ellenőrzi és nem támogatja.

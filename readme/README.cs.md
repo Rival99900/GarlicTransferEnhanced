@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicSaves nebo z vaší vlastní PS5 s jailbreakem.
 
 ## Co přidává Enhanced
 
-Ve srovnání s GarlicTransfer 0.4.28. Verze Enhanced sledují číslování
+Ve srovnání s GarlicTransfer 0.4.32. Verze Enhanced sledují číslování
 GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první verze
 **0.4.30**.
 
@@ -221,14 +221,19 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   ZIPu.
 - Editor uložených her: dešifrování, úprava souborů, šifrování, nové podepsání
   pro jiný účet, ReRegion.
-- Stránka **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (uložené hry
-  PS4 a PS5). Atributy, všechny předměty s 3D obrázkem, truhla, bossové,
-  dovednosti a rychlé změny: režim boha, nekonečná munice, co vyžaduje trofej.
-  Každá změna je v seznamu a lze ji před zápisem vrátit. Podle editorů od
+- **Cloudové zálohy**: členové GarlicSaves Priority Queue mají 25 GB na
+  šifrované uložené hry online, bez PlayStation Plus. Soubory jdou na
+  GarlicSaves, nikdy k Sony.
+- Stránka **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (uložené hry PS4 a PS5).
+  Atributy, všechny předměty s 3D obrázkem, truhla, bossové, dovednosti a
+  rychlé změny: režim boha, nekonečná munice, co vyžaduje trofej. Každá změna
+  je v seznamu a lze ji před zápisem vrátit. Podle editorů od
   [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
   [@NotHGM](https://github.com/NotHGM) a
   [@alfizari](https://github.com/alfizari); ostatní jsou naše, viz
@@ -236,6 +241,8 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   - **GTA VI**: auta z garáže ve 3D (přidat, díly, lak, značka) a vzhled
     jiných postav. **God of War**: runy s upravitelnými statistikami.
     **Bloodborne**: krvavé drahokamy, Gem Forge, kalichy.
+  - **GTA V**: peníze, zbraně, oblečení, 809 vozidel (i z GTA Online) s lakem
+    a díly, mise, Strangers and Freaks, režim režiséra.
   - Uložené pozice z Knihovny jsou seřazené podle účtu a pozice, se jménem
     uživatele PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Toto je upravená verze, ne oficiální: její autor ji nevytváří, nekontroluje ani nepodporuje.

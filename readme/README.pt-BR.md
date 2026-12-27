@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicSaves ou do seu próprio PS5 desbloqueado (jailbreak).
 
 ## O que o Enhanced adiciona
 
-Em comparação com o GarlicTransfer 0.4.28. As versões do Enhanced seguem a
+Em comparação com o GarlicTransfer 0.4.32. As versões do Enhanced seguem a
 numeração do GarlicTransfer e ficam acima da versão mais recente dele, por isso a
 primeira é a **0.4.30**.
 
@@ -225,21 +225,28 @@ primeira é a **0.4.30**.
   descriptografada.
 - Editor de saves: descriptografar, editar arquivos, criptografar, reassinar
   para outra conta, ReRegion.
-- Página **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (saves de PS4
-  e PS5). Atributos, todos os itens com uma imagem 3D, baú, chefes,
-  habilidades e mudanças rápidas: modo deus, munição infinita, o que um troféu
-  pede. Cada mudança aparece em uma lista e pode ser desfeita antes de gravar.
-  A partir dos editores de [@sekhnat](https://github.com/sekhnat),
+- **Backups na nuvem**: membros da Priority Queue do GarlicSaves têm 25 GB
+  para guardar os saves criptografados online, sem PlayStation Plus. Os
+  arquivos vão para o GarlicSaves, nunca para a Sony.
+- Página **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (saves de PS4 e PS5). Atributos,
+  todos os itens com uma imagem 3D, baú, chefes, habilidades e mudanças
+  rápidas: modo deus, munição infinita, o que um troféu pede. Cada mudança
+  aparece em uma lista e pode ser desfeita antes de gravar. A partir dos
+  editores de [@sekhnat](https://github.com/sekhnat),
   [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) e
   [@alfizari](https://github.com/alfizari); os outros são nossos, veja
   [save-editors](../src-tauri/core/data/save-editors/README.md).
   - **GTA VI**: os carros da garagem em 3D (adicionar, peças, acabamento,
     placa) e a aparência de outros personagens. **God of War**: runas com
     atributos editáveis. **Bloodborne**: gemas de sangue, Gem Forge, cálices.
+  - **GTA V**: dinheiro, armas, roupas, 809 veículos (também os do GTA Online)
+    com pintura e peças, missões, Estranhos e Doidos, Modo Diretor.
   - Os saves da Biblioteca aparecem por conta e por espaço, com o nome do
     usuário do PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Esta é uma versão modificada, não a oficial: o autor não a faz, não a verifica e não dá suporte a ela.

@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicTransfer Enhanced は、earthonion による [GarlicTransfer](https://gith
 
 ## Enhanced で追加されたもの
 
-GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは GarlicTransfer の番号に
+GarlicTransfer 0.4.32 との比較です。Enhanced のバージョンは GarlicTransfer の番号に
 合わせ、その最新版より上になるようにしているため、最初のバージョンは
 **0.4.30** です。
 
@@ -214,8 +214,10 @@ GarlicTransfer 0.4.28 との比較です。Enhanced のバージョンは Garlic
   ローカルライブラリ。
 - セーブエディター：復号、ファイル編集、暗号化、別アカウント用の再署名、
   ReRegion。
-- **Save Editor** ページ：Grand Theft Auto VI, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
+- **クラウドバックアップ**：GarlicSaves の Priority Queue メンバーは、PlayStation Plus がなくても、暗号化されたセーブを 25 GB までオンラインに保存できます。送り先は GarlicSaves で、Sony ではありません。
+- **Save Editor** ページ：Grand Theft Auto VI, V, Need for Speed Rivals, Hot Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
   - **GTA VI**：ガレージの車を3Dで表示（追加、パーツ、塗装の仕上げ、ナンバープレート）、ほかの人物の見た目。**God of War**：能力値を編集できるルーン。**Bloodborne**：血晶石、Gem Forge、聖杯。
+  - **GTA V**：お金、武器、服、809台の乗り物（GTAオンラインのものも）の塗装とパーツ、ミッション、不審者と変人、ディレクターモード。
   - ライブラリのセーブは、PS5ユーザーの名前付きで、アカウントとスロットごとに並びます。
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). これは改変版で、公式版ではありません。原作者は制作、確認、サポートを行っていません。
 - **ガイド付きセーブ** ページ：PS5のセーブデータを、コミュニティのもの（GarlicSavesのSave DB）や自分のものに置き換えます。先に元のデータをバックアップします。ローカルワーカー（ジェイルブレイク済みPS5）を使うと、GarlicSavesアカウントなしですべてがネットワーク内で完結します。GarlicSavesに接続するのは、自分でコミュニティのセーブデータを検索したときだけです。

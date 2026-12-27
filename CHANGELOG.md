@@ -6,6 +6,42 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.6.5 (based on GarlicTransfer 0.4.32)
+
+### Additions
+- Save Editor, four more games, 38 in all:
+  - Grand Theft Auto V (`gta5/`, from the editor of @nikankad, Apache-2.0): money, seven
+    skills, health, armour, special ability, wanted level, 69 weapons, attachments,
+    tints and ammo, clothes, wardrobe, Ammu-Nation; 21 parking places with 809 vehicles,
+    223 paints, rims, neon, smoke, windows, plate, livery and every part; 93 missions, 63
+    Strangers and Freaks, collectibles, the 100% list, flight school, businesses, heist
+    crew, Director Mode, clock, encryption of the file on or off;
+  - Need for Speed Rivals: Speed Points, cars, upgrades, pursuit tech, career, map, plate,
+    records. Hot Pursuit Remastered: bounty, records, paint;
+  - Devil May Cry 4 Special Edition: orbs, items, bars, skills, ranks, costumes, unlocks.
+- Need for Speed Payback, Heat and Unbound: listed as locked, with the reason.
+- The Witcher 3: the cheats the game keeps in its save (god mode, stamina, horse, bombs,
+  bolts, critical hits, adrenaline), on and off, with quick changes.
+- Library: cloud backups on GarlicSaves for Priority Queue members (GarlicTransfer
+  0.4.32), rewritten in Rust (`core/src/cloud.rs`). Added here: the card with the space
+  used, every backup by game, a restore for a game that is no longer on this PC, and the
+  delete button.
+- Save Editor list: a search by name, short name, number (`GTA 5`) or title ID, and a
+  filter for the games of the Library.
+
+### Modifications
+- Save Editor home, Support: @nikankad, @Atvaark, @tmentink and @ehguo, and what
+  @bucanero made for the new editors.
+- GTA V weapons, vehicles and paints use our own 3D pictures: nothing of Rockstar ships.
+
+### Fixes
+- Data channel: a PS5 that announces the IPv6 address `::` made the app call itself, with
+  "Connection refused". Empty, loopback and multicast addresses are left out, and a
+  command channel that fails over IPv6 is tried over IPv4 (PC and Android).
+- The Witcher 3: a save with a fact name that is not text lost its list of facts. The name
+  keeps its bytes.
+- Save Editor: a text field other than the name (a plate) was sent as a number.
+
 ## 0.6.4 (based on GarlicTransfer 0.4.31)
 
 ### Additions

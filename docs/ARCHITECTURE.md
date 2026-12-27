@@ -173,7 +173,8 @@ The scripts are classic scripts that share globals, so their order in
 | `status_strip.ts` | The strip at the top: running transfer or job, progress, time left. |
 | `enhanced/save_editor_page.ts`, `save_editor_items.ts`, `save_editor_views.ts` | Save Editor page. |
 | `enhanced/save_editor_library.ts`, `save_editor_support.ts` | Saves of the Library by account and slot (the names of the files of each game are there); the people behind the editors. |
-| `enhanced/save_editor_vice.ts`, `save_editor_cars.ts` | GTA VI: garage and looks; the cars in 3D (WebGL, our own shapes). |
+| `enhanced/save_editor_vice.ts`, `save_editor_five.ts`, `save_editor_cars.ts` | GTA VI: garage and looks; GTA V: parking places; the cars in 3D (WebGL, our own shapes). |
+| `enhanced/cloud_backups.ts` | Library: the Cloud backups card (`core/src/cloud.rs` sends, checks and restores them). |
 | `enhanced/save_editor_models.ts`, `save_editor_pictures.ts`, `save_editor_icons.ts` | Picture of each item, themes of the games. |
 | `enhanced/ui.ts`, `guide.ts`, `app_dialog.ts`, `release_notes.ts`, `private_text.ts`, … | Support card, guides, dialogs, What's new, privacy mode. |
 

@@ -11,6 +11,7 @@ GarlicTransfer Enhanced is a fork of [GarlicTransfer](https://github.com/earthon
 - @ltkien0105 (MIT) and @CH4M0D (GPL-3.0): the work behind the Black Myth: Wukong save editor. @gundamff and @qry6868 (MIT): the one behind the Phantom Blade Zero save editor.
 - @sekhnat (MIT): the Demon's Souls save editor.
 - @awarebayes (MIT): the work behind The Witcher 3 save editor. @joaovitorbf, @RyudoSynbios, @serpentiem, @xaM9I4uk and @bucanero: the one behind the Devil May Cry save editors. @clokyyyy (MIT): the one behind the GTA: The Trilogy save editors.
+- @nikankad (Apache-2.0): the work behind the Grand Theft Auto V save editor, with the PS4 container from @bucanero (GPL-3.0), who also opened the saves of Need for Speed Rivals. @tmentink, @ehguo and @Atvaark: what the cheats and the saves of The Witcher 3 are called and made of.
 - Grand Theft Auto VI save editor: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage), GPL-3.0. It is a modified version, not the official one: its author does not make, check or support it.
 - @Noxde, Valentino Amato and @Argagaes (GPL-3.0): the work behind the Bloodborne save editor. @alfizari (Apache-2.0) and @ThisIsAkill (GPL-3.0): the one behind the Sekiro save editor.
 - Pj1980, XxUnkn0wnxX, Vicodin10, @SkillerCMP and the other authors of SaveWizard-Resources (GPL-3.0): the item lists of the God of War save editors.

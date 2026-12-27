@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ frivilliga workers eller från din egen jailbreakade PS5.
 
 ## Det här lägger Enhanced till
 
-Jämfört med GarlicTransfer 0.4.28. Enhanced-versioner följer GarlicTransfers
+Jämfört med GarlicTransfer 0.4.32. Enhanced-versioner följer GarlicTransfers
 numrering och ligger över dess senaste version, därför är den första **0.4.30**.
 
 - **Gjord för nybörjare**
@@ -223,21 +223,28 @@ numrering och ligger över dess senaste version, därför är den första **0.4.
 - Lokalt bibliotek med sökning, import, export och dekrypterad ZIP-export.
 - Sparredigerare: dekryptera, redigera filer, kryptera, signera om för ett annat
   konto, ReRegion.
-- Sidan **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4- och
-  PS5-sparfiler). Attribut, alla föremål med en 3D-bild, förråd, bossar,
-  färdigheter och snabba ändringar: gudaläge, oändlig ammunition, det en trofé
-  kräver. Varje ändring listas och kan ångras innan något skrivs. Efter
-  redigerarna av [@sekhnat](https://github.com/sekhnat),
-  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) och
+- **Molnbackuper**: medlemmar i GarlicSaves Priority Queue får 25 GB för
+  krypterade sparfiler online, utan PlayStation Plus. Filerna går till
+  GarlicSaves, aldrig till Sony.
+- Sidan **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (PS4- och PS5-sparfiler).
+  Attribut, alla föremål med en 3D-bild, förråd, bossar, färdigheter och
+  snabba ändringar: gudaläge, oändlig ammunition, det en trofé kräver. Varje
+  ändring listas och kan ångras innan något skrivs. Efter redigerarna av
+  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
+  [@NotHGM](https://github.com/NotHGM) och
   [@alfizari](https://github.com/alfizari); de övriga är våra egna, se
   [save-editors](../src-tauri/core/data/save-editors/README.md).
   - **GTA VI**: garagets bilar i 3D (lägg till, delar, lack, skylt) och andra
     figurers utseende. **God of War**: runor med värden som går att ändra.
     **Bloodborne**: blodstenar, Gem Forge, kalkar.
+  - **GTA V**: pengar, vapen, kläder, 809 fordon (även från GTA Online) med
+    lack och delar, uppdrag, Strangers and Freaks, Director Mode.
   - Bibliotekets sparfiler är ordnade efter konto och plats, med namnet på
     PS5-användaren.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Detta är en ändrad version, inte den officiella: upphovspersonen gör, kontrollerar eller stöder den inte.

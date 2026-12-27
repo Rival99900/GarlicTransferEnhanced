@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -66,7 +66,7 @@
 
 ## Τι προσθέτει το Enhanced
 
-Σε σύγκριση με το GarlicTransfer 0.4.28. Οι εκδόσεις του Enhanced ακολουθούν την
+Σε σύγκριση με το GarlicTransfer 0.4.32. Οι εκδόσεις του Enhanced ακολουθούν την
 αρίθμηση του GarlicTransfer και μένουν πάνω από την τελευταία του έκδοση, γι' αυτό
 η πρώτη είναι η **0.4.30**.
 
@@ -237,15 +237,20 @@
   ZIP.
 - Επεξεργαστής αποθηκεύσεων: αποκρυπτογράφηση, επεξεργασία αρχείων, κρυπτογράφηση,
   επανυπογραφή για άλλον λογαριασμό, ReRegion.
-- Σελίδα **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (αποθηκεύσεις
-  PS4 και PS5). Χαρακτηριστικά, όλα τα αντικείμενα με εικόνα 3D, αποθήκη,
-  αρχηγοί, ικανότητες και γρήγορες αλλαγές: λειτουργία θεού, άπειρα
-  πυρομαχικά, όσα ζητά ένα τρόπαιο. Κάθε αλλαγή εμφανίζεται σε λίστα και
-  αναιρείται πριν από την εγγραφή. Με βάση τους επεξεργαστές των
+- **Αντίγραφα στο cloud**: τα μέλη της GarlicSaves Priority Queue έχουν 25 GB
+  για κρυπτογραφημένες αποθηκεύσεις online, χωρίς PlayStation Plus. Τα αρχεία
+  πηγαίνουν στο GarlicSaves, ποτέ στη Sony.
+- Σελίδα **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (αποθηκεύσεις PS4 και PS5).
+  Χαρακτηριστικά, όλα τα αντικείμενα με εικόνα 3D, αποθήκη, αρχηγοί,
+  ικανότητες και γρήγορες αλλαγές: λειτουργία θεού, άπειρα πυρομαχικά, όσα
+  ζητά ένα τρόπαιο. Κάθε αλλαγή εμφανίζεται σε λίστα και αναιρείται πριν από
+  την εγγραφή. Με βάση τους επεξεργαστές των
   [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
   [@NotHGM](https://github.com/NotHGM) και
   [@alfizari](https://github.com/alfizari)· οι υπόλοιποι είναι δικοί μας,
@@ -254,6 +259,8 @@
     φινίρισμα, πινακίδα) και η εμφάνιση άλλων χαρακτήρων. **God of War**:
     ρούνοι με επεξεργάσιμα στατιστικά. **Bloodborne**: πέτρες αίματος, Gem
     Forge, δισκοπότηρα.
+  - **GTA V**: χρήματα, όπλα, ρούχα, 809 οχήματα (και του GTA Online) με χρώμα
+    και εξαρτήματα, αποστολές, Strangers and Freaks, Director Mode.
   - Οι αποθηκεύσεις της Βιβλιοθήκης εμφανίζονται ανά λογαριασμό και θέση, με
     το όνομα του χρήστη PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Αυτή είναι μια τροποποιημένη έκδοση, όχι η επίσημη: ο δημιουργός της δεν την φτιάχνει, δεν την ελέγχει και δεν την υποστηρίζει.

@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ volontari di GarlicSaves o dalla tua PS5 con jailbreak.
 
 ## Cosa aggiunge Enhanced
 
-Rispetto a GarlicTransfer 0.4.28. Le versioni di Enhanced seguono la numerazione
+Rispetto a GarlicTransfer 0.4.32. Le versioni di Enhanced seguono la numerazione
 di GarlicTransfer e restano sopra la sua ultima versione, quindi la prima è la
 **0.4.30**.
 
@@ -231,21 +231,28 @@ di GarlicTransfer e restano sopra la sua ultima versione, quindi la prima è la
   decifrata.
 - Editor dei salvataggi: decifra, modifica i file, cifra, ri-firma per un altro
   account, ReRegion.
-- Pagina **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (salvataggi
-  PS4 e PS5). Attributi, tutti gli oggetti con un'immagine 3D, deposito, boss,
-  abilità e modifiche rapide: modalità dio, munizioni infinite, ciò che chiede
-  un trofeo. Ogni modifica è elencata e si può annullare prima della
-  scrittura. Dagli editor di [@sekhnat](https://github.com/sekhnat),
+- **Backup nel cloud**: i membri della Priority Queue di GarlicSaves hanno 25
+  GB per tenere online i salvataggi cifrati, senza PlayStation Plus. I file
+  vanno a GarlicSaves, mai a Sony.
+- Pagina **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (salvataggi PS4 e PS5).
+  Attributi, tutti gli oggetti con un'immagine 3D, deposito, boss, abilità e
+  modifiche rapide: modalità dio, munizioni infinite, ciò che chiede un
+  trofeo. Ogni modifica è elencata e si può annullare prima della scrittura.
+  Dagli editor di [@sekhnat](https://github.com/sekhnat),
   [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) e
   [@alfizari](https://github.com/alfizari); gli altri sono nostri, vedi
   [save-editors](../src-tauri/core/data/save-editors/README.md).
   - **GTA VI**: le auto del garage in 3D (aggiunta, pezzi, finitura, targa) e
     l'aspetto di altri personaggi. **God of War**: rune con statistiche
     modificabili. **Bloodborne**: gemme del sangue, Gem Forge, calici.
+  - **GTA V**: denaro, armi, vestiti, 809 veicoli (anche di GTA Online) con
+    vernice e parti, missioni, Strangers and Freaks, modalità Regista.
   - I salvataggi della Libreria sono ordinati per account e per slot, con il
     nome dell'utente PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Questa è una versione modificata, non quella ufficiale: il suo autore non la realizza, non la controlla e non la supporta.

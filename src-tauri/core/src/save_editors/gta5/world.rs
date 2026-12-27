@@ -47,7 +47,7 @@ const CLOCK: u32 = 0x765F_B4E3;
 const HOUR: u32 = 0xC889_3D05;
 const MINUTE: u32 = 0xFB8C_5018;
 
-const FLAGS: [&str; 6] = ["Unlocks", "Story", "Heists", "Collectibles", "Epsilon Program", "Messages"];
+const FLAGS: [&str; 6] = ["Unlocks", "Story", "Heists", "Collections finished", "Epsilon Program", "Messages"];
 
 fn number(row: &Value, index: usize) -> usize { row[index].as_u64().unwrap_or(0) as usize }
 

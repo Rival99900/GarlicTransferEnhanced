@@ -5,6 +5,8 @@ The **Save Editor** page of GarlicTransfer Enhanced (0.6.0 and later) edits decr
 | Game | Module | Based on | License | Platforms |
 | --- | --- | --- | --- | --- |
 | Grand Theft Auto VI | `gta6.rs`, `poc/gta6/` | [NotHGM/save-garage](https://github.com/NotHGM/save-garage), modified | GPL-3.0 with a NOTICE | PS5 |
+| Grand Theft Auto V | `gta5/` | [nikankad/GtaVEditor](https://github.com/nikankad/GtaVEditor), rewritten in Rust | Apache-2.0 with a NOTICE | PS4, PS5 (not tried) |
+| Need for Speed Rivals, Hot Pursuit Remastered | `need_for_speed/` | ours; the container of Rivals from [bucanero/save-decrypters](https://github.com/bucanero/save-decrypters) | GPL-3.0 | PS4, PS5 (PS4 game) |
 | Demon's Souls (2020) | `des.rs` | [sekhnat/des-save-editor](https://github.com/sekhnat/des-save-editor) (eed4a52) | MIT | PS5 |
 | Dark Souls: Remastered | `ds1.rs` | [alfizari/Dark-Souls-Remastered-Save-Editor](https://github.com/alfizari/Dark-Souls-Remastered-Save-Editor) (9cacabc) | Apache-2.0 | PS4, PS5 (PS4 game) |
 | Dark Souls II: Scholar of the First Sin | `ds2.rs` | [alfizari/Dark-Souls-2-Save-Editor-PS4-PC](https://github.com/alfizari/Dark-Souls-2-Save-Editor-PS4-PC) (4a80490) | MIT | PS4, PS5 (PS4 game) |
@@ -170,6 +172,13 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **Devil May Cry HD Collection** (`FILENAME.DAT`): the three games use the same name, and the size of the file says which one it is (24,420, 10,504 and 18,992 bytes). The first game keeps the sum of its bytes, the second has no checksum, the third has one for each summary, each slot and the header, in an order that matters.
 - **GTA: The Trilogy** (`ue4savegame.ps4.sav`, `GTA3sf1.sav`, `GTAVCsf1.sav`, `GTASAsf1.sav`): an MD5 of the file, inverted in GTA III. The script variables are found by their names, which the game keeps in the save. The missions of the story are counted and never changed: a mission skipped that way can leave the story without its next call.
 - **DmC Definitive Edition** and **Devil May Cry 5** encrypt their saves with a key of their own that nobody has published. Their status is `locked`: the page explains it, and there is no editor behind it.
+
+## GTA V, Need for Speed, Devil May Cry 4 and the cheats of The Witcher 3 (0.6.5)
+
+- **Grand Theft Auto V** (`SGTA50000` to `SGTA50015`): a header (0x114 bytes on PS4, 0x108 elsewhere), then a PSO document, encrypted with AES-256-ECB or not. `gta5/pso.rs` reads any PSO document from its own structures (`PSCH`), so a field is found by its name and never by a fixed place. The two checksums (title and body) are written again. On PS4 the list of the statistics is not sorted: it is found by one known name, then read as a whole. The weapons do not have the same places on PS4 and PC: the editor takes the layout that agrees with the weapons of the three characters. A vehicle part is checked against the list of its model before it is written. The vehicles, parts, clothes, missions and names come from GtaVEditor; the chameleon paints were added. No picture and no map of Rockstar is used.
+- **Need for Speed Rivals** (`DATA`): Blowfish and a CRC-32 around a JSON text, changed in place so that everything else keeps its bytes. **Hot Pursuit Remastered** (`MUD64.8.NFS11Save`): a small database in the clear. Its last 16 bytes may be a signature, and the page says so. **Payback**, **Heat** and **Unbound** encrypt their saves a second time with a key that nobody has published: status `locked`.
+- **Devil May Cry 4 Special Edition** (`DevilMayCry4.DAT`): the places of the values from [DDMK](https://github.com/serpentiem/ddmk) by serpentiem (zlib), checked on real saves.
+- **The Witcher 3, cheats**: the game keeps its own cheats in the save. God mode is one bit of the immortality of Geralt; stamina, horse, bombs, bolts, critical hits and adrenaline are facts of the quest system (`debug_fact_...`). Unticking one removes it.
 
 ## Running an editor by hand
 

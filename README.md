@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -63,11 +63,13 @@ from your own jailbroken PS5.
   <img src="docs/images/save-editor-library.webp" alt="Save Editor: the GTA VI saves of the Library, by account and by slot" width="49%">
   <img src="docs/images/save-editor-garage.webp" alt="Save Editor: the garage of a GTA VI save, with a car in 3D, its finish, its parts and its plate" width="49%">
   <img src="docs/images/save-editor-storage.webp" alt="Save Editor: the inventory and the storage of a Sekiro save, side by side" width="49%">
+  <img src="docs/images/save-editor-gta5.webp" alt="Save Editor: the garage of a GTA V save, with a car in 3D in its real paint, the colours and the parts" width="49%">
+  <img src="docs/images/cloud-backups.webp" alt="Library: the Cloud backups card, with the space used and the backups of each game" width="49%">
 </p>
 
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.31. Enhanced versions follow GarlicTransfer's
+Compared with GarlicTransfer 0.4.32. Enhanced versions follow GarlicTransfer's
 numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
@@ -226,11 +228,16 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   GarlicSaves, and only when you start it.
 - A **status strip** on every page: the transfer or the save job that runs, its
   progress, its speed and the time left.
-- **Save Editor** page: Grand Theft Auto VI, God of War (2018), Ragnarök with
-  Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
+- **Cloud backups**: members of the GarlicSaves Priority Queue keep up to 25 GB of
+  encrypted saves online, without PlayStation Plus. Right-click a game or a save
+  of the Library to send it; the **Cloud backups** card shows the space used and
+  restores or deletes each one. The files go to GarlicSaves, never to Sony. From
+  GarlicTransfer 0.4.32.
+- **Save Editor** page: Grand Theft Auto VI and V, Need for Speed Rivals and Hot
+  Pursuit Remastered, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
   Phantom Blade Zero, The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
-  (HD Collection), GTA III, Vice City and San Andreas (The Definitive Edition),
+  (HD Collection) and 4 Special Edition, GTA III, Vice City and San Andreas (The Definitive Edition),
   and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 and the
   remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and PS5 saves.
   - Attributes, every item with a 3D picture (add, replace, upgrade, repair,
@@ -239,13 +246,18 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - **GTA VI**: the garage with its cars in 3D (add one of 503 vehicles, parts,
     finish, plate), the look of anyone in the game for Jason and Lucia,
     weapons, clothes, tattoos, cheats, collectibles, world and progress.
+  - **GTA V**: money, skills, weapons with their attachments, clothes, 809 vehicles
+    to park (GTA Online ones too) with paint, neon, rims, plate and every part of
+    the mod shop, missions, Strangers and Freaks, collectibles, Director Mode.
+  - **Need for Speed Rivals**: Speed Points, every racer and police car, upgrades,
+    pursuit tech, Speedlists, plate.
   - **God of War**: runes with their stats and numbers to edit, talismans,
     enchantments, armour, resources, bestiary, Valhalla.
   - **Bloodborne**: blood gems and runes with their effects, the Gem Forge,
     chalice altars, lamps, shortcuts and quests, from
     [Bloodborne Save Editor Enhanced](https://github.com/Rival99900/Bloodborne-save-editor-enhanced).
-  - **The Witcher 3**: crowns, level, skill points, 1,200 items, the whole Gwent
-    collection. **GTA: The Trilogy**: money, weapons, collectibles, side
+  - **The Witcher 3**: god mode, stamina, a horse that never tires, infinite bombs
+    and bolts, crowns, level, 1,200 items, the whole Gwent collection. **GTA: The Trilogy**: money, weapons, collectibles, side
     activities, garages, every statistic. **Devil May Cry**: orbs, weapons, styles,
     moves, ranks.
   - Quick changes fill many values at once: god mode, infinite ammo without
@@ -502,13 +514,15 @@ Every release lists them too.
 - Resident Evil 0, HD Remaster, 4 (2005), 5 and 6 save editors: places and tables of the PC saves from [RE0CabbyCodes](https://github.com/SirCabby/RE0CabbyCodes), [RE4OGCabbyCodes](https://github.com/SirCabby/RE4OGCabbyCodes), [RE5CabbyCodes](https://github.com/SirCabby/RE5CabbyCodes) and [RE6CabbyCodes](https://github.com/SirCabby/RE6CabbyCodes) by [@SirCabby](https://github.com/SirCabby) (GPL-3.0), [UniversalSaveEditor](https://github.com/DanCarrillo11/UniversalSaveEditor) by [@DanCarrillo11](https://github.com/DanCarrillo11) (GPL-3.0), [rehdsm](https://github.com/wwlckr/rehdsm) by [@wwlckr](https://github.com/wwlckr) (GPL-3.0),
   [RE5-Save-Editor](https://github.com/shinneider/RE5-Save-Editor) by [@shinneider](https://github.com/shinneider), [re5-new-game](https://github.com/uhTrance/re5-new-game) by [@uhTrance](https://github.com/uhTrance) and [resident-evil-6-save-editor](https://github.com/lightningdotnet/resident-evil-6-save-editor) by [@lightningdotnet](https://github.com/lightningdotnet) (MIT); PS4 checksums from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) and hzhreal (GPL-3.0).
 - Resident Evil Code: Veronica X save editor: the layout of a save and the rules of the items from [recvx-decomp](https://github.com/AshfordFamily/recvx-decomp) by [@AshfordFamily](https://github.com/AshfordFamily) (MIT), the names of the items from [BioRand](https://github.com/IntelOrca/biorand) by [@IntelOrca](https://github.com/IntelOrca) (MIT).
-- The Witcher 3 save editor: the save format from [another-life-w3](https://github.com/awarebayes/another-life-w3) by [@awarebayes](https://github.com/awarebayes) (MIT or Apache-2.0).
-- Devil May Cry save editors: [dmcsaveeditor](https://github.com/joaovitorbf/dmcsaveeditor) by [@joaovitorbf](https://github.com/joaovitorbf), [game-tools-collection](https://github.com/RyudoSynbios/game-tools-collection) by [@RyudoSynbios](https://github.com/RyudoSynbios) and [dmc3-save-converter](https://github.com/xaM9I4uk/dmc3-save-converter) by [@xaM9I4uk](https://github.com/xaM9I4uk) (MIT), [DDMK](https://github.com/serpentiem/ddmk) by [@serpentiem](https://github.com/serpentiem) (zlib), and the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0).
+- The Witcher 3 save editor: the save format from [another-life-w3](https://github.com/awarebayes/another-life-w3) by [@awarebayes](https://github.com/awarebayes) (MIT or Apache-2.0); the names of the cheats of the game from the scripts of [w3ee-merges](https://github.com/tmentink/w3ee-merges) by [@tmentink](https://github.com/tmentink) and [w3mods](https://github.com/ehguo/w3mods) by [@ehguo](https://github.com/ehguo) (facts only).
+- Devil May Cry save editors: [dmcsaveeditor](https://github.com/joaovitorbf/dmcsaveeditor) by [@joaovitorbf](https://github.com/joaovitorbf), [game-tools-collection](https://github.com/RyudoSynbios/game-tools-collection) by [@RyudoSynbios](https://github.com/RyudoSynbios) and [dmc3-save-converter](https://github.com/xaM9I4uk/dmc3-save-converter) by [@xaM9I4uk](https://github.com/xaM9I4uk) (MIT), [DDMK](https://github.com/serpentiem/ddmk) by [@serpentiem](https://github.com/serpentiem) (zlib), and the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0) (also for Devil May Cry 4 Special Edition).
 - GTA: The Trilogy save editors: [GTA-Trilogy-Definitive-Edition-SE](https://github.com/clokyyyy/GTA-Trilogy-Definitive-Edition-SE) by [@clokyyyy](https://github.com/clokyyyy) (MIT).
+- Grand Theft Auto V save editor: the places of the save, the vehicles, their parts and the names from [GtaVEditor](https://github.com/nikankad/GtaVEditor) by [@nikankad](https://github.com/nikankad) (Apache-2.0, see its [NOTICE](src-tauri/core/data/save-editors/gta-5/NOTICE)), the container of the PS4 save from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) (GPL-3.0).
+- Need for Speed Rivals save editor: the container of the save from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) (GPL-3.0).
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.
-- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games). This project is not affiliated with them.
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

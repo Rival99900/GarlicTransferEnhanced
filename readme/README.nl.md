@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ vrijwillige workers van GarlicSaves of van je eigen gejailbreakte PS5.
 
 ## Wat Enhanced toevoegt
 
-Vergeleken met GarlicTransfer 0.4.28. Versies van Enhanced volgen de nummering
+Vergeleken met GarlicTransfer 0.4.32. Versies van Enhanced volgen de nummering
 van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerste
 **0.4.30**.
 
@@ -228,15 +228,20 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   ZIP-export.
 - Save-editor: ontsleutelen, bestanden bewerken, versleutelen, opnieuw
   ondertekenen voor een ander account, ReRegion.
-- Pagina **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (PS4- en
-  PS5-saves). Attributen, alle voorwerpen met een 3D-afbeelding, opslagkist,
-  bazen, vaardigheden en snelle wijzigingen: godmodus, oneindige munitie, wat
-  een trofee vraagt. Elke wijziging staat in een lijst en is ongedaan te maken
-  voordat er wordt geschreven. Op basis van de editors van
+- **Cloudback-ups**: leden van de GarlicSaves Priority Queue krijgen 25 GB om
+  versleutelde saves online te bewaren, zonder PlayStation Plus. De bestanden
+  gaan naar GarlicSaves, nooit naar Sony.
+- Pagina **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (PS4- en PS5-saves). Attributen,
+  alle voorwerpen met een 3D-afbeelding, opslagkist, bazen, vaardigheden en
+  snelle wijzigingen: godmodus, oneindige munitie, wat een trofee vraagt. Elke
+  wijziging staat in een lijst en is ongedaan te maken voordat er wordt
+  geschreven. Op basis van de editors van
   [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
   [@NotHGM](https://github.com/NotHGM) en
   [@alfizari](https://github.com/alfizari); de andere zijn van ons, zie
@@ -244,6 +249,8 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   - **GTA VI**: de auto's van de garage in 3D (toevoegen, onderdelen, lak,
     kenteken) en het uiterlijk van andere personages. **God of War**: runen
     met aanpasbare waarden. **Bloodborne**: bloedstenen, Gem Forge, kelken.
+  - **GTA V**: geld, wapens, kleding, 809 voertuigen (ook uit GTA Online) met
+    lak en onderdelen, missies, Strangers and Freaks, Director Mode.
   - De saves uit de Bibliotheek staan per account en per slot, met de naam van
     de PS5-gebruiker.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Dit is een aangepaste versie, niet de officiële: de auteur maakt, controleert of ondersteunt deze niet.

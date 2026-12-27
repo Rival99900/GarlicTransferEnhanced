@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -64,7 +64,7 @@ workerów GarlicSaves albo z Twojej własnej PS5 z jailbreakiem.
 
 ## Co dodaje Enhanced
 
-W porównaniu z GarlicTransfer 0.4.28. Wersje Enhanced idą za numeracją
+W porównaniu z GarlicTransfer 0.4.32. Wersje Enhanced idą za numeracją
 GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
 **0.4.30**.
 
@@ -224,21 +224,28 @@ GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
   odszyfrowanego ZIP-a.
 - Edytor zapisów: odszyfrowanie, edycja plików, szyfrowanie, ponowne podpisanie
   dla innego konta, ReRegion.
-- Strona **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (zapisy z PS4
-  i PS5). Atrybuty, wszystkie przedmioty z obrazem 3D, skrzynia, bossowie,
-  umiejętności i szybkie zmiany: tryb boga, nieskończona amunicja, to, czego
-  wymaga trofeum. Każda zmiana jest na liście i można ją cofnąć przed zapisem.
-  Na podstawie edytorów [@sekhnat](https://github.com/sekhnat),
+- **Kopie w chmurze**: członkowie GarlicSaves Priority Queue mają 25 GB na
+  zaszyfrowane zapisy online, bez PlayStation Plus. Pliki trafiają do
+  GarlicSaves, nigdy do Sony.
+- Strona **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (zapisy z PS4 i PS5). Atrybuty,
+  wszystkie przedmioty z obrazem 3D, skrzynia, bossowie, umiejętności i
+  szybkie zmiany: tryb boga, nieskończona amunicja, to, czego wymaga trofeum.
+  Każda zmiana jest na liście i można ją cofnąć przed zapisem. Na podstawie
+  edytorów [@sekhnat](https://github.com/sekhnat),
   [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) i
   [@alfizari](https://github.com/alfizari); pozostałe są nasze, zobacz
   [save-editors](../src-tauri/core/data/save-editors/README.md).
   - **GTA VI**: samochody z garażu w 3D (dodawanie, części, lakier, tablica) i
     wygląd innych postaci. **God of War**: runy z edytowalnymi statystykami.
     **Bloodborne**: klejnoty krwi, Gem Forge, kielichy.
+  - **GTA V**: pieniądze, broń, ubrania, 809 pojazdów (także z GTA Online) z
+    lakierem i częściami, misje, Strangers and Freaks, tryb reżysera.
   - Zapisy z Biblioteki są ułożone według konta i slotu, z nazwą użytkownika
     PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). To zmodyfikowana wersja, nie oficjalna: jej autor jej nie tworzy, nie sprawdza ani nie wspiera.

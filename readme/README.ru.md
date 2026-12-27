@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicTransfer Enhanced — форк [GarlicTransfer](https://github.com/earthon
 
 ## Что добавляет Enhanced
 
-По сравнению с GarlicTransfer 0.4.28. Версии Enhanced следуют нумерации
+По сравнению с GarlicTransfer 0.4.32. Версии Enhanced следуют нумерации
 GarlicTransfer и всегда выше его последней версии, поэтому первая — **0.4.30**.
 
 - **Для новичков**
@@ -228,21 +228,28 @@ GarlicTransfer и всегда выше его последней версии, 
   расшифрованного ZIP.
 - Редактор сохранений: расшифровка, правка файлов, шифрование, переподписание
   для другого аккаунта, ReRegion.
-- Страница **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (сохранения
-  PS4 и PS5). Характеристики, все предметы с 3D-картинкой, хранилище, боссы,
-  навыки и быстрые изменения: режим бога, бесконечные патроны, условия
-  трофеев. Каждое изменение видно в списке, и его можно отменить до записи. На
-  основе редакторов [@sekhnat](https://github.com/sekhnat),
+- **Облачные копии**: участники GarlicSaves Priority Queue получают 25 ГБ для
+  хранения зашифрованных сохранений онлайн, без PlayStation Plus. Файлы
+  отправляются на GarlicSaves и никогда в Sony.
+- Страница **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (сохранения PS4 и PS5).
+  Характеристики, все предметы с 3D-картинкой, хранилище, боссы, навыки и
+  быстрые изменения: режим бога, бесконечные патроны, условия трофеев. Каждое
+  изменение видно в списке, и его можно отменить до записи. На основе
+  редакторов [@sekhnat](https://github.com/sekhnat),
   [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) и
   [@alfizari](https://github.com/alfizari); остальные — наши, см.
   [save-editors](../src-tauri/core/data/save-editors/README.md).
   - **GTA VI**: машины гаража в 3D (добавление, детали, покрытие, номер) и
     внешность других персонажей. **God of War**: руны с изменяемыми
     характеристиками. **Bloodborne**: кровавые камни, Gem Forge, чаши.
+  - **GTA V**: деньги, оружие, одежда, 809 машин (и из GTA Online) с краской и
+    деталями, миссии, Strangers and Freaks, режиссёрский режим.
   - Сохранения из библиотеки разложены по учётным записям и слотам, с именем
     пользователя PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Это изменённая версия, а не официальная: её автор не делает, не проверяет и не поддерживает её.

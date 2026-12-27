@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -67,7 +67,7 @@ jailbreak.
 
 ## Lo que añade Enhanced
 
-Comparado con GarlicTransfer 0.4.28. Las versiones de Enhanced siguen la
+Comparado con GarlicTransfer 0.4.32. Las versiones de Enhanced siguen la
 numeración de GarlicTransfer y quedan por encima de su última versión, así que la
 primera es la **0.4.30**.
 
@@ -237,23 +237,29 @@ primera es la **0.4.30**.
   descifrada.
 - Editor de partidas: descifrar, editar archivos, cifrar, re-firmar para otra
   cuenta, ReRegion.
-- Página **Save Editor**: Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (guardados de
-  PS4 y PS5). Atributos, todos los objetos con una imagen 3D, baúl, jefes,
-  habilidades y cambios rápidos: modo dios, munición infinita, lo que pide un
-  trofeo. Cada cambio aparece en una lista y se puede deshacer antes de
-  escribir. A partir de los editores de
-  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
-  [@NotHGM](https://github.com/NotHGM) y
+- **Copias en la nube**: los miembros de la Priority Queue de GarlicSaves
+  tienen 25 GB para guardar en línea sus partidas cifradas, sin PlayStation
+  Plus. Los archivos van a GarlicSaves, nunca a Sony.
+- Página **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (guardados de PS4 y PS5).
+  Atributos, todos los objetos con una imagen 3D, baúl, jefes, habilidades y
+  cambios rápidos: modo dios, munición infinita, lo que pide un trofeo. Cada
+  cambio aparece en una lista y se puede deshacer antes de escribir. A partir
+  de los editores de [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) y
   [@alfizari](https://github.com/alfizari); los demás son nuestros, ver
   [save-editors](../src-tauri/core/data/save-editors/README.md).
   - **GTA VI**: los coches del garaje en 3D (añadir, piezas, acabado,
     matrícula) y el aspecto de otros personajes. **God of War**: runas con
     estadísticas editables. **Bloodborne**: gemas de sangre, Gem Forge,
     cálices.
+  - **GTA V**: dinero, armas, ropa, 809 vehículos (también los de GTA Online)
+    con pintura y piezas, misiones, Extraños y locos, modo Director.
   - Las partidas de la Biblioteca se muestran por cuenta y por ranura, con el
     nombre del usuario de PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Esta es una versión modificada, no la oficial: su autor no la hace, ni la revisa, ni le da soporte.

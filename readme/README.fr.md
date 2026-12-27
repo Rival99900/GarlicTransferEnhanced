@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.31-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ workers bénévoles de GarlicSaves ou de votre propre PS5 jailbreakée.
 
 ## Ce qu'ajoute Enhanced
 
-Par rapport à GarlicTransfer 0.4.28. Les versions d'Enhanced suivent la
+Par rapport à GarlicTransfer 0.4.32. Les versions d'Enhanced suivent la
 numérotation de GarlicTransfer et restent au-dessus de sa dernière version : la
 première est donc la **0.4.30**.
 
@@ -239,22 +239,29 @@ première est donc la **0.4.30**.
 - Bibliothèque locale avec recherche, import, export et export ZIP déchiffré.
 - Éditeur de saves : déchiffrer, modifier les fichiers, chiffrer, re-signer
   pour un autre compte, ReRegion.
-- Page **Save Editor** : Grand Theft Auto VI, God of War (2018), Ragnarök +
-  Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
-  Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3, Devil May Cry 1, 2, 3 HD, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X,
-  4 (2005 + remake), 5, 6, 7, Village, Requiem (saves PS4 et
-  PS5). Attributs, tous les objets avec une image 3D, coffre de stockage,
-  boss, compétences, et des changements rapides : mode dieu, munitions
-  infinies, ce que demande un trophée. Chaque changement est listé et peut
-  être annulé avant l'écriture. D'après les éditeurs de
-  [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde),
-  [@NotHGM](https://github.com/NotHGM) et
+- **Sauvegardes cloud** : les membres de la Priority Queue de GarlicSaves ont
+  25 Go pour garder leurs saves chiffrées en ligne, sans PlayStation Plus. Les
+  fichiers vont chez GarlicSaves, jamais chez Sony.
+- Page **Save Editor** : Grand Theft Auto VI, V, Need for Speed Rivals, Hot
+  Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
+  Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
+  City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
+  (2005 + remake), 5, 6, 7, Village, Requiem (saves PS4 et PS5). Attributs,
+  tous les objets avec une image 3D, coffre de stockage, boss, compétences, et
+  des changements rapides : mode dieu, munitions infinies, ce que demande un
+  trophée. Chaque changement est listé et peut être annulé avant l'écriture.
+  D'après les éditeurs de [@sekhnat](https://github.com/sekhnat),
+  [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) et
   [@alfizari](https://github.com/alfizari) ; les autres sont les nôtres, voir
   [save-editors](../src-tauri/core/data/save-editors/README.md).
   - **GTA VI** : les voitures du garage en 3D (ajout, pièces, finition,
     plaque) et l’apparence d’autres personnages. **God of War** : runes aux
     stats modifiables. **Bloodborne** : gemmes de sang, Gem Forge, calices.
+  - **GTA V** : argent, armes, tenues, 809 véhicules (ceux de GTA Online
+    aussi) avec peinture et pièces, missions, Étrangers et détraqués, mode
+    Réalisateur.
   - Les saves de la Bibliothèque sont rangées par compte et par emplacement,
     avec le pseudo de l’utilisateur PS5.
   - GTA VI: Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). C’est une version modifiée, pas l’officielle : son auteur ne la fait pas, ne la vérifie pas et n’en assure pas le support.
