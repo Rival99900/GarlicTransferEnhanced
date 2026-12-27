@@ -12,6 +12,12 @@ on:
         description: 'Rebuild an existing release from this branch (e.g. v0.4.52). Leave empty for a build without release.'
         required: false
         default: ''
+      platform:
+        description: 'Build and publish only this platform. The files of the others stay as they are in the release.'
+        required: false
+        type: choice
+        default: all
+        options: [all, linux, windows, macos, android, ios]
 
 env:
   # Tag of the release: the pushed tag, or the release_tag input of a manual run.
@@ -79,6 +85,7 @@ jobs:
 
   build-linux:
     needs: check-version
+    if: ${{ contains(fromJSON('["", "all", "linux"]'), inputs.platform || '') }}
     runs-on: ubuntu-latest
     # An app built on a recent Ubuntu does not start on an older system. Ubuntu
     # 22.04 covers Debian 12 (Linux on a Chromebook) and everything after it.
@@ -106,7 +113,7 @@ jobs:
           # Only a run on main can be used by the next tags: a tag saves nothing.
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
-      - run: npx tauri build
+      - run: bash .github/scripts/build-app.sh
       - run: node scripts/shrink-packages.mjs
       - run: node scripts/release-files.mjs
       - uses: actions/upload-artifact@v6
@@ -161,6 +168,7 @@ jobs:
 
   build-windows:
     needs: check-version
+    if: ${{ contains(fromJSON('["", "all", "windows"]'), inputs.platform || '') }}
     # The app is compiled twice, once for each file: at the same time.
     strategy:
       matrix:
@@ -195,7 +203,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - if: ${{ matrix.package == 'setup' }}
-        run: npx tauri build --target x86_64-pc-windows-msvc
+        shell: bash
+        run: bash .github/scripts/build-app.sh --target x86_64-pc-windows-msvc
       # One file that unpacks once for each version.
       - if: ${{ matrix.package == 'portable' }}
         run: node scripts/build-portable.mjs
@@ -216,6 +225,7 @@ jobs:
 
   build-macos:
     needs: check-version
+    if: ${{ contains(fromJSON('["", "all", "macos"]'), inputs.platform || '') }}
     # Intel runner: the build downloads both Python runtimes and makes a
     # universal app, and GitHub's arm64 macOS runners are often out of capacity.
     runs-on: macos-15-intel
@@ -239,7 +249,7 @@ jobs:
       - run: npm ci
       # Signed ad hoc (tauri.macos.conf.json): macOS links the Local Network
       # permission to the signature of the app.
-      - run: npx tauri build --target universal-apple-darwin
+      - run: bash .github/scripts/build-app.sh --target universal-apple-darwin
       - run: node scripts/shrink-packages.mjs src-tauri/target/universal-apple-darwin/release
       - run: node scripts/release-files.mjs src-tauri/target/universal-apple-darwin/release
       # Here and not in a job of its own: GitHub can take 15 minutes to find an
@@ -283,13 +293,14 @@ jobs:
   build-ios:
     needs: check-version
     # Unsigned IPA (iOS port, alpha). Same build as ios.yml, named like the other downloads.
-    if: ${{ github.server_url == 'https://github.com' }}
+    if: ${{ github.server_url == 'https://github.com' && contains(fromJSON('["", "all", "ios"]'), inputs.platform || '') }}
     uses: ./.github/workflows/ios.yml
     with:
       release: true
 
   build-android:
     needs: check-version
+    if: ${{ contains(fromJSON('["", "all", "android"]'), inputs.platform || '') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

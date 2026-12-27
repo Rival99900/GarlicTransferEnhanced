@@ -27,3 +27,24 @@ test('each platform is published alone, once built and checked', () => {
     macos: ['build-macos'], android: ['build-android'], ios: ['build-ios'],
   });
 });
+
+test('one platform can be built and published again without the others', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '../../.github/workflows/build.yml'), 'utf8');
+  const only = [...workflow.matchAll(/^  build-(\w+):\n(?:.+\n)*?    if: (.+)$/gm)].map(match => [match[1], /fromJSON\('(.+?)'\)/.exec(match[2])?.[1]]);
+  assert.deepEqual(only.map(([name, list]) => [name, JSON.parse(list)]), ['linux', 'windows', 'macos', 'ios', 'android'].map(name => [name, ['', 'all', name]]));
+});
+
+test('a build starts again after a failed download, never after a real error', { skip: process.platform === 'win32' }, () => {
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gte-build-app-'));
+  const run = (message, fails) => {
+    fs.writeFileSync(path.join(folder, 'tries'), '');
+    fs.writeFileSync(path.join(folder, 'npx'), `#!/bin/sh\necho x >> "${folder}/tries"\n[ "$(wc -l < "${folder}/tries")" -gt ${fails} ] && exit 0\necho '${message}'\nexit 1\n`, { mode: 0o755 });
+    const { status } = require('node:child_process').spawnSync('bash', [path.join(__dirname, '../../.github/scripts/build-app.sh')], { env: { ...process.env, PATH: `${folder}:${process.env.PATH}`, PAUSE: '0' } });
+    return [status, fs.readFileSync(path.join(folder, 'tries'), 'utf8').trim().split('\n').length];
+  };
+  try {
+    assert.deepEqual(run('failed to bundle project: `http status: 502`', 1), [0, 2]);
+    assert.deepEqual(run('failed to bundle project: `http status: 502`', 9), [1, 4]);
+    assert.deepEqual(run('error[E0308]: mismatched types', 1), [1, 1]);
+  } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+});
