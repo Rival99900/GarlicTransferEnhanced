@@ -223,8 +223,8 @@ fn inventory(data: &[u8]) -> Vec<Value> {
     lines(data).into_iter().filter_map(|line| {
         let (category, row) = line.row()?;
         let stack = [CONSUMABLES, MATERIALS].contains(&category);
-        let many = stack && line.quantity != 0;
-        Some(json!({ "ref": line.at.to_string(), "id": line.id, "category": category, "name": row[1], "quantity": if many { line.quantity } else { 1 }, "max": if many { QUANTITY_MAX } else { 1 }, "editable": many, "stack": many, "removable": stack && !PARTS[line.part].key,
+        let many = (stack || category == "Key items") && line.quantity != 0;
+        Some(json!({ "ref": line.at.to_string(), "id": line.id, "category": category, "name": row[1], "quantity": if many { line.quantity } else { 1 }, "max": if many { QUANTITY_MAX } else { 1 }, "editable": many, "stack": many && stack, "removable": stack && !PARTS[line.part].key,
             "movable": stack && !PARTS[line.part].key, "place": if line.storage() { BOX } else { BAG } }))
     }).collect()
 }
@@ -313,7 +313,7 @@ fn change(data: &mut [u8], changes: &Value, done: &mut Vec<String>) -> Result<()
     let stacked = |line: &Line| line.row().filter(|(category, _)| [CONSUMABLES, MATERIALS].contains(category));
     for (at, quantity) in each(changes, "quantities") {
         let line = line(data, at)?;
-        let Some((_, row)) = stacked(&line) else { bail!("The quantity of this item cannot change.") };
+        let Some((_, row)) = line.row().filter(|(category, _)| line.quantity != 0 && [CONSUMABLES, MATERIALS, "Key items"].contains(category)) else { bail!("The quantity of this item cannot change.") };
         let quantity = clamp(quantity, 0, QUANTITY_MAX, "Quantity")?;
         data.put32(line.at + 8, quantity)?;
         done.push(format!("{} x{quantity}", row[1].text()));

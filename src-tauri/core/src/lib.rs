@@ -21,6 +21,7 @@ pub mod hosted;
 pub mod http;
 pub mod i18n;
 pub mod js;
+pub mod kraken;
 pub mod layout;
 pub mod migration;
 pub mod network;

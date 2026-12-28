@@ -911,6 +911,13 @@ import GarlicCore
             .navigationBarTitleDisplayMode(.inline)
             .toolbar{ToolbarItem(placement:.cancellationAction){Button("Close"){dismiss()}.disabled(model.uploading)}}
             .interactiveDismissDisabled(model.uploading)
+            .safeAreaInset(edge:.top,spacing:0) {
+                if model.uploading {
+                    TransferStrip(title:"Sending saves",symbol:"arrow.up.to.line",steps:TransferStage.uploadSteps,
+                                  stage:TransferStage.upload(model.uploadLogs.map(\.message),needsPower:model.uploadNeedsPower),
+                                  detail:model.displayStatus(model.uploadStatus,privateMode:privacyMode))
+                }
+            }
             .safeAreaInset(edge:.bottom,spacing:0) {
                 VStack(spacing:0) {
                     if !model.uploading {

@@ -69,7 +69,7 @@ object Downloads {
      * writes files as `<name>.part` then renames, and finally writes the entry manifest.json
      * (see poc/dt_download.py for the exact JSON shape). Returns the manifest file.
      */
-    fun downloadEntry(channel: DtChannel, entryId: Long, outputDir: File, packageOnly: Boolean = false): File {
+    fun downloadEntry(channel: DtChannel, entryId: Long, outputDir: File, packageOnly: Boolean = false, onBytes: ((Int) -> Unit)? = null): File {
         val sub = channel.request(CMD_TRANSFER, leBuffer(8).putInt(2).putInt(entryId.toInt()).array())
         val response = channel.response(CMD_TRANSFER, sub)
         if (response.result != 0L) {
@@ -109,6 +109,7 @@ object Downloads {
                     stream?.write(chunk)
                     if (keep) digest.update(chunk)
                     remaining -= chunk.size
+                    onBytes?.invoke(chunk.size)
                 }
             } finally {
                 stream?.close()

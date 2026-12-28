@@ -33,6 +33,7 @@ blowfish = "0.9"
 cityhasher = "0.1"
 lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-decode", "safe-encode"] }
 oozextract = { version = "0.5", default-features = false }
+rusqlite = { version = "0.37", default-features = false, features = ["bundled", "serialize"] }
 num-bigint = "0.4"
 md-5 = "0.10"
 zip = { version = "2", default-features = false, features = ["deflate"] }

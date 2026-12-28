@@ -167,7 +167,7 @@ pub(super) fn shown_item(at: String, item: &Class, place: &str, worn: bool) -> V
     let gun = weapon && item.int("_CurrentAmmo") > 0;
     let knife = weapon && !gun && category == "Weapons";
     let quantity = if gun { item.int("_CurrentAmmoCount") + item.int("_CurrentTacticalAmmoCount") } else if knife { item.int("_CurrentDurability") } else { item.int("_CurrentItemCount") };
-    let mut shown = json!({ "ref": at, "name": name, "category": category, "quantity": quantity, "max": QUANTITY_MAX.max(quantity), "editable": !matches!(category, "Key items" | "Recipes and cases" | "Charms" | "Attachments"),
+    let mut shown = json!({ "ref": at, "name": name, "category": category, "quantity": quantity, "max": QUANTITY_MAX.max(quantity), "editable": true,
         "removable": known && !worn, "movable": known && weapon && category == "Weapons" && !worn, "replaceable": known && (weapon && category == "Weapons" || !weapon), "place": place, "worn": worn, "note": if worn { "Equipped" } else { "" },
         "gun": gun || knife, "stack": matches!(category, "Ammo and crafting" | "Treasures") });
     if gun || knife {

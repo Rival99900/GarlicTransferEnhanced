@@ -16,6 +16,7 @@ from poc.dt_console_manifest import safe_save_name
 from poc.dt_layout import payload_directory, metadata_file, entry_manifest
 from poc.dt_ppr_client import derive_with_oracle
 from poc.dt_ppr_power import CAPTURED_BODY
+from poc.dt_save_choice import SMALL_REST, pair_key
 from poc.dt_psk_client import command_header, derive_keys, recv_exact, recv_record, send_record
 
 SRCH = b"SRCH * HTTP/1.1\ndevice-discovery-protocol-version:00030000\n"
@@ -197,14 +198,44 @@ class FileProgress:
             self.report(received, complete)
 
 
-def download_entry(channel, entry_id, output, package_only=False, on_progress=None):
-    """Download one entry."""
+def end_record(entry_id):
+    """The record the PS5 sends after the last file."""
+    header = bytearray(1304)
+    struct.pack_into("<II", header, 0, 0x35504647, entry_id)
+    header[274] = 1
+    return bytes(header)
+
+
+def download_entry(channel, entry_id, output, package_only=False, on_progress=None, choice=None, on_file=None, total=0):
+    """Download one entry.
+
+    With a `choice` (dt_save_choice.Choice) only the wanted files are kept.
+    Returns False when the download stopped before the PS5 had sent
+    everything: the channel still holds the rest and has to be closed.
+    """
     sub = channel.request(0xB2, struct.pack("<II", 2, entry_id))
     result, _ = channel.response(0xB2, sub)
     if result != 0:
         raise ValueError(f"entry {entry_id} request failed: {result:#x}")
 
     files = []
+    seen = []
+    received = 0
+    finished = True
+    draining = False
+
+    def tell(state, done):
+        if on_file is not None:
+            on_file({"entryId": entry_id, **seen[-1], "state": state, "received": done,
+                     "entryReceived": received, "entryTotal": max(total, received), "limited": choice is not None and choice.limited})
+
+    def can_leave():
+        """Stop here, or read a small end that nobody wants."""
+        nonlocal draining
+        if 0 < total - received <= SMALL_REST:
+            draining = True
+        return not draining
+
     while True:
         header = recv_record(channel.sock, channel.recv_key, channel.recv_nonce, channel.recv_sequence)
         channel.recv_sequence += 1
@@ -216,12 +247,21 @@ def download_entry(channel, entry_id, output, package_only=False, on_progress=No
         if header[274]:
             break
 
+        if choice is not None:
+            choice.listen()
+            if not draining and choice.leaving() and can_leave():
+                finished = False
+                break
         source_path = header[276:1300].split(b"\0", 1)[0].decode(errors="strict")
         size = struct.unpack_from("<Q", header, 240)[0]
         name = Path(source_path).name
         if not name:
             raise ValueError(f"invalid source path: {source_path!r}")
+        modified = struct.unpack_from("<Q", header, 0xD0)[0]
+        seen.append({"name": name, "size": size, "modified": modified if 0 < modified < 2 ** 33 else 0})
         keep = not package_only or source_path.lower().endswith(".pkg")
+        if choice is not None and (draining or not choice.wants(name)):
+            keep = False
         if keep and not safe_save_name(name):
             # Windows cannot even create such a file ("bad?name"): stop with
             # the same message on every system, before writing anything.
@@ -234,6 +274,9 @@ def download_entry(channel, entry_id, output, package_only=False, on_progress=No
         partial = destination.with_suffix(destination.suffix + ".part")
         digest = hashlib.sha256()
         remaining = size
+        left = False
+        told = time.monotonic()
+        tell("receiving" if keep else "skipping", 0)
         print(f"[file] {source_path} ({size} bytes)")
         progress = FileProgress(on_progress, entry_id, source_path, size) if keep and on_progress is not None else None
         with (partial.open("wb") if keep else open(os.devnull, "wb")) as stream:
@@ -246,15 +289,33 @@ def download_entry(channel, entry_id, output, package_only=False, on_progress=No
                 if keep:
                     digest.update(chunk)
                 remaining -= len(chunk)
+                received += len(chunk)
                 if progress is not None:
                     progress.update(size - remaining)
+                if choice is not None and remaining and time.monotonic() - told >= 0.5:
+                    told = time.monotonic()
+                    choice.listen()
+                    if not draining and (choice.stop == "now" or not keep and choice.leaving()):
+                        left = can_leave()
+                        keep = False
+                    elif keep and not choice.wants(name):
+                        keep = False
+                    if not keep:
+                        progress = None
+                    tell("receiving" if keep else "skipping", size - remaining)
+                    if left:
+                        break
         if not keep:
-            print(f"[file] ignored non-PKG payload {source_path}")
+            partial.unlink(missing_ok=True)
+            tell("skipped", size - remaining)
+            print(f"[file] ignored {'non-PKG payload ' if package_only else ''}{source_path}")
+            if left:
+                finished = False
+                break
             continue
         partial.replace(destination)
         # GarlicTransfer Enhanced: keep the PS5 modification time (0xD0) on
         # the file, so the Library and a later upload show the real date.
-        modified = struct.unpack_from("<Q", header, 0xD0)[0]
         if 0 < modified < 2 ** 33:
             try:
                 os.utime(destination, (modified, modified))
@@ -269,8 +330,19 @@ def download_entry(channel, entry_id, output, package_only=False, on_progress=No
         })
         if progress is not None:
             progress.update(size, complete=True)
+        tell("kept", size)
         print(f"[file] saved {destination} sha256={digest.hexdigest()}")
+        if choice is not None:
+            choice.arrived(name)
+            if not draining and choice.complete() and can_leave():
+                finished = False
+                break
 
+    if not finished:
+        header = end_record(entry_id)
+    if choice is not None and choice.paired and (choice.stop or choice.limited):
+        # A PS4 save without its .bin file cannot be used.
+        files = [item for item in files if choice.whole(pair_key(item["file"]))]
     manifest_path = entry_manifest(output, entry_id, for_write=True)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps({
@@ -282,6 +354,7 @@ def download_entry(channel, entry_id, output, package_only=False, on_progress=No
         },
     }, indent=2) + "\n")
     print(f"[done] entry {entry_id}: {len(files)} files; no restore commands sent")
+    return finished
 
 
 def browse_entries(metadata_path):

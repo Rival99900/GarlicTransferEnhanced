@@ -40,6 +40,13 @@ object UploadController {
     private val _state = MutableStateFlow<UploadState>(UploadState.Idle)
     val state: StateFlow<UploadState> = _state.asStateFlow()
 
+    /** Bytes sent to the PS5, and how many the chosen saves hold. */
+    private val _sent = MutableStateFlow(0L)
+    val sent: StateFlow<Long> = _sent.asStateFlow()
+
+    @Volatile
+    var expected: Long = 0
+
     @Volatile
     var server: UploadServer? = null
         private set
@@ -70,6 +77,7 @@ object UploadController {
     fun reset() {
         _log.value = emptyList()
         _state.value = UploadState.Idle
+        _sent.value = 0
         transferFinished = false
         rebootRequested = false
         rebootAuthenticated = false
@@ -132,6 +140,7 @@ object UploadController {
                 appendLog("Error: ${event.message}")
                 _state.value = UploadState.Error(event.message)
             }
+            is TransferEvent.Progress -> _sent.value = event.done
             else -> appendLog(event.toString())
         }
     }

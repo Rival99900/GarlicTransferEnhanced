@@ -188,6 +188,12 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
   (no name, no account), `<game>.json` the names of the items when they are known.
 - **Wuchang: Fallen Feathers** (`maingameN.sav`): ten bytes of date, zlib chunks of Unreal
   Engine, the date again. Inside is one JSON text, changed in place.
+- **Hogwarts Legacy** (`ue4savegame.ps4.sav`, `ue4savegame.ps5.sav`): an Unreal Engine save whose
+  `RawDatabaseImage` is a SQLite database packed with Kraken. `world.json` holds the Floo Flames
+  and their places, the spells, talents, traits, pages and items.
+- **7 Days to Die: Console Edition** (PS5): `Player/*.ttp` (version 62), `itemmappings.nim`,
+  `main.ttw`, `gameOptions.sdf`. `items.json` holds the name of each item in the game, its stack,
+  quality, places for mods and rounds; `world.json` the attributes, perks, books and effects.
 - **7 Days to Die** (PS4): `primary.ttp` (version 35), `main.ttw`, `gameOptions.sdf`,
   `saveDataInfo.bin` (the size of every file, written again) and `achievements.bin`.
 - **Assassin's Creed Chronicles**: encrypted in blocks of 16 bytes with a key that nobody has

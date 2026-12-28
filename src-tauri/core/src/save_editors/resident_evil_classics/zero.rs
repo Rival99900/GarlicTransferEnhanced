@@ -96,7 +96,7 @@ fn items(data: &[u8], base: usize) -> Result<Vec<Value>> {
             let free = !own && !equipped && row.is_some();
             let place = if person == 0 { BAG } else { BOX };
             found.push(json!({ "ref": format!("{place}:{line}"), "id": id, "name": name_of(table(), id), "category": row.map_or("Key items", |(category, _)| category), "quantity": count, "max": if gun || id == RIBBON { i64::from(ENDLESS) } else { PLENTY.max(count.into()) },
-                "editable": (gun || stack) && !own, "gun": gun, "stack": stack, "quantityLabel": if gun { "Rounds loaded" } else { "Quantity" }, "place": place, "worn": own || equipped, "removable": free, "movable": free, "replaceable": false,
+                "editable": !own, "gun": gun, "stack": stack, "quantityLabel": if gun { "Rounds loaded" } else { "Quantity" }, "place": place, "worn": own || equipped, "removable": free, "movable": free, "replaceable": false,
                 "note": if own { "Always carried" } else if endless { "Infinite" } else if equipped { "In hand" } else if large(id) { "Takes two places" } else { "" } }));
         }
     }

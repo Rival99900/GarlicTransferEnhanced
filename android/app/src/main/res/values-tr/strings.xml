@@ -118,6 +118,16 @@
     <string name="keepalive_browse">PS5’e bağlanılıyor…</string>
     <string name="keepalive_download">Kayıtlar PS5’ten indiriliyor…</string>
     <string name="keepalive_finish">PS5 oturumu kapatılıyor…</string>
+    <string name="strip_download">Kayıtlar indiriliyor</string>
+    <string name="strip_upload">Kayıtlar gönderiliyor</string>
+    <string name="strip_power">Güç düğmesi</string>
+    <string name="strip_list">Kayıt listesi</string>
+    <string name="strip_saves">Kayıtlar</string>
+    <string name="strip_preparing">Hazırlanıyor</string>
+    <string name="strip_menu">PS5 menüsü</string>
+    <string name="strip_sending">Gönderme</string>
+    <string name="strip_check">PS5 denetimi</string>
+    <string name="strip_amount">%1$s / %2$s</string>
     <string name="log_title">Oturum günlüğü</string>
     <string name="log_details">Teknik ayrıntılar</string>
     <string name="log_copy">Günlüğü kopyala</string>

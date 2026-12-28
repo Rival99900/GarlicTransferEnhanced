@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Verbinden met de PS5…</string>
     <string name="keepalive_download">Saves downloaden van de PS5…</string>
     <string name="keepalive_finish">PS5-sessie sluiten…</string>
+    <string name="strip_download">Saves downloaden</string>
+    <string name="strip_upload">Saves verzenden</string>
+    <string name="strip_power">Aan-knop</string>
+    <string name="strip_list">Savelijst</string>
+    <string name="strip_saves">Saves</string>
+    <string name="strip_preparing">Voorbereiden</string>
+    <string name="strip_menu">PS5-menu</string>
+    <string name="strip_sending">Verzenden</string>
+    <string name="strip_check">PS5-controle</string>
+    <string name="strip_amount">%1$s van %2$s</string>
     <string name="log_title">Sessielogboek</string>
     <string name="log_details">Technische details</string>
     <string name="log_copy">Logboek kopiëren</string>

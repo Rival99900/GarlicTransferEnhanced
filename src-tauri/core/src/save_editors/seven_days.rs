@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 const PLAYER: &str = "primary.ttp";
-const CLOCK: &str = "main.ttw";
-const RULES_FILE: &str = "gameOptions.sdf";
+pub(super) const CLOCK: &str = "main.ttw";
+pub(super) const RULES_FILE: &str = "gameOptions.sdf";
 const SIZES: &str = "saveDataInfo.bin";
 const COUNTERS: &str = "achievements.bin";
 const VERSION: u8 = 35;
@@ -60,20 +60,20 @@ fn skills() -> &'static [Value] {
 
 // ---- Reading ----
 
-struct Reader<'a> { data: &'a [u8], at: usize }
+pub(super) struct Reader<'a> { pub data: &'a [u8], pub at: usize }
 
 impl Reader<'_> {
-    fn take<const N: usize>(&mut self) -> Result<[u8; N]> { let bytes = self.data.at(self.at)?; self.at += N; Ok(bytes) }
-    fn skip(&mut self, count: usize) -> Result<()> {
+    pub fn take<const N: usize>(&mut self) -> Result<[u8; N]> { let bytes = self.data.at(self.at)?; self.at += N; Ok(bytes) }
+    pub fn skip(&mut self, count: usize) -> Result<()> {
         self.at = self.at.checked_add(count).filter(|end| *end <= self.data.len()).ok_or_else(|| Error::new("The save ends too early."))?;
         Ok(())
     }
-    fn u8(&mut self) -> Result<u8> { self.take::<1>().map(|[byte]| byte) }
-    fn u16(&mut self) -> Result<u16> { self.take().map(u16::from_le_bytes) }
-    fn i32(&mut self) -> Result<i32> { self.take().map(i32::from_le_bytes) }
+    pub fn u8(&mut self) -> Result<u8> { self.take::<1>().map(|[byte]| byte) }
+    pub fn u16(&mut self) -> Result<u16> { self.take().map(u16::from_le_bytes) }
+    pub fn i32(&mut self) -> Result<i32> { self.take().map(i32::from_le_bytes) }
     /// A count, never more than what the file can hold.
-    fn count(&mut self) -> Result<usize> { let count = self.i32()?; usize::try_from(count).ok().filter(|count| *count <= self.data.len()).ok_or_else(|| Error::new("This save is not in a known format.")) }
-    fn text(&mut self) -> Result<String> {
+    pub fn count(&mut self) -> Result<usize> { let count = self.i32()?; usize::try_from(count).ok().filter(|count| *count <= self.data.len()).ok_or_else(|| Error::new("This save is not in a known format.")) }
+    pub fn text(&mut self) -> Result<String> {
         let (mut size, mut shift) = (0usize, 0);
         loop {
             let byte = self.u8()?;
@@ -337,8 +337,14 @@ fn clock(data: &[u8]) -> Option<usize> {
     (data.u32(at + 16) == Ok(16) && data.u32(at + 20) == Ok(16)).then_some(at + 40).filter(|at| data.u64(*at).is_ok_and(|time| time < DAY * 1_000_000))
 }
 
+/// The day and the hour, from main.ttw.
+pub(super) fn clock_fields(file: &Path) -> Vec<Value> {
+    let Some(time) = files::read(file).ok().and_then(|data| clock(&data).and_then(|at| data.u64(at).ok())) else { return Vec::new() };
+    vec![noted(field("Day", (time / DAY + 1) as i64, "World", 1, 1_000_000), "A horde comes every 7 days, at night."), field("Hour", (time % DAY / 1000) as i64, "World", 0, 23)]
+}
+
 /// The rules of a world: (name, kind, place of the value).
-fn rules(data: &[u8]) -> Vec<(String, u8, usize)> {
+pub(super) fn rules(data: &[u8]) -> Vec<(String, u8, usize)> {
     let mut from = Reader { data, at: 0 };
     let mut found = Vec::new();
     while from.at < data.len() {
@@ -399,10 +405,7 @@ fn player_fields(player: &Player, folder: &Path) -> Result<Vec<Value>> {
     for (index, key) in ["Players killed", "Zombies killed", "Deaths", "Score"].iter().enumerate() { found.push(field(key, data.i32(player.tally + index * 4)?, "Statistics", 0, MOST)); }
     found.push(field("Items crafted", data.u32(player.totals)?, "Statistics", 0, MOST));
     if let Some(at) = player.life { found.push(noted(field("Minutes in this life", data.f32(at)? as i64, "Statistics", 0, 9_999_999), "Four trophies ask for a long life: 1,250 minutes is the longest.")); }
-    if let Some(time) = files::read(folder.join(CLOCK)).ok().and_then(|data| clock(&data).and_then(|at| data.u64(at).ok())) {
-        found.push(noted(field("Day", (time / DAY + 1) as i64, "World", 1, 1_000_000), "A horde comes every 7 days, at night."));
-        found.push(field("Hour", (time % DAY / 1000) as i64, "World", 0, 23));
-    }
+    found.extend(clock_fields(&folder.join(CLOCK)));
     Ok(found)
 }
 
@@ -722,7 +725,7 @@ fn change_player(player: &mut Player, changes: &Value, done: &mut Vec<String>) -
     Ok(())
 }
 
-fn change_clock(data: &mut [u8], changes: &Value, done: &mut Vec<String>) -> Result<bool> {
+pub(super) fn change_clock(data: &mut [u8], changes: &Value, done: &mut Vec<String>) -> Result<bool> {
     let fields = changes.key("fields");
     if fields.key("Day").is_null() && fields.key("Hour").is_null() { return Ok(false); }
     let at = clock(data).ok_or_else(|| Error::new("The clock of this world cannot be read."))?;

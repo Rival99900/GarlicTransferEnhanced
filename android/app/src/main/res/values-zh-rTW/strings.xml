@@ -118,6 +118,16 @@
     <string name="keepalive_browse">正在連接 PS5…</string>
     <string name="keepalive_download">正在從 PS5 下載存檔…</string>
     <string name="keepalive_finish">正在關閉 PS5 會話…</string>
+    <string name="strip_download">正在下載存檔</string>
+    <string name="strip_upload">正在傳送存檔</string>
+    <string name="strip_power">電源鍵</string>
+    <string name="strip_list">存檔列表</string>
+    <string name="strip_saves">存檔</string>
+    <string name="strip_preparing">準備中</string>
+    <string name="strip_menu">PS5 選單</string>
+    <string name="strip_sending">發送</string>
+    <string name="strip_check">PS5 檢查</string>
+    <string name="strip_amount">%1$s / %2$s</string>
     <string name="log_title">會話日誌</string>
     <string name="log_details">技術詳情</string>
     <string name="log_copy">複製日誌</string>

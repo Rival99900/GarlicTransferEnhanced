@@ -508,9 +508,10 @@
     function renderRemote() {
       remote.render({ entries: visible(remoteEntries, remoteFilter), users, catalogueOnly: true, busy,
         selected: callbacks.remoteSelection, onToggle: callbacks.toggleRemote,
-        inlineActionCount: 2,
+        inlineActionCount: 3,
         actions: (entry) => [
           { label: entry.downloaded ? uiText('Download again') : uiText('Download'), run: () => callbacks.download(entry.id) },
+          ...(callbacks.chooseSaves && (entry.kind || 'save') === 'save' ? [{ label: uiText('Choose saves…'), run: () => callbacks.chooseSaves(entry.id) }] : []),
           ...(entry.downloaded && callbacks.openLocation ? [{ label: uiText('Open file location'), run: () => callbacks.openLocation(entry.id) }] : []),
         ],
         emptyText: remoteEntries.length ? uiText('No saves for this user.') : uiText('Browse the console to load its users and saves.') });

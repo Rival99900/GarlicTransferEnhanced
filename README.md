@@ -68,6 +68,14 @@ from your own jailbroken PS5.
   <img src="docs/images/save-editor-trophies.webp" alt="Save Editor: the Trophies card of a Demon's Souls save, each trophy chosen on its own" width="49%">
   <img src="docs/images/cloud-backups.webp" alt="Library: the Cloud backups card, with the space used and the backups of each game" width="49%">
 </p>
+<p align="center">
+  <img src="docs/images/save-editor-games.webp" alt="Save Editor: the games, each with what its editor can change" width="49%">
+  <img src="docs/images/save-editor-hogwarts.webp" alt="Save Editor: the quick changes of a Hogwarts Legacy save" width="49%">
+</p>
+<p align="center">
+  <img src="docs/images/download-choose.webp" alt="Download page: the saves of a game as they arrive, to keep, skip or stop at" width="49%">
+  <img src="docs/images/upload-guide.webp" alt="Animated guide: the menus to open on the PS5 to receive a save" width="49%">
+</p>
 
 ## What Enhanced adds
 
@@ -228,8 +236,13 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   local worker (a jailbroken PS5), everything stays on your network and no
   GarlicSaves account is needed; only the search for community saves asks
   GarlicSaves, and only when you start it.
-- A **status strip** on every page: the transfer or the save job that runs, its
-  progress, its speed and the time left.
+- **Choose saves…** on the Download page: see the saves inside a game and download only the
+  ones you want. The first time, each save appears as the PS5 sends it: skip it, or stop as
+  soon as you have the right one. The app keeps the names for the next time.
+- **Animated guides** instead of long messages: when the PS5 waits for you, a short film
+  shows the button to press and the menus to open, in your language.
+- A **status strip** on every page: the transfer or the save job that runs, the road of its
+  steps, its progress, its speed and the time left. Also on Android and iOS.
 - **Cloud backups**: members of the GarlicSaves Priority Queue keep up to 25 GB of
   encrypted saves online, without PlayStation Plus, on PC, Android and iOS. **Upload
   to cloud** in the Library sends a game; the **Cloud backups** card shows the space
@@ -239,11 +252,12 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Save Editor** page: Grand Theft Auto VI and V, Need for Speed Rivals and Hot
   Pursuit Remastered, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
-  Shadows and Black Flag Resynced), 7 Days to Die, The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
+  Phantom Blade Zero, Hogwarts Legacy, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
+  Shadows and Black Flag Resynced), 7 Days to Die (PS4 and PS5), The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
   (HD Collection) and 4 Special Edition, GTA III, Vice City and San Andreas (The Definitive Edition),
   and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 and the
   remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and PS5 saves.
+  - Each game says what its editor can change: god mode, items, money, level, trophies…
   - Attributes, every item with a 3D picture (add, replace, upgrade, repair,
     remove), the storage box next to the inventory with drag and drop,
     bonfires, bosses, tendency, relics, skills.
@@ -258,8 +272,12 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - **Assassin's Creed**: health, money, resources, skill points, weapons, outfits,
     collections, and everything a complete game has that yours does not.
   - **Wuchang**: attributes, every weapon, outfit, spell and shrine, trophies one by one.
-    **7 Days to Die** (PS4): health, hunger, level, skills, items, clock and rules of the
-    world, what the trophies count.
+  - **Hogwarts Legacy** (PS4 and PS5): god mode, one-hit spells, every spell and talent, level
+    40, Galleons, gear with its stats and trait, 85 Floo Flames to open or to teleport to,
+    collections, potions and ingredients, what the trophies count.
+  - **7 Days to Die**: health, hunger, level, skills, items, clock and rules of the world. PS4:
+    what the trophies count. PS5: god mode, perks, crafting, books, challenges, endless
+    ammunition, 760 items to add.
   - **God of War**: runes with their stats and numbers to edit, talismans,
     enchantments, armour, resources, bestiary, Valhalla.
   - **Bloodborne**: blood gems and runes with their effects, the Gem Forge,
@@ -532,7 +550,8 @@ Every release lists them too.
 - Need for Speed Rivals save editor: the container of the save from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) (GPL-3.0).
 - Assassin's Creed save editors: the format of the saves from [ACBrotherhoodEditor](https://github.com/comradesean/ACBrotherhoodEditor) by [@comradesean](https://github.com/comradesean) (GPL-3.0). What the numbers of the later games mean was learned from the work of [@TpRedNinja](https://github.com/TpRedNinja), [@weicongx](https://github.com/weicongx), [@linzhouyu](https://github.com/linzhouyu), [@Necroarcano](https://github.com/Necroarcano) and [@Jenari-Dev](https://github.com/Jenari-Dev); no code of theirs is here.
 - Wuchang: Fallen Feathers save editor: the names of the items from [give_item_cmd_db](https://github.com/mattdavida/give_item_cmd_db) by [@mattdavida](https://github.com/mattdavida) (MIT).
-- 7 Days to Die save editor: the layout of a player from the work of [@Karlovsky120](https://github.com/Karlovsky120), [@gamerpaddy](https://github.com/gamerpaddy) (Unlicense) and [@RussDev7](https://github.com/RussDev7) (GPL-3.0).
+- Hogwarts Legacy save editor: how the save holds its database, and the names of its tables, from the work of [@falker47](https://github.com/falker47/HogwartsLegacy-SaveEditor) (MIT), [@topche-katt](https://github.com/topche-katt/hlsavetool) (MIT) and [@kream0](https://github.com/kream0); the list of the field guide pages from [Legilimens](https://github.com/Malin001/Legilimens) by [@Malin001](https://github.com/Malin001) (MIT, copyright (c) 2023 Malin001).
+- 7 Days to Die save editors: the layout of a player from the work of [@Karlovsky120](https://github.com/Karlovsky120), [@gamerpaddy](https://github.com/gamerpaddy) (Unlicense) and [@RussDev7](https://github.com/RussDev7) (GPL-3.0); the names of the items and skills of the Console Edition from the game files collected by [@Insanity404](https://github.com/Insanity404).
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.

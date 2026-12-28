@@ -226,11 +226,15 @@ sürüm **0.4.30**'dur.
 - **Bulut yedekleri** (PC, Android, iOS): GarlicSaves Priority Queue üyeleri, PlayStation Plus
   olmadan şifreli kayıtlarını çevrimiçi saklamak için 25 GB alır. Dosyalar
   GarlicSaves’e gider, asla Sony’ye gitmez.
+- **Kayıtları seçme**: İndirme sayfasındaki “Kayıtları seç…” bir oyunun
+  kayıtlarını gösterir ve yalnızca istediklerini indirir. **Animasyonlu
+  kılavuzlar** PS5’te ne yapılacağını gösterir; üstteki **ilerleme çubuğu**
+  (Android ve iOS’ta da) her adımı izler.
 - **Save Editor** sayfası: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

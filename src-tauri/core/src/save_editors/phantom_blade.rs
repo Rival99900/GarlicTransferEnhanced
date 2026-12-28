@@ -126,8 +126,9 @@ fn inventory(save: &Value) -> Vec<Value> {
     for (id, entry) in bag[ITEMS].as_object().into_iter().flatten() {
         let category = row_of(id).map_or("Books and records", |(category, _)| category);
         let (quantity, stack) = (number_of(&entry["CurrentAmount"]), STACKS.contains(&category));
-        found.push(json!({ "ref": format!("{ITEMS}:{id}"), "id": id, "name": name_of(id), "category": category, "quantity": quantity, "max": if stack { quantity.max(QUANTITY_MAX) } else { quantity.max(1) },
-            "editable": stack, "stack": stack, "removable": stack || category == "Treasures" }));
+        let counted = category != "Books and records";
+        found.push(json!({ "ref": format!("{ITEMS}:{id}"), "id": id, "name": name_of(id), "category": category, "quantity": quantity, "max": if counted { quantity.max(QUANTITY_MAX) } else { quantity.max(1) },
+            "editable": counted, "stack": stack, "removable": stack || category == "Treasures" }));
     }
     found
 }
@@ -285,7 +286,7 @@ fn change_items(save: &mut Value, changes: &Value, done: &mut Vec<String>) -> Re
     let cycle = number_of(&save["PBZGameSystem"]["CycleCount"]);
     for (at, quantity) in each(changes, "quantities") {
         let (list, id, entry) = entry_of(save, at)?;
-        if list != "MedicineInfos" && !row_of(&id).is_some_and(|(category, _)| STACKS.contains(&category)) {
+        if list != "MedicineInfos" && (list != ITEMS || row_of(&id).is_none_or(|(category, _)| category == "Books and records")) {
             bail!("The quantity of {} cannot change.", name_of(&id));
         }
         let quantity = clamp(quantity, 0, QUANTITY_MAX, "Quantity")?;
@@ -491,7 +492,8 @@ mod tests {
         assert!(file.change(json!({ "remove": ["MainWeaponInfos:Tang"] })).is_err());
         assert!(file.change(json!({ "remove": ["InventoryInfos:K_01001"] })).is_err());
         assert!(file.change(json!({ "add": [{ "id": "K_01002", "category": "Keys" }] })).is_err());
-        assert!(file.change(json!({ "quantities": { "InventoryInfos:K_01001": 5 } })).is_err());
+        // Its number can change: only its place is kept.
+        file.change(json!({ "quantities": { "InventoryInfos:K_01001": 5 } })).unwrap();
     }
 
     #[test]

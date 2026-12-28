@@ -148,7 +148,7 @@ fn shown_item(at: String, item: &Class, note: &str, place: &str, worn: bool, loo
     let ammo = rounds(item);
     let knife = ammo.is_some_and(|ammo| ammo.int("_ItemIDHash") == i64::from(WEAR));
     let stock = !matches!(category, "Key items" | "Weapon parts and charms" | "Weapons" | "Body armor");
-    json!({ "ref": at, "name": name_of(item), "category": category, "quantity": ammo.map_or_else(|| item.int("_Stock"), |ammo| ammo.int("_Stock")), "max": QUANTITY_MAX, "editable": ammo.is_some() || stock,
+    json!({ "ref": at, "name": name_of(item), "category": category, "quantity": ammo.map_or_else(|| item.int("_Stock"), |ammo| ammo.int("_Stock")), "max": QUANTITY_MAX, "editable": true,
         "removable": !worn && loose, "movable": !worn && loose && place == BAG && note == "Grace", "replaceable": loose, "place": place, "worn": worn, "note": if worn { format!("{note}, equipped") } else { note.into() },
         "gun": ammo.is_some(), "stack": ammo.is_none() && stock && category != "Special items", "quantityLabel": if knife { "Durability" } else if ammo.is_some() { "Rounds in the magazine" } else { "Quantity" } })
 }

@@ -19,6 +19,7 @@ mod gta5;
 pub(crate) mod gta6;
 mod gta_trilogy;
 mod gvas;
+mod hogwarts;
 mod lop;
 mod need_for_speed;
 mod nr;
@@ -30,6 +31,7 @@ mod resident_evil;
 mod resident_evil_classics;
 mod sekiro;
 mod seven_days;
+mod seven_days_ps5;
 mod witcher;
 mod wuchang;
 mod wukong;
@@ -66,7 +68,7 @@ macro_rules! assassins_creed {
     };
 }
 
-static EDITORS: [Editor; 58] = [
+static EDITORS: [Editor; 60] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -94,6 +96,8 @@ static EDITORS: [Editor; 58] = [
     Editor { id: "black-myth-wukong", inspect: wukong::inspect, apply: wukong::apply, catalog: wukong::catalog },
     Editor { id: "phantom-blade-zero", inspect: phantom_blade::inspect, apply: phantom_blade::apply, catalog: phantom_blade::catalog },
     Editor { id: "seven-days-to-die", inspect: seven_days::inspect, apply: seven_days::apply, catalog: seven_days::catalog },
+    Editor { id: "seven-days-to-die-ps5", inspect: seven_days_ps5::inspect, apply: seven_days_ps5::apply, catalog: seven_days_ps5::catalog },
+    Editor { id: "hogwarts-legacy", inspect: hogwarts::inspect, apply: hogwarts::apply, catalog: hogwarts::catalog },
     Editor { id: "wuchang", inspect: wuchang::inspect, apply: wuchang::apply, catalog: wuchang::catalog },
     Editor { id: "god-of-war-2018", inspect: god_of_war::norse::inspect, apply: god_of_war::norse::apply, catalog: god_of_war::norse::catalog },
     Editor { id: "god-of-war-ragnarok", inspect: god_of_war::ragnarok::inspect, apply: god_of_war::ragnarok::apply, catalog: god_of_war::ragnarok::catalog },
@@ -163,7 +167,7 @@ pub fn catalog(id: &str) -> Result {
 /// DevilMayCry4.DAT), Wuchang (maingame0.sav), GTA: The Trilogy (GTA3sf1.sav).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {
@@ -194,6 +198,12 @@ fn files_of(id: &str, target: &Path) -> Result<Vec<PathBuf>> {
     }
     if id == "wuchang" {
         return wuchang::save_files(target);
+    }
+    if id == "seven-days-to-die-ps5" {
+        return seven_days_ps5::files_of(target);
+    }
+    if id == "hogwarts-legacy" {
+        return hogwarts::save_files(target);
     }
     if files::is_file(target) && common::userdata_number(&files::name_of(target)).is_none() {
         return Ok(vec![target.into()]);

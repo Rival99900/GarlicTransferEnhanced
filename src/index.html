@@ -318,6 +318,7 @@
             <li>Click “Finish and reboot console” when you are done. Your saves appear in the “Library”.</li>
           </ol>
           <p class="card-hint">Saves are kept on this PC in the save storage folder shown in Settings.</p>
+          <div data-ps5-guide="download"></div>
         </details>
 
         <div class="card action-card">
@@ -333,7 +334,7 @@
 
         <section id="saveBrowser" class="card" hidden>
           <h3>Console saves</h3>
-          <p class="hint">Showing the connected PS5's game folders. Save filenames are read during download; ⓘ means a local copy exists.</p>
+          <p class="hint">Showing the connected PS5's game folders. “Choose saves…” downloads only the saves you want inside a game; ⓘ means a local copy exists.</p>
           <label class="save-search">Search saves
             <input id="saveSearch" type="search" placeholder="Title, title ID, user, or entry ID" spellcheck="false">
           </label>
@@ -414,6 +415,7 @@
             <li>On the PS5, open “Settings → System → System Software → Data Transfer”, press “Continue”, choose “GarlicTransfer”, then “Start transfer”.</li>
             <li>Wait until the PS5 says the transfer is complete. Do not turn off the PS5 or this PC during the transfer.</li>
           </ol>
+          <div data-ps5-guide="upload"></div>
           <div class="settings-actions">
             <button id="openReplaceAssistantBtn" type="button">Replace a save that is already on my PS5…</button>
           </div>
@@ -1451,19 +1453,15 @@
       </div>
     </form>
   </dialog>
-  <dialog id="powerModal" class="modal">
-    <h2>Console action required</h2>
-    <p>Navigate to the home screen then press the power until it beeps then release</p>
-    <span class="modal-hint">Waiting for metadata download…</span>
+  <dialog id="powerModal" class="modal ps5-guide-modal" aria-labelledby="powerModalHeading">
+    <h2 id="powerModalHeading" tabindex="-1" autofocus>Your turn: do this on the PS5</h2>
+    <div data-ps5-guide="download"></div>
+    <p class="modal-hint ps5-guide-wait">This window closes by itself as soon as the PS5 answers.</p>
   </dialog>
-  <dialog id="pairingModal" class="modal">
-    <h2>Pair this PS5</h2>
-    <ol>
-      <li>On the PS5, open “Settings → System → System Software → Data Transfer”.</li>
-      <li>Select “GarlicTransfer Pairing” when it appears.</li>
-      <li>"Can't transfer data" is expected. Wait here while pairing completes.</li>
-    </ol>
-    <p>The modal will close automatically when the PS5 is paired.</p>
+  <dialog id="pairingModal" class="modal ps5-guide-modal" aria-labelledby="pairingModalHeading">
+    <h2 id="pairingModalHeading" tabindex="-1" autofocus>Pair this PS5</h2>
+    <div data-ps5-guide="pair"></div>
+    <p class="modal-hint ps5-guide-wait">This window closes by itself when the PS5 is paired.</p>
     <button id="pairingCancelBtn" type="button">Cancel pairing</button>
   </dialog>
   <dialog id="compareModal" class="modal compare-modal" aria-labelledby="compareTitle">
@@ -1479,13 +1477,10 @@
       <button id="compareCloseBtn" type="button">Close</button>
     </div>
   </dialog>
-  <dialog id="uploadModal" class="modal">
-    <h2>Upload save</h2>
-    <ol>
-      <li>If replacing an existing save, delete it on the PS5. New external saves do not need this step.</li>
-      <li>Open “Settings → System → System Software → Data Transfer” and select “GarlicTransfer”.</li>
-      <li>Follow the on-screen prompts to import the data.</li>
-    </ol>
+  <dialog id="uploadModal" class="modal ps5-guide-modal" aria-labelledby="uploadModalHeading">
+    <h2 id="uploadModalHeading" tabindex="-1" autofocus>Your turn: do this on the PS5</h2>
+    <div data-ps5-guide="upload"></div>
+    <p class="modal-hint">If replacing an existing save, delete it on the PS5. New external saves do not need this step.</p>
     <button id="uploadModalCloseBtn" type="button">Close instructions</button>
   </dialog>
   <dialog id="authorizationModal" class="modal" aria-labelledby="authorizationHeading" aria-describedby="authorizationDescription">
@@ -1588,6 +1583,7 @@
   <script src="update_prompt.js"></script>
   <script src="enhanced/upload_queue.js"></script>
   <script src="enhanced/save_compare.js"></script>
+  <script src="enhanced/save_choice.js"></script>
   <script src="enhanced/save_editor_icons.js"></script>
   <script src="enhanced/save_editor_models.js"></script>
   <script src="enhanced/save_editor_cars.js"></script>
@@ -1621,6 +1617,7 @@
   <script src="enhanced/free_queue_view.js"></script>
   <script src="enhanced/ui.js"></script>
   <script src="enhanced/guide.js"></script>
+  <script src="enhanced/ps5_guide.js"></script>
   <script src="status_strip.js"></script>
 </body>
 </html>

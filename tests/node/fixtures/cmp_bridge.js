@@ -10,7 +10,7 @@
     { file: 'sdimg_DATA', path: `/user/home/${entry.owner}/savedata_prospero/${entry.title}/sdimg_DATA`, size: entry.size - 2048, sha256: 'demo' },
     { file: 'sdimg_sce_sdmemory', path: `/user/home/${entry.owner}/savedata_prospero/${entry.title}/sdimg_sce_sdmemory`, size: 2048, sha256: 'demo' },
   ] }));
-  const calls = { downloads: [], uploads: [], exports: [], imports: [], settings: [], workerModes: [] };
+  const calls = { downloads: [], choices: [], steers: [], uploads: [], exports: [], imports: [], settings: [], workerModes: [] };
   // Like the app, several parts of the page can listen at once.
   const listeners = [];
   const listener = (event) => { for (const callback of [...listeners]) callback(event); };
@@ -41,7 +41,8 @@
     inventory: async () => ({ entries, users }),
     onEvent: (callback) => { listeners.push(callback); },
     download: async (value) => { calls.downloads.push(value); listener({ type: 'entries', entries, users }); listener({ type: 'ready', message: 'Offline preview · choose the saves to download', users }); },
-    select: async (ids) => { calls.downloads.push(ids); },
+    select: async ({ entryIds, choices }) => { calls.downloads.push(entryIds); calls.choices.push(choices); },
+    steer: async request => { calls.steers.push(request); },
     cancel: async () => {}, finish: async () => listener({ type: 'done', message: 'Session finished.' }),
     upload: async (value) => { calls.uploads.push(value); listener({ type: 'error', message: 'Offline test: no upload was sent.' }); },
     exportLocalSave: async (value) => { calls.exports.push(value); return { destination: '/exports/save' }; },

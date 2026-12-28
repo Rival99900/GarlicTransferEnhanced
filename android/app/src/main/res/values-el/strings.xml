@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Σύνδεση στο PS5…</string>
     <string name="keepalive_download">Λήψη αποθηκεύσεων από το PS5…</string>
     <string name="keepalive_finish">Κλείσιμο συνεδρίας PS5…</string>
+    <string name="strip_download">Λήψη αποθηκεύσεων</string>
+    <string name="strip_upload">Αποστολή αποθηκεύσεων</string>
+    <string name="strip_power">Κουμπί λειτουργίας</string>
+    <string name="strip_list">Λίστα</string>
+    <string name="strip_saves">Αποθηκεύσεις</string>
+    <string name="strip_preparing">Προετοιμασία</string>
+    <string name="strip_menu">Μενού PS5</string>
+    <string name="strip_sending">Αποστολή</string>
+    <string name="strip_check">Έλεγχος PS5</string>
+    <string name="strip_amount">%1$s από %2$s</string>
     <string name="log_title">Αρχείο καταγραφής συνεδρίας</string>
     <string name="log_details">Τεχνικές λεπτομέρειες</string>
     <string name="log_copy">Αντιγραφή αρχείου καταγραφής</string>

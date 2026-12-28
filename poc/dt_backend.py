@@ -19,6 +19,7 @@ from poc.dt_layout import metadata_file, profile_root, manifest_paths, root_mani
 from poc.dt_download import ACCOUNT_REGISTRY, DtChannel, discovery_versions, download_entry, download_metadata, launch_console, read_user_registry
 from poc.dt_metadata import optional_save_identity
 from poc.dt_ppr_power import CAPTURED_BODY
+from poc.dt_save_choice import Choice, Lines, read_names, remember_names
 from poc.dt_stdio import utf8_stdio
 
 # The legacy captured identity carries its own console's account hash and host ID,
@@ -516,6 +517,27 @@ def download_session(options):
                                                      else optional_save_identity(path, is_directory=True) in downloaded_ids),
                 **({"libraryEntryId": library_ids[entry_id]} if entry_id in library_ids else {}),
             })
+
+        def know_files():
+            """The names of the saves inside each game, from the last downloads and the Library."""
+            if manifest_handle is None:
+                return
+            from poc.dt_console_manifest import manifest_inventory
+            names = read_names(manifest_handle)
+            local = {entry["id"]: entry["files"] for entry in manifest_inventory(manifest_handle)["entries"]}
+            paths = {row[0]: row[1].strip("/") for row in rows}
+            for entry in entries:
+                seen = names.get(paths[entry["id"]])
+                files = list(seen["files"]) if isinstance(seen, dict) and isinstance(seen.get("files"), list) else []
+                known = {item.get("name") for item in files if isinstance(item, dict)}
+                here = {item["file"]: item for item in local.get(entry.get("libraryEntryId"), [])}
+                files += [{"name": name, "size": item["size"], "modified": int((item["modifiedAt"] or 0) / 1000)}
+                          for name, item in here.items() if name not in known]
+                if entry["kind"] == "save" and files:
+                    entry["inside"] = [{**item, "local": item.get("name") in here} for item in files if isinstance(item, dict)]
+                    entry["insideComplete"] = bool(isinstance(seen, dict) and seen.get("complete"))
+
+        know_files()
         emit("entries", entries=entries, users=users)
         if options.get("metadataOnly"):
             disconnected = command is not None
@@ -542,20 +564,66 @@ def download_session(options):
                 raise RuntimeError("select at least one save entry to download")
             return selected_rows
 
-        def download_rows(selected_rows):
+        def fetch(entry_id, path, size, folder, **more):
+            """One entry, on a new data channel when the last one was left early."""
+            nonlocal data
+            reopened = data is None
+            if reopened:
+                emit("log", message="Opening a new data channel after the early stop.")
+                try:
+                    data = open_data_channel(host, client, oracle_host, oracle_port, protocol_version)
+                except (OSError, ValueError, RuntimeError) as error:
+                    raise RuntimeError("The PS5 did not accept a new connection after the early stop. What was downloaded is safe: "
+                                       f"finish the session, then browse the console again. ({error})") from error
+            try:
+                finished = download_entry(data, entry_id, folder, total=size, **more)
+            except ValueError as error:
+                if not reopened or "request failed" not in str(error):
+                    raise
+                # The new channel may want the save list again first.
+                with tempfile.TemporaryDirectory(prefix="list-", dir=output) as again:
+                    download_metadata(data, again)
+                finished = download_entry(data, entry_id, folder, total=size, **more)
+            if finished is False:
+                # The PS5 is still sending the saves that nobody wants.
+                emit("log", message=f"Entry {entry_id}: everything that was chosen is here; the rest was not downloaded.")
+                data.close()
+                data = None
+
+        def download_rows(selected_rows, rules=None, poll=None):
             # Function = File Progress
             def file_progress(progress):
                 emit("file-progress", **progress)
 
-            for index, (entry_id, path, _, target_type) in enumerate(selected_rows, 1):
+            rules = rules if isinstance(rules, dict) else {}
+            nothing = []
+            # The games that can stop early come last: a stop closes the data channel.
+            selected_rows = sorted(selected_rows, key=lambda row: str(row[0]) in rules)
+            for index, (entry_id, path, size, target_type) in enumerate(selected_rows, 1):
                 emit("status", step=4, message=f"Downloading entry {entry_id} ({index}/{len(selected_rows)}).",
                      progress={"entryId": entry_id, "current": index, "total": len(selected_rows)})
                 if manifest_handle is not None and entry_kind(path, target_type) == "save":
                     from poc.dt_console_manifest import publish_save
+                    sent = {}
+
+                    def file_seen(item):
+                        if item["state"] in ("kept", "skipped") or item["name"] not in sent:
+                            sent[item["name"]] = {key: item[key] for key in ("name", "size", "modified")}
+                        emit("download-file", **item)
+
+                    choice = Choice(entry_id, rules.get(str(entry_id)), paired="/savedata/" in path, poll=poll)
                     with tempfile.TemporaryDirectory(prefix="save-", dir=output) as save_stage:
-                        download_entry(data, entry_id, save_stage, on_progress=file_progress)
-                        publish_save(manifest_handle, save_stage, entry_id,
-                                     on_warning=lambda message: emit("log", message=f"[cleanup] {message}"))
+                        try:
+                            fetch(entry_id, path, size, save_stage, on_progress=file_progress, choice=choice, on_file=file_seen)
+                        finally:
+                            if sent:
+                                remember_names(manifest_handle, path, list(sent.values()), data is not None and sys.exc_info()[0] is None)
+                        if not sent or any(map(choice.whole, choice.kept)):
+                            publish_save(manifest_handle, save_stage, entry_id,
+                                         on_warning=lambda message: emit("log", message=f"[cleanup] {message}"))
+                        else:
+                            emit("log", message=f"Entry {entry_id}: none of the chosen saves was found, nothing was kept.")
+                            nothing.append(entry_id)
                 elif manifest_handle is not None:
                     import shutil
                     from poc.dt_console_manifest import library_root
@@ -564,18 +632,22 @@ def download_session(options):
                     legacy_metadata.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(metadata_file(output), legacy_metadata)
                     shutil.copyfile(user_registry_file(output), user_registry_file(legacy_output))
-                    download_entry(data, entry_id, legacy_output, package_only=path.startswith("/user/app/"), on_progress=file_progress)
+                    fetch(entry_id, path, size, legacy_output, package_only=path.startswith("/user/app/"), on_progress=file_progress)
                     index_downloaded_manifests(legacy_output)
                 else:
-                    download_entry(data, entry_id, output, package_only=path.startswith("/user/app/"), on_progress=file_progress)
+                    fetch(entry_id, path, size, output, package_only=path.startswith("/user/app/"), on_progress=file_progress)
             index_downloaded_manifests(manifest_handle or output)
+            return nothing
 
         if options.get("waitForSelection"):
             emit("ready", message="Select saves to download on the open Data Transfer session", users=users)
-            for line in sys.stdin:
+            requests = Lines(sys.stdin)
+            for line in requests:
                 if not line.strip():
                     continue
                 request = json.loads(line)
+                if request.get("action") in ("stop", "skip"):
+                    continue  # Too late: that download is over.
                 if request.get("action") == "finish":
                     if command is None:
                         raise RuntimeError("the Data Transfer command channel is not open")
@@ -583,7 +655,8 @@ def download_session(options):
                     emit("done", message="Disconnect sent. The console is rebooting.")
                     return
                 selected_rows = select_rows(request.get("entryIds", []))
-                download_rows(selected_rows)
+                nothing = download_rows(selected_rows, request.get("choices"), requests.poll if request.get("live") else None)
+                kept_rows = [row for row in selected_rows if row[0] not in nothing]
                 downloaded_ids = index_downloaded_manifests(manifest_handle or output)
                 library_ids = console_download_ids(manifest_handle, rows) if manifest_handle is not None else {}
                 for entry in entries:
@@ -594,11 +667,12 @@ def download_session(options):
                         entry["libraryEntryId"] = library_ids[entry["id"]]
                 emit(
                     "downloaded",
-                    message=f"Downloaded {len(selected_rows)} selected entries to {manifest_handle or output}",
+                    message=f"Downloaded {len(kept_rows)} selected entries to {manifest_handle or output}",
                     destination=str(manifest_handle or output),
                     users=users,
-                    entryIds=[row[0] for row in selected_rows],
+                    entryIds=[row[0] for row in kept_rows],
                 )
+                know_files()
                 emit("entries", entries=entries, users=users)
                 emit("ready", message="Select more saves or close the download session", users=users)
             return

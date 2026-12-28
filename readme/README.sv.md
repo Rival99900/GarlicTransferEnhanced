@@ -226,11 +226,15 @@ numrering och ligger över dess senaste version, därför är den första **0.4.
 - **Molnbackuper** (PC, Android, iOS): medlemmar i GarlicSaves Priority Queue får 25 GB för
   krypterade sparfiler online, utan PlayStation Plus. Filerna går till
   GarlicSaves, aldrig till Sony.
+- **Välj sparfiler**: på sidan Hämtning visar ”Välj sparfiler…” sparfilerna i
+  ett spel och hämtar bara dem du vill ha. **Animerade guider** visar vad du ska
+  göra på PS5:an, och **förloppsfältet** högst upp (även på Android och iOS)
+  följer varje steg.
 - Sidan **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

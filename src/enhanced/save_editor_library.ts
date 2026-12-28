@@ -104,6 +104,11 @@
     'assassins-creed-shadows': manual,
     'assassins-creed-black-flag-resynced': manual,
     wuchang: everySlot(/^gamedata$/i),
+    // Two digits for the character, two for the save.
+    'hogwarts-legacy': [
+      [/^HL(\d\d)(\d\d)$/i, found => ({ name: t`Character ${Number(found[1]) + 1}, save ${Number(found[2])}`, order: Number(found[1]) * 100 + Number(found[2]) })],
+      [/^(SaveGameList|SavedUserOptions|WBASDK)/i, () => ({ other: true })],
+    ],
     'seven-days-to-die': [
       [/^World(\d+)$/i, found => ({ name: t`World ${Number(found[1]) + 1}`, order: Number(found[1]) + 1 })],
       [/^Profile$/i, () => ({ name: t('Trophies of the profile'), order: SYSTEM })],

@@ -231,11 +231,15 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
 - **Cloudback-ups** (PC, Android, iOS): leden van de GarlicSaves Priority Queue krijgen 25 GB om
   versleutelde saves online te bewaren, zonder PlayStation Plus. De bestanden
   gaan naar GarlicSaves, nooit naar Sony.
+- **Saves kiezen**: op de pagina Download toont ‘Saves kiezen…’ de saves van een
+  game en downloadt alleen die je wilt. **Geanimeerde uitleg** toont wat je op
+  de PS5 doet, en de **voortgangsbalk** bovenaan (ook op Android en iOS) volgt
+  elke stap.
 - Pagina **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

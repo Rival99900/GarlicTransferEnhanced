@@ -241,11 +241,15 @@ erste **0.4.30**.
 - **Cloud-Sicherungen** (PC, Android, iOS): Mitglieder der GarlicSaves Priority Queue bekommen 25
   GB für verschlüsselte Spielstände online, ohne PlayStation Plus. Die Dateien
   gehen an GarlicSaves, nie an Sony.
+- **Spielstände wählen**: auf der Seite Download zeigt „Spielstände wählen…“ die
+  Spielstände eines Spiels und lädt nur die gewünschten. **Animierte
+  Anleitungen** zeigen, was auf der PS5 zu tun ist, und die
+  **Fortschrittsleiste** oben (auch auf Android und iOS) folgt jedem Schritt.
 - Seite **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

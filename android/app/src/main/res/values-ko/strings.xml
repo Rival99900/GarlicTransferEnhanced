@@ -118,6 +118,16 @@
     <string name="keepalive_browse">PS5에 연결 중…</string>
     <string name="keepalive_download">PS5에서 세이브 다운로드 중…</string>
     <string name="keepalive_finish">PS5 세션 닫는 중…</string>
+    <string name="strip_download">세이브 다운로드 중</string>
+    <string name="strip_upload">세이브 전송 중</string>
+    <string name="strip_power">전원 버튼</string>
+    <string name="strip_list">세이브 목록</string>
+    <string name="strip_saves">세이브</string>
+    <string name="strip_preparing">준비 중</string>
+    <string name="strip_menu">PS5 메뉴</string>
+    <string name="strip_sending">전송</string>
+    <string name="strip_check">PS5 확인</string>
+    <string name="strip_amount">%2$s 중 %1$s</string>
     <string name="log_title">세션 로그</string>
     <string name="log_details">기술 정보</string>
     <string name="log_copy">로그 복사</string>

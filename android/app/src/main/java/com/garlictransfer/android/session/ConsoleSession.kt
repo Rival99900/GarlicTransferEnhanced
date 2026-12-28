@@ -155,12 +155,24 @@ class ConsoleSession(
     fun downloadEntries(entryIds: List<Long>) {
         val channel = data ?: throw DtException("the Data Transfer session is not open")
         if (entryIds.isEmpty()) throw DtException("select at least one save entry to download")
+        val total = entryIds.sumOf { id -> entries.firstOrNull { it.id == id }?.size ?: 0L }
+        var done = 0L
+        var shownAt = 0L
+        emit(TransferEvent.Progress(0, total))
         entryIds.forEachIndexed { index, id ->
             val entry = entries.firstOrNull { it.id == id }
             emit(TransferEvent.Status("download", "Downloading ${entry?.title ?: id} (${index + 1}/${entryIds.size})"))
-            Downloads.downloadEntry(channel, id, profileDir, packageOnly = entry?.kind == EntryKind.APP)
+            Downloads.downloadEntry(channel, id, profileDir, packageOnly = entry?.kind == EntryKind.APP) { count ->
+                done += count
+                val now = System.nanoTime()
+                if (now - shownAt > 200_000_000L) {
+                    shownAt = now
+                    emit(TransferEvent.Progress(done, total))
+                }
+            }
             log("Saved entry $id")
         }
+        emit(TransferEvent.Progress(maxOf(done, total), maxOf(done, total)))
         emit(TransferEvent.Downloaded(entryIds))
         refreshInventory()
         emit(TransferEvent.Ready("Select more saves or finish the session"))

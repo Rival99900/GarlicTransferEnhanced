@@ -232,6 +232,31 @@
       return art;
     }
 
+    // What an editor can change, in one word each ("can" in editors.json).
+    const ABILITIES: Record<string, [string, () => string]> = {
+      god: ['shield', () => t('God mode')], ammo: ['ammo', () => t('Infinite ammo')], magic: ['spell', () => t('Magic')], items: ['bag', () => t('Items')], money: ['soul', () => t('Money')],
+      level: ['level', () => t('Level')], stats: ['heart', () => t('Stats')], skills: ['star', () => t('Skills')], weapons: ['sword', () => t('Weapons')], outfits: ['body', () => t('Outfits')], vehicles: ['car', () => t('Vehicles')],
+      map: ['map', () => t('Map')], teleport: ['arrow', () => t('Teleport')], story: ['check', () => t('Missions')], storage: ['chest', () => t('Storage')], unlocks: ['key', () => t('Unlocks')], world: ['gear', () => t('World')], trophies: ['trophy', () => t('Trophies')],
+    };
+    function abilities(editor, most = Infinity) {
+      const can = (editor.can || []).filter(one => ABILITIES[one]);
+      const row = el(document, 'span', 'se-can');
+      // One more chip than "+1" takes the same room.
+      const shown = can.length > most + 1 ? can.slice(0, most) : can;
+      for (const one of shown) {
+        const chip = el(document, 'span', `se-can-one${one === 'god' ? ' se-can-main' : ''}`);
+        chip.append(icons.icon(document, ABILITIES[one][0], 'se-icon'), el(document, 'span', '', ABILITIES[one][1]()));
+        row.append(chip);
+      }
+      if (shown.length < can.length) {
+        const more = el(document, 'span', 'se-can-one se-can-more', `+${can.length - shown.length}`);
+        more.title = can.slice(shown.length).map(one => ABILITIES[one][1]()).join(', ');
+        row.append(more);
+      }
+      row.hidden = !can.length;
+      return row;
+    }
+
     // ── Hub ──
     function hubView() {
       const grid = el(document, 'div', 'se-grid');
@@ -245,7 +270,7 @@
           const text = el(document, 'span', 'se-tile-text');
           const locked = isLocked(editor);
           card.classList.toggle('se-tile-locked', locked);
-          text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')),
+          text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')), abilities(editor, 4),
             el(document, 'span', 'se-tile-credit', locked ? t('Locked by the game for now') : isOurs(editor) ? t('Our own editor') : editor.notice ? t`Based on the editor of ${editor.author} (${editor.license}).` : t`Editor by ${editor.author} (${editor.license})`));
           card.append(art, text);
           const count = state.counts?.[editor.id];
@@ -313,7 +338,7 @@
       const nodes = [back(() => { state.view = 'hub'; forgetProblem(); onBusy(false); render(); }, t('All games'))];
       const banner = el(document, 'header', 'se-banner');
       const title = el(document, 'div', 'se-banner-text');
-      title.append(el(document, 'h3', 'se-heading', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')));
+      title.append(el(document, 'h3', 'se-heading', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')), abilities(editor));
       banner.append(cover(banner, editor.id, 'se-cover se-banner-cover'), title);
       nodes.push(banner);
       if (isLocked(editor)) {

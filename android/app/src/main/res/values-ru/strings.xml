@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Подключение к PS5…</string>
     <string name="keepalive_download">Скачивание сохранений с PS5…</string>
     <string name="keepalive_finish">Закрытие сеанса PS5…</string>
+    <string name="strip_download">Загрузка сохранений</string>
+    <string name="strip_upload">Отправка сохранений</string>
+    <string name="strip_power">Кнопка питания</string>
+    <string name="strip_list">Список</string>
+    <string name="strip_saves">Сохранения</string>
+    <string name="strip_preparing">Подготовка</string>
+    <string name="strip_menu">Меню PS5</string>
+    <string name="strip_sending">Отправка</string>
+    <string name="strip_check">Проверка PS5</string>
+    <string name="strip_amount">%1$s из %2$s</string>
     <string name="log_title">Журнал сеанса</string>
     <string name="log_details">Технические подробности</string>
     <string name="log_copy">Копировать журнал</string>

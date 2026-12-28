@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Menghubungkan ke PS5…</string>
     <string name="keepalive_download">Mengunduh save dari PS5…</string>
     <string name="keepalive_finish">Menutup sesi PS5…</string>
+    <string name="strip_download">Mengunduh simpanan</string>
+    <string name="strip_upload">Mengirim simpanan</string>
+    <string name="strip_power">Tombol daya</string>
+    <string name="strip_list">Daftar simpanan</string>
+    <string name="strip_saves">Simpanan</string>
+    <string name="strip_preparing">Menyiapkan</string>
+    <string name="strip_menu">Menu PS5</string>
+    <string name="strip_sending">Mengirim</string>
+    <string name="strip_check">Pemeriksaan PS5</string>
+    <string name="strip_amount">%1$s dari %2$s</string>
     <string name="log_title">Log sesi</string>
     <string name="log_details">Detail teknis</string>
     <string name="log_copy">Salin log</string>

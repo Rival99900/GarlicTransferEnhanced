@@ -121,7 +121,7 @@ function connect() {
     ...group('dialog', { chooseOutput: 'output', chooseMetadata: 'metadata', chooseAssets: 'assets', chooseExternalFolder: 'external-folder' }),
     ...group('transfer', {
       pair: 'pair', pairingStatus: 'pair-status', pairingInfo: 'pair-info', pairingInfos: 'pair-infos', forgetPairing: 'forget-pairing',
-      download: 'download', openDownloadFolder: 'open-download-folder', select: 'select', finish: 'finish', upload: 'upload', users: 'users',
+      download: 'download', openDownloadFolder: 'open-download-folder', select: 'select', steer: 'steer', finish: 'finish', upload: 'upload', users: 'users',
       inventory: 'inventory', discover: 'discover', power: 'power', cancel: 'cancel',
     }),
     ...group('local', { localSaves: 'inventory', localProfiles: 'profiles', exportLocalSave: 'export', importLocalSave: 'import' }),

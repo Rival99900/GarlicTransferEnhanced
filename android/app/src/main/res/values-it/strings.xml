@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Connessione alla PS5…</string>
     <string name="keepalive_download">Download dei salvataggi dalla PS5…</string>
     <string name="keepalive_finish">Chiusura della sessione PS5…</string>
+    <string name="strip_download">Download dei salvataggi</string>
+    <string name="strip_upload">Invio dei salvataggi</string>
+    <string name="strip_power">Tasto di accensione</string>
+    <string name="strip_list">Elenco salvataggi</string>
+    <string name="strip_saves">Salvataggi</string>
+    <string name="strip_preparing">Preparazione</string>
+    <string name="strip_menu">Menu PS5</string>
+    <string name="strip_sending">Invio</string>
+    <string name="strip_check">Controllo PS5</string>
+    <string name="strip_amount">%1$s di %2$s</string>
     <string name="log_title">Registro della sessione</string>
     <string name="log_details">Dettagli tecnici</string>
     <string name="log_copy">Copia registro</string>

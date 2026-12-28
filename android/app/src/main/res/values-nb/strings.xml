@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Kobler til PS5-en…</string>
     <string name="keepalive_download">Laster ned lagrede spill fra PS5-en…</string>
     <string name="keepalive_finish">Lukker PS5-økten…</string>
+    <string name="strip_download">Laster ned lagringer</string>
+    <string name="strip_upload">Sender lagringer</string>
+    <string name="strip_power">Av/på-knapp</string>
+    <string name="strip_list">Liste</string>
+    <string name="strip_saves">Lagringer</string>
+    <string name="strip_preparing">Klargjør</string>
+    <string name="strip_menu">PS5-meny</string>
+    <string name="strip_sending">Sender</string>
+    <string name="strip_check">PS5-kontroll</string>
+    <string name="strip_amount">%1$s av %2$s</string>
     <string name="log_title">Øktlogg</string>
     <string name="log_details">Tekniske detaljer</string>
     <string name="log_copy">Kopier logg</string>

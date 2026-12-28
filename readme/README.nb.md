@@ -223,11 +223,15 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 - **Sikkerhetskopier i skyen** (PC, Android, iOS): medlemmer av GarlicSaves Priority Queue får 25
   GB til krypterte lagringer på nett, uten PlayStation Plus. Filene går til
   GarlicSaves, aldri til Sony.
+- **Velg lagringer**: på siden Nedlasting viser «Velg lagringer…» lagringene i
+  et spill og laster bare ned dem du vil ha. **Animerte veiledninger** viser hva
+  du skal gjøre på PS5-en, og **fremdriftslinjen** øverst (også på Android og
+  iOS) følger hvert trinn.
 - Siden **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

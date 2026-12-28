@@ -158,7 +158,7 @@ fn shown_item(line: usize, unit: &Class) -> Option<Value> {
     let slot = work.int("QuickSlotHash") != 0;
     let quantity = if gun { work.int("IncludeStackSize") } else { work.int("StackSize") };
     let mut shown = json!({ "ref": format!("{BAG}:{line}"), "name": name_of(work), "category": category, "quantity": quantity, "max": QUANTITY_MAX,
-        "editable": !matches!(category, "Key items" | "Maps" | "Recipes" | "Weapon parts") || row[1] == "Lockpick", "removable": !slot, "replaceable": row.is_array(), "place": BAG, "worn": false,
+        "editable": true, "removable": !slot, "replaceable": row.is_array(), "place": BAG, "worn": false,
         "note": if slot { "In a quick slot" } else { "" }, "gun": gun, "stack": !gun && !weapon && !matches!(category, "Key items" | "Maps" | "Recipes" | "Weapon parts"),
         "quantityLabel": if gun { "Rounds in the magazine" } else { "Quantity" } });
     if let (Some(value), Some(highest)) = (level(work, &most), most.iter().max().filter(|most| **most > 0)) {

@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Conectare la PS5…</string>
     <string name="keepalive_download">Se descarcă salvările de pe PS5…</string>
     <string name="keepalive_finish">Se închide sesiunea PS5…</string>
+    <string name="strip_download">Descărcarea salvărilor</string>
+    <string name="strip_upload">Trimiterea salvărilor</string>
+    <string name="strip_power">Buton de pornire</string>
+    <string name="strip_list">Lista salvărilor</string>
+    <string name="strip_saves">Salvări</string>
+    <string name="strip_preparing">Se pregătește</string>
+    <string name="strip_menu">Meniul PS5</string>
+    <string name="strip_sending">Trimitere</string>
+    <string name="strip_check">Verificare PS5</string>
+    <string name="strip_amount">%1$s din %2$s</string>
     <string name="log_title">Jurnalul sesiunii</string>
     <string name="log_details">Detalii tehnice</string>
     <string name="log_copy">Copiază jurnalul</string>

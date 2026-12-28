@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Łączenie z PS5…</string>
     <string name="keepalive_download">Pobieranie zapisów z PS5…</string>
     <string name="keepalive_finish">Zamykanie sesji PS5…</string>
+    <string name="strip_download">Pobieranie zapisów</string>
+    <string name="strip_upload">Wysyłanie zapisów</string>
+    <string name="strip_power">Przycisk zasilania</string>
+    <string name="strip_list">Lista zapisów</string>
+    <string name="strip_saves">Zapisy</string>
+    <string name="strip_preparing">Przygotowywanie</string>
+    <string name="strip_menu">Menu PS5</string>
+    <string name="strip_sending">Wysyłanie</string>
+    <string name="strip_check">Kontrola PS5</string>
+    <string name="strip_amount">%1$s z %2$s</string>
     <string name="log_title">Dziennik sesji</string>
     <string name="log_details">Szczegóły techniczne</string>
     <string name="log_copy">Kopiuj dziennik</string>

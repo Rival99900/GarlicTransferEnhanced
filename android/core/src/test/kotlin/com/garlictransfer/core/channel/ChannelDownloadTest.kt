@@ -239,7 +239,9 @@ class ChannelDownloadTest {
             sendRecord(finalHeader)
         }.start()
         connectChannel(console.port).use { channel ->
-            val manifestFile = Downloads.downloadEntry(channel, entryId, tempDir, packageOnly = false)
+            var received = 0L
+            val manifestFile = Downloads.downloadEntry(channel, entryId, tempDir, packageOnly = false) { received += it }
+            assertEquals(File(tempDir, "$entryId").listFiles().orEmpty().filter { it.name != "manifest.json" }.sumOf { it.length() }, received)
             val entryDir = File(tempDir, "296")
             assertArrayEquals(pkgPayload, File(entryDir, "app.pkg").readBytes())
             assertArrayEquals(binPayload, File(entryDir, "app.bin").readBytes())

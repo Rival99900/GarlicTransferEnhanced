@@ -1837,3 +1837,11 @@
 "Cloud backup restored." = "Backup da nuvem restaurado.";
 "Cloud backup deleted." = "Backup excluído da nuvem.";
 "Cloud backups only work with garlicsaves.com. Another server is set in Settings." = "Os backups na nuvem só funcionam com garlicsaves.com. Outro servidor está definido em Ajustes.";
+"Downloading saves" = "Baixando saves";
+"Sending saves" = "Enviando saves";
+"Power button" = "Botão de energia";
+"Save list" = "Lista de saves";
+"PS5 menu" = "Menu do PS5";
+"Sending" = "Envio";
+"PS5 check" = "Verificação do PS5";
+"Preparing" = "Preparação";

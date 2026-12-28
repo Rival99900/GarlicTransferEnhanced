@@ -1837,3 +1837,11 @@
 "Cloud backup restored." = "云备份已恢复。";
 "Cloud backup deleted." = "云备份已删除。";
 "Cloud backups only work with garlicsaves.com. Another server is set in Settings." = "云备份仅适用于 garlicsaves.com。设置中指定了其他服务器。";
+"Downloading saves" = "正在下载存档";
+"Sending saves" = "正在发送存档";
+"Power button" = "电源键";
+"Save list" = "存档列表";
+"PS5 menu" = "PS5 菜单";
+"Sending" = "发送";
+"PS5 check" = "PS5 检查";
+"Preparing" = "准备";

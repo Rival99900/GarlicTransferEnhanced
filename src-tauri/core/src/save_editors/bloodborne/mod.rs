@@ -319,8 +319,8 @@ fn inventory(save: &SaveData) -> Vec<Value> {
         let category = if research::item_info(article.id).is_some() && article.article_type == ArticleType::Key { GESTURES } else { category_of(article.article_type) };
         let (equipment, on) = (is_equipment(article.article_type), worn.contains(&record.first) && !record.storage);
         let stack = matches!(article.article_type, ArticleType::Consumable | ArticleType::Material);
-        let mut item = json!({ "ref": record.at.to_string(), "id": article.id, "category": category, "name": article.info.item_name, "quantity": record.amount, "max": if stack { QUANTITY_MAX.max(record.amount.into()) } else { record.amount.into() },
-            "editable": stack, "stack": stack, "removable": !equipment, "replaceable": !on && (stack || equipment), "movable": !on && (stack || equipment), "place": place, "picture": picture(&article.info.item_img) });
+        let mut item = json!({ "ref": record.at.to_string(), "id": article.id, "category": category, "name": article.info.item_name, "quantity": record.amount, "max": if !equipment { QUANTITY_MAX.max(record.amount.into()) } else { record.amount.into() },
+            "editable": !equipment, "stack": stack, "removable": !equipment, "replaceable": !on && (stack || equipment), "movable": !on && (stack || equipment), "place": place, "picture": picture(&article.info.item_img) });
         if on {
             item["worn"] = true.into();
             item["note"] = "Worn".into();
@@ -757,7 +757,7 @@ fn change_items(save: &mut SaveData, changes: &Value, done: &mut Vec<String>) ->
     let label = |save: &SaveData, record: &Record| record.article(save).map(|article| article.info.item_name.clone()).or_else(|| record.upgrade(save).map(upgrade_name)).unwrap_or_default();
     for (at, quantity) in each(changes, "quantities") {
         let record = record(save, at)?;
-        let Some(article) = record.article(save).filter(|article| matches!(article.article_type, ArticleType::Consumable | ArticleType::Material)) else { bail!("The quantity of {} cannot change.", label(save, &record)) };
+        let Some(article) = record.article(save).filter(|article| matches!(article.article_type, ArticleType::Consumable | ArticleType::Material | ArticleType::Key | ArticleType::Chalice)) else { bail!("The quantity of {} cannot change.", label(save, &record)) };
         let quantity = clamp(quantity, 1, QUANTITY_MAX.max(record.amount.into()), "Quantity")?;
         done.push(format!("{} x{quantity}", article.info.item_name));
         save.file.bytes.put32(record.at + 12, quantity)?;

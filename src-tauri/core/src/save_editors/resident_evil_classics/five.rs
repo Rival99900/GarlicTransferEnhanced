@@ -120,7 +120,7 @@ fn items(data: &[u8]) -> Result<Vec<Value>> {
         let category = row_of(table(), id).map_or("Other", |(category, _)| category);
         let carried = kind != "box";
         let gun = category == "Weapons" && !matches!(id, 0x10D | 0x10F | 0x115 | 0x122);
-        let mut item = json!({ "ref": at, "id": id, "name": name_of(table(), id), "category": category, "quantity": count, "max": PLENTY.max(count), "editable": gun || matches!(category, "Ammo") || category == "Throwables" && !carried, "gun": gun,
+        let mut item = json!({ "ref": at, "id": id, "name": name_of(table(), id), "category": category, "quantity": count, "max": PLENTY.max(count), "editable": true, "gun": gun,
             "stack": matches!(category, "Ammo" | "Throwables"), "quantityLabel": if gun { "Rounds loaded" } else { "Quantity" }, "place": if carried { BAG } else { BOX }, "removable": !carried && category != "Other", "replaceable": !carried && category != "Other", "movable": false, "worn": carried,
             "note": match kind { "chris" => "Carried by Chris", "sheva" => "Carried by Sheva", _ => "" } });
         if let Some(limits) = upgradable(id) {

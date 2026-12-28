@@ -182,7 +182,7 @@ See [SKINS.md](SKINS.md) for the format and fallback behavior.
    On Windows, **Pair this PS5 once (experimental)** offers a menu-based alternative that has not yet been verified on a live PS5. Start its listener, then open **Settings → System → System Software → Data Transfer** on the PS5 and select **GarlicTransfer Pairing**. The PS5 may say **Can't transfer data**; no save migration starts. If GarlicTransfer confirms pairing, return to the home screen. The captured identifier stays in the app's private user-data folder for this console and firmware. If pairing does not complete, use the account-ID or USB route. Linux uses those routes as well. On macOS, **Pair this PS5** on the Console page has completed with a PS5 on 14.23; see the [GTA VI report](reports/macos-ps5-14.23-gta6-report.md).
 3. Click **Browse console saves** while the PS5 is at its home screen; you do not need to open Data Transfer on the PS5 first.
 4. If asked, briefly press the console power button until it beeps and release.
-5. Select one or more saves and click **Download selected**, or use the per-save Download button.
+5. Select one or more saves and click **Download selected**, or use the per-save Download button. To download only some saves of a game, click **Choose saves…**: tick them in the list of the last time, or start the download and skip or stop as they arrive. The PS5 gives the names of the saves only while it sends them, in its own order.
 6. Keep the session open for more selections, or choose **Finish and reboot console**.
 
 The account ID is used to construct the local Data Transfer approval request. It is not a password or PSN login. The app passes it to the Python backend over standard input, rather than placing it in the process command line. Enter it as a decimal string: JavaScript numbers cannot preserve every 64-bit account ID. If `PS4/SAVEDATA` contains several account folders, select the account folder for the same PSN user as the PS5 profile being browsed.
@@ -308,7 +308,7 @@ VI and V, Need for Speed Rivals and Hot Pursuit Remastered, God of War (2018), R
 with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
 Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Wuchang: Fallen
-Feathers, fifteen Assassin's Creed games, 7 Days to Die, The Witcher 3,
+Feathers, Hogwarts Legacy, fifteen Assassin's Creed games, 7 Days to Die, The Witcher 3,
 Devil May Cry 1 to 3 (HD Collection) and 4 Special Edition, GTA: The Trilogy and twelve Resident Evil games.
 Devil May Cry 5, DmC, Need for Speed Payback, Heat and Unbound and the three Assassin's
 Creed Chronicles are listed but locked:
@@ -419,8 +419,20 @@ pages of their authors.
 - **Trophies** lists each trophy that a save can prepare. The counters stop one step before
   the end: do it once in the game, and the trophy comes.
 
+### Hogwarts Legacy
+
+- Open the save of a character (`HL-00-…`, `ue4savegame`), not `SaveGameList`.
+- **God mode** is a defence of 9999 on every piece of gear you wear: change your gear and it
+  is gone, so press it again. **One-hit spells** is the same for the offence.
+- **Teleport** moves you to a Floo Flame when the save is loaded. It is not offered
+  for a save made inside a dungeon.
+- **Every talent** gives the 48 of them, when the game only gives points for 36.
+
 ### 7 Days to Die
 
+- **Console Edition (PS5)**: open the whole folder that holds `Saves`, because the numbers of
+  the items are in `itemmappings.nim`, next to the player. An item that the world never had
+  gets a new number there. **God mode** adds the state the game itself uses for it.
 - PS4 version. The save of a world holds the player (`primary.ttp`), the clock (`main.ttw`)
   and the rules (`gameOptions.sdf`). The save of the profile (`achievements.bin`) holds what
   the trophies count: it is a separate save, edited the same way.

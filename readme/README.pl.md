@@ -227,11 +227,15 @@ GarlicTransfer i zawsze są powyżej jego najnowszej wersji, dlatego pierwsza to
 - **Kopie w chmurze** (PC, Android, iOS): członkowie GarlicSaves Priority Queue mają 25 GB na
   zaszyfrowane zapisy online, bez PlayStation Plus. Pliki trafiają do
   GarlicSaves, nigdy do Sony.
+- **Wybór zapisów**: na stronie Pobieranie „Wybierz zapisy…” pokazuje zapisy gry
+  i pobiera tylko te, które chcesz. **Animowane instrukcje** pokazują, co zrobić
+  na PS5, a **pasek postępu** u góry (także na Androidzie i iOS) śledzi każdy
+  krok.
 - Strona **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

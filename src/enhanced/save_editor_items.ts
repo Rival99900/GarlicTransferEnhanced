@@ -694,9 +694,10 @@
       if (!shown.removed) {
         if (item.editable) {
           const name = item.quantityLabel || 'Quantity';
-          const shortcuts = item.gun ? [[endless(item) ? 'Infinite' : 'Max', Math.min(ENDLESS, item.max)]] : [['99', Math.min(99, item.max)], ['Max', item.max]].slice(item.max > 99 ? 0 : 1);
+          const shortcuts = item.gun ? [[endless(item) ? 'Infinite' : 'Max', Math.min(ENDLESS, item.max)]] : [['99', 99], ['999', 999], ['Max', item.max]].filter(([, value]) => value === item.max || Number(value) < item.max);
           nodes.push(labelled(name, stepper(document, { value: shown.quantity, min: item.gun ? 0 : 1, max: item.max, label: `${name} of ${shown.name}`, shortcuts,
             onChange: value => typed(item, `quantity ${item.ref}`, form => { form.quantities[item.ref] = value; }) })));
+          if (item.stack === false && !item.gun && Number(shown.quantity) > 1) nodes.push(el(document, 'p', 'se-tip', 'The game gives one of this item at a time. More works in the save, but it is your own test.'));
           if (character.stackLimit) nodes.push(el(document, 'p', 'card-hint', `The game cuts a stack above ${character.stackLimit} in several ones, which fills the inventory.`));
         }
         if (shown.level !== undefined && shown.levelMax) {
@@ -775,7 +776,9 @@
       const guns = count(item => item.gun);
       const ammo = guns.every(endless) ? 'Infinite ammo' : 'Fill the magazines';
       if (guns.length) add('endless', button(document, `${ammo} (${guns.length})`, () => ctx.act(ammo, form => { for (const item of guns) form.quantities[item.ref] = String(Math.min(ENDLESS, item.max)); }), '', 'ammo'));
-      const stacks = count(item => item.editable && !item.gun);
+      // Keys and other single items only follow when nothing else is selected.
+      const [loose, single] = [count(item => item.editable && !item.gun && item.stack !== false), count(item => item.editable && !item.gun)];
+      const stacks = loose.length ? loose : single;
       if (stacks.length) {
         const input = numberInput(document, { value: 99, min: 1, max: Math.max(...stacks.map(item => item.max)), label: 'Quantity for the selected items' });
         const line = el(document, 'div', 'se-line');

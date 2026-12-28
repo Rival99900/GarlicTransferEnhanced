@@ -227,11 +227,15 @@ GarlicTransfer і завжди вищі за його останню версі�
 - **Хмарні копії** (PC, Android, iOS): учасники GarlicSaves Priority Queue мають 25 ГБ для
   зашифрованих збережень онлайн, без PlayStation Plus. Файли надсилаються на
   GarlicSaves і ніколи до Sony.
+- **Вибір збережень**: на сторінці завантаження «Вибрати збереження…» показує
+  збереження гри й завантажує лише потрібні. **Анімовані підказки** показують,
+  що робити на PS5, а **смуга перебігу** вгорі (також на Android та iOS)
+  позначає кожен крок.
 - Сторінка **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

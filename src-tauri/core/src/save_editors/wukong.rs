@@ -242,7 +242,7 @@ fn inventory(save: &Save) -> Result<Vec<Value>> {
         let category = row_of(items(), id).map(|(category, _)| category);
         let editable = category.is_some_and(|category| EDITABLE.contains(&category));
         found.push(json!({ "ref": format!("item:{id}"), "id": id, "name": name_of(items(), id), "category": category.unwrap_or("Quest items"), "quantity": quantity,
-            "max": if editable { quantity.max(QUANTITY_MAX) } else { quantity.max(1) }, "editable": editable, "stack": editable, "removable": editable }));
+            "max": quantity.max(QUANTITY_MAX), "editable": true, "stack": editable, "removable": editable }));
     }
     Ok(found)
 }
@@ -272,7 +272,7 @@ fn repairs(save: &Save, inventory: &[Value]) -> Result<Option<(Vec<&'static str>
     if fields.keys().any(|key| key.starts_with("Pill")) {
         found.push("more pills than the game lets you take, which turns the stats negative (no damage, no health)");
     }
-    for item in inventory.iter().filter(|item| item["editable"] == true) {
+    for item in inventory.iter().filter(|item| item["stack"] == true) {
         let most = carried(item["id"].as_u64().unwrap_or(0));
         if item["quantity"].as_i64().is_some_and(|quantity| quantity > most) {
             quantities.insert(item["ref"].string(), most.into());
@@ -321,7 +321,7 @@ fn presets(save: &Save, inventory: &[Value], fields: &[Value], relics: &[Value])
     if !pills.is_empty() {
         found.push(preset("pills", "Highest stats", "heart", "Every pill, as many as the game lets you take: more would turn the stats negative.", json!({ "fields": pills })));
     }
-    let stacks: Map<String, Value> = inventory.iter().filter(|item| item["editable"] == true).filter_map(|item| {
+    let stacks: Map<String, Value> = inventory.iter().filter(|item| item["stack"] == true).filter_map(|item| {
         let most = carried(item["id"].as_u64()?);
         (item["quantity"].as_i64()? < most).then(|| (item["ref"].string(), most.into()))
     }).collect();
@@ -512,7 +512,7 @@ fn change_items(archive: &mut Message, changes: &Value, done: &mut Vec<String>) 
     for (at, quantity) in each(changes, "quantities") {
         let (kind, id) = number_in(at)?;
         let name = name_of(items(), id);
-        if kind != "item" || !row_of(items(), id).is_some_and(|(category, _)| EDITABLE.contains(&category)) {
+        if kind != "item" {
             bail!("The quantity of {name} cannot change.");
         }
         let quantity = clamp(quantity, 1, QUANTITY_MAX, "Quantity")?;

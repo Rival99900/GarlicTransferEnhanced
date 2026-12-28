@@ -38,7 +38,6 @@ import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,6 +68,8 @@ import com.garlictransfer.android.settings.AppSettings
 import com.garlictransfer.android.ui.components.CopyLogButton
 import com.garlictransfer.android.ui.components.LogView
 import com.garlictransfer.android.ui.components.SectionCard
+import com.garlictransfer.android.ui.components.StripState
+import com.garlictransfer.android.ui.components.TransferStrip
 import com.garlictransfer.android.ui.components.formatBytes
 import com.garlictransfer.core.ConsoleUser
 import com.garlictransfer.core.DiscoveredConsole
@@ -109,6 +110,9 @@ data class ConsoleUiState(
     val showDetails: Boolean = false,
     val pairingActive: Boolean = false,
     val error: String? = null,
+    /** Bytes received and expected, while saves download. */
+    val done: Long = 0,
+    val total: Long = 0,
 ) {
     val busy: Boolean
         get() = phase == ConsolePhase.Connecting || phase == ConsolePhase.Downloading ||
@@ -144,6 +148,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
                 appendLog(event.message)
                 update { it.copy(phase = ConsolePhase.Browsing) }
             }
+            is TransferEvent.Progress -> update { it.copy(done = event.done, total = event.total) }
             is TransferEvent.Downloaded -> {
                 appendLog("Downloaded ${event.entryIds.size} entr${if (event.entryIds.size == 1) "y" else "ies"}")
                 update { it.copy(selected = it.selected - event.entryIds.toSet()) }
@@ -243,7 +248,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
         session?.close()
         val activeSession = ConsoleSession(console, settings, profileDir, AndroidSqlDbFactory, listener)
         session = activeSession
-        update { it.copy(phase = ConsolePhase.Connecting, error = null, entries = emptyList(), selected = emptySet()) }
+        update { it.copy(phase = ConsolePhase.Connecting, error = null, entries = emptyList(), selected = emptySet(), done = 0, total = 0) }
         TransferKeepAlive.start(getApplication(), getApplication<Application>().getString(R.string.keepalive_browse))
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -265,7 +270,7 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
         val activeSession = session ?: return
         val ids = ui.selected.sorted()
         if (ids.isEmpty()) return
-        update { it.copy(phase = ConsolePhase.Downloading, error = null) }
+        update { it.copy(phase = ConsolePhase.Downloading, error = null, done = 0, total = 0) }
         TransferKeepAlive.start(getApplication(), getApplication<Application>().getString(R.string.keepalive_download))
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -412,11 +417,50 @@ class ConsoleViewModel(application: Application) : AndroidViewModel(application)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConsoleScreen(console: DiscoveredConsole, vm: ConsoleViewModel = viewModel()) {
     LaunchedEffect(console.hostId) { vm.attach(console) }
     val ui = vm.ui
+    Column(modifier = Modifier.fillMaxSize()) {
+        ConsoleStrip(ui)
+        ConsoleContent(console, ui, vm)
+    }
+}
+
+/** Where the download is, above the page: it stays there while the page scrolls. */
+@Composable
+private fun ConsoleStrip(ui: ConsoleUiState) {
+    val at = when (ui.phase) {
+        ConsolePhase.Idle -> return
+        ConsolePhase.Connecting, ConsolePhase.PowerRequired -> 0
+        ConsolePhase.Browsing -> 1
+        ConsolePhase.Downloading, ConsolePhase.Finishing, ConsolePhase.Done -> 2
+        ConsolePhase.Failed -> if (ui.total > 0) 2 else if (ui.entries.isNotEmpty()) 1 else 0
+    }
+    TransferStrip(
+        title = stringResource(R.string.strip_download),
+        icon = Icons.Outlined.CloudDownload,
+        steps = listOf(stringResource(R.string.strip_power), stringResource(R.string.strip_list), stringResource(R.string.strip_saves)),
+        at = at,
+        state = when (ui.phase) {
+            ConsolePhase.PowerRequired, ConsolePhase.Browsing -> StripState.Attention
+            ConsolePhase.Done -> StripState.Done
+            ConsolePhase.Failed -> StripState.Error
+            else -> StripState.Active
+        },
+        detail = when (ui.phase) {
+            ConsolePhase.PowerRequired -> stringResource(R.string.console_power_body)
+            ConsolePhase.Failed -> ui.error.orEmpty()
+            else -> ui.log.lastOrNull { !it.detail }?.text.orEmpty()
+        },
+        done = if (ui.phase == ConsolePhase.Downloading) ui.done else 0,
+        total = if (ui.phase == ConsolePhase.Downloading) ui.total else 0,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ConsoleContent(console: DiscoveredConsole, ui: ConsoleUiState, vm: ConsoleViewModel) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -454,9 +498,6 @@ fun ConsoleScreen(console: DiscoveredConsole, vm: ConsoleViewModel = viewModel()
                     Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-        }
-        if (ui.busy) {
-            item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
         }
         item {
             SectionCard {

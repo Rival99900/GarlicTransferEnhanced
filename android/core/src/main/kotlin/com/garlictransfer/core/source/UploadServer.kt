@@ -241,6 +241,18 @@ class UploadServer(
 
     private fun log(message: String) = emit(TransferEvent.Log(message))
 
+    private var sentBytes = 0L
+    private var progressAt = 0L
+
+    /** At most five times a second: a big save is thousands of records. */
+    private fun progress(count: Int) {
+        sentBytes += count
+        val now = System.nanoTime()
+        if (now - progressAt < 200_000_000L) return
+        progressAt = now
+        emit(TransferEvent.Progress(sentBytes, 0))
+    }
+
     private fun spawn(name: String, block: () -> Unit): Thread {
         val thread = Thread({
             try {
@@ -677,6 +689,7 @@ class UploadServer(
                             if (count < 0) break
                             records.send(keys.sendKey, keys.sendNoncePrefix, sequence++, buffer.copyOf(count))
                             sent += count
+                            progress(count)
                         }
                     }
                     log("[data] GFP5 file complete id=$entryId bytes=$sent")

@@ -222,7 +222,7 @@ fn shown_item(place: &str, line: usize, item: &Class, worn: bool) -> Value {
     let code = code(item);
     let (category, stack) = known(&code).map_or(("Key items", 1), |(category, row)| (category, number(row, 3)));
     let gun = rounds(item);
-    json!({ "ref": format!("{place}:{line}"), "name": name_of(item), "category": category, "quantity": gun.unwrap_or_else(|| item.int("Num")), "max": QUANTITY_MAX, "editable": gun.is_some() || stack > 1,
+    json!({ "ref": format!("{place}:{line}"), "name": name_of(item), "category": category, "quantity": gun.unwrap_or_else(|| item.int("Num")), "max": QUANTITY_MAX, "editable": true,
         "removable": !worn, "movable": !worn, "replaceable": !worn, "place": place, "worn": worn, "note": if worn { "Equipped" } else { "" }, "gun": gun.is_some(), "stack": gun.is_none() && stack > 1,
         "quantityLabel": if gun.is_some() { "Rounds in the magazine" } else { "Quantity" } })
 }

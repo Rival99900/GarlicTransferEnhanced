@@ -118,6 +118,16 @@
     <string name="keepalive_browse">PS5 に接続中…</string>
     <string name="keepalive_download">PS5 からセーブをダウンロード中…</string>
     <string name="keepalive_finish">PS5 のセッションを閉じています…</string>
+    <string name="strip_download">セーブをダウンロード中</string>
+    <string name="strip_upload">セーブを送信中</string>
+    <string name="strip_power">電源ボタン</string>
+    <string name="strip_list">セーブ一覧</string>
+    <string name="strip_saves">セーブデータ</string>
+    <string name="strip_preparing">準備中</string>
+    <string name="strip_menu">PS5のメニュー</string>
+    <string name="strip_sending">送信</string>
+    <string name="strip_check">PS5の確認</string>
+    <string name="strip_amount">%2$s中%1$s</string>
     <string name="log_title">セッションログ</string>
     <string name="log_details">技術的な詳細</string>
     <string name="log_copy">ログをコピー</string>

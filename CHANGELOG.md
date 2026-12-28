@@ -9,7 +9,19 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 ## 0.7.0 (based on GarlicTransfer 0.4.32)
 
 ### Additions
-- Save Editor, seventeen more games, 55 in all:
+- Download, **Choose saves…** (`dt_save_choice.py`, `save_choice.ts`): one game can be
+  downloaded in part. `transfer:select` takes `{entryIds, choices}` and `transfer:steer` skips a
+  save or stops during the download. The names seen are kept in `save-names.json`, per PS5. An
+  early stop closes the data channel, which is opened again for the next game; a small end is
+  read instead.
+- Animated guides (`ps5_guide.ts`, `enhanced/guides/*.webp`, drawn by `tools/guide-pictures`) for
+  the power button, Data Transfer and pairing. The words of the PS5 menus are drawn over the
+  film in the language of the app. A still picture when the system asks for less motion.
+- Save Editor, nineteen more games, 57 in all:
+  - Hogwarts Legacy, PS4 and PS5 (`hogwarts.rs`): the SQLite database of the save is opened in
+    memory and packed again with our own Kraken encoder (`kraken.rs`), checked by unpacking it;
+  - 7 Days to Die: Console Edition, PS5 (`seven_days_ps5.rs`): player files of version 62, with
+    the backpack of the character of the world and `itemmappings.nim` kept in step;
   - Assassin's Creed (`anvil/`): II, Brotherhood, Revelations, III Remastered, Liberation,
     IV Black Flag, Rogue, Unity, Syndicate, Origins, Odyssey, Valhalla, Mirage, Shadows and
     Black Flag Resynced. One engine reads and writes them all: the container and its
@@ -24,6 +36,7 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - Trophies card (`save_editor_views.ts`): each trophy is ticked on its own, whole or piece by
   piece. 28 trophies of Demon's Souls, Dark Souls, Elden Ring and Nightreign are split by
   kind of item or school of magic.
+- What each editor can change, in short labels under its name (`can` in `editors.json`).
 - God mode for Demon's Souls, Dark Souls: Remastered, Dark Souls III, Elden Ring, Bloodborne
   and Devil May Cry 4 Special Edition.
 - Cloud backups on Android (`core/cloud/`, `CloudCard.kt`, 25 languages) and iOS
@@ -31,10 +44,15 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - Resident Evil Requiem: names of the challenges, and the first ones added by updates.
 
 ### Modifications
+- Status strip: ring, road of the steps, progress over the whole game. Android
+  (`TransferStrip.kt`) and iOS (`TransferStrip.swift`, `TransferStage.swift`) have the same one.
+- Resident Evil (all), Sekiro, Bloodborne, Black Myth: Wukong, Phantom Blade Zero: quantities
+  that were locked can be changed, up to 999 or the limit of the save; 99, 999 and Max buttons.
+- Pictures of the Assassin's Creed games: one per game.
 - Cloud backups: named after the game, on the card and on GarlicSaves; **Save as a file** for
   any backup; **Upload to cloud** in the Actions of a game.
 - Pictures of the items: rules of their own for the new games, one per kind when no word helps.
-- Support part of the Save Editor: ten more people.
+- Support part of the Save Editor: fifteen more people.
 
 ### Fixes
 - Cloud backups: the card was hidden when GarlicSaves gave no usable answer. It always shows,

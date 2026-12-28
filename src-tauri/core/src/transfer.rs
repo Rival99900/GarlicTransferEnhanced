@@ -951,10 +951,26 @@ impl App {
                 Ok(Value::Null)
             }
             "transfer:select" => {
-                if list(first).is_empty() {
+                // The games alone, or with the saves wanted inside each of them.
+                let entries = if first.is_object() { first.key("entryIds") } else { first };
+                if list(entries).is_empty() {
                     bail!("select at least one save");
                 }
-                self.choose(json!({ "entryIds": first }), "no download session is waiting for a selection")
+                let mut answer = json!({ "entryIds": entries, "live": first.is_object() });
+                if first.key("choices").is_object() {
+                    answer["choices"] = first["choices"].clone();
+                }
+                self.choose(answer, "no download session is waiting for a selection")
+            }
+            "transfer:steer" => {
+                let session = self.active.lock().unwrap().clone();
+                let Some(session) = session.filter(|session| session.kind == Kind::Download && !session.awaiting_selection.load(Ordering::SeqCst)) else { bail!("no download is running") };
+                session.write(&match first.key("action").text() {
+                    "stop" => json!({ "action": "stop", "when": if first.key("when") == "file" { "file" } else { "now" } }),
+                    "skip" => json!({ "action": "skip", "entryId": first.key("entryId"), "name": first.key("name").text(), "skip": *first.key("skip") != Value::Bool(false) }),
+                    _ => bail!("unknown request"),
+                })?;
+                Ok(Value::Null)
             }
             "transfer:finish" => self.choose(json!({ "action": "finish" }), "no download session is ready to finish"),
             "transfer:power" => {

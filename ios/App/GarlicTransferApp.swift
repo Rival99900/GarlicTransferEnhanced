@@ -6338,6 +6338,13 @@ private struct HandoffDraft: Identifiable {
     var body: some View {
         NavigationStack {
             downloadList
+                .safeAreaInset(edge:.top,spacing:0) {
+                    if model.downloading {
+                        TransferStrip(title:"Downloading saves",symbol:"arrow.down.to.line",steps:TransferStage.downloadSteps,
+                                      stage:TransferStage.download(phase:model.downloadPhase,message:model.downloadStatus),
+                                      detail:model.displayStatus(model.downloadStatus,privateMode:privacyMode))
+                    }
+                }
                 .safeAreaInset(edge:.bottom,spacing:0) {
                     if !metadataOnly && experimentalLayout && model.downloading && model.downloadPhase == "select" {
                         downloadActionBar

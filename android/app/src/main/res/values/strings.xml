@@ -136,6 +136,16 @@
     <string name="keepalive_download">Downloading saves from the PS5…</string>
     <string name="keepalive_finish">Closing the PS5 session…</string>
 
+    <string name="strip_download">Downloading saves</string>
+    <string name="strip_upload">Sending saves</string>
+    <string name="strip_power">Power button</string>
+    <string name="strip_list">Save list</string>
+    <string name="strip_saves">Saves</string>
+    <string name="strip_preparing">Preparing</string>
+    <string name="strip_menu">PS5 menu</string>
+    <string name="strip_sending">Sending</string>
+    <string name="strip_check">PS5 check</string>
+    <string name="strip_amount">%1$s of %2$s</string>
     <string name="log_title">Session log</string>
     <string name="log_details">Technical details</string>
     <string name="log_copy">Copy log</string>

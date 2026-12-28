@@ -56,7 +56,7 @@ class CatalogueTests(unittest.TestCase):
                        "assassins-creed-syndicate", "assassins-creed-origins", "assassins-creed-odyssey", "assassins-creed-valhalla",
                        "assassins-creed-mirage", "assassins-creed-shadows", "assassins-creed-black-flag-resynced",
                        "assassins-creed-chronicles-china", "assassins-creed-chronicles-india", "assassins-creed-chronicles-russia",
-                       "seven-days-to-die"})
+                       "seven-days-to-die", "seven-days-to-die-ps5", "hogwarts-legacy"})
         self.assertEqual({editor["id"] for editor in editors if editor["status"] == "locked"}, {"dmc-definitive-edition", "devil-may-cry-5", "nfs-payback", "nfs-heat", "nfs-unbound",
                           "assassins-creed-chronicles-china", "assassins-creed-chronicles-india", "assassins-creed-chronicles-russia"})
         for editor in editors:
@@ -76,7 +76,8 @@ class CatalogueTests(unittest.TestCase):
                        "wuchang", "assassins-creed-2", "assassins-creed-brotherhood", "assassins-creed-revelations", "assassins-creed-3",
                        "assassins-creed-liberation", "assassins-creed-4", "assassins-creed-rogue", "assassins-creed-unity",
                        "assassins-creed-syndicate", "assassins-creed-origins", "assassins-creed-odyssey", "assassins-creed-valhalla",
-                       "assassins-creed-mirage", "assassins-creed-shadows", "assassins-creed-black-flag-resynced", "seven-days-to-die"):
+                       "assassins-creed-mirage", "assassins-creed-shadows", "assassins-creed-black-flag-resynced", "seven-days-to-die", "seven-days-to-die-ps5",
+                       "hogwarts-legacy"):
             code, answer = run("catalog", editor)
             self.assertEqual(code, 0, answer)
             for category, items in answer["result"].items():

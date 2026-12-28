@@ -170,7 +170,7 @@ fn shown_item(two: bool, at: String, item: &Class, place: &str, note: &str, worn
     let (category, name) = known.map_or((if weapon { "Weapons" } else { "Key items" }, format!("{} {id}", if weapon { "Weapon" } else { "Item" })), |(category, row)| (category, row[1].string()));
     let count = item.int("Count");
     let ammo = known.map_or(0, |(_, row)| number(row, 2));
-    let mut shown = json!({ "ref": at, "name": name, "category": category, "quantity": count, "max": QUANTITY_MAX, "editable": count >= 0 && category != "Key items" && category != "Maps",
+    let mut shown = json!({ "ref": at, "name": name, "category": category, "quantity": count, "max": QUANTITY_MAX, "editable": count >= 0,
         "removable": !worn, "movable": !worn && (place == BAG || !weapon), "replaceable": true, "place": place, "worn": worn, "note": if worn { "Equipped" } else { note } });
     if weapon {
         shown["gun"] = (ammo > 0 || (count > 0 && !matches!(id, 65 | 66))).into();

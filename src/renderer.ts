@@ -91,6 +91,7 @@ const cmpLayout = window.CmpSkin.createController(document, {
     updateSelection();
   },
   download: (id) => startDownload([Number(id)]),
+  chooseSaves: (id) => { void chooseSaves(Number(id)); },
   openLocation: (id) => openDownloadLocation(id),
   filterChanged: () => updateSelection(),
   localUser: (owner) => {
@@ -1201,6 +1202,14 @@ function renderEntryTable(container, entries, emptyText) {
     const actions = document.createElement('div');
     actions.className = 'entry-actions';
     actions.appendChild(download);
+    if ((entry.kind || 'save') === 'save') {
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.className = 'row-download row-choose';
+      choose.textContent = uiText('Choose saves…');
+      choose.addEventListener('click', () => { void chooseSaves(entry.id); });
+      actions.appendChild(choose);
+    }
     actionCell.appendChild(actions);
     if (downloadedEntryIds.has(entry.id)) {
       const openLocation = document.createElement('button');
@@ -1325,8 +1334,22 @@ async function browseSaves(forUpload = false, guidedOptions = null) {
   }
 }
 
+// Function = Choose Saves
+// GarlicTransfer Enhanced: only some saves of a game (enhanced/save_choice.js).
+const liveSaves = window.GarlicSaveChoice?.live(document, {
+  steer: request => window.saveTransfer.steer(request),
+  entryOf: id => availableEntries.find(entry => entry.id === id),
+});
+if (liveSaves) byId('saveBrowser').querySelector('.save-search').before(liveSaves.card);
+async function chooseSaves(entryId) {
+  const entry = availableEntries.find(item => item.id === entryId);
+  if (!entry || transferStartLocked() || activeTransfer) return;
+  const rule = await window.GarlicSaveChoice.ask(document, entry);
+  if (rule) await startDownload([entryId], Object.keys(rule).length ? { [entryId]: rule } : {});
+}
+
 // Function = Download Selection
-async function startDownload(entryIds) {
+async function startDownload(entryIds, choices = {}) {
   if (transferStartLocked() || activeTransfer) return false;
   if (!entryIds.length) {
     showStatus(uiText('Select at least one save to download.'));
@@ -1354,13 +1377,14 @@ async function startDownload(entryIds) {
   }
   endFileProgress();
   requestedDownloadIds = entryIds;
+  liveSaves?.begin();
   activeTransfer = 'download';
   logSection('download');
   fileProgressEnabled = true;
   busy(true);
   showStatus(uiText`Downloading ${entryIds.length} selected save(s) on the open Data Transfer session.`);
   try {
-    await window.saveTransfer.select(entryIds);
+    await window.saveTransfer.select({ entryIds, choices });
     return true;
   } catch (error) {
     showStatus(uiText`Could not start download: ${error.message}`);
@@ -2923,7 +2947,9 @@ window.saveTransfer.onEvent((event) => {
     appendLog(event.message);
     ps5Errors?.line(event.message);
   }
-  if (event.type === 'file-progress') updateFileProgress(event);
+  if (event.type === 'file-progress') { updateFileProgress(event); liveSaves?.progress(event); }
+  if (event.type === 'download-file') liveSaves?.file(event);
+  if (['downloaded', 'error', 'canceled', 'ready', 'done'].includes(event.type)) liveSaves?.end();
   if (event.type === 'pairingStarted') {
     activeTransfer = 'pair';
     showPairingModal();

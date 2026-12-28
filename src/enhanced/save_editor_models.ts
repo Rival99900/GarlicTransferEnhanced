@@ -136,7 +136,7 @@
     [/copper|bronze ingot/, 'm_ingots_copper'], [/piece of gold|gold ingot|fine gold/, 'm_ingots_gold'], [/metal|iron|steel|ebongold|alloy|blacksteel|ingot|shotput/, name => (/dark|iron|ebon|black/.test(name) ? 'm_ingots_dark' : 'm_ingots')], [/timber|wood\b|wooden(?! (comb|toy))|bamboo/, 'm_timber'], [/gear\b|gears|crank|grinder|mechanical|spring|pump|parts?\b|tool kit|device|chainsaw|unit\b/, 'm_gears'], [/battery|pulse cell|core\b|cell\b|electronic/, name => (/fire|heart/.test(name) ? 'm_part_red' : 'm_part_blue')], [/cube|black box/, 'm_cube'],
     [/coin fruit|golden ?fruit/, 'm_fruit_yellow'], [/coin|token|penny/, name => (/rust|copper/.test(name) ? 'm_coin_rust' : /silver/.test(name) ? 'm_coin_silver' : 'm_coin')], [/medal|emblem|badge|insignia|crest|certificate|proof|favor/, 'm_medal'],
     // Things.
-    [/lantern|lamp/, 'lantern'], [/watch|clock|hourglass/, 'pocket_watch'], [/candle/, 'm_candle'], [/bell|chime|rattle/, 'm_bell_hand'], [/drum/, 'm_drum'], [/mirror/, 'm_mirror'], [/telescope|binocular|scope|spectacles/, 'm_lens'], [/compass|astrolabe/, 'm_compass'], [/needle|hairpin|\bcomb\b/, 'm_needle'], [/effigy|doll|puppet|statue|figure|idol|totem|buddha|monkey king/, 'm_effigy'], [/orb\b|sphere/, name => ({ red: 'm_orb_red', blue: 'm_orb_blue', purple: 'm_orb_dark' }[colour(name, ['red', 'blue', 'purple'], '')] || 'm_orb_white')],
+    [/lantern|lamp/, 'lantern'], [/\bwatch\b|clock|hourglass/, 'pocket_watch'], [/candle/, 'm_candle'], [/bell|chime|rattle/, 'm_bell_hand'], [/drum/, 'm_drum'], [/mirror/, 'm_mirror'], [/telescope|binocular|scope|spectacles/, 'm_lens'], [/compass|astrolabe/, 'm_compass'], [/needle|hairpin|\bcomb\b/, 'm_needle'], [/effigy|doll|puppet|statue|figure|idol|totem|buddha|monkey king/, 'm_effigy'], [/orb\b|sphere/, name => ({ red: 'm_orb_red', blue: 'm_orb_blue', purple: 'm_orb_dark' }[colour(name, ['red', 'blue', 'purple'], '')] || 'm_orb_white')],
     [/burr/, name => `m_gem_${/blue/.test(name) ? 'blue' : /orange/.test(name) ? 'orange' : 'yellow'}`], [/lacerating/, 'm_knives'], [/kiln|basin/, 'm_jar'], [/torch/, 'm_torch'], [/cinders|remains/, 'm_ash_urn'], [/syrup|stew/, 'm_cup'], [/maggot|cricket|pyrefly|scorpion/, 'm_insect'], [/mold/, 'm_moss_purple'], [/visage|head\b|brainpan/, 'm_mask'], [/iris/, 'm_flower_purple'],
     [/mask/, 'm_mask'], [/crown|headband/, 'm_crown'], [/ring\b|rings/, RING], [/seal\b/, 'm_ring_seal'], [/shackle|chain|collar|cuffs/, 'm_shackle'], [/necklace|pendant|locket/, 'm_amulet'], [/talisman|charm|ward\b|mandate|sigil/, 'm_paper_talisman'], [/bead|prayer/, 'm_beads'], [/jar\b|cauldron|vase/, 'm_jar'], [/box|casket|chest|cache/, 'm_chest'], [/sword|blade|dagger|spearhead/, SWORD], [/pearl/, PEARL],
     [/gem|jewel|crystal|agate|amethyst|quartz|cosmo|heart/, GEM], [/stone|ore\b|rock|gravel|relic|glintstone|fossil|glowstone/, name => (/gravity|dark|black|night/.test(name) ? 'm_stone_dark' : /red|blue|gold|green|fire|flame|crystal|rainbow|prism|magic|glint|star/.test(name) ? CHUNK(name) : 'm_stone')], [/cloth|ribbon|scarf|robe|cotton|blanket|shirt|outfit|cloak|banner|sash|silk/, 'm_cloth'], [/pouch|bag\b|sack/, 'm_sack'], [/letter|paper/, 'recipe'], [/fire|flame|blaz/, 'm_fire'], [/memory|dream|remembrance/, 'm_spirit_gold'],
@@ -352,10 +352,19 @@
     return found === 'm_sack' ? USUAL[category] || found : found;
   }
 
+  // Hogwarts Legacy: potions, plants, what beasts give, and brooms.
+  const WIZARD: Rule[] = [
+    [/wiggenweld/, 'm_potion_green'], [/edurus/, 'm_potion_dark'], [/maxima/, 'm_potion_red'], [/focus potion/, 'm_potion_blue'], [/thunderbrew/, 'm_potion_purple'], [/invisibility/, 'm_potion_yellow'], [/felix/, 'm_vial'],
+    [/cabbage/, 'm_moss'], [/mandrake/, 'm_root'], [/tentacula/, 'm_moss_purple'], [/feather/, 'm_feather'], [/unicorn hair|thestral hair|fur$/, 'm_hide'], [/graphorn/, 'm_horn'], [/toad wart/, 'm_dust_red'], [/moonstone/, 'm_crystal_blue'],
+    [/eggs/, 'egg_white'], [/dittany|mallowsweet|knotgrass/, 'm_leaf'], [/fluxweed/, 'm_grass'], [/shrivelfig/, 'm_fruit'], [/toadstool/, 'm_mushroom'], [/juice/, 'm_vial_green'], [/lacewing/, 'm_insect'], [/tongue/, 'm_meat'], [/fang/, 'm_fang'],
+    [/stench/, 'm_vial_blue'], [/bogeys/, 'm_dust_gold'], [/broom/, 'm_staff_wood'], [/^gloves/, 'm_glove'], [/^glasses/, 'm_shades'], [/^hat/, 'm_hat'], [/^scarf/, 'm_cloth'], [/^cloak/, 'm_mantle'], [/^outfit/, 'm_robe'],
+  ];
+
   // Function = Model Of
   // The picture of an item: a name that always exists among our models.
   function modelOf(item, game = '') {
     if (ADVENTURE.test(game)) return adventureOf(item);
+    if (game === 'hogwarts-legacy') return first(WIZARD, String(item.name || '').toLowerCase()) || 'm_sack';
     if (game === 'gta-6') return cityOf(item);
     if (game === 'gta-5') return first(LOS_SANTOS, String(item.name || '').toLowerCase()) || LOS_SANTOS_KINDS[item.category] || 'm_sack';
     if (game.startsWith('gta-')) return first(TRILOGY, String(item.name || '').toLowerCase()) || 'm_pistol';

@@ -118,6 +118,16 @@
     <string name="keepalive_browse">A ligar à PS5…</string>
     <string name="keepalive_download">A transferir saves da PS5…</string>
     <string name="keepalive_finish">A fechar a sessão da PS5…</string>
+    <string name="strip_download">A descarregar saves</string>
+    <string name="strip_upload">A enviar saves</string>
+    <string name="strip_power">Botão de energia</string>
+    <string name="strip_list">Lista de saves</string>
+    <string name="strip_saves">Saves</string>
+    <string name="strip_preparing">A preparar</string>
+    <string name="strip_menu">Menu da PS5</string>
+    <string name="strip_sending">Envio</string>
+    <string name="strip_check">Verificação da PS5</string>
+    <string name="strip_amount">%1$s de %2$s</string>
     <string name="log_title">Registo da sessão</string>
     <string name="log_details">Detalhes técnicos</string>
     <string name="log_copy">Copiar registo</string>

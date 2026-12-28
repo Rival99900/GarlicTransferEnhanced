@@ -19,13 +19,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -59,6 +57,8 @@ import com.garlictransfer.android.ui.components.EmptyState
 import com.garlictransfer.android.ui.components.LogView
 import com.garlictransfer.android.ui.components.RootNoticeDialog
 import com.garlictransfer.android.ui.components.SectionCard
+import com.garlictransfer.android.ui.components.StripState
+import com.garlictransfer.android.ui.components.TransferStrip
 import com.garlictransfer.android.ui.components.formatBytes
 import com.garlictransfer.android.upload.UploadController
 import com.garlictransfer.android.upload.UploadService
@@ -261,6 +261,7 @@ class UploadViewModel(application: Application) : AndroidViewModel(application) 
         val ids = ui.selectedSaves.sorted()
         val started = profile != null && user != null && ids.isNotEmpty() && runCatching {
             UploadController.setState(UploadState.Preparing)
+            UploadController.expected = ui.saves.filter { it.id in ui.selectedSaves }.sumOf { it.size }
             context.startForegroundService(UploadService.startIntent(context, Profiles.dir(context, profile), user.id, user.name, ids))
         }.onFailure { UploadController.setState(UploadState.Error(it.message ?: it.javaClass.simpleName)) }.isSuccess
         // Nothing hosts the upload: the ports must not stay open.
@@ -293,6 +294,44 @@ fun UploadScreen(vm: UploadViewModel = viewModel()) {
         )
     }
 
+    Column(modifier = Modifier.fillMaxSize()) {
+        UploadStrip(uploadState)
+        UploadContent(ui, vm, uploadState, uploadLog)
+    }
+}
+
+/** Where the upload is, above the page: it stays there while the page scrolls. */
+@Composable
+private fun UploadStrip(state: UploadState) {
+    val sent by UploadController.sent.collectAsState()
+    val at = when (state) {
+        is UploadState.Idle -> return
+        is UploadState.Preparing -> 0
+        is UploadState.Hosting, is UploadState.PowerRequired -> 1
+        is UploadState.Transferring -> 2
+        is UploadState.WaitingDisconnect, is UploadState.RebootRequested, is UploadState.Done -> 3
+        is UploadState.Error -> if (sent > 0) 2 else 1
+    }
+    val moving = state is UploadState.Transferring && sent > 0
+    TransferStrip(
+        title = stringResource(R.string.strip_upload),
+        icon = Icons.Outlined.CloudUpload,
+        steps = listOf(stringResource(R.string.strip_preparing), stringResource(R.string.strip_menu), stringResource(R.string.strip_sending), stringResource(R.string.strip_check)),
+        at = at,
+        state = when (state) {
+            is UploadState.Hosting, is UploadState.PowerRequired -> StripState.Attention
+            is UploadState.Done -> StripState.Done
+            is UploadState.Error -> StripState.Error
+            else -> StripState.Active
+        },
+        detail = if (state is UploadState.Hosting) stringResource(R.string.upload_instructions) else uploadStateLabel(state),
+        done = if (moving) sent else 0,
+        total = if (moving) UploadController.expected else 0,
+    )
+}
+
+@Composable
+private fun UploadContent(ui: UploadUiState, vm: UploadViewModel, uploadState: UploadState, uploadLog: List<String>) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -300,22 +339,6 @@ fun UploadScreen(vm: UploadViewModel = viewModel()) {
     ) {
         if (ui.lowPortsBlocked) {
             item { RootBanner(ui.rootState, ui.requestingRoot, onGrant = vm::grantRoot) }
-        }
-
-        if (uploadState.isActive()) {
-            item {
-                SectionCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.SportsEsports, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            stringResource(R.string.upload_instructions),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
         }
 
         item {
@@ -429,9 +452,6 @@ fun UploadScreen(vm: UploadViewModel = viewModel()) {
                             style = MaterialTheme.typography.bodySmall,
                             color = if (uploadState is UploadState.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                    if (uploadState.isActive()) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     if (uploadState is UploadState.PowerRequired) {
                         Text(

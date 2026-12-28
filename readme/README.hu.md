@@ -230,11 +230,15 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
 - **Felhőmentések** (PC, Android, iOS): a GarlicSaves Priority Queue tagjai 25 GB-ot kapnak
   titkosított mentéseik online tárolására, PlayStation Plus nélkül. A fájlok a
   GarlicSaveshez kerülnek, soha nem a Sonyhoz.
+- **Mentések kiválasztása**: a Letöltés oldalon a „Mentések kiválasztása…”
+  megmutatja egy játék mentéseit, és csak a kívántakat tölti le. **Animált
+  útmutatók** mutatják, mit kell tenni a PS5-ön, a felső **folyamatjelző**
+  (Androidon és iOS-en is) minden lépést követ.
 - **Save Editor** oldal: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

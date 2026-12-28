@@ -45,6 +45,8 @@ sealed interface TransferEvent {
     data class PowerRequired(val message: String) : TransferEvent
     data class Entries(val entries: List<SaveEntry>, val users: List<ConsoleUser>) : TransferEvent
     data class Ready(val message: String) : TransferEvent
+    /** Bytes received or sent so far; [total] is 0 when nobody knows it. */
+    data class Progress(val done: Long, val total: Long) : TransferEvent
     data class Downloaded(val entryIds: List<Long>) : TransferEvent
     data class Done(val message: String) : TransferEvent
     data class Error(val message: String) : TransferEvent

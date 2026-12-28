@@ -240,11 +240,15 @@
 - **Αντίγραφα στο cloud** (PC, Android, iOS): τα μέλη της GarlicSaves Priority Queue έχουν 25 GB
   για κρυπτογραφημένες αποθηκεύσεις online, χωρίς PlayStation Plus. Τα αρχεία
   πηγαίνουν στο GarlicSaves, ποτέ στη Sony.
+- **Επιλογή αποθηκεύσεων**: στη σελίδα Λήψη, η «Επιλογή αποθηκεύσεων…» δείχνει
+  τις αποθηκεύσεις ενός παιχνιδιού και κατεβάζει μόνο όσες θέλετε. **Κινούμενοι
+  οδηγοί** δείχνουν τι να κάνετε στο PS5, και η **γραμμή προόδου** στην κορυφή
+  (και σε Android και iOS) ακολουθεί κάθε βήμα.
 - Σελίδα **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4

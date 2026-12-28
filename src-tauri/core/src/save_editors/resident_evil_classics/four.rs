@@ -131,7 +131,7 @@ fn items(slot: &[u8]) -> Result<Vec<Value>> {
         let stack = category == "Ammo" || category == "Treasures";
         let known = row.is_some() && category != "Other";
         let mut item = json!({ "ref": format!("bag:{}", (entry.at - ITEMS) / LINE), "id": entry.id, "name": name_of(table(), entry.id), "category": if category == "Other" && weapon { "Weapons" } else if category == "Other" { "Key items" } else { category },
-            "quantity": count, "max": PLENTY.max(count), "editable": weapon || stack, "gun": weapon, "stack": stack, "quantityLabel": if weapon { "Rounds loaded" } else { "Quantity" }, "place": BAG, "removable": known, "replaceable": false, "movable": false, "note": "" });
+            "quantity": count, "max": PLENTY.max(count), "editable": true, "gun": weapon, "stack": stack, "quantityLabel": if weapon { "Rounds loaded" } else { "Quantity" }, "place": BAG, "removable": known, "replaceable": false, "movable": false, "note": "" });
         if let Some(limits) = upgradable(entry.id) {
             let now = levels(entry.count);
             item["level"] = common_level(&now, &limits).into();

@@ -118,6 +118,16 @@
     <string name="keepalive_browse">Ansluter till PS5:an…</string>
     <string name="keepalive_download">Hämtar sparfiler från PS5:an…</string>
     <string name="keepalive_finish">Stänger PS5-sessionen…</string>
+    <string name="strip_download">Hämtar sparfiler</string>
+    <string name="strip_upload">Skickar sparfiler</string>
+    <string name="strip_power">Strömknapp</string>
+    <string name="strip_list">Lista</string>
+    <string name="strip_saves">Sparfiler</string>
+    <string name="strip_preparing">Förbereder</string>
+    <string name="strip_menu">PS5-meny</string>
+    <string name="strip_sending">Skickar</string>
+    <string name="strip_check">PS5-kontroll</string>
+    <string name="strip_amount">%1$s av %2$s</string>
     <string name="log_title">Sessionslogg</string>
     <string name="log_details">Tekniska detaljer</string>
     <string name="log_copy">Kopiera logg</string>
