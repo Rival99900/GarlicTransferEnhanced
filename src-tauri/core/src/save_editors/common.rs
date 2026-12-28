@@ -365,6 +365,30 @@ pub fn userdata_files(path: &Path) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+/// The save files under a folder (or the file itself), a few levels down.
+pub fn saves_under(path: &Path, is_save: &dyn Fn(&str) -> bool, missing: &str) -> Result<Vec<PathBuf>> {
+    const DEPTH: usize = 7;
+    if files::is_file(path) {
+        return Ok(vec![path.into()]);
+    }
+    if !path.is_dir() {
+        bail!("{} does not exist.", path.display());
+    }
+    let (mut level, mut found) = (vec![path.to_path_buf()], Vec::new());
+    for _ in 0..DEPTH {
+        let mut next = Vec::new();
+        for entry in level.iter().filter_map(|folder| files::entries(folder).ok()).flatten() {
+            if entry.folder { next.push(entry.path); } else if entry.file && is_save(&entry.name) { found.push(entry.path); }
+        }
+        level = next;
+    }
+    found.sort();
+    if found.is_empty() {
+        bail!("{missing}");
+    }
+    Ok(found)
+}
+
 pub fn character_file(found: Vec<PathBuf>, changes: &Value) -> Result<PathBuf> {
     let wanted = changes.key("character").text();
     found.into_iter().find(|file| files::name_of(file) == wanted).ok_or_else(|| Error::new(format!("{wanted} is not in this save.")))

@@ -34,6 +34,15 @@
   // GTA: The Trilogy: one folder for each slot, and the ninth is the autosave.
   const trilogy = (folder): [RegExp, (found: RegExpMatchArray) => any][] => [[folder, found => (found[1] === '9' ? autosave(0) : slot(Number(found[1])))]];
 
+  // Assassin's Creed: one folder for each slot, counted from 0.
+  const anvil = (folder): [RegExp, (found: RegExpMatchArray) => any][] => [[folder, found => slot(Number(found[1]) + 1)], [/OPTIONS$|^ACLAUNCHER$/i, () => ({ other: true })]];
+  const manual: [RegExp, (found: RegExpMatchArray) => any][] = [
+    [/^ManualSave(\d+)$/i, found => slot(Number(found[1]))],
+    [/^AutoSave(\d*)$/i, found => autosave(Number(found[1] || 0))],
+    [/^QuickSave(\d*)$/i, found => ({ name: t('Quick save'), order: -50 + Number(found[1] || 0) })],
+    [/^AccountSave/i, () => ({ other: true })],
+  ];
+
   // The wraps and the banners of the last Need for Speed games are not a save.
   const wraps: [RegExp, (found: RegExpMatchArray) => any][] = [[/^(?:wraps|banners)$/i, () => ({ other: true })]];
 
@@ -81,6 +90,23 @@
       [/^autosave/i, () => autosave(0)],
       [/^quicksave/i, () => ({ name: t('Quick save'), order: -50 })],
       [/^checkpoint/i, () => ({ name: t('Checkpoint'), order: -40 })],
+    ],
+    'assassins-creed-2': anvil(/^ACIIAC2(\d)$/i),
+    'assassins-creed-brotherhood': anvil(/^ACBACB(\d)$/i),
+    'assassins-creed-revelations': anvil(/^ACRACR(\d)$/i),
+    'assassins-creed-3': anvil(/^AC3AC3(\d)$/i),
+    'assassins-creed-liberation': anvil(/^ACL(\d)$/i),
+    'assassins-creed-4': anvil(/^AC4AC4(\d)$/i),
+    'assassins-creed-syndicate': anvil(/^AC6AC6(\d)$/i),
+    'assassins-creed-odyssey': manual,
+    'assassins-creed-valhalla': manual,
+    'assassins-creed-mirage': manual,
+    'assassins-creed-shadows': manual,
+    'assassins-creed-black-flag-resynced': manual,
+    wuchang: everySlot(/^gamedata$/i),
+    'seven-days-to-die': [
+      [/^World(\d+)$/i, found => ({ name: t`World ${Number(found[1]) + 1}`, order: Number(found[1]) + 1 })],
+      [/^Profile$/i, () => ({ name: t('Trophies of the profile'), order: SYSTEM })],
     ],
     'resident-evil-0': everySlot(/^BH0HD\d+$/i),
     'resident-evil-hd': everySlot(/^SAVEDATA\d+$/i),

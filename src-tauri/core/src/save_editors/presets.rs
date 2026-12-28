@@ -15,23 +15,33 @@ enum Goal {
     Some(&'static [&'static str], &'static [&'static str]),
     /// The items of a category whose name starts like this.
     Named(&'static str, &'static str),
+    /// The items of a category whose number is between these two.
+    Ids(&'static str, u64, u64),
     /// Every line of a panel.
     Panel(&'static str),
 }
-use Goal::{All, Named, Panel, Some as These};
+use Goal::{All, Ids, Named, Panel, Some as These};
 
 /// (editor, preset, name, note, what it needs)
 type Trophy = (&'static str, &'static str, &'static str, &'static str, &'static [Goal]);
 
-const TROPHIES: [Trophy; 20] = [
+const TROPHIES: [Trophy; 28] = [
     ("demons-souls", "trophy-rings", "Trophy: every ring", "King of Rings. Adds the rings you do not have.", &[All("Rings")]),
-    ("demons-souls", "trophy-spells", "Trophies: every spell and miracle", "Sage's Trophy and Saint's Trophy.", &[Panel("spells"), Panel("miracles")]),
+    ("demons-souls", "trophy-spells", "Trophy: every spell", "Sage's Trophy.", &[Panel("spells")]),
+    ("demons-souls", "trophy-miracles", "Trophy: every miracle", "Saint's Trophy.", &[Panel("miracles")]),
     ("dark-souls-1", "trophy-weapons", "Trophy: Knight's Honor", "Adds the rare weapons and shields you do not have.", &[These(&["Weapons", "Shields"], &KNIGHTS_HONOR)]),
-    ("dark-souls-1", "trophy-spells", "Trophies: every spell", "Wisdom of a Sage, Bond of a Pyromancer and Prayer of a Maiden.", &[All("Spells")]),
-    ("dark-souls-2", "trophy-spells", "Trophies: every spell", "Master of Sorcery, Miracles, Pyromancy and Hexes.", &[All("Spells")]),
+    ("dark-souls-1", "trophy-sorceries", "Trophy: every sorcery", "Wisdom of a Sage.", &[Ids("Spells", 3000, 3999)]),
+    ("dark-souls-1", "trophy-pyromancies", "Trophy: every pyromancy", "Bond of a Pyromancer.", &[Ids("Spells", 4000, 4999)]),
+    ("dark-souls-1", "trophy-miracles", "Trophy: every miracle", "Prayer of a Maiden.", &[Ids("Spells", 5000, 5999)]),
+    ("dark-souls-2", "trophy-sorceries", "Trophy: every sorcery", "Master of Sorcery.", &[Ids("Spells", 31_000_000, 31_999_999)]),
+    ("dark-souls-2", "trophy-miracles", "Trophy: every miracle", "Master of Miracles.", &[Ids("Spells", 32_000_000, 32_999_999)]),
+    ("dark-souls-2", "trophy-pyromancies", "Trophy: every pyromancy", "Master of Pyromancy.", &[Ids("Spells", 33_000_000, 33_999_999)]),
+    ("dark-souls-2", "trophy-hexes", "Trophy: every hex", "Master of Hexes.", &[Ids("Spells", 34_000_000, 35_999_999)]),
     ("dark-souls-2", "trophy-gestures", "Trophy: every gesture", "Gesture Maestro.", &[All("Gestures")]),
     ("dark-souls-3", "trophy-rings", "Trophy: every ring", "Master of Rings. Adds the rings you do not have.", &[All("Rings")]),
-    ("dark-souls-3", "trophy-spells", "Trophies: every spell", "Master of Sorceries, Pyromancies and Miracles.", &[All("Spells")]),
+    ("dark-souls-3", "trophy-sorceries", "Trophy: every sorcery", "Master of Sorceries.", &[Ids("Spells", 1_074_900_000, 1_075_999_999)]),
+    ("dark-souls-3", "trophy-pyromancies", "Trophy: every pyromancy", "Master of Pyromancies.", &[Ids("Spells", 1_076_000_000, 1_076_999_999)]),
+    ("dark-souls-3", "trophy-miracles", "Trophy: every miracle", "Master of Miracles.", &[Ids("Spells", 1_077_000_000, 1_077_999_999)]),
     ("elden-ring", "trophy-armaments", "Trophy: Legendary Armaments", "Adds the ones you do not have among the nine.", &[These(&["Weapons"], &LEGENDARY_ARMAMENTS)]),
     ("elden-ring", "trophy-ashes", "Trophy: Legendary Ashen Remains", "Adds the ones you do not have among the six.", &[These(&["Spirit Ashes"], &LEGENDARY_ASHES)]),
     ("elden-ring", "trophy-spells", "Trophy: Legendary Sorceries and Incantations", "Adds the ones you do not have among the seven.", &[These(&["Sorceries", "Incantations"], &LEGENDARY_SPELLS)]),
@@ -76,9 +86,28 @@ fn stacks(editor: &str, character: &Value) -> Option<Value> {
     let categories = STACKS.iter().find(|(id, _)| *id == editor)?.1;
     let low: Map<String, Value> = list(&character["inventory"]).iter().filter(|item| item["editable"] == true && categories.contains(&item["category"].text()))
         .filter(|item| { let name = item["name"].text().to_lowercase(); !ONE_ONLY.iter().any(|word| name.contains(word)) })
-        .filter(|item| item["quantity"].as_i64().is_some_and(|now| now < 99) && item["max"].as_i64().is_some_and(|most| most >= 99))
-        .map(|item| (item["ref"].string(), 99.into())).collect();
-    (!low.is_empty()).then(|| preset("stacks", "Fill every stack", "bag", "99 of each item, material and arrow you carry.", json!({ "quantities": low })))
+        .map(|item| (item, item["max"].as_i64().unwrap_or(1).min(99))).filter(|(item, most)| *most > 1 && item["quantity"].as_i64().is_some_and(|now| now < *most))
+        .map(|(item, most)| (item["ref"].string(), most.into())).collect();
+    (!low.is_empty()).then(|| preset("stacks", "Fill every stack", "bag", "99 of each item, material and arrow you carry, or the limit of the game.", json!({ "quantities": low })))
+}
+
+/// The stacks above what the game accepts, back at its limit.
+fn too_many(character: &Value) -> Option<Value> {
+    let high: Map<String, Value> = list(&character["inventory"]).iter().filter(|item| item["editable"] == true && item["quantity"].as_i64() > item["max"].as_i64() && item["max"].as_i64() > Some(0))
+        .map(|item| (item["ref"].string(), item["max"].clone())).collect();
+    (!high.is_empty()).then(|| preset("limits", "Quantities the game accepts", "bag", "Brings every stack that is too big back to the limit of the game.", json!({ "quantities": high })))
+}
+
+/// Health, magic and stamina far above every fight. The game works them out
+/// again when the character levels up or changes his equipment.
+const SOULS: [&str; 5] = ["demons-souls", "dark-souls-1", "dark-souls-3", "elden-ring", "bloodborne"];
+const TOUGH: i64 = 99_999;
+
+fn god(editor: &str, character: &Value) -> Option<Value> {
+    if !SOULS.contains(&editor) { return None; }
+    let low: Map<String, Value> = list(&character["fields"]).iter().filter(|field| ["HP", "FP", "MP", "Stamina", "Health"].contains(&field["key"].text()) && field["editable"] == true)
+        .map(|field| (field, field["max"].as_i64().unwrap_or(0).min(TOUGH))).filter(|(field, most)| field["value"].as_i64() < Some(*most)).map(|(field, most)| (field["key"].string(), most.into())).collect();
+    (!low.is_empty()).then(|| preset("god", "God mode", "shield", "99,999 health and stamina, and magic where the game has it. The game can count them again when you level up: put it back then.", json!({ "fields": low })))
 }
 
 /// Every attribute at 99, where that is the highest one of the game.
@@ -94,10 +123,10 @@ fn owns(character: &Value, category: &str, name: &str) -> bool {
 /// What the character does not have yet, as changes.
 fn missing(character: &Value, catalog: &Value, goals: &[Goal]) -> Value {
     let (mut add, mut panels) = (Vec::new(), Map::new());
-    let mut take = |categories: &[&str], wanted: &dyn Fn(&str) -> bool| {
+    let mut take = |categories: &[&str], wanted: &dyn Fn(&str, u64) -> bool| {
         for category in categories.iter().filter(|category| list(&character["canAdd"]).iter().any(|other| other == *category)) {
             let single = list(&character["separateCopies"]).iter().any(|other| other == category);
-            for entry in list(&catalog[*category]).iter().filter(|entry| wanted(entry["name"].text()) && !owns(character, category, entry["name"].text())) {
+            for entry in list(&catalog[*category]).iter().filter(|entry| wanted(entry["name"].text(), entry["id"].as_u64().or_else(|| entry["id"].text().parse().ok()).unwrap_or(0)) && !owns(character, category, entry["name"].text())) {
                 let mut item = json!({ "id": entry["id"], "name": entry["name"], "category": category });
                 if !entry["icon"].is_null() { item["icon"] = entry["icon"].clone() }
                 item[if single { "copies" } else { "quantity" }] = 1.into();
@@ -107,9 +136,10 @@ fn missing(character: &Value, catalog: &Value, goals: &[Goal]) -> Value {
     };
     for goal in goals {
         match goal {
-            All(category) => take(&[category], &|_| true),
-            These(categories, names) => take(categories, &|name| names.contains(&name)),
-            Named(category, start) => take(&[category], &|name| name.starts_with(start)),
+            All(category) => take(&[category], &|_, _| true),
+            These(categories, names) => take(categories, &|name, _| names.contains(&name)),
+            Named(category, start) => take(&[category], &|name, _| name.starts_with(start)),
+            Ids(category, low, high) => take(&[category], &|_, id| (*low..=*high).contains(&id)),
             Panel(id) => {
                 let left: Map<String, Value> = list(&character["panels"]).iter().filter(|panel| panel["id"] == *id).flat_map(|panel| list(&panel["entries"]))
                     // The bonfires of the end of Dark Souls III wait for the last fight.
@@ -131,13 +161,14 @@ fn highest(character: &Value, item: &Value) -> i64 {
 }
 
 fn presets(editor: &str, character: &Value, catalog: &Value) -> Vec<Value> {
-    let mut found = Vec::new();
+    let mut found: Vec<Value> = god(editor, character).into_iter().collect();
     if let Some(money) = list(&character["fields"]).iter().find(|field| ["Souls", "Runes", "Ergo", "Murks"].contains(&field["key"].text()) && field["editable"] == true) {
         let most = money["max"].as_i64().unwrap_or(MOST);
         if money["value"].as_i64().is_some_and(|now| now < most) {
             found.push(preset("money", &format!("All the {}", money["label"].text().to_lowercase()), "soul", "The highest number the game shows.", json!({ "fields": { money["key"].text(): most } })));
         }
     }
+    found.extend(too_many(character));
     found.extend(attributes(character));
     found.extend(stacks(editor, character));
     let levels: Map<String, Value> = list(&character["inventory"]).iter().filter(|item| item["level"].as_i64().is_some_and(|level| level < highest(character, item))).map(|item| (item["ref"].string(), highest(character, item).into())).collect();
@@ -162,8 +193,11 @@ pub fn with_presets(editor: &str, mut read: Value, catalog: fn() -> Value) -> Va
         if character["presets"].is_null() {
             character["presets"] = presets(editor, character, &catalog).into();
         } else {
-            let more = trophies(editor, character, &catalog);
-            if let Some(presets) = character["presets"].as_array_mut() { presets.extend(more) }
+            let (god, more) = (god(editor, character), trophies(editor, character, &catalog));
+            if let Some(presets) = character["presets"].as_array_mut() {
+                if let Some(god) = god { presets.insert(0, god) }
+                presets.extend(more);
+            }
         }
     }
     read

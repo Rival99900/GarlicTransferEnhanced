@@ -271,7 +271,7 @@ test('a quick change fills the form, shows as done, and each value can be undone
     fields: [{ key: 'HP', label: 'Health', value: 1200, editable: true, min: 0, max: 999999999, group: 'Health' }, { key: 'PlayTime', label: 'Play time', value: 7500, editable: true, time: true, min: 0, max: 3599999, group: 'Game' }],
     inventory: [{ ref: 'bag0:0', name: 'Matilda', category: 'Weapons', quantity: 12, editable: true, gun: true, max: 999999999 }],
     panels: [{ id: 'records', title: 'Records', entries: [{ key: '1', label: 'Record 1', value: 0, toggle: true }] }],
-    presets: [{ id: 'all', name: 'Everything', icon: 'trophy', note: 'A test.', changes: { fields: { HP: 999999999, PlayTime: 3600 }, quantities: { 'bag0:0': 999999 }, panels: { records: { 1: 1 } }, add: [{ id: 5, name: 'Knife', category: 'Weapons', copies: 1 }] } }] };
+    presets: [{ id: 'all', name: 'Everything', icon: 'heart', note: 'A test.', changes: { fields: { HP: 999999999, PlayTime: 3600 }, quantities: { 'bag0:0': 999999 }, panels: { records: { 1: 1 } }, add: [{ id: 5, name: 'Knife', category: 'Weapons', copies: 1 }] } }] };
   const form = items.emptyForm();
   const ctx = { character, form, view: items.viewState(), act: (name, change) => change(form), typed: (name, change) => change(form) };
   document.body.append(views.characterView(document, ctx));
@@ -284,6 +284,35 @@ test('a quick change fills the form, shows as done, and each value can be undone
   lines[0].undo(form);
   document.body.replaceChildren(views.characterView(document, ctx));
   assert.equal(document.querySelector('[data-preset="all"]').disabled, false);
+});
+
+test('each trophy is chosen on its own, whole or piece by piece', () => {
+  const document = dom();
+  const record = key => ({ key, label: `Record ${key}`, value: 0, toggle: true });
+  const character = { id: '0', name: 'Leon', canAdd: ['Rings'], inventory: [],
+    fields: [{ key: 'Saves', label: 'Times saved', value: 9, editable: true, min: 0, max: 99, group: 'Game' }],
+    panels: [{ id: 'records', title: 'Records', entries: [record('1'), record('2')] }],
+    presets: [{ id: 'god', name: 'God mode', icon: 'shield', note: '', changes: { fields: { Saves: 5 } } },
+      { id: 'a', name: 'A perfect run', icon: 'trophy', note: '', changes: { fields: { Saves: 0 } } },
+      { id: 'b', name: 'Every record', icon: 'trophy', note: '', changes: { panels: { records: { 1: 1, 2: 1 } } } }] };
+  const form = items.emptyForm();
+  const ctx = { character, form, view: items.viewState(), act: (name, change) => change(form), typed: (name, change) => change(form) };
+  const draw = () => document.body.replaceChildren(views.characterView(document, ctx));
+  const boxes = () => [...document.querySelectorAll('.se-trophy-main input')];
+  const press = text => { [...document.querySelectorAll('.se-trophies button')].find(button => button.textContent.includes(text)).click(); draw(); };
+  const changes = () => page.collectChanges(character, form);
+  draw();
+  assert.deepEqual([document.querySelectorAll('.se-preset').length, boxes().length], [1, 2]);
+  boxes()[0].click();
+  draw();
+  assert.deepEqual([changes(), boxes().map(box => box.checked)], [{ character: '0', fields: { Saves: 0 } }, [true, false]]);
+  press('Select all');
+  assert.deepEqual(changes(), { character: '0', fields: { Saves: 0 }, panels: { records: { 1: 1, 2: 1 } } });
+  items.takeBack(form, { panels: { records: { 2: 1 } } });
+  draw();
+  assert.deepEqual([boxes()[1].checked, boxes()[1].indeterminate], [false, true]);
+  press('Select none');
+  assert.deepEqual(changes(), { character: '0' });
 });
 
 test('a quick change can remove items, as the repair of a Wukong save does', () => {

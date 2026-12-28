@@ -26,6 +26,10 @@ const fn number(key: &'static str, label: &'static str, group: &'static str, at:
     Number { key, label, group, at, high, float: false, note }
 }
 
+/// More vitality than the bar shows: hundreds of hits before the first pixel goes.
+const GOD: i64 = 9_999_999;
+const FULL_BAR: i64 = 20_000;
+
 const NUMBERS: [Number; 17] = [
     number("RedOrbs", "Red Orbs", "Orbs", 0x28, 9_999_999, ""),
     number("ProudSouls", "Proud Souls earned", "Orbs", 0x4C, 999_999, "All of them come back when a character forgets its skills."),
@@ -36,7 +40,7 @@ const NUMBERS: [Number; 17] = [
     number("DevilS", "Devil Star S", "Items", 0x40, 10, ""),
     number("DevilL", "Devil Star L", "Items", 0x44, 10, ""),
     number("Holy", "Holy Water", "Items", 0x48, 30, ""),
-    Number { key: "Vitality", label: "Vitality", group: "Bars", at: 0x78, high: 20_000, float: true, note: "20,000 is the full bar." },
+    Number { key: "Vitality", label: "Vitality", group: "Bars", at: 0x78, high: GOD, float: true, note: "20,000 is the full bar. Above it, the bar stays full and hits barely count." },
     Number { key: "DevilTrigger", label: "Devil Trigger", group: "Bars", at: 0x7C, high: 10_000, float: true, note: "10,000 is the full bar." },
     number("SoulsDante", "Dante", "Proud Souls to spend", 0x17C, 999_999, ""),
     number("SoulsNero", "Nero", "Proud Souls to spend", 0x218, 999_999, ""),
@@ -189,7 +193,14 @@ fn sheet(data: &[u8]) -> Result<Value> {
     };
     fill("orbs", "All the orbs and souls", "soul", "9,999,999 Red Orbs, and 999,999 Proud Souls to spend for each character.", &|number| number.group != "Items" && number.group != "Bars" && number.group != "Game");
     fill("items", "Every star, orb and Holy Water", "bag", "As many as the game lets you carry.", &|number| number.group == "Items");
-    fill("bars", "Full bars", "heart", "The longest vitality and Devil Trigger bars.", &|number| number.group == "Bars");
+    let (vitality, trigger) = (data.f32(0x78)? as i64, data.f32(0x7C)? as i64);
+    if vitality < GOD {
+        presets.push(preset("god", "God mode", "shield", "Vitality far beyond the bar, the full Devil Trigger bar, and every star and orb.",
+            json!({ "fields": { "Vitality": GOD, "DevilTrigger": 10_000, "GoldOrbs": 3, "VitalS": 30, "VitalM": 30, "VitalL": 30, "DevilS": 10, "DevilL": 10, "Holy": 30 } })));
+    }
+    if vitality != FULL_BAR || trigger < 10_000 {
+        presets.push(preset("bars", "Full bars", "heart", "The longest vitality and Devil Trigger bars of the game.", json!({ "fields": { "Vitality": FULL_BAR, "DevilTrigger": 10_000 } })));
+    }
     presets.extend(tick_all("skills", "Every skill", "star", "The five characters, at the highest levels.", &panels, &["skills"]));
     presets.extend(tick_all("trophies", "Trophies: skills, missions and S ranks", "trophy", "Every skill, every mission, the gallery, and the S rank on the missions you did.", &panels, &["skills", "ranks", "unlocks"]));
     Ok(json!({ "id": "0", "file": "DevilMayCry4.DAT", "panelsName": "Skills and unlocks", "name": "Nero, Dante and the others", "place": "One save", "slot": 1, "fields": fields, "inventory": [], "canAdd": [], "separateCopies": [], "panels": panels, "places": [], "groups": [], "presets": presets, "warnings": [], "about": [] }))

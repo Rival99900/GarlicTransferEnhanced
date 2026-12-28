@@ -4,6 +4,7 @@
 //!
 //! The editors read decrypted PS4/PS5 saves only (the files GarlicSaves or a
 //! jailbroken PS5 writes in a decrypted workspace), and never use the network.
+mod anvil;
 mod bloodborne;
 mod common;
 mod des;
@@ -28,7 +29,9 @@ mod proto;
 mod resident_evil;
 mod resident_evil_classics;
 mod sekiro;
+mod seven_days;
 mod witcher;
+mod wuchang;
 mod wukong;
 
 use crate::app::{path_of, unknown, App};
@@ -57,7 +60,13 @@ macro_rules! resident_evil {
     };
 }
 
-const EDITORS: [Editor; 41] = [
+macro_rules! assassins_creed {
+    ($at:literal) => {
+        Editor { id: anvil::GAMES[$at].id, inspect: |target| anvil::inspect(&anvil::GAMES[$at], target), apply: |target, changes| anvil::apply(&anvil::GAMES[$at], target, changes), catalog: || anvil::catalog(&anvil::GAMES[$at]) }
+    };
+}
+
+static EDITORS: [Editor; 58] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -84,6 +93,8 @@ const EDITORS: [Editor; 41] = [
     Editor { id: "lies-of-p", inspect: lop::inspect, apply: lop::apply, catalog: lop::catalog },
     Editor { id: "black-myth-wukong", inspect: wukong::inspect, apply: wukong::apply, catalog: wukong::catalog },
     Editor { id: "phantom-blade-zero", inspect: phantom_blade::inspect, apply: phantom_blade::apply, catalog: phantom_blade::catalog },
+    Editor { id: "seven-days-to-die", inspect: seven_days::inspect, apply: seven_days::apply, catalog: seven_days::catalog },
+    Editor { id: "wuchang", inspect: wuchang::inspect, apply: wuchang::apply, catalog: wuchang::catalog },
     Editor { id: "god-of-war-2018", inspect: god_of_war::norse::inspect, apply: god_of_war::norse::apply, catalog: god_of_war::norse::catalog },
     Editor { id: "god-of-war-ragnarok", inspect: god_of_war::ragnarok::inspect, apply: god_of_war::ragnarok::apply, catalog: god_of_war::ragnarok::catalog },
     Editor { id: "god-of-war-3", inspect: god_of_war::third::inspect, apply: god_of_war::third::apply, catalog: god_of_war::third::catalog },
@@ -99,6 +110,21 @@ const EDITORS: [Editor; 41] = [
     resident_evil!(RE7),
     resident_evil!(VILLAGE),
     resident_evil!(REQUIEM),
+    assassins_creed!(0),
+    assassins_creed!(1),
+    assassins_creed!(2),
+    assassins_creed!(3),
+    assassins_creed!(4),
+    assassins_creed!(5),
+    assassins_creed!(6),
+    assassins_creed!(7),
+    assassins_creed!(8),
+    assassins_creed!(9),
+    assassins_creed!(10),
+    assassins_creed!(11),
+    assassins_creed!(12),
+    assassins_creed!(13),
+    assassins_creed!(14),
 ];
 
 fn editor(id: &str) -> Result<&'static Editor> {
@@ -134,11 +160,10 @@ pub fn catalog(id: &str) -> Result {
 /// GOWRSAVE10, SAVEDATA), GTA VI (SARC0000, memory.dat), the first Resident Evil
 /// games (SYSTEM.DAT, DATA0.DAT, savegame00.sav, savedata.bin,
 /// VMC0.card), The Witcher 3 (Manual….sav), Devil May Cry (FILENAME.DAT,
-/// DevilMayCry4.DAT), GTA:
-/// The Trilogy (GTA3sf1.sav).
+/// DevilMayCry4.DAT), Wuchang (maingame0.sav), GTA: The Trilogy (GTA3sf1.sav).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {
@@ -160,6 +185,15 @@ fn files_of(id: &str, target: &Path) -> Result<Vec<PathBuf>> {
     }
     if id == "gta-6" {
         return gta6::files_of(target);
+    }
+    if anvil::title(id).is_some() {
+        return anvil::files_of(target);
+    }
+    if id == "seven-days-to-die" {
+        return seven_days::files_of(target);
+    }
+    if id == "wuchang" {
+        return wuchang::save_files(target);
     }
     if files::is_file(target) && common::userdata_number(&files::name_of(target)).is_none() {
         return Ok(vec![target.into()]);

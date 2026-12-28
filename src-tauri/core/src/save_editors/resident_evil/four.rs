@@ -524,7 +524,7 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
         };
         let (bonuses, all) = (left(&["bonuses"]), left(&["challenges", "challenges2"]));
         if !bonuses.is_empty() { sheet.presets.push(preset("bonuses", "Unlock the whole shop", "chest", "Infinite ammo, bonus weapons, costumes, models and concept art.", json!({ "panels": bonuses }))) }
-        if !all.is_empty() { sheet.presets.push(preset("trophies", "Trophies: complete the challenges", "trophy", "Every challenge ticked, with its reward.", json!({ "panels": all }))) }
+        if !all.is_empty() { sheet.presets.push(preset("trophies", "Trophies: complete the challenges", "trophy", "Most challenges are also a trophy: open the list to choose them one by one.", json!({ "panels": all }))) }
         return Ok(());
     }
     if save.find(INVENTORY).is_none() {

@@ -141,6 +141,44 @@
       && (changes.add || []).every(entry => form.add.some(other => other.id === entry.id && other.category === entry.category));
   }
 
+  // Function = Take Back
+  // The opposite of applyPreset: these values are the ones of the save again.
+  function takeBack(form, changes) {
+    for (const ref of changes.remove || []) delete form.remove[ref];
+    for (const part of ['fields', 'quantities', 'levels', 'infusions']) for (const key of Object.keys(changes[part] || {})) delete form[part][key];
+    for (const part of ['panels', 'effects']) {
+      for (const [id, values] of Object.entries<any>(changes[part] || {})) {
+        for (const key of Object.keys(values)) if (form[part][id]) delete form[part][id][key];
+      }
+    }
+    for (const item of changes.add || []) {
+      const at = form.add.findIndex(other => other.id === item.id && other.category === item.category);
+      if (at >= 0) form.add.splice(at, 1);
+    }
+  }
+
+  // Function = Pieces
+  // The changes of a preset one by one, each with its name.
+  function pieces(character, changes) {
+    const found: { label: string, changes: any }[] = [];
+    const field = key => character.fields.find(entry => entry.key === key)?.label || key;
+    const item = ref => character.inventory.find(entry => entry.ref === ref)?.name || ref;
+    for (const [key, value] of Object.entries<any>(changes.fields || {})) found.push({ label: field(key), changes: { fields: { [key]: value } } });
+    for (const part of ['quantities', 'levels', 'infusions']) {
+      for (const [ref, value] of Object.entries<any>(changes[part] || {})) found.push({ label: item(ref), changes: { [part]: { [ref]: value } } });
+    }
+    for (const [id, values] of Object.entries<any>(changes.panels || {})) {
+      const panel = character.panels?.find(other => other.id === id);
+      for (const [key, value] of Object.entries<any>(values)) {
+        const label = panel?.entries.find(entry => String(entry.key) === key)?.label;
+        found.push({ label: label ? (Object.keys(changes.panels).length > 1 ? `${panel.title}: ${label}` : label) : panel?.title || id, changes: { panels: { [id]: { [key]: value } } } });
+      }
+    }
+    for (const entry of changes.add || []) found.push({ label: entry.name || String(entry.id), changes: { add: [entry] } });
+    for (const ref of changes.remove || []) found.push({ label: item(ref), changes: { remove: [ref] } });
+    return found;
+  }
+
   // Function = Matching
   // Every word typed must be in the name, in any order.
   function matching(items, text) {
@@ -1043,5 +1081,5 @@
     return Object.assign(box, { redraw: drawCart });
   }
 
-  return { hours, chips, timeInput, applyPreset, isApplied, createPicker, matching, emptyForm, viewState, highestLevel, current, duplicates, mergeStacks, itemsView, addView, openCatalog, tile, stepper, numberInput, select, button, el, forget, infusionName, ALL };
+  return { hours, chips, timeInput, applyPreset, takeBack, pieces, isApplied, createPicker, matching, emptyForm, viewState, highestLevel, current, duplicates, mergeStacks, itemsView, addView, openCatalog, tile, stepper, numberInput, select, button, el, forget, infusionName, ALL };
 });

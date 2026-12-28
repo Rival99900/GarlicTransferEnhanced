@@ -50,8 +50,15 @@ class CatalogueTests(unittest.TestCase):
                        "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem",
                        "gta-3", "gta-vice-city", "gta-san-andreas", "devil-may-cry-1", "devil-may-cry-2", "devil-may-cry-3", "witcher-3",
                        "dmc-definitive-edition", "devil-may-cry-5", "devil-may-cry-4",
-                       "gta-5", "nfs-rivals", "nfs-hot-pursuit", "nfs-payback", "nfs-heat", "nfs-unbound"})
-        self.assertEqual({editor["id"] for editor in editors if editor["status"] == "locked"}, {"dmc-definitive-edition", "devil-may-cry-5", "nfs-payback", "nfs-heat", "nfs-unbound"})
+                       "gta-5", "nfs-rivals", "nfs-hot-pursuit", "nfs-payback", "nfs-heat", "nfs-unbound",
+                       "wuchang", "assassins-creed-2", "assassins-creed-brotherhood", "assassins-creed-revelations", "assassins-creed-3",
+                       "assassins-creed-liberation", "assassins-creed-4", "assassins-creed-rogue", "assassins-creed-unity",
+                       "assassins-creed-syndicate", "assassins-creed-origins", "assassins-creed-odyssey", "assassins-creed-valhalla",
+                       "assassins-creed-mirage", "assassins-creed-shadows", "assassins-creed-black-flag-resynced",
+                       "assassins-creed-chronicles-china", "assassins-creed-chronicles-india", "assassins-creed-chronicles-russia",
+                       "seven-days-to-die"})
+        self.assertEqual({editor["id"] for editor in editors if editor["status"] == "locked"}, {"dmc-definitive-edition", "devil-may-cry-5", "nfs-payback", "nfs-heat", "nfs-unbound",
+                          "assassins-creed-chronicles-china", "assassins-creed-chronicles-india", "assassins-creed-chronicles-russia"})
         for editor in editors:
             folder = DATA / ("gta-trilogy" if editor["id"] in ("gta-3", "gta-vice-city", "gta-san-andreas") else editor["id"])
             if editor["author"] != "Rival99900":  # ours is under the license of the app
@@ -65,7 +72,11 @@ class CatalogueTests(unittest.TestCase):
                        "demons-souls", "dark-souls-1", "dark-souls-2", "dark-souls-3", "elden-ring", "nightreign", "lies-of-p",
                        "black-myth-wukong", "phantom-blade-zero", "bloodborne", "sekiro", "god-of-war-2018", "god-of-war-ragnarok", "gta-6",
                        "resident-evil-0", "resident-evil-hd", "resident-evil-code-veronica", "resident-evil-4-2005", "resident-evil-5", "resident-evil-6",
-                       "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem"):
+                       "resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-7", "resident-evil-village", "resident-evil-requiem",
+                       "wuchang", "assassins-creed-2", "assassins-creed-brotherhood", "assassins-creed-revelations", "assassins-creed-3",
+                       "assassins-creed-liberation", "assassins-creed-4", "assassins-creed-rogue", "assassins-creed-unity",
+                       "assassins-creed-syndicate", "assassins-creed-origins", "assassins-creed-odyssey", "assassins-creed-valhalla",
+                       "assassins-creed-mirage", "assassins-creed-shadows", "assassins-creed-black-flag-resynced", "seven-days-to-die"):
             code, answer = run("catalog", editor)
             self.assertEqual(code, 0, answer)
             for category, items in answer["result"].items():

@@ -59,6 +59,7 @@
     med: ['!M4.5 7.5h15v12h-15z', 'M4.5 7.5h15v12h-15zM9 7.5V5h6v2.5M12 10.5v6M9 13.5h6'],
     map: ['!M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2z', 'M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.5v13M15 6.5v13'],
     check: ['M4.5 12.5l5 5 10-11'],
+    list: ['M8.5 6h11M8.5 12h11M8.5 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01'],
     clock: ['!M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z', 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 7.5V12l3.2 2'],
     star: ['!M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z', 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'],
     level: ['!M12 4l7 7.5h-3.5V20h-7v-8.5H5z', 'M12 4l7 7.5h-3.5V20h-7v-8.5H5z'],
@@ -80,6 +81,10 @@
     // A horned mask, two swords crossed, and a car.
     'devil-may-cry': ['!M4 3.5c.2 3.500 1.800 5.500 4.500 6.500h7C18.200 9 19.800 7 20 3.500c2 4 1.500 8-1 10.500-.5 3.500-3 6-7 7-4-1-6.500-3.500-7-7C2.500 11.500 2 7.500 4 3.500z', 'M4 3.500c.2 3.500 1.800 5.500 4.500 6.500h7c2.700-1 4.300-3 4.500-6.500 2 4 1.500 8-1 10.500-.5 3.500-3 6-7 7-4-1-6.500-3.500-7-7-2.500-2.500-3-6.500-1-10.500zM8 13.500l2.500 1.200M16 13.500l-2.500 1.200M10 18h4'],
     'witcher': ['!M4 3l1.800.3L16.500 14l-2.300 2.300L3.700 5z', 'M4 3 16.500 15.500M20 3 7.500 15.500M14 18l4-4M10 18l-4-4M17 17l3.500 3.500M7 17l-3.500 3.500'],
+    // A hood over a blade, a feather, and a door shut with planks.
+    'assassins-creed': ['!M12 2.5c4.5 3 7 7.5 7 13.5h-4c0-3.500-1-6-3-8-2 2-3 4.500-3 8H5C5 10 7.500 5.500 12 2.500z', 'M12 2.500c4.500 3 7 7.500 7 13.500h-4c0-3.500-1-6-3-8-2 2-3 4.500-3 8H5C5 10 7.500 5.500 12 2.500zM12 12v7.500M10.500 17l1.500 4.500 1.500-4.500'],
+    wuchang: ['!M19.500 3.500c.5 7-3 13-10 14.500C8 12 12 5.500 19.500 3.500z', 'M19.500 3.500c.5 7-3 13-10 14.500C8 12 12 5.500 19.500 3.500zM17 7 4.500 20.500M12.500 11.500V8M11 13.500h4.500'],
+    'seven-days': ['!M6 3.500h12v17H6z', 'M6 3.500h12v17H6zM3.500 8l17-2M3.500 13.500l17 1.500M3.500 19l17-2M15 11h.01'],
     'resident-evil': ['!M12 13.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z', 'M12 9.8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM8.7 9.5a4.2 4.2 0 1 1 6.6 0M7.6 8.6C4.6 9.3 3 12 3.7 14.8M16.4 8.6c3 .7 4.6 3.4 3.9 6.2M9 13.6a4.3 4.3 0 1 0 2.6 5.4M15 13.6a4.3 4.3 0 1 1-2.6 5.4M10 4.6C8.6 5.3 7.8 6.8 7.9 8.6M14 4.6c1.4.7 2.2 2.2 2.1 4'],
   };
 
@@ -110,6 +115,8 @@
     [/^weapon finishes$/i, 'star'], [/^weapon camos$/i, 'gem'], [/^(tops|underwear|other clothes)$/i, 'body'], [/^bottoms$|^shoes$|^waist armour$/i, 'legs'], [/^hats and masks$|^glasses$|^hairstyles$/i, 'head'], [/^(jewellery|piercings)$/i, 'ring'], [/^bags$/i, 'bag'], [/^make-up/i, 'heart'], [/^phone$/i, 'map'],
     [/^(chest armour|valhalla armour)$/i, 'body'], [/^wrist armour$/i, 'arms'], [/pommels$/i, 'sword'], [/^(runes|enchantments)$/i, 'gem'], [/^runic attacks$|^valhalla$/i, 'spell'], [/^atreus$/i, 'bow'], [/^(skills|combat arts|ninjutsu)$/i, 'star'], [/^(resources|stats)$/i, 'ore'], [/^hero upgrades$/i, 'heart'], [/^experience$/i, 'level'], [/^artifacts$|^lore$/i, 'spell'], [/^prosthetic/i, 'arms'], [/^memories$/i, 'soul'],
     [/^blood gems$/i, 'gem'], [/^caryll runes$/i, 'relic'], [/^chalices$/i, 'soul'], [/^gestures/i, 'gesture'],
+    // Assassin's Creed, Wuchang and 7 Days to Die.
+    [/^(outfits|outfits and looks|clothing and armour|gear)$/i, 'body'], [/^hats$/i, 'head'], [/^(tools|goods)$/i, 'hammer'], [/^books$/i, 'spell'], [/^medicine$/i, 'med'], [/^blocks$/i, 'misc'], [/^quests$/i, 'map'], [/^vehicle parts$/i, 'car'], [/^(longswords|one-handed swords|dual blades)$/i, 'sword'], [/^axes$/i, 'axe'], [/^spears$/i, 'spear'], [/^pendants$/i, 'amulet'], [/needles$/i, 'thrust'], [/ship/i, 'chest'], [/^(resources)$/i, 'ore'],
     // The Witcher 3.
     [/^crossbows$/i, 'crossbow'], [/^horse gear$/i, 'chest'], [/^(potions|oils|decoctions)$/i, 'potion'], [/^bombs$/i, 'bomb'], [/^repair kits$/i, 'hammer'], [/^runes and glyphs$/i, 'gem'], [/^mutagens$/i, 'soul'], [/^dyes$/i, 'star'], [/^letters/i, 'spell'], [/^trophies$/i, 'trophy'], [/^gwent/i, 'relic'],
     [/^(headgear)$/i, 'head'], [/^armour$/i, 'body'], [/^bracers$/i, 'arms'], [/^leg armour$/i, 'legs'], [/^(gourds|drinks|medicines|soaks)$/i, 'potion'], [/^curios$|^accessories$|^vessels$/i, 'amulet'], [/^spirits$/i, 'soul'], [/^(ingredients|seeds)$/i, 'herb'], [/^phantom edges$/i, 'sword'], [/^(quest items|books and records)$/i, 'map'],
@@ -179,6 +186,10 @@
     bloodborne: ['bloodborne', '#c4a46a'], sekiro: ['sekiro', '#d2683c'], 'god-of-war-2018': ['god-of-war', '#c8413a'], 'god-of-war-ragnarok': ['god-of-war', '#5a9fd8'], 'god-of-war-3': ['god-of-war', '#d99a3a'], 'gta-6': ['gta-6', '#e86fb0'], 'gta-3': ['car', '#8fa7b8'], 'gta-vice-city': ['car', '#e58ac0'], 'gta-san-andreas': ['car', '#c9a24a'],
     'nfs-hot-pursuit': ['car', '#d8574a'], 'nfs-rivals': ['car', '#4aa3d8'], 'nfs-payback': ['car', '#d99a3a'], 'nfs-heat': ['car', '#c55ad0'], 'nfs-unbound': ['car', '#8ecb3c'], 'gta-5': ['car', '#5fae62'],
     'witcher-3': ['witcher', '#5fa9b0'], 'devil-may-cry-1': ['devil-may-cry', '#d0393a'], 'devil-may-cry-2': ['devil-may-cry', '#b9525f'], 'devil-may-cry-3': ['devil-may-cry', '#e0342f'], 'devil-may-cry-4': ['devil-may-cry', '#4f8fe0'], 'devil-may-cry-5': ['devil-may-cry', '#3fb3b8'], 'dmc-definitive-edition': ['devil-may-cry', '#4f9fd6'],
+    'assassins-creed-2': ['assassins-creed', '#c9483f'], 'assassins-creed-brotherhood': ['assassins-creed', '#b8443c'], 'assassins-creed-revelations': ['assassins-creed', '#8a93a8'], 'assassins-creed-3': ['assassins-creed', '#5b87c4'], 'assassins-creed-liberation': ['assassins-creed', '#4f9a7a'], 'assassins-creed-4': ['assassins-creed', '#4a8f86'],
+    'assassins-creed-rogue': ['assassins-creed', '#6fa6c9'], 'assassins-creed-unity': ['assassins-creed', '#5f7fc0'], 'assassins-creed-syndicate': ['assassins-creed', '#a8763f'], 'assassins-creed-origins': ['assassins-creed', '#d9a63a'], 'assassins-creed-odyssey': ['assassins-creed', '#d98a3a'], 'assassins-creed-valhalla': ['assassins-creed', '#5aa0b8'],
+    'assassins-creed-mirage': ['assassins-creed', '#b99a62'], 'assassins-creed-shadows': ['assassins-creed', '#d4363a'], 'assassins-creed-black-flag-resynced': ['assassins-creed', '#3f97b0'], 'assassins-creed-chronicles-china': ['assassins-creed', '#c94a44'], 'assassins-creed-chronicles-india': ['assassins-creed', '#cf8f3c'], 'assassins-creed-chronicles-russia': ['assassins-creed', '#a84a52'],
+    wuchang: ['wuchang', '#6fb0b8'], 'seven-days-to-die': ['seven-days', '#c8412f'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
     'resident-evil-0': ['resident-evil', '#6fa3a8'], 'resident-evil-hd': ['resident-evil', '#c9a45c'], 'resident-evil-code-veronica': ['resident-evil', '#4f86c9'], 'resident-evil-4-2005': ['resident-evil', '#a88a5c'], 'resident-evil-5': ['resident-evil', '#e0762f'], 'resident-evil-6': ['resident-evil', '#7a7fe0'],
     'resident-evil-7': ['resident-evil', '#8fae5a'], 'resident-evil-village': ['resident-evil', '#b79a6a'], 'resident-evil-requiem': ['resident-evil', '#d2563f'],

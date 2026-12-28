@@ -305,7 +305,7 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
 /// (panel, title, the class, its list, the fields that are ticked, a note)
 type Records = (&'static str, &'static str, &'static str, &'static str, &'static [&'static str], &'static str);
 const RECORDS: [Records; 5] = [
-    ("challenges", "Challenges", CHALLENGES, "AchievementSystemData", &["Completed"], "In the order of the game. Each one gives Completion Points."),
+    ("challenges", "Challenges", CHALLENGES, "AchievementSystemData", &["Completed"], "Each one gives Completion Points and is also a trophy, except the new ones. The save only names a few."),
     ("shop", "Bonus shop", SHOP, "ItemData", &["PurchaseUnlocked", "AcquisitionUnlocked"], "Infinite ammo, bonus weapons and charms: they wait for you in the shop."),
     ("artworks", "Concept art", BONUSES, "ArtworksSavedata", &["PurchaseUnlocked", "Purchased"], ""),
     ("figures", "Models", BONUSES, "FigureSavedata", &["PurchaseUnlocked", "Purchased"], ""),
@@ -319,9 +319,25 @@ fn best_times(save: &Save) -> Vec<Value> {
     }).collect()
 }
 
+/// The challenges known by what they count (300 enemies, 75 files...): (line, name)
+const KNOWN: [(usize, &str); 7] = [
+    (18, "Credit Where Credit Is Due: earn 200,000 credits"), (19, "Bloodlust: collect 5,000 microsamples"), (20, "Model Mania: view the 44 models"), (21, "Curator: view the 56 pieces of concept art"),
+    (33, "Case Closed: read the 75 files"), (58, "Seasoned Pro: defeat 300 enemies"), (59, "You Little Rascal!: destroy the 25 Mr. Raccoons"),
+];
+/// What the updates added comes first.
+const ADDED_LATER: usize = 11;
+
+fn line_name(id: &str, at: usize) -> String {
+    match id {
+        "challenges" if at < ADDED_LATER => format!("New challenge {} (added by an update)", at + 1),
+        "challenges" => KNOWN.iter().find(|(line, _)| *line == at).map_or_else(|| format!("Challenge {}", at + 1 - ADDED_LATER), |(_, name)| name.to_string()),
+        _ => format!("{} {}", match id { "shop" => "Bonus", "artworks" => "Artwork", "figures" => "Model", _ => "Content" }, at + 1),
+    }
+}
+
 fn panels(save: &Save) -> Vec<Value> {
     let mut panels: Vec<Value> = RECORDS.iter().filter_map(|(id, title, kind, list, fields, note)| {
-        let lines: Vec<Value> = save.find(kind)?.classes(list).enumerate().map(|(at, line)| toggle(at, &format!("{} {}", match *id { "challenges" => "Challenge", "shop" => "Bonus", "artworks" => "Artwork", "figures" => "Model", _ => "Content" }, at + 1), fields.iter().all(|field| line.int(field) != 0))).collect();
+        let lines: Vec<Value> = save.find(kind)?.classes(list).enumerate().map(|(at, line)| toggle(at, &line_name(id, at), fields.iter().all(|field| line.int(field) != 0))).collect();
         (!lines.is_empty()).then(|| panel(id, title, lines, note))
     }).collect();
     let best = best_times(save);
@@ -362,8 +378,8 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
             }).collect()
         };
         let (bonuses, all) = (left(&["shop", "artworks", "figures", "modes"]), left(&["challenges"]));
-        if !bonuses.is_empty() { sheet.presets.push(preset("bonuses", "Unlock every bonus", "chest", "The whole shop, the concept art, the models and the special content.", json!({ "panels": bonuses }))) }
-        if !all.is_empty() { sheet.presets.push(preset("trophies", "Trophies: complete the challenges", "trophy", "Every challenge ticked, with its reward.", json!({ "panels": all }))) }
+        if !bonuses.is_empty() { sheet.presets.push(preset("bonuses", "Unlock every bonus", "chest", "The whole shop with its outfits (FBI attire of Grace, R.P.D. uniform of Leon), the concept art, the models and the special content.", json!({ "panels": bonuses }))) }
+        if !all.is_empty() { sheet.presets.push(preset("trophies", "Trophies: complete the challenges", "trophy", "Each challenge is a trophy: open the list to choose them one by one.", json!({ "panels": all }))) }
         return Ok(());
     }
     let (Some(header), Some(inventory)) = (save.find(HEADER), save.find(INVENTORY)) else { return Ok(()) };

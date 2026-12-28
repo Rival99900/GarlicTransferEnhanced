@@ -91,7 +91,8 @@
     const box = el(document, 'section', 'se-character-view');
     const attributes = attributesOf(character);
     const set = (entry, value) => ctx.typed(`field ${entry.key}`, form => { form.fields[entry.key] = value; });
-    if (character.presets?.length) box.append(presetsView(document, ctx));
+    if (character.presets?.some(preset => preset.icon !== 'trophy')) box.append(presetsView(document, ctx));
+    if (character.presets?.some(preset => preset.icon === 'trophy')) box.append(trophiesView(document, ctx));
 
     if (attributes.length) {
       const card = el(document, 'section', 'card se-attributes');
@@ -153,7 +154,8 @@
     const head = el(document, 'header', 'se-card-head');
     const grid = el(document, 'div', 'se-preset-grid');
     head.append(el(document, 'h4', '', 'Quick changes'), el(document, 'span', 'se-muted', 'Nothing is written before you save, and each change can be undone.'));
-    for (const preset of character.presets) {
+    const quick = character.presets.filter(preset => preset.icon !== 'trophy');
+    for (const preset of quick) {
       const done = items.isApplied(character, ctx.form, preset.changes);
       const node = button(document, '', () => ctx.act(preset.name, form => items.applyPreset(form, preset.changes)), 'se-preset');
       const text = el(document, 'span', 'se-preset-text');
@@ -165,9 +167,70 @@
       grid.append(node);
     }
     card.append(head, grid);
-    if (character.presets.some(preset => preset.icon === 'trophy')) {
-      card.append(el(document, 'p', 'se-tip', 'Only the game gives a trophy, when it checks its condition: load the save, then play until it does (finish the last part, pick up one more item). Trophies earned too fast can be seen on your PSN profile: it is your choice.'));
+    return card;
+  }
+
+  // Function = Trophies View
+  // One line for each trophy: tick the ones you want. A trophy that needs many
+  // things (every ring, every record...) opens on its own list.
+  function trophiesView(document, ctx) {
+    const { character, view } = ctx;
+    const trophies = character.presets.filter(preset => preset.icon === 'trophy');
+    const card = el(document, 'section', 'card se-trophies');
+    const head = el(document, 'header', 'se-card-head');
+    const rows = el(document, 'div', 'se-trophy-list');
+    const open: Set<string> = view.trophies ||= new Set();
+    const applied = changes => items.isApplied(character, ctx.form, changes);
+    const chosen = trophies.filter(preset => applied(preset.changes));
+    const tools = el(document, 'div', 'se-line');
+    const all = button(document, 'Select all', () => ctx.act('Select all', form => { for (const preset of trophies) items.applyPreset(form, preset.changes); }), 'se-small');
+    const none = button(document, 'Select none', () => ctx.act('Select none', form => { for (const preset of trophies) items.takeBack(form, preset.changes); }), 'se-small');
+    all.disabled = chosen.length === trophies.length;
+    none.disabled = !chosen.length;
+    tools.append(el(document, 'span', 'se-muted', `${chosen.length} / ${trophies.length}`), all, none);
+    head.append(el(document, 'h4', '', 'Trophies'), tools);
+
+    function tick(name, checked, change, partly = false) {
+      const input = el(document, 'input');
+      input.type = 'checkbox';
+      input.checked = checked;
+      input.indeterminate = partly;
+      input.setAttribute('aria-label', name);
+      input.addEventListener('change', () => ctx.act(name, form => (input.checked ? items.applyPreset : items.takeBack)(form, change)));
+      return input;
     }
+
+    for (const preset of trophies) {
+      const pieces = items.pieces(character, preset.changes);
+      const done = pieces.filter(piece => applied(piece.changes)).length;
+      const row = el(document, 'div', 'se-trophy');
+      const label = el(document, 'label', 'se-trophy-main');
+      const text = el(document, 'span', 'se-preset-text');
+      row.dataset.preset = preset.id;
+      row.classList.toggle('se-changed', done > 0 && done === pieces.length);
+      text.append(el(document, 'strong', '', preset.name), el(document, 'span', 'se-field-note', preset.note));
+      label.append(tick(preset.name, done > 0 && done === pieces.length, preset.changes, done > 0 && done < pieces.length), icons.icon(document, 'trophy'), text);
+      row.append(label);
+      if (pieces.length > 1) {
+        const id = `${preset.id}`;
+        const more = button(document, `${done} / ${pieces.length}`, () => { if (!open.delete(id)) open.add(id); list.hidden = !open.has(id); more.setAttribute('aria-expanded', String(!list.hidden)); }, 'se-small se-trophy-more');
+        const list = el(document, 'div', 'se-trophy-pieces');
+        more.title = 'Choose one by one';
+        more.prepend(icons.icon(document, 'list'));
+        list.hidden = !open.has(id);
+        more.setAttribute('aria-expanded', String(!list.hidden));
+        list.append(...pieces.map(piece => {
+          const line = el(document, 'label', 'se-check');
+          line.append(tick(piece.label, applied(piece.changes), piece.changes), el(document, 'span', '', piece.label));
+          return line;
+        }));
+        row.append(more, list);
+      }
+      rows.append(row);
+    }
+    card.append(head, rows);
+    if (character.trophyNote) card.append(el(document, 'p', 'se-tip', character.trophyNote));
+    card.append(el(document, 'p', 'se-tip', 'Only the game gives a trophy, when it checks its condition: load the save, then play until it does (finish the last part, pick up one more item). Trophies earned too fast can be seen on your PSN profile: it is your choice.'));
     return card;
   }
 

@@ -326,7 +326,7 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
                 sheet.presets.push(preset("bonuses", "Unlock every bonus", "chest", "Costumes, infinite weapons, models and concept art.", json!({ "panels": { "rewards": rewards } })));
             }
             panels.remove("files");
-            sheet.presets.push(preset("trophies", "Trophies: complete the records", "trophy", "Every challenge ticked, with its reward.", json!({ "panels": panels })));
+            sheet.presets.push(preset("trophies", "Trophies: complete the records", "trophy", "Most records are also a trophy: open the list to choose them one by one.", json!({ "panels": panels })));
         }
         return Ok(());
     }

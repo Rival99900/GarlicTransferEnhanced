@@ -139,7 +139,8 @@
     if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card', 'FILENAME.DAT'].includes(editor.files)) return editor.files;
     if (editor.id === 'witcher-3') return 'Manual….sav';
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
-    return editor.files?.startsWith('ue4savegame') ? 'ue4savegame' : 'userdata';
+    if (editor.files?.startsWith('ue4savegame')) return 'ue4savegame';
+    return /\.(sav|dat|ttp)\b/i.test(editor.files || '') ? editor.files.split(', ')[0] : 'userdata';
   }
 
   // Function = Findable

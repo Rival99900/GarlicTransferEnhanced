@@ -318,9 +318,44 @@
     return ARMOUR_USUAL[place] ? first(ARMOUR[place], name) || ARMOUR_USUAL[place] : 'm_tunic';
   }
 
+  // Wuchang, 7 Days to Die and Assassin's Creed (0.7.0): what is worn, held or
+  // fired is read first, and each kind has its own picture when no word helps.
+  const GEAR: Rule[] = [
+    [/goggles|glasses/, 'm_shades'], [/mask|: head$/, 'm_mask'], [/crown|headdress/, 'm_crown'], [/hood|cowl/, 'm_hood'], [/helm|headband|headgear|bandana/, 'm_helm'], [/\bhat\b|fedora|tricorn/, 'm_hat'], [/\bcap\b/, 'm_cap'],
+    [/vambrace|bracer|armguard|: arms$/, 'm_bracer'], [/gauntlet/, 'm_gauntlet'], [/glove/, 'm_glove'], [/sneaker/, 'm_sneaker'], [/boots|shoes|sandals|: feet$/, 'm_boots'], [/greaves|leg armor/, 'm_greaves'], [/jeans/, 'm_jeans'], [/pants|trousers|breeches|legging|: legs$/, 'm_trousers'],
+    [/waist|skirt/, 'm_skirt'], [/cape|cloak|mantle|poncho/, 'm_mantle'], [/beads/, 'm_beads'], [/jacket|coat/, 'm_jacket'], [/t-?shirt/, 'm_tee'], [/robe/, 'm_robe'], [/shirt|tunic|dress|garment|attire|outfit|costume|set$|: torso$/, 'm_tunic'], [/chest|armou?r|brigandine|spaulder/, 'm_plate'],
+  ];
+  const HELD: Rule[] = [
+    [/hidden blade/, 'm_dagger'], [/magnum/, 'm_revolver'], [/pistol/, 'm_pistol'], [/shotgun|blunderbuss/, 'm_shotgun'], [/sniper/, 'm_sniper'], [/mp5|smg/, 'm_smg'], [/rifle|ak-?47|musket/, 'm_rifle'], [/rocket launcher/, 'rocket'], [/crossbow/, 'm_crossbow'], [/\bbow\b/, 'm_bow'],
+    [/pickaxe|tomahawk/, 'm_pommel_axe'], [/halberd|bardiche|naginata/, 'm_halberd'], [/greataxe|two.?handed axe|dane axe/, 'm_greataxe'], [/axe/, 'm_axe'], [/sledge|hammer/, 'm_hammer'], [/mace|war club/, 'm_mace'], [/club|\bbat\b/, 'm_club'], [/flail/, 'm_flail'], [/shield/, 'm_shield'],
+    [/chainsaw/, 'm_saw'], [/wrench/, 'wrench'], [/auger|screwdriver/, 'm_screwdriver'], [/shovel|\bhoe\b/, 'm_staff_wood'], [/nailgun|repair/, 'm_part_frame'], [/scythe/, 'm_scythe'], [/sickle|kama/, 'm_sickle'], [/trident/, 'm_trident'], [/spear|lance/, 'm_spear'], [/whip/, 'm_whip'],
+    [/katana|tachi/, 'm_katana'], [/cutlass|sabre|saber|falchion|scimitar|sica/, 'm_curved'], [/rapier|smallsword|estoc/, 'm_rapier'], [/dagger|knife|shiv|stiletto/, 'm_dagger'], [/staff/, 'm_staff_wood'],
+  ];
+  const MISCELLANY: Rule[] = [
+    [/schematic|scheme|plan$/, 'recipe'], [/magazine|\bbook/, 'm_book'], [/shotgun shell/, 'm_rounds_red'], [/rocket/, 'm_rocket'], [/bullet|\bround/, 'm_ammo'], [/crossbow bolt/, 'm_bolt'], [/arrow/, 'm_arrow'], [/horseshoe/, 'm_shackle'], [/flag\b|sails?\b/, 'm_cloth_white'], [/wheel/, 'halo_wheel'], [/figurehead/, 'm_effigy'], [/\bhull/, 'm_timber'], [/shields/, 'm_shield'],
+    [/^cape|cloak/, 'm_mantle'], [/^dye/, 'm_vial'], [/drachma|dirham|^mon$|money|florin|reales/, 'm_coin'], [/pouch|sack slot/, 'm_sack'], [/bandage|splint|first aid|health kit/, 'm_medkit'], [/painkiller|antibiotic|vitamin/, 'm_pills_white'], [/beer|moonshine/, 'm_beer'], [/water|juice|\btea\b|coffee/, 'm_jug'],
+    [/honey|^can /, 'm_jar'], [/bread|pie\b|cake|blueberry p/, 'm_cake'], [/gas can/, 'boat_fuel'], [/flashlight/, 'm_torch'], [/femur|skeleton/, 'm_bone'], [/chisel/, 'm_needle'], [/^"/, 'm_scroll'], [/pistol grip/, 'm_grip'],
+  ];
+  const USUAL = {
+    longswords: 'm_greatsword', axes: 'm_greataxe', 'dual blades': 'm_twinblade', 'one-handed swords': 'm_sword', spears: 'm_spear', weapons: 'm_sword', bows: 'm_bow', tools: 'm_hammer', 'weapon parts': 'm_part_frame', ammunition: 'm_ammo',
+    'clothing and armour': 'm_tunic', armour: 'm_plate', outfits: 'm_tunic', 'outfits and looks': 'm_tunic', 'capes and colours': 'm_mantle', gear: 'm_lamellar', dyes: 'm_vial', 'food and drink': 'm_meat_white', medicine: 'm_med_bottle', books: 'm_book', quests: 'recipe', 'vehicle parts': 'm_gears', blocks: 'm_cube', resources: 'm_stone', materials: 'm_chunk',
+    'treasure chests': 'm_chest', collectibles: 'm_coin_old', 'collectibles and quest items': 'm_coin_old', goods: 'm_barrel', 'trade goods': 'm_barrel', 'crafting plans': 'recipe', plans: 'recipe', upgrades: 'm_part_gold', 'weapon upgrades': 'm_part_blue', 'gang upgrades': 'm_part_gold', 'decorations and schemes': 'recipe', tattoos: 'm_paper_emblem', 'hair and beards': 'm_scissors',
+    powers: 'm_star_gold', longship: 'm_timber', 'ship looks': 'm_timber', 'ship weapons and upgrades': 'm_cannon', mounts: 'm_shackle', 'mounts and eagles': 'm_shackle', ravens: 'm_feather_dark', pets: 'm_fang', trinkets: 'm_amulet', pendants: 'm_amulet', officers: 'm_hat', runes: 'm_rune', 'keys and quest items': 'recipe',
+  };
+  const ADVENTURE = /^(wuchang|seven-days-to-die|assassins-creed)/;
+  function adventureOf(item) {
+    const [category, name] = [String(item.category || '').toLowerCase(), String(item.name || '').toLowerCase()];
+    if (/^(longswords|axes|dual blades|one-handed swords|spears|weapons|bows|tools|weapon parts)$/.test(category)) return first(HELD, name) || USUAL[category];
+    if (/^(armour|clothing and armour|outfits|outfits and looks|capes and colours|pendants)$/.test(category)) return (category !== 'pendants' && first(GEAR, name)) || USUAL[category];
+    if (/^(quests|blocks|tattoos|gear|upgrades|decorations and schemes|hair and beards|ravens|mounts|mounts and eagles|powers|officers|runes)$/.test(category)) return (category === 'runes' && !/great/.test(name) ? 'm_soul_gold' : first(category === 'upgrades' ? MISCELLANY : [], name)) || USUAL[category];
+    const found = first(MISCELLANY, name) || modelOf(item);
+    return found === 'm_sack' ? USUAL[category] || found : found;
+  }
+
   // Function = Model Of
   // The picture of an item: a name that always exists among our models.
   function modelOf(item, game = '') {
+    if (ADVENTURE.test(game)) return adventureOf(item);
     if (game === 'gta-6') return cityOf(item);
     if (game === 'gta-5') return first(LOS_SANTOS, String(item.name || '').toLowerCase()) || LOS_SANTOS_KINDS[item.category] || 'm_sack';
     if (game.startsWith('gta-')) return first(TRILOGY, String(item.name || '').toLowerCase()) || 'm_pistol';

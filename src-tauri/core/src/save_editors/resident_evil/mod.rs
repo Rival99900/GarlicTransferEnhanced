@@ -246,7 +246,11 @@ fn ticked(save: &Save, ticks: &[Ticks]) -> Map<String, Value> {
     }).collect()
 }
 
-fn sheet_json(slot: &Slot, sheet: Sheet) -> Value {
+fn sheet_json(game: &Game, slot: &Slot, mut sheet: Sheet) -> Value {
+    // Two saves for the trophies: a run counts in its slot, the rest in the records.
+    if slot.number >= 0 && ["resident-evil-2", "resident-evil-3", "resident-evil-4", "resident-evil-requiem"].contains(&game.id) && sheet.more.is_object() {
+        sheet.more["trophyNote"] = "The other trophies are in the save “Records of the game” of your Library: open it to choose them one by one.".into();
+    }
     let place = match slot.number { 0 => "Autosave".into(), -1 => "System".into(), number if number < 0 => format!("DLC {}", -number), number => format!("Slot {number}") };
     let about: Vec<Value> = sheet.about.iter().map(|(label, value)| json!([label, value])).collect();
     merge(&json!({ "id": slot.id, "name": sheet.name, "file": files::name_of(Path::new(&slot.id)), "place": place, "fields": sheet.fields, "inventory": sheet.items, "panels": sheet.panels,
@@ -263,7 +267,7 @@ pub fn inspect(game: &Game, target: &Path) -> Result {
             let slot = Slot { number: slot_number(&files::name_of(&file)).unwrap_or(1), id: id.clone(), save };
             let mut sheet = Sheet { name: String::new(), fields: Vec::new(), items: Vec::new(), panels: Vec::new(), presets: Vec::new(), about: Vec::new(), warnings: Vec::new(), more: json!({}) };
             (game.sheet)(&slot, &mut sheet)?;
-            Ok(sheet_json(&slot, sheet))
+            Ok(sheet_json(game, &slot, sheet))
         });
         match shown {
             Ok(character) => characters.push(character),

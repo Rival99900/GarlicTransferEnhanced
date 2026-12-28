@@ -44,7 +44,11 @@ const WEAPON: u32 = 0;
 const ARMOR: u32 = 0x1000_0000;
 const RING: u32 = 0x2000_0000;
 const GOOD: u32 = 0x4000_0000;
+/// Arrows and bolts; the other items have their own limit in the parameters of
+/// the game (sekhnat's table): 99, 50 or 25 for the grass, 10 for the strongest.
+/// A character with more than that loses the whole stack at the first use.
 const BAG_MOST: i64 = 999;
+const GOODS_MOST: i64 = 99;
 const BOX_MOST: i64 = 1023; // ten bits
 const SLOTS: usize = 2048;
 const BAG_PARTS: [(&str, u8); 8] = [("INDEX", INT), ("TYPE", INT), ("EQUIPID", INT), ("QUANTITY", RAW), ("VARIATIONID", INT), ("DISPLAYID", INT),
@@ -214,7 +218,7 @@ fn holder(fields: &mut Vec<Field>, key: u32) -> Option<(&mut Vec<Field>, usize)>
 /// A weapon with its upgrade paths: [path, first ID, first level, how many, first sort number].
 struct Weapon { name: String, category: &'static str, icon: String, durability: i64, runs: Vec<[u32; 5]> }
 
-struct Known { name: String, category: &'static str, icon: String, durability: i64, sort: u32 }
+struct Known { name: String, category: &'static str, icon: String, durability: i64, sort: u32, most: i64 }
 
 struct Tables { data: Value, weapons: HashMap<u32, Weapon>, others: HashMap<(u32, u32), Known>, world: Value }
 
@@ -232,17 +236,18 @@ fn tables() -> &'static Tables {
             runs: crate::js::list(&row[4]).iter().map(|run| std::array::from_fn(|index| number(run, index))).collect() };
         let mut others = HashMap::new();
         for row in crate::js::list(&data["ammo"]) {
-            others.insert((WEAPON, number(row, 0)), Known { name: row[1].string(), category: AMMO, icon: row[2].string(), durability: 0, sort: number(row, 3) });
+            others.insert((WEAPON, number(row, 0)), Known { name: row[1].string(), category: AMMO, icon: row[2].string(), durability: 0, sort: number(row, 3), most: BAG_MOST });
         }
         for row in crate::js::list(&data["armor"]) {
-            others.insert((ARMOR, number(row, 0)), Known { name: row[1].string(), category: "Armor", icon: row[2].string(), durability: number(row, 3).into(), sort: number(row, 4) });
+            others.insert((ARMOR, number(row, 0)), Known { name: row[1].string(), category: "Armor", icon: row[2].string(), durability: number(row, 3).into(), sort: number(row, 4), most: 1 });
         }
         for row in crate::js::list(&data["rings"]) {
-            others.insert((RING, number(row, 0)), Known { name: row[1].string(), category: "Rings", icon: "ring".into(), durability: 0, sort: number(row, 2) });
+            others.insert((RING, number(row, 0)), Known { name: row[1].string(), category: "Rings", icon: "ring".into(), durability: 0, sort: number(row, 2), most: 1 });
         }
         for (category, icon) in GOODS {
             for row in crate::js::list(&data["goods"][category]) {
-                others.insert((GOOD, number(row, 0)), Known { name: row[1].string(), category, icon: icon.into(), durability: 0, sort: number(row, 2) });
+                others.insert((GOOD, number(row, 0)), Known { name: row[1].string(), category, icon: icon.into(), durability: 0, sort: number(row, 2),
+                    most: row[3].as_i64().unwrap_or(GOODS_MOST) });
             }
         }
         Tables {
@@ -270,6 +275,11 @@ impl Weapon {
         let run = self.runs.iter().find(|run| run[0] == path && (run[2]..run[2] + run[3]).contains(&level));
         run.map(|run| (run[1] + level - run[2], run[4] + level - run[2])).ok_or_else(|| Error::new(format!("{} +{level} does not exist.", self.name)))
     }
+}
+
+/// How many of an item the game lets the character carry, or the box hold.
+fn most(kind: u32, id: u32, stored: bool) -> i64 {
+    if stored { BOX_MOST } else { tables().others.get(&(kind, id)).map_or(GOODS_MOST, |item| item.most) }
 }
 
 /// What an item of the save is.
@@ -461,7 +471,7 @@ impl Save {
             let found = known(slot.kind, slot.id);
             let held = used.get(&slot.index).filter(|_| place == BAG);
             let mut item = json!({ "ref": format!("{place}:{}", slot.index), "id": slot.id, "name": found.name, "category": found.category, "icon": found.icon,
-                "place": place, "quantity": slot.quantity, "max": if found.stack { if place == BOX { BOX_MOST } else { BAG_MOST } } else { 1 },
+                "place": place, "quantity": slot.quantity, "max": if found.stack { most(slot.kind, slot.id, place == BOX) } else { 1 },
                 "editable": found.stack, "removable": held.is_none(), "movable": held.is_none(), "replaceable": true });
             if place == BOX {
                 item["where"] = "Storage box".into();
@@ -539,6 +549,8 @@ impl Save {
         let levels: Vec<Value> = (0..paths().len() as u32).map(|path| if path == 0 { Value::Null } else {
             tables().weapons.values().filter_map(|weapon| weapon.highest(path)).max().unwrap_or(5).into()
         }).collect();
+        let over = inventory.iter().any(|item| item["place"] == BAG && item["editable"] == true && item["quantity"].as_i64() > item["max"].as_i64());
+        let warnings: &[&str] = if over { &["Some stacks are above the limit of the game: it can take the whole stack at the first use. Use “Quantities the game accepts” in the quick changes."] } else { &[] };
         let played = self.number("PLAYTIME") / 1000; // milliseconds
         fields.push(labeled(time_field("PlayTime", played, "Character"), "Play time"));
         json!({ "id": "0", "file": files::name_of(&self.path), "name": self.name(), "fields": fields, "inventory": inventory, "canAdd": categories,
@@ -546,7 +558,7 @@ impl Save {
             "places": [place(BAG, "Inventory", SLOTS), place(BOX, "Storage box", SLOTS)], "groups": [WEAPON_GROUPS.to_vec(), vec![AMMO], vec!["Armor"], vec!["Rings"],
                 GOODS.map(|goods| goods.0).to_vec()],
             "about": [["Class", classes.get(class.max(0) as usize).copied().unwrap_or("Unknown")], ["Play time", hours(played)], ["Demons slain", self.number("DEMONSKILLED").to_string()]],
-            "panels": self.panels(), "warnings": [] })
+            "panels": self.panels(), "warnings": warnings })
     }
 
     // ---- Changes ----
@@ -628,9 +640,10 @@ impl Save {
     }
 
     fn put_in(&mut self, stored: bool, mut slot: Slot, stack: bool) -> Result<i64> {
-        let (slots, most) = if stored { (&mut self.stored, BOX_MOST) } else { (&mut self.bag, BAG_MOST) };
+        let most = most(slot.kind, slot.id, stored);
+        let slots = if stored { &mut self.stored } else { &mut self.bag };
         if let Some(held) = slots.iter_mut().find(|held| stack && !held.gone && (held.kind, held.id) == (slot.kind, slot.id)) {
-            held.quantity = held.quantity.max((held.quantity + slot.quantity).min(most));
+            held.quantity = (held.quantity + slot.quantity).min(most);
             return Ok(held.quantity);
         }
         if slots.iter().filter(|slot| !slot.gone).count() >= SLOTS {
@@ -668,7 +681,7 @@ impl Save {
     fn add(&mut self, item: &Value, done: &mut Vec<String>) -> Result<()> {
         let new = wanted(item)?;
         let stored = item.key("to").text() == BOX;
-        let quantity = if new.stack { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")?.min(if stored { BOX_MOST } else { BAG_MOST }) } else { 1 };
+        let quantity = if new.stack { clamp_or(item.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")?.min(most(new.kind, new.id, stored)) } else { 1 };
         let copies = if new.stack { 1 } else { clamp_or(item.key("copies"), 1, 1, COPIES_MAX, "Copies")? };
         let mut held = 0;
         for _ in 0..copies {
@@ -717,7 +730,7 @@ impl Save {
             if !found.stack {
                 bail!("{} has no quantity to change.", found.name);
             }
-            slot.quantity = clamp(quantity, 1, QUANTITY_MAX, "Quantity")?.min(if at.0 { BOX_MOST } else { BAG_MOST });
+            slot.quantity = clamp(quantity, 1, QUANTITY_MAX, "Quantity")?.min(most(slot.kind, slot.id, at.0));
             done.push(format!("{} x{}", found.name, slot.quantity));
         }
         for (reference, level, path) in upgrades(changes) {
@@ -763,7 +776,7 @@ impl Save {
             }
             let target = if to_box { &self.stored } else { &self.bag };
             let held = target.iter().find(|held| found.stack && !held.gone && (held.kind, held.id) == (slot.kind, slot.id)).map_or(0, |held| held.quantity);
-            let Some(part) = fitting(&found.name, slot.quantity, held, if to_box { BOX_MOST } else { BAG_MOST }, done) else { continue };
+            let Some(part) = fitting(&found.name, slot.quantity, held, most(slot.kind, slot.id, to_box), done) else { continue };
             let left = self.at(at);
             left.quantity -= part;
             left.gone = part == slot.quantity;
@@ -948,4 +961,18 @@ pub fn catalog() -> Value {
         }).collect());
     }
     out.into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stack_stops_at_the_limit_of_the_game() {
+        // Crescent Moon Grass, Full Moon Grass, Dark Moon Grass, Throwing Knife, a key, an arrow.
+        for (kind, id, limit) in [(GOOD, 1000, 50), (GOOD, 1003, 25), (GOOD, 1009, 10), (GOOD, 1011, 99), (GOOD, 9, 1), (WEAPON, 160_000, 999)] {
+            assert_eq!(most(kind, id, false), limit, "{id}");
+            assert_eq!(most(kind, id, true), BOX_MOST);
+        }
+    }
 }
