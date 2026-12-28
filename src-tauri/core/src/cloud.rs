@@ -164,6 +164,15 @@ fn unpack(accounts: &[String], title: &str, file: &Path, folder: &Path, cancel: 
 /// The addresses of GarlicSaves: supporters can be sent from one to the other.
 const HOSTS: [&str; 2] = ["https://garlicsaves.com", "https://supporter.garlicsaves.com"];
 
+/// The server of the tests (tests/cloud.rs). Never in an app that is released.
+fn test_server(origin: &str) -> bool {
+    cfg!(debug_assertions) && std::env::var("GTE_TEST_CLOUD").is_ok_and(|server| server == origin)
+}
+
+fn known(origin: &str) -> bool {
+    HOSTS.contains(&origin) || test_server(origin)
+}
+
 pub struct Client {
     origin: String,
     key: String,
@@ -209,7 +218,7 @@ impl Client {
         let origin = server.origin().ascii_serialization();
         let key = settings.key("workerKey").text().trim();
         let installation = settings.key("installationId").text().trim();
-        if !HOSTS.contains(&origin.as_str()) || !server.username().is_empty() || server.password().is_some()
+        if !known(&origin) || !server.username().is_empty() || server.password().is_some()
             || key.is_empty() || installation.is_empty() {
             return None;
         }
@@ -231,7 +240,7 @@ impl Client {
             let next = Url::parse(&url).ok().and_then(|from| from.join(response.header("location")).ok());
             match next {
                 Some(next) if !moved && matches!(response.status, 301 | 302 | 303 | 307 | 308)
-                    && HOSTS.contains(&next.origin().ascii_serialization().as_str())
+                    && known(&next.origin().ascii_serialization())
                     && next.path().trim_end_matches('/') == format!("/api/v1/cloud/{action}") => {
                     url = next.into();
                     moved = true;
@@ -388,7 +397,7 @@ fn storage_url<'a>(address: &'a str, id: &str) -> Result<&'a str> {
     let url = Url::parse(address).map_err(|_| Error::new("Invalid cloud storage address."))?;
     let ours = url.scheme() == "https" && url.port().is_none()
         && url.host_str().is_some_and(|host| host.starts_with(BUCKET.0) && host.ends_with(BUCKET.1));
-    if !ours || url.path().rsplit('/').next() != Some(id)
+    if !(ours || test_server(&url.origin().ascii_serialization())) || url.path().rsplit('/').next() != Some(id)
         || !url.username().is_empty() || url.password().is_some() {
         bail!("Invalid cloud storage address.");
     }

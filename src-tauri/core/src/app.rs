@@ -420,7 +420,7 @@ impl App {
             "save-editor" => self.editor_command(name, first),
             "guided" => self.guided_command(name, first),
             "save-editors" => self.save_editors_command(name, first),
-            "enhanced" | "updates" | "windows" | "device" => self.extra_command(command, args),
+            "enhanced" | "garlic" | "updates" | "windows" | "device" => self.extra_command(command, args),
             "skins" => {
                 let bundled = self.places.resources.join("data/skins");
                 Ok(match name {

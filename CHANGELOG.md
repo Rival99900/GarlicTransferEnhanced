@@ -55,9 +55,13 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 - Support part of the Save Editor: fifteen more people.
 
 ### Fixes
-- Cloud backups: the card was hidden when GarlicSaves gave no usable answer. It always shows,
-  with the reason. `X-Installation-Id` is sent, and the redirect from one address of
-  GarlicSaves to the other is followed once, never to anywhere else.
+- Cloud backups on the PC: `garlic:cloud-list` and `garlic:cloud-delete` had their code, but
+  `App::call` did not send the `garlic` group to it ("Unknown command"), so the card stayed
+  hidden in 0.6.5. `core/tests/cloud.rs` goes through list, upload, download, restore and
+  delete, and `bridge.test.cjs` checks that every group of commands leads somewhere.
+- Cloud backups: the card always shows, with the reason when there is no list.
+  `X-Installation-Id` is sent, and the redirect from one address of GarlicSaves to the other
+  is followed once, never to anywhere else.
 - Demon's Souls: a stack above the limit of the item was lost at its first use. The limit of
   each item comes from the table of the game, and a quick change repairs a save.
 - Library: the space used in the cloud follows the number format of the language.

@@ -101,4 +101,8 @@ test('every command of the page exists in the backend', async () => {
   const commands = [...new Set(calls.filter(([name]) => name === 'call').map(([, args]) => args.command))];
   assert.ok(commands.length > 120, String(commands.length));
   for (const command of commands) assert.ok(rust.includes(`"${command}"`) || rust.includes(`"${command.split(':')[1]}"`), command);
+  // And its group goes somewhere: "garlic:…" had its code, but nothing led to it.
+  const routes = fs.readFileSync(path.join(folder, 'app.rs'), 'utf8').split('match group {')[1];
+  const groups = new Set([...routes.matchAll(/^ {12}("[^=\n]*") => /gm)].flatMap(([, names]) => names.match(/[a-z-]+/g)));
+  for (const command of commands) assert.ok(groups.has(command.split(':')[0]), command);
 });
