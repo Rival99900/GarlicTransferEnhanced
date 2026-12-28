@@ -2187,6 +2187,7 @@ controls.authorizeDeviceBtn.addEventListener('click', async () => {
     await loadSettings();
     controls.deviceAuthStatus.textContent = uiText`Authorized${result.authorizedUser ? uiText` as ${result.authorizedUser}` : ''}. This installation has its own credential.`;
     controls.authorizationModal.close();
+    document.dispatchEvent(new CustomEvent('garlic-authorized'));
     guidedMode?.render();
   } catch (error) {
     const message = uiText(String(error.message || error).replace(/^Error invoking remote method ['"]device:authorize['"]: (?:Error: )?/, ''));

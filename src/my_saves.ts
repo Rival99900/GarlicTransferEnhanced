@@ -712,33 +712,76 @@ function myTitleCount(saves) {
 
 async function refreshCloudAccess() {
   const request = ++cloudRequest;
-  let backups = null;
+  let answer: any = null;
   try {
-    const cloud = await window.saveTransfer.cloudList?.();
-    if (request === cloudRequest) cloudAnswer = cloud || null;
-    if (cloud?.write && Array.isArray(cloud.backups)) backups = cloud.backups;
-  } catch { if (request === cloudRequest) cloudAnswer = null; /* Offline libraries still work. */ }
+    answer = await window.saveTransfer.cloudList?.();
+  } catch (error) { answer = { state: 'failed', error: String(error?.message || error) }; /* Offline libraries still work. */ }
   if (request !== cloudRequest) return;
-  cloudBackups = backups;
+  cloudAnswer = answer || { state: 'missing' };
+  cloudBackups = cloudAnswer.write && Array.isArray(cloudAnswer.backups) ? cloudAnswer.backups : null;
   renderMySaves();
   renderCloudCard();
 }
 
 // ── GarlicTransfer Enhanced: the card with every backup ──
 
+// Function = Cloud Games
+// The games of this PC that GarlicSaves can keep, with the account when two share one.
+function cloudGames() {
+  const groups = [...window.SaveTreeBridge.gameIndex(mySaves)].filter(([, group]) => group.saves.every(save => !save.entry.orphanCompanion)
+    && savePlatform(group.saves[0].entry) && group.saves[0].entry.localSource === 'pc');
+  const names = new Map(cmpLocalUsers.map(user => [String(user.id).toLowerCase(), user.name]));
+  const labels = groups.map(([id, group]) => {
+    const entry = group.saves[0].entry, title = String(entry.title || '').toUpperCase(), owner = String(entry.owner || '').toLowerCase();
+    return { id, account: names.get(owner) || owner, label: window.GarlicCloudView.gameName(entry.name || cloudAnswer?.names?.[title] || '', title) };
+  });
+  return labels.map(({ id, account, label }) => ({ id, label: labels.filter(other => other.label === label).length > 1 ? `${label} (${account})` : label }))
+    .sort((one, two) => one.label.localeCompare(two.label));
+}
+
 // Function = Cloud Card
 function renderCloudCard() {
   const card = document.getElementById('cloudCard');
   if (!card || !window.GarlicCloudView) return;
   window.GarlicCloudView.render(card, cloudAnswer, {
-    t: uiText, language: document.documentElement.lang, busy: saveControlsBlocked(),
+    t: uiText, language: document.documentElement.lang, busy: saveControlsBlocked(), games: cloudGames(),
     // In thousands, like the 25 GB of GarlicSaves: the sizes add up to the space used.
     size: bytes => window.GarlicSize ? window.GarlicSize.format(bytes * (bytes >= 1e9 ? 2 ** 30 / 1e9 : 2 ** 20 / 1e6)) : `${(bytes / 1e6).toFixed(1)} MB`,
     name: title => mySaves.find(save => String(save.entry.title).toUpperCase() === title)?.entry.name || cloudAnswer?.names?.[title] || '',
+    onUpload: ids => void uploadCloudGames(ids),
     onRestore: (item, title) => void restoreCloudBackup(item, title),
+    onDownload: item => void downloadCloudBackup(item),
     onDelete: item => void deleteCloudBackup(item),
-    onPlans: () => void window.garlicEnhanced?.priorityOpen('get'),
+    onPlans: () => void window.garlicEnhanced?.priorityOpen('get').then(() => refreshCloudAccess()),
+    onSignIn: () => document.getElementById('authorizationNowBtn').click(),
   });
+}
+
+// Function = Upload Cloud Games
+// One backup by game: each can then be restored or deleted on its own.
+async function uploadCloudGames(ids) {
+  for (const id of ids) {
+    const group = window.SaveTreeBridge.gameIndex(mySaves).get(id);
+    if (group && !await uploadCloudSelection(gameSelection(gameSnapshot(group.saves)))) return;
+  }
+}
+
+// Function = Download Cloud Backup
+async function downloadCloudBackup(item) {
+  await runMyOperation(async () => {
+    const result = await window.saveEditor.downloadCloudBackup({ backupId: item.id, name: item.name });
+    if (result?.output) myStatus(uiText`Backup saved to ${result.output}`);
+  });
+}
+
+// Function = Cloud Ready
+// The upload is always offered: without a cloud space, the card says what is missing.
+function cloudReady() {
+  if (cloudBackups) return true;
+  document.querySelector<HTMLElement>('.wizard-step[data-step="0"]')?.click();
+  document.getElementById('cloudCard').scrollIntoView({ block: 'center' });
+  myStatus(window.GarlicCloudView.reason(cloudAnswer, uiText)?.[0] || '');
+  return false;
 }
 
 // Function = Restore Cloud Backup
@@ -772,21 +815,25 @@ async function deleteCloudBackup(item) {
 }
 
 document.getElementById('cloudRefreshBtn')?.addEventListener('click', () => void refreshCloudAccess());
+document.addEventListener('garlic-authorized', () => void refreshCloudAccess());
 
 let cloudRequest = 0;
 let cloudAnswer: any = null;
 let cloudBackups: any[] | null = null;
+renderCloudCard();
 
 async function uploadCloudSelection(selection) {
+  if (!cloudReady()) return false;
   return runMyOperation(async () => {
     myStatus(uiText('Preparing cloud backup…'));
     const result = await window.saveEditor.uploadCloudSelection(selection);
-    if (!result?.id) return;
+    if (!result?.id) return false;
     const message = uiText('Uploaded to My Backups on GarlicSaves.');
     myStatus(message);
     myLog(message);
     showStatus(message);
     void refreshCloudAccess();
+    return true;
   });
 }
 
@@ -841,8 +888,8 @@ function localSaveActions(save) {
     action('Select save'),
     action('Decrypt & edit', 'mySaveDecryptBtn'),
     { ...action('Upload to PS5', 'uploadSaveBtn'), disabled: localFolderSave(save) },
-    ...(cloudBackups ? [{ id: 'save-cloud', label: 'Upload to cloud', disabled: Boolean(save.entry.orphanCompanion),
-      run: () => uploadCloudSelection(localSaveOptions(save)) }] : []),
+    { id: 'save-cloud', label: 'Upload to cloud', disabled: Boolean(save.entry.orphanCompanion),
+      run: () => uploadCloudSelection(localSaveOptions(save)) },
     action('Decrypt and export', 'decryptExportBtn'),
     action('Export', 'mySaveExportBtn'),
     action('Replace', 'mySaveImportBtn'),
@@ -898,8 +945,7 @@ function localGameActions(saves) {
     action('game-decrypt-export', 'Decrypt all and export', value => decryptGame(value, true), !usable, cryptoReason),
     action('game-resign', 'Resign all', value => openResignAccount(null, value), !usable, cryptoReason),
     action('game-export', 'Export all', exportGame),
-    ...(cloudBackups ? [action('game-cloud', 'Upload to cloud',
-      value => uploadCloudSelection(gameSelection(value)), !usable, cryptoReason)] : []),
+    action('game-cloud', 'Upload to cloud', value => uploadCloudSelection(gameSelection(value)), !usable, cryptoReason),
     ...(upload && gameBackups(String(saves[0].entry.title).toUpperCase()).length
       ? [action('game-restore-cloud', 'Restore from cloud', restoreCloudGame)] : []),
     action('game-upload', 'Upload all to PS5', uploadGame, !upload, upload ? '' : 'Only recognized saves in an Account ID folder can be uploaded together.'),
@@ -2054,6 +2100,11 @@ myControls.decryptExportBtn.addEventListener('click', () => runMyOperation(async
     myStatus(uiText`Decrypted save exported to ${destination}`);
   }
 }));
+
+document.getElementById('mySaveCloudBtn')?.addEventListener('click', () => {
+  closeExportMenu();
+  if (selectedLocalSave && !saveControlsBlocked()) void uploadCloudSelection(localSaveOptions());
+});
 
 myControls.mySaveExportBtn.addEventListener('click', () => runMyOperation(async () => {
   closeExportMenu();

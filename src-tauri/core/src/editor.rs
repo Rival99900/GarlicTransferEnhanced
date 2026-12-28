@@ -953,7 +953,7 @@ impl App {
                         let archive = folder.path.join("backup.gsbackup");
                         crate::cloud::pack(account, &chosen.title, &sources, &archive, cancel)?;
                         unchanged(&chosen.originals)?;
-                        return client.upload(&archive, &format!("{}.gsbackup", chosen.title), &chosen.title, cancel, progress);
+                        return client.upload(&archive, &crate::cloud::backup_name(&chosen.title, "gsbackup"), &chosen.title, cancel, progress);
                     }
                     // LocalFolder files have no verified account. Keep an existing ZIP intact.
                     if sources.len() == 1 && files::extension(&files::name_of(&sources[0])).eq_ignore_ascii_case(".zip") {
@@ -964,8 +964,7 @@ impl App {
                     paths.extend(sources.iter().map(PathBuf::as_path));
                     self.zip(cancel, "original-inputs", &paths)?;
                     unchanged(&chosen.originals)?;
-                    let title = if chosen.title.is_empty() { "LocalFolder" } else { &chosen.title };
-                    client.upload(&archive, &format!("{title}.zip"), &chosen.title, cancel, progress)
+                    client.upload(&archive, &crate::cloud::backup_name(&chosen.title, "zip"), &chosen.title, cancel, progress)
                 })
             }).inspect(|_| {
                 let message = if name == "restore-cloud-selection" {
@@ -975,6 +974,21 @@ impl App {
                 };
                 self.emit_editor("done", json!({"message": message}));
             }).inspect_err(|error| self.emit_editor("error", json!({"message": error.message}))),
+            "download-cloud-backup" => self.operation(None, |cancel| {
+                let client = crate::cloud::Client::new(&self.load()).ok_or_else(|| Error::new("Sign in to GarlicSaves first."))?;
+                let name = files::name_of(Path::new(options.key("name").text()));
+                let extension: &'static str = if files::extension(&name).eq_ignore_ascii_case(".zip") { "zip" } else { "gsbackup" };
+                let Some(chosen) = self.pick_save(&name, Some(("GarlicSaves backup", extension))) else { return Ok(json!({ "canceled": true })) };
+                self.emit_editor("job", json!({"operation": "cloud-restore"}));
+                let folder = self.editor.folder("cloud-")?;
+                let part = folder.path.join("backup");
+                client.save(options.key("backupId").text(), &part, cancel, |percent| {
+                    self.emit_editor("status", json!({"message": format!("Downloading cloud backup · {percent}%")}));
+                })?;
+                std::fs::copy(&part, &chosen)?;
+                Ok(json!({ "output": chosen }))
+            }).inspect(|answer| if answer.key("output").truthy() { self.emit_editor("done", json!({"message": "Backup downloaded."})) })
+                .inspect_err(|error| self.emit_editor("error", json!({"message": error.message}))),
             "export-original-selection" => self.operation(None, |cancel| self.with_storage(options.key("entryId"), options.key("storageRoot"), |library| {
                 let found = self.chosen(options, library, false, cancel)?;
                 let names: HashSet<String> = found.originals.iter().map(|file| files::name_of(&file.path).to_lowercase()).collect();

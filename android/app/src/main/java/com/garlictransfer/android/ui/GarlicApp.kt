@@ -184,7 +184,7 @@ fun GarlicApp(appViewModel: AppViewModel = viewModel()) {
                     when (screen) {
                         is Screen.Discover -> DiscoverScreen(onOpenConsole = appViewModel::openConsole, onOpenHelp = appViewModel::openHelp)
                         is Screen.Console -> ConsoleScreen(screen.console)
-                        is Screen.Library -> LibraryScreen()
+                        is Screen.Library -> LibraryScreen(onSettings = { appViewModel.navigate(Screen.Settings) })
                         is Screen.Upload -> UploadScreen()
                         is Screen.Settings -> SettingsScreen()
                         is Screen.Help -> {

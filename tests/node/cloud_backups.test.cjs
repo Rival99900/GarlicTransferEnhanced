@@ -11,16 +11,34 @@ function card(cloud, options = {}) {
   const { document } = new JSDOM('<section class="cloud-card" hidden><div class="cloud-body"></div></section>').window;
   const node = document.querySelector('section'), calls = [];
   view.render(node, cloud, { t, size: bytes => `${bytes} B`, name: title => title === 'PPSA00001' ? 'First game' : '', language: 'en', busy: false,
-    onRestore: (item, title) => calls.push(['restore', item.id, title]), onDelete: item => calls.push(['delete', item.id]), onPlans: () => calls.push(['plans']), ...options });
+    onRestore: (item, title) => calls.push(['restore', item.id, title]), onDelete: item => calls.push(['delete', item.id]), onPlans: () => calls.push(['plans']),
+    onDownload: item => calls.push(['download', item.id]), onUpload: ids => calls.push(['upload', ids]), onSignIn: () => calls.push(['signIn']), ...options });
   return { node, calls };
 }
 
-test('the card stays away without an account, and offers the plans to other accounts', () => {
-  assert.equal(card(null).node.hidden, true);
-  const { node, calls } = card({ write: false, backups: [] });
-  assert.equal(node.hidden, false);
-  node.querySelector('button').click();
-  assert.deepEqual(calls, [['plans']]);
+test('the card is always there, and says what is missing', () => {
+  for (const [cloud, words, step] of [
+    [null, /Checking/, null], [{ state: 'signedOut' }, /Sign in/, 'signIn'], [{ state: 'missing' }, /no cloud space/, 'plans'],
+    [{ state: 'refused', error: 'This key is in use by another installation' }, /refused the key.*in use by another/, 'signIn'],
+    [{ state: 'failed', error: 'Could not reach GarlicSaves.' }, /did not answer.*Could not reach/, null],
+    [{ state: 'otherServer' }, /only work with garlicsaves\.com/, null], [{ state: 'ok', write: false, backups: [] }, /25 GB/, 'plans'],
+  ]) {
+    const { node, calls } = card(cloud);
+    assert.match(node.textContent, words);
+    node.querySelectorAll('.cloud-body button').forEach(button => button.click());
+    assert.deepEqual(calls, step ? [[step]] : []);
+  }
+});
+
+test('a game of this PC, or all of them, can be sent from the card', () => {
+  const games = [{ id: 'one', label: 'First game - PPSA00001' }, { id: 'two', label: 'CUSA00002' }];
+  const { node, calls } = card({ state: 'ok', write: true, backups: [] }, { games });
+  const list = node.querySelector('select'), send = node.querySelector('.cloud-send button');
+  assert.deepEqual([...list.options].map(option => option.textContent), ['All games (2)', 'First game - PPSA00001', 'CUSA00002']);
+  send.click();
+  list.value = 'two';
+  send.click();
+  assert.deepEqual(calls, [['upload', ['one', 'two']], ['upload', ['two']]]);
 });
 
 test('backups are listed by game, newest first, with the space they take', () => {
@@ -32,13 +50,13 @@ test('backups are listed by game, newest first, with the space they take', () =>
   assert.deepEqual(view.backups(cloud).map(game => [game.title, game.list.map(item => item.id)]), [['PPSA00001', ['b', 'a']], ['CUSA00002', ['c']], ['', ['e']]]);
   const { node, calls } = card(cloud);
   assert.match(node.querySelector('.cloud-space').textContent, /5\.00 of 25 GB used/);
-  assert.deepEqual([...node.querySelectorAll('h4')].map(head => head.textContent), ['First game PPSA00001', 'CUSA00002', 'Other files']);
-  const [restore, remove] = node.querySelectorAll('.cloud-row button');
-  restore.click(); remove.click();
-  assert.deepEqual(calls, [['restore', 'b', 'PPSA00001'], ['delete', 'b']]);
+  assert.deepEqual([...node.querySelectorAll('h4')].map(head => head.textContent), ['First game - PPSA00001', 'CUSA00002', 'Other files']);
+  const [restore, download, remove] = node.querySelectorAll('.cloud-row button');
+  restore.click(); download.click(); remove.click();
+  assert.deepEqual(calls, [['restore', 'b', 'PPSA00001'], ['download', 'b'], ['delete', 'b']]);
   // A ZIP added on the website cannot be put back by the app.
   // The page turns every button on again after a job: this row has no Restore at all.
-  assert.equal([...node.querySelectorAll('.cloud-row')].at(-1).querySelectorAll('button').length, 1);
+  assert.equal([...node.querySelectorAll('.cloud-row')].at(-1).querySelectorAll('button').length, 2);
 });
 
 test('nothing starts while another job runs, and a full space shows', () => {

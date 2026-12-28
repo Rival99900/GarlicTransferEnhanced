@@ -155,7 +155,7 @@ function connect() {
       cancel: 'cancel', chooseInput: 'choose-input', chooseSaveZip: 'choose-zip', chooseKeystone: 'choose-keystone', readKeystone: 'read-keystone',
       prepareExternalEncrypt: 'prepare-external-encrypt', encryptExternal: 'encrypt-external', openLocalFolder: 'localfolder-open',
       publishLocalFolder: 'publish-localfolder', prepareResign: 'prepare-resign', decryptSelection: 'decrypt-selection',
-      uploadCloudSelection: 'upload-cloud-selection', restoreCloudSelection: 'restore-cloud-selection',
+      uploadCloudSelection: 'upload-cloud-selection', restoreCloudSelection: 'restore-cloud-selection', downloadCloudBackup: 'download-cloud-backup',
       exportOriginalSelection: 'export-original-selection', finishResign: 'finish-resign', releaseResign: 'release-resign',
       chooseWorkspace: 'choose-workspace', chooseOutput: 'choose-output', localFile: 'local-file', backupLocal: 'backup-local', encryptLocal: 'encrypt-local',
       info: 'info', read: 'read', write: 'write', readPage: 'read-page', wildsInventory: 'wilds-inventory', writePages: 'write-pages', replace: 'replace',

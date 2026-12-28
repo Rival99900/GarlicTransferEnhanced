@@ -20,6 +20,11 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }
 
+// The game names of the desktop app, for the Library and the cloud backups.
+tasks.processResources {
+    from(rootDir.resolve("../data/titles.tsv.gz"))
+}
+
 tasks.test {
     useJUnitPlatform()
 }

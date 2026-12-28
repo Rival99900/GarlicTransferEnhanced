@@ -255,7 +255,7 @@ test('Classic Local PC context menus open by keyboard and mouse and export the c
     await until(() => document.querySelector('#classicLibraryTree .cmp-file'), 'Classic PC files were not rendered');
     const file = document.querySelector('#classicLibraryTree .cmp-file');
     file.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
-    assert.equal(document.querySelectorAll('.cmp-context button').length, 7);
+    assert.equal(document.querySelectorAll('.cmp-context button').length, 8);
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     file.getBoundingClientRect = () => ({ left: 100, bottom: 120 });
     file.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }));
@@ -263,7 +263,7 @@ test('Classic Local PC context menus open by keyboard and mouse and export the c
     assert.ok(menu);
     assert.equal(menu.style.left, '120px');
     assert.equal(menu.style.top, '120px');
-    assert.equal(menu.querySelectorAll('button').length, 7);
+    assert.equal(menu.querySelectorAll('button').length, 8);
     [...menu.querySelectorAll('button')].find((button) => button.textContent === 'Export').click();
     await until(() => window.cmpFixture.calls.exports.length === 1, 'Keyboard PC export was not requested');
     await idle(context);

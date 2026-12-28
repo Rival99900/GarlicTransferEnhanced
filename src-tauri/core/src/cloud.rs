@@ -161,10 +161,46 @@ fn unpack(accounts: &[String], title: &str, file: &Path, folder: &Path, cancel: 
     Ok(imports)
 }
 
+/// The addresses of GarlicSaves: supporters can be sent from one to the other.
+const HOSTS: [&str; 2] = ["https://garlicsaves.com", "https://supporter.garlicsaves.com"];
+
 pub struct Client {
     origin: String,
     key: String,
+    installation: String,
     proxy: String,
+}
+
+/// What the Library shows of the cloud, always with a reason: "signedOut",
+/// "otherServer", "missing" (GarlicSaves knows no cloud for this installation),
+/// "refused" (the key), "failed", or "ok" with the answer of GarlicSaves.
+pub fn state(settings: &Value) -> Value {
+    let Some(client) = Client::new(settings) else {
+        let signed = !settings.key("workerKey").text().trim().is_empty() && !settings.key("installationId").text().trim().is_empty();
+        return json!({"state": if signed { "otherServer" } else { "signedOut" }});
+    };
+    match client.list() {
+        Ok(Value::Object(answer)) => {
+            let mut answer = Value::Object(answer);
+            answer["state"] = "ok".into();
+            answer
+        }
+        Ok(_) => json!({"state": "missing"}),
+        Err(error) => json!({"state": if error.code == "refused" { "refused" } else { "failed" }, "error": error.message}),
+    }
+}
+
+/// The name of a backup on GarlicSaves: "Astro Bot - PPSA21567.gsbackup".
+pub fn backup_name(title: &str, extension: &str) -> String {
+    let known = crate::titles::title_name(title);
+    let plain: String = known.chars().map(|letter| if letter.is_control() || r#"\/:*?"<>|"#.contains(letter) { ' ' } else { letter }).collect();
+    let words = plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    let short: String = words.chars().take(80).collect();
+    match (known.as_str(), title) {
+        (_, "") => format!("LocalFolder.{extension}"),
+        ("Unknown title", _) => format!("{title}.{extension}"),
+        _ => format!("{} - {title}.{extension}", short.trim_end()),
+    }
 }
 
 impl Client {
@@ -172,30 +208,47 @@ impl Client {
         let server = Url::parse(settings.key("serverUrl").text()).ok()?;
         let origin = server.origin().ascii_serialization();
         let key = settings.key("workerKey").text().trim();
-        if !matches!(origin.as_str(), "https://garlicsaves.com" | "https://supporter.garlicsaves.com")
-            || !server.username().is_empty() || server.password().is_some()
-            || key.is_empty() || settings.key("installationId").text().trim().is_empty() {
+        let installation = settings.key("installationId").text().trim();
+        if !HOSTS.contains(&origin.as_str()) || !server.username().is_empty() || server.password().is_some()
+            || key.is_empty() || installation.is_empty() {
             return None;
         }
-        Some(Self { origin, key: key.into(), proxy: settings.key("proxyUrl").string() })
+        Some(Self { origin, key: key.into(), installation: installation.into(), proxy: settings.key("proxyUrl").string() })
     }
 
     fn request(&self, action: &str, body: Option<&Value>) -> Result {
-        let url = format!("{}/api/v1/cloud/{action}", self.origin);
-        let request = match body {
-            Some(data) => Request::post_json(&url, &self.proxy, 45, data),
-            None => Request::get(&url, &self.proxy, 15),
+        let mut url = format!("{}/api/v1/cloud/{action}", self.origin);
+        let mut moved = false;
+        let response = loop {
+            let request = match body {
+                Some(data) => Request::post_json(&url, &self.proxy, 45, data),
+                None => Request::get(&url, &self.proxy, 15),
+            };
+            let response = request.header("X-Worker-Key", &self.key).header("X-Installation-Id", &self.installation)
+                .header("Cache-Control", "no-store")
+                .send_without_redirect().map_err(|_| Error::new("Could not reach GarlicSaves."))?;
+            // The key only follows GarlicSaves from one of its own addresses to the other.
+            let next = Url::parse(&url).ok().and_then(|from| from.join(response.header("location")).ok());
+            match next {
+                Some(next) if !moved && matches!(response.status, 301 | 302 | 303 | 307 | 308)
+                    && HOSTS.contains(&next.origin().ascii_serialization().as_str())
+                    && next.path().trim_end_matches('/') == format!("/api/v1/cloud/{action}") => {
+                    url = next.into();
+                    moved = true;
+                }
+                _ => break response,
+            }
         };
-        let response = request.header("X-Worker-Key", &self.key).header("Cache-Control", "no-store")
-            .send_without_redirect().map_err(|_| Error::new("Could not reach GarlicSaves."))?;
-        if response.status == 404 && body.is_none() {
+        let status = response.status;
+        if status == 404 && body.is_none() {
             return Ok(Value::Null);
         }
         let ok = response.ok();
-        let data: Value = serde_json::from_str(&response.text(2 * 1024 * 1024)?)?;
-        if !ok {
+        let data: Value = serde_json::from_str(&response.text(2 * 1024 * 1024)?).unwrap_or_default();
+        if !ok || !data.is_object() {
             let message = data.key("error").text();
-            bail!("{}", if message.is_empty() { "Cloud backup unavailable." } else { message });
+            let message = if message.is_empty() { format!("Cloud backup unavailable (HTTP {status}).") } else { message.into() };
+            return Err(Error::coded(if matches!(status, 401 | 403) { "refused" } else { "" }, message));
         }
         Ok(data)
     }
@@ -267,15 +320,20 @@ impl Client {
         result
     }
 
-    pub fn restore(&self, id: &str, accounts: &[String], title: &str, folder: &Path, cancel: &Cancel, progress: impl Fn(u64)) -> Result<Vec<Import>> {
+    /// Any backup as a file, also one that was added on the website.
+    pub fn save(&self, id: &str, path: &Path, cancel: &Cancel, progress: impl Fn(u64)) -> Result<()> {
         if !files::hex_name(id, 32) {
             bail!("Choose a backup first.");
         }
         let list = self.list()?;
-        let item = crate::js::list(list.key("backups")).iter().find(|item| {
-            item.key("id").text() == id && item.key("title_id").text() == title
-                && item.key("state").text() == "ready" && item.key("name").text().ends_with(".gsbackup")
-        }).ok_or_else(|| Error::new("This backup is unavailable for this game."))?;
+        let item = crate::js::list(list.key("backups")).iter()
+            .find(|item| item.key("id").text() == id && item.key("state").text() == "ready")
+            .ok_or_else(|| Error::new("This backup is no longer on GarlicSaves."))?;
+        self.fetch(item, path, cancel, progress).inspect_err(|_| { let _ = std::fs::remove_file(path); })
+    }
+
+    fn fetch(&self, item: &Value, path: &Path, cancel: &Cancel, progress: impl Fn(u64)) -> Result<()> {
+        let id = item.key("id").text();
         let size = item.key("size_bytes").as_u64().filter(|size| (1..=MAX).contains(size))
             .ok_or_else(|| Error::new("Invalid backup size."))?;
         cancel.check()?;
@@ -286,8 +344,7 @@ impl Client {
         if !response.ok() {
             bail!("Could not download the cloud backup.");
         }
-        let path = folder.join("download.gsbackup");
-        let mut output = File::create_new(&path)?;
+        let mut output = File::create_new(path)?;
         let mut stream = response.reader().take(size + 1);
         let mut block = vec![0; 256 * 1024];
         let mut received = 0;
@@ -307,6 +364,20 @@ impl Client {
         }
         if received != size { bail!("Incomplete cloud backup."); }
         drop(output);
+        Ok(())
+    }
+
+    pub fn restore(&self, id: &str, accounts: &[String], title: &str, folder: &Path, cancel: &Cancel, progress: impl Fn(u64)) -> Result<Vec<Import>> {
+        if !files::hex_name(id, 32) {
+            bail!("Choose a backup first.");
+        }
+        let list = self.list()?;
+        let item = crate::js::list(list.key("backups")).iter().find(|item| {
+            item.key("id").text() == id && item.key("title_id").text() == title
+                && item.key("state").text() == "ready" && item.key("name").text().ends_with(".gsbackup")
+        }).ok_or_else(|| Error::new("This backup is unavailable for this game."))?;
+        let path = folder.join("download.gsbackup");
+        self.fetch(item, &path, cancel, progress)?;
         let images = folder.join("images");
         std::fs::create_dir(&images)?;
         unpack(accounts, title, &path, &images, cancel)
@@ -412,6 +483,11 @@ mod tests {
         assert!(storage_url("https://garlicsaves-backups.linodeobjects.com/pilot/other", &id).is_err());
         let settings = json!({"serverUrl": "https://example.org", "workerKey": "fixture", "installationId": "test"});
         assert!(Client::new(&settings).is_none());
+        assert_eq!(state(&settings)["state"], "otherServer");
+        assert_eq!(state(&json!({"serverUrl": HOSTS[0], "workerKey": "", "installationId": ""}))["state"], "signedOut");
+        assert_eq!(backup_name("PPSA00000", "gsbackup"), "PPSA00000.gsbackup");
+        assert!(backup_name("PPSA01547", "gsbackup").ends_with(" - PPSA01547.gsbackup"));
+        assert_eq!(backup_name("", "zip"), "LocalFolder.zip");
         let manifest = Manifest { title: "PPSA12345".into(), owner: owner(ACCOUNT),
             files: vec![Slot { name: "../escape".into(), size: 1 }] };
         assert!(validate(&manifest).is_err());

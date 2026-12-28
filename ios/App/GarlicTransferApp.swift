@@ -3732,7 +3732,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
     @State private var updateNotice:PublicUpdateNotice?
     @State private var openUpdaterAfterNotice=false
     @State private var tab: MobileTab = .home
-    private enum SettingsPage:Hashable {case updates,garlicSaves,localWorker,accounts,appearance,appIcon,network,diagnostics,language,background,files,experimental,support,credits,fonts,legal}
+    private enum SettingsPage:Hashable {case updates,garlicSaves,cloud,localWorker,accounts,appearance,appIcon,network,diagnostics,language,background,files,experimental,support,credits,fonts,legal}
     @State private var settingsPath:[SettingsPage]=[]
     @State private var showGarlicSavesStats=false
     @State private var showManual = false
@@ -4799,6 +4799,8 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             }
             Section("Import") {
                 Button {openSmartImport()} label:{Label("Smart Import",systemImage:"tray.and.arrow.down")}.disabled(!model.canManageSaves)
+                // GarlicTransfer Enhanced 0.7.0: the backups that GarlicSaves keeps online.
+                Button {openSettings(.cloud)} label:{Label("Cloud backups",systemImage:"icloud")}
                 Button {openImport(.files)} label: { Label("Import files",systemImage:"folder.badge.plus") }.disabled(model.busy)
                 if model.operation != .decrypt && model.items.contains(where:{$0.phase=="done" && ($0.operation == .encrypt || $0.operation == .resign) && model.resultURL($0) != nil}) {
                     Button {handoff=HandoffDraft(operation:.decrypt)} label:{Label("Decrypt encrypted saves",systemImage:"lock.open")}
@@ -5335,6 +5337,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         case .updates: return AnyView(AppUpdatesView(monitor:updates))
         case .garlicSaves: return AnyView(garlicSavesSettings)
         case .localWorker: return AnyView(LocalJBWorkerSettingsView(model:model).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)))
+        case .cloud: return AnyView(CloudBackupsView(model:model).modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)))
         case .accounts: return AnyView(accountSettings)
         case .appearance: return AnyView(appearanceSettings)
         case .appIcon: return AnyView(AppIconSettingsView().modifier(EBTListStyle(enabled:usesEBT && model.paletteColor("background")==nil,skinBackground:skinListBackground)))
@@ -5387,6 +5390,9 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                     settingsRow("Contribute as a Worker",symbol:"heart.circle")
                 }
                 if model.officialHostedQueue {
+                    NavigationLink(value:SettingsPage.cloud) {
+                        settingsRow("Cloud backups",symbol:"icloud")
+                    }
                     Button {showGarlicSavesStats=true} label:{
                         settingsRow("GarlicSaves Stats",symbol:"chart.bar.xaxis")
                     }

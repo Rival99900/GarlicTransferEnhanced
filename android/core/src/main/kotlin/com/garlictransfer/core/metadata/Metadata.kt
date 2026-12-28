@@ -452,6 +452,14 @@ object Metadata {
             ConsoleUser(id = id, name = name)
         }
 
+    /** The PSN account of each user of the console, as the desktop app writes it (16 hexadecimal characters). */
+    fun readAccounts(db: SqlDb): Map<String, String> =
+        db.query("SELECT user_id, uuid, account_id FROM user_info_tbl") { row ->
+            val uuid = row.getString(1)?.trim()?.lowercase()?.takeIf { it.matches(Regex("[0-9a-f]{16}")) && it.any { digit -> digit != '0' } }
+            val account = uuid ?: if (row.isNull(2) || row.getLong(2) == 0L) null else "%016x".format(row.getLong(2))
+            row.getLong(0).toString(16).padStart(8, '0') to account
+        }.mapNotNull { (user, account) -> account?.let { user to it } }.toMap()
+
     internal fun resolveUploadLayout(
         row: DirEntryRow,
         uploadEntry: EntryManifest,

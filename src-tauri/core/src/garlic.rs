@@ -198,6 +198,9 @@ fn plan(raw: &str) -> &'static str {
         "one_time" | "onetime" | "one_off" | "oneoff" => "oneTime",
         "day_pass" | "daypass" | "24h" | "24_hour" | "24_hour_pass" | "pass_24h" => "dayPass",
         "supporter" | "supporter_65" | "supporter_65_days" => "supporter",
+        // The passes of December 2026: 120 and 365 days.
+        _ if ["120", "four_month", "4_month"].iter().any(|word| kind.contains(word)) => "fourMonths",
+        _ if ["365", "annual", "year"].iter().any(|word| kind.contains(word)) => "annual",
         "single" | "single_use" | "pack" | "job_pack" | "jobs_pack" => "singleUse",
         _ => match kind.strip_suffix("_jobs").or_else(|| kind.strip_suffix("_job")) {
             Some(number) if !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()) => "singleUse",
@@ -238,8 +241,8 @@ pub fn membership(account: &Value, now: f64) -> Value {
         return json!({ "state": "none", "plan": plan });
     }
     let left = expires.map(|expires| (expires - now).max(0.0));
-    let span = match plan { "monthly" | "oneTime" => 30.0, "dayPass" => 1.0, "supporter" => 65.0, _ => 0.0 } * DAY;
-    let one_payment = ["oneTime", "singleUse", "dayPass", "supporter"].contains(&plan);
+    let span = match plan { "monthly" | "oneTime" => 30.0, "dayPass" => 1.0, "supporter" => 65.0, "fourMonths" => 120.0, "annual" => 365.0, _ => 0.0 } * DAY;
+    let one_payment = ["oneTime", "singleUse", "dayPass", "supporter", "fourMonths", "annual"].contains(&plan);
     json!({
         "state": if active { "active" } else { "expired" },
         "plan": plan,
@@ -285,7 +288,7 @@ pub fn read_account(settings: &Value) -> Value {
 
 /// The GarlicSaves page to get or to manage the Priority Queue.
 pub fn priority_page(kind: &str, server: &str) -> Result<String> {
-    let page = match kind { "get" => "/donate/priority", "manage" => "/account", _ => bail!("Unknown GarlicSaves page.") };
+    let page = match kind { "get" => "/plans/priority", "manage" => "/account", _ => bail!("Unknown GarlicSaves page.") };
     Ok(origin(server) + page)
 }
 
@@ -293,7 +296,8 @@ pub fn priority_page(kind: &str, server: &str) -> Result<String> {
 pub fn priority_allows(address: &str, server: &str) -> bool {
     let Ok(url) = url::Url::parse(address) else { return false };
     let host = url.host_str().unwrap_or("");
-    url.scheme() == "https" && (url.origin().ascii_serialization() == origin(server)
+    // The plans of GarlicSaves are on their own address.
+    url.scheme() == "https" && (url.origin().ascii_serialization() == origin(server) || host == "supporter.garlicsaves.com"
         || ["stripe.com", "stripe.network"].iter().any(|stripe| host == *stripe || host.ends_with(&format!(".{stripe}"))))
 }
 
@@ -385,6 +389,6 @@ mod tests {
         assert_eq!((&membership(&pack, now)["state"], &membership(&pack, now)["usedUp"]), (&json!("expired"), &json!(true)));
         assert_eq!(membership(&parse_account(&json!({ "username": "a", "supporter": false })).unwrap(), now)["state"], "none");
         assert!(priority_allows("https://checkout.stripe.com/x", DEFAULT) && !priority_allows("https://stripe.com.evil.org", DEFAULT));
-        assert_eq!(priority_page("get", "http://other").unwrap(), "https://garlicsaves.com/donate/priority");
+        assert_eq!(priority_page("get", "http://other").unwrap(), "https://garlicsaves.com/plans/priority");
     }
 }

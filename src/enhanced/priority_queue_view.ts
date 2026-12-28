@@ -44,30 +44,31 @@
     const items = [t('Your jobs go through the priority queue, even when the free queue is full or closed'),
       info?.allowance ? t`Up to ${info.allowance.limit} successful API jobs, PPR included; failed jobs do not count`
         : t('Only successful API jobs count; the keys of a transfer or a pairing (PPR) are one job'),
-      t('At most 15 jobs a minute')];
+      t('At most 15 jobs a minute'), t('25 GB to keep your saves online, in the Library')];
+    if (info?.allowance || info?.plan === 'dayPass') items.pop();
     for (const text of items) list.append(el(document, 'li', '', text));
     return list;
   }
 
   // Function = Offer
-  // The three GarlicSaves plans, as the priority page shows them since
-  // 16/12/2026: Good, Better (the most popular), Best.
+  // The three GarlicSaves plans, as its page shows them since 27/12/2026.
+  // The shorter passes (24 hours, 65 days) are still sold there.
   function offer(document, t) {
     const plans = el(document, 'div', 'priority-plans');
-    const plan = (tier, name, price, period, detail, featured?) => {
-      const box = el(document, 'div', `priority-plan${featured ? ' featured' : ''}`);
+    const plan = (name, price, period, detail, tag = '') => {
+      const box = el(document, 'div', `priority-plan${tag ? ' featured' : ''}`);
       const head = el(document, 'div', 'priority-plan-head');
-      head.append(el(document, 'span', 'priority-plan-tier', tier));
-      if (featured) head.append(el(document, 'span', 'priority-plan-tag', t('Most popular')));
+      head.append(el(document, 'span', 'priority-plan-name', name));
+      if (tag) head.append(el(document, 'span', 'priority-plan-tag', tag));
       const cost = el(document, 'div', 'priority-plan-cost');
       cost.append(el(document, 'strong', 'priority-plan-price', price), el(document, 'span', 'priority-plan-period', period));
-      box.append(head, el(document, 'span', 'priority-plan-name', name), cost, el(document, 'small', 'priority-plan-detail', detail));
+      box.append(head, cost, el(document, 'small', 'priority-plan-detail', detail));
       return box;
     };
     plans.append(
-      plan(t('Good'), t('24-hour pass'), '$3', t('one time'), t('Up to 100 successful API jobs during 24 hours, PPR included. No renewal, not refundable.')),
-      plan(t('Better'), t('Unlimited for 30 days'), '$5', t('for 30 days'), t('Unlimited successful API jobs, about $0.17 a day. As a subscription or once.'), true),
-      plan(t('Best'), t('Supporter for 65 days'), '$10', t('for 65 days'), t('60 days plus 5 bonus days: everything in Better, a Supporter Discord role and closer support.')),
+      plan(t('Monthly plan'), '$5', t('for 30 days'), t('Unlimited successful API jobs and 25 GB of cloud backups. As a subscription or once.')),
+      plan(t('Four months'), '$15', t('for 120 days'), t('Everything in the monthly plan for 25% less, with a Supporter Discord role and closer support. No renewal.')),
+      plan(t('One year'), '$39.99', t('for 365 days'), t('Everything in the monthly plan for 33% less, with a Supporter Discord role and closer support. No renewal.'), t('Best price')),
     );
     return plans;
   }
@@ -121,6 +122,7 @@
   function planName(t, plan) {
     return plan === 'monthly' ? t('Monthly plan') : plan === 'oneTime' ? t('One-time plan')
       : plan === 'dayPass' ? t('24-hour pass') : plan === 'supporter' ? t('Supporter for 65 days')
+        : plan === 'fourMonths' ? t('Four months') : plan === 'annual' ? t('One year')
         : plan === 'singleUse' ? t('Single-use pack') : t('Priority plan');
   }
 
@@ -130,7 +132,7 @@
     if (info.state === 'expired') return t('Priority has ended. Renew it on GarlicSaves to get priority again.');
     if (info.plan === 'dayPass') return t('A 24-hour pass does not renew. Get another one when it ends or its jobs run out.');
     if (info.plan === 'supporter') return t('The Supporter plan does not renew. Renew it before the end date to keep priority.');
-    if (info.plan === 'oneTime') return t('This plan does not renew. Renew it before the end date to keep priority.');
+    if (['oneTime', 'fourMonths', 'annual'].includes(info.plan)) return t('This plan does not renew. Renew it before the end date to keep priority.');
     if (info.plan === 'singleUse') return t('A single-use pack ends when its jobs run out. Get another plan on GarlicSaves then.');
     if (info.autoRenew === true) return t('Your plan renews automatically. Manage or cancel opens your GarlicSaves account, where you can cancel it; priority stays until the end date.');
     if (info.autoRenew === false) return t('Automatic renewal is off. Priority stays until the end date.');
@@ -190,7 +192,7 @@
         rows.append(account);
       }
       if (info.expiresAt) rows.append(row(document, active ? t('Ends on') : t('Ended on'), dateText(info.expiresAt, language, info.plan === 'dayPass')));
-      if (!['oneTime', 'singleUse', 'dayPass', 'supporter'].includes(info.plan) && (info.plan === 'monthly' || info.autoRenew !== null)) {
+      if (!['oneTime', 'singleUse', 'dayPass', 'supporter', 'fourMonths', 'annual'].includes(info.plan) && (info.plan === 'monthly' || info.autoRenew !== null)) {
         const value = info.autoRenew === true ? t('On') : info.autoRenew === false ? t('Off') : t('Not verified');
         rows.append(row(document, t('Automatic renewal'), value, info.autoRenew === true ? 'on' : ''));
       }
@@ -204,7 +206,7 @@
     if (status?.checked) parts.push(el(document, 'p', 'priority-checked', t`Checked at ${dateText(status.checked, language)} ${new Date(status.checked).toLocaleTimeString(language || undefined, { hour: '2-digit', minute: '2-digit' })}`));
     body.replaceChildren(...parts);
     if (get) {
-      const renew = state === 'expired' || (state === 'active' && (['oneTime', 'dayPass', 'supporter', 'singleUse'].includes(info.plan) || info.autoRenew === false));
+      const renew = state === 'expired' || (state === 'active' && (['oneTime', 'dayPass', 'supporter', 'singleUse', 'fourMonths', 'annual'].includes(info.plan) || info.autoRenew === false));
       get.textContent = renew ? t('Renew priority') : t('Get priority');
       get.hidden = state === 'active' && !renew;
     }

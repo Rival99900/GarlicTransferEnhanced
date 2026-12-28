@@ -294,7 +294,7 @@ for (const layout of ['cmp', 'classic']) test(`${layout} game Actions include hi
   f.el('mySavesSearch').dispatchEvent(new f.window.Event('input'));
   assert.equal(f.tree.querySelectorAll('.cmp-file').length, 4);
   assert.deepEqual((await f.gameMenu()).map(button => button.textContent),
-    ['Decrypt all & edit', 'Decrypt all and export', 'Resign all', 'Export all', 'Upload all to PS5']);
+    ['Decrypt all & edit', 'Decrypt all and export', 'Resign all', 'Export all', 'Upload to cloud', 'Upload all to PS5']);
   f.document.dispatchEvent(new f.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   f.tree.querySelector('.cmp-file-actions').click();
   assert.ok([...f.document.querySelectorAll('.cmp-context button')].some(button => button.textContent === 'Replace'));

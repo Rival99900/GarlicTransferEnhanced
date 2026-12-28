@@ -48,6 +48,9 @@ import com.garlictransfer.android.ui.components.ConfirmDialog
 import com.garlictransfer.android.ui.components.EmptyState
 import com.garlictransfer.android.ui.components.SectionCard
 import com.garlictransfer.android.ui.components.formatBytes
+import com.garlictransfer.core.Titles
+import com.garlictransfer.core.cloud.CloudBundle
+import com.garlictransfer.core.cloud.CloudState
 import com.garlictransfer.core.localsaves.LocalEntry
 import com.garlictransfer.core.localsaves.LocalSaves
 import java.io.File
@@ -188,7 +191,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 }
 
 @Composable
-fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
+fun LibraryScreen(onSettings: () -> Unit = {}, vm: LibraryViewModel = viewModel(), cloud: CloudViewModel = viewModel()) {
     val ui = vm.ui
     val snackbar = LocalSnackbarHostState.current
     LaunchedEffect(Unit) { vm.refresh() }
@@ -196,6 +199,13 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
         ui.message?.let {
             snackbar.showSnackbar(it)
             vm.consumeMessage()
+        }
+    }
+
+    LaunchedEffect(cloud.ui.message) {
+        cloud.ui.message?.let {
+            snackbar.showSnackbar(it)
+            cloud.consumeMessage()
         }
     }
 
@@ -261,6 +271,7 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
                 ) { Text(stringResource(R.string.library_restore_button)) }
             }
         }
+        item { CloudCard(cloud, onSettings, onRestored = vm::refresh) }
         if (ui.loaded && ui.entries.isEmpty()) {
             item { EmptyState(Icons.Outlined.FolderOff, stringResource(R.string.library_empty)) }
         }
@@ -269,6 +280,9 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel()) {
                 entry = entry,
                 expanded = entry.id in ui.expanded,
                 onToggle = { vm.toggleExpanded(entry.id) },
+                // GarlicSaves keeps them for the members of its Priority Queue.
+                onCloud = ui.selectedProfile?.takeIf { (cloud.ui.cloud as? CloudState.Ready)?.member == true && cloud.ui.work == null && CloudBundle.isTitle(entry.title) }
+                    ?.let { profile -> { cloud.upload(profile, entry) } },
                 onExport = { filename ->
                     pendingExport = entry.id to filename
                     exportLauncher.launch(null)
@@ -326,13 +340,14 @@ private fun LibraryEntryCard(
     entry: LocalEntry,
     expanded: Boolean,
     onToggle: () -> Unit,
+    onCloud: (() -> Unit)?,
     onExport: (String) -> Unit,
     onReplace: (String) -> Unit,
 ) {
     SectionCard(onClick = onToggle) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(entry.title, style = MaterialTheme.typography.titleMedium)
+                Text(Titles.label(entry.title), style = MaterialTheme.typography.titleMedium)
                 Text(
                     pluralStringResource(R.plurals.library_entry_details, entry.files.size, entry.owner, entry.files.size, formatBytes(entry.files.sumOf { it.size })),
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -347,6 +362,7 @@ private fun LibraryEntryCard(
             )
         }
         if (expanded) {
+            if (onCloud != null) OutlinedButton(onClick = onCloud, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cloud_upload)) }
             entry.files.forEach { file ->
                 Column(
                     modifier = Modifier

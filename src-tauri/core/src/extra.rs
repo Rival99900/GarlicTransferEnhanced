@@ -90,17 +90,19 @@ impl App {
                 Ok(result)
             }
             // ---- GarlicSaves ----
-            "garlic:cloud-list" => match crate::cloud::Client::new(&self.load()) {
-                Some(client) => client.list().map(|mut answer| {
-                    let names: serde_json::Map<String, Value> = list(answer.key("backups")).iter()
-                        .map(|item| item.key("title_id").text().to_uppercase()).filter(|title| !title.is_empty())
-                        .map(|title| (title.clone(), titles::title_name(&title))).filter(|(_, name)| name != "Unknown title")
-                        .map(|(title, name)| (title, name.into())).collect();
-                    if answer.is_object() { answer["names"] = names.into() }
-                    answer
-                }),
-                None => Ok(Value::Null),
-            },
+            "garlic:cloud-list" => {
+                let mut answer = crate::cloud::state(&self.load());
+                let state = answer.key("state").text().to_string();
+                if !["ok", "signedOut"].contains(&state.as_str()) {
+                    self.say(&format!("[cloud] GarlicSaves cloud: {state} {}", answer.key("error").text()));
+                }
+                let names: serde_json::Map<String, Value> = list(answer.key("backups")).iter()
+                    .map(|item| item.key("title_id").text().to_uppercase()).filter(|title| !title.is_empty())
+                    .map(|title| (title.clone(), titles::title_name(&title))).filter(|(_, name)| name != "Unknown title")
+                    .map(|(title, name)| (title, name.into())).collect();
+                answer["names"] = names.into();
+                Ok(answer)
+            }
             "garlic:cloud-delete" => crate::cloud::Client::new(&self.load())
                 .ok_or_else(|| Error::new("Sign in to GarlicSaves first."))?.delete(first.text()),
             "enhanced:garlic-status" => Ok(self.garlic_status(first.key("force") == &Value::Bool(true))),

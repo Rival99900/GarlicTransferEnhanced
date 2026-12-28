@@ -1635,8 +1635,7 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
   color: #fff;
 }
 
-/* The three plans, as on garlicsaves.com/donate/priority: Good, Better
- * (highlighted, the most popular), Best. */
+/* The three plans, as on garlicsaves.com/plans/priority. */
 .priority-card .priority-plans {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
@@ -1665,18 +1664,6 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-}
-
-.priority-card .priority-plan-tier {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-
-.priority-card .priority-plan.featured .priority-plan-tier {
-  color: var(--gold);
 }
 
 .priority-card .priority-plan-tag {
@@ -3793,6 +3780,89 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   overflow-wrap: anywhere;
 }
 
+.se-trophies .se-card-head {
+  flex-wrap: wrap;
+}
+
+.se-trophy-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.se-trophy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+}
+
+.se-trophy.se-changed {
+  border-color: color-mix(in srgb, var(--se-accent) 70%, var(--border));
+  background: color-mix(in srgb, var(--se-accent) 10%, var(--bg-input));
+}
+
+.se-trophy-main {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.se-trophy-main input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--se-accent);
+}
+
+.se-trophy-main .se-icon {
+  width: 24px;
+  height: 24px;
+  color: color-mix(in oklab, var(--se-accent) 82%, var(--text));
+}
+
+.se-trophy-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.se-trophy-more .se-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.se-trophy-more[aria-expanded="true"] {
+  border-color: var(--se-accent);
+}
+
+.se-trophy-pieces {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 4px;
+  max-height: 260px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.se-trophy-pieces[hidden] {
+  display: none;
+}
+
+.se-trophies .se-tip {
+  margin-top: 12px;
+}
+
 /* ── Items ── */
 .se-items-view,
 .se-add-view {
@@ -5210,9 +5280,25 @@ body[data-layout="cmp"] .sidebar > .nav {
   overflow-wrap: anywhere;
 }
 
-.cloud-card .cloud-game h4 small {
+.cloud-card .cloud-send {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cloud-card .cloud-send label {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.cloud-card .cloud-send select {
+  width: 100%;
+}
+
+.cloud-card .cloud-error {
   color: var(--text-3);
-  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
 .cloud-card .cloud-row {
@@ -5222,6 +5308,12 @@ body[data-layout="cmp"] .sidebar > .nav {
   gap: 8px 12px;
   padding: 8px 0;
   border-top: 1px solid var(--border);
+}
+
+.cloud-card .cloud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
 .cloud-card .cloud-note {
