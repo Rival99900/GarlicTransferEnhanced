@@ -221,13 +221,15 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   ZIPu.
 - Editor uložených her: dešifrování, úprava souborů, šifrování, nové podepsání
   pro jiný účet, ReRegion.
-- **Cloudové zálohy**: členové GarlicSaves Priority Queue mají 25 GB na
+- **Cloudové zálohy** (PC, Android, iOS): členové GarlicSaves Priority Queue mají 25 GB na
   šifrované uložené hry online, bez PlayStation Plus. Soubory jdou na
   GarlicSaves, nikdy k Sony.
 - Stránka **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (uložené hry PS4 a PS5).

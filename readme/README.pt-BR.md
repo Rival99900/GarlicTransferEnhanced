@@ -225,13 +225,15 @@ primeira é a **0.4.30**.
   descriptografada.
 - Editor de saves: descriptografar, editar arquivos, criptografar, reassinar
   para outra conta, ReRegion.
-- **Backups na nuvem**: membros da Priority Queue do GarlicSaves têm 25 GB
+- **Backups na nuvem** (PC, Android, iOS): membros da Priority Queue do GarlicSaves têm 25 GB
   para guardar os saves criptografados online, sem PlayStation Plus. Os
   arquivos vão para o GarlicSaves, nunca para a Sony.
 - Página **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (saves de PS4 e PS5). Atributos,

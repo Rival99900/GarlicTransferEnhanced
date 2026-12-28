@@ -180,6 +180,19 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **Devil May Cry 4 Special Edition** (`DevilMayCry4.DAT`): the places of the values from [DDMK](https://github.com/serpentiem/ddmk) by serpentiem (zlib), checked on real saves.
 - **The Witcher 3, cheats**: the game keeps its own cheats in the save. God mode is one bit of the immortality of Geralt; stamina, horse, bombs, bolts, critical hits and adrenaline are facts of the quest system (`debug_fact_...`). Unticking one removes it.
 
+## Assassin's Creed, Wuchang and 7 Days to Die (0.7.0)
+
+- **Assassin's Creed** (`anvil/`): every game keeps blocks packed with LZO2A (PS4) or Kraken
+  (PS5), or stored as they are, a checksum for each block, then a tree of objects where a value is
+  found by the hash of its name. The files `<game>.br` hold the numbers of a complete game
+  (no name, no account), `<game>.json` the names of the items when they are known.
+- **Wuchang: Fallen Feathers** (`maingameN.sav`): ten bytes of date, zlib chunks of Unreal
+  Engine, the date again. Inside is one JSON text, changed in place.
+- **7 Days to Die** (PS4): `primary.ttp` (version 35), `main.ttw`, `gameOptions.sdf`,
+  `saveDataInfo.bin` (the size of every file, written again) and `achievements.bin`.
+- **Assassin's Creed Chronicles**: encrypted in blocks of 16 bytes with a key that nobody has
+  published. Status `locked`.
+
 ## Running an editor by hand
 
 ```

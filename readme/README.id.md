@@ -227,13 +227,15 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   didekripsi.
 - Editor save: dekripsi, edit file, enkripsi, tanda tangan ulang untuk akun lain,
   ReRegion.
-- **Cadangan cloud**: anggota Priority Queue GarlicSaves mendapat 25 GB untuk
+- **Cadangan cloud** (PC, Android, iOS): anggota Priority Queue GarlicSaves mendapat 25 GB untuk
   menyimpan save terenkripsi secara online, tanpa PlayStation Plus. File
   dikirim ke GarlicSaves, tidak pernah ke Sony.
 - Halaman **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (save PS4 dan PS5). Atribut,

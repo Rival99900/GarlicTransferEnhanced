@@ -223,13 +223,15 @@ sürüm **0.4.30**'dur.
   yerel kitaplık.
 - Kayıt düzenleyici: şifre çözme, dosyaları düzenleme, şifreleme, başka bir hesap
   için yeniden imzalama, ReRegion.
-- **Bulut yedekleri**: GarlicSaves Priority Queue üyeleri, PlayStation Plus
+- **Bulut yedekleri** (PC, Android, iOS): GarlicSaves Priority Queue üyeleri, PlayStation Plus
   olmadan şifreli kayıtlarını çevrimiçi saklamak için 25 GB alır. Dosyalar
   GarlicSaves’e gider, asla Sony’ye gitmez.
 - **Save Editor** sayfası: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (PS4 ve PS5 kayıtları).

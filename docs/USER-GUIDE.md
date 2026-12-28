@@ -288,13 +288,18 @@ For members of the GarlicSaves Priority Queue, signed in to GarlicSaves in the a
 files are kept on GarlicSaves, not on the servers of Sony, and need no PlayStation Plus.
 
 - **Send**: in the **Library**, right-click a game or a save, or open its **Actions**, then
-  **Upload to cloud**. The save goes as it is, encrypted for your PS5 account.
+  **Upload to cloud**. The save goes as it is, encrypted for your PS5 account, and is named
+  after its game (`Astro Bot - PPSA21567`).
 - **Cloud backups**, under the list, shows the space used out of 25 GB and each backup.
   **Restore** checks the game and the account, keeps a copy of the files it replaces, then
   asks whether to send the game to the PS5. **Delete** cannot be undone.
-- A file you sent from the website has no **Restore** button: the app does not know which
-  save it holds.
-- Without the Priority Queue, the card only says what it is.
+- **Save as a file** keeps a backup on this PC. It is the only choice for a file you added on
+  the website: the app does not know which save it holds.
+- The card is always there. When it is empty, it says why: not signed in, not a member, key
+  refused, another server, no connection.
+- **Android**: the same card is at the top of the **Library**. **iOS**: **Saves** →
+  **Cloud backups**; a restored save comes back among the encrypted saves, ready for the
+  upload to the PS5.
 
 ## Save Editor
 
@@ -302,9 +307,11 @@ The **Save Editor** page (Alt+8) edits the PS4 and PS5 saves of Grand Theft Auto
 VI and V, Need for Speed Rivals and Hot Pursuit Remastered, God of War (2018), Ragnarök
 with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
-Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher 3,
+Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Wuchang: Fallen
+Feathers, fifteen Assassin's Creed games, 7 Days to Die, The Witcher 3,
 Devil May Cry 1 to 3 (HD Collection) and 4 Special Edition, GTA: The Trilogy and twelve Resident Evil games.
-Devil May Cry 5, DmC, Need for Speed Payback, Heat and Unbound are listed but locked:
+Devil May Cry 5, DmC, Need for Speed Payback, Heat and Unbound and the three Assassin's
+Creed Chronicles are listed but locked:
 nobody has published their key yet. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
@@ -391,6 +398,34 @@ pages of their authors.
 - **Hot Pursuit Remastered** (`MUD64.8.NFS11Save`): bounty, records and paint. The file
   ends with 16 bytes that may be a signature: if the game refuses it, put the backup back.
 - Neither keeps the nitro in the save: no editor can make it infinite.
+
+### Assassin's Creed
+
+- Open the folder of one save (`AC20.SAV`, `ACB0.SAV`, `sce_sdmemory`, `ManualSave01`…).
+  A game with several heroes shows each of them under the title.
+- **From a complete game** (**Missions and collections** in the older games) adds what a
+  finished save holds and yours does not: skills, weapons, outfits, collectibles. What you
+  have stays.
+- From III to Syndicate the save only holds numbers for its items, and nobody has published
+  their names: they are listed as "Weapon 1", "Collectible 2".
+- The main story can be marked as finished up to Syndicate. The world itself is not changed:
+  keep the backup.
+- Shadows and Black Flag Resynced do not keep the health in the save.
+
+### Wuchang: Fallen Feathers
+
+- Open the save `gamedata` (`maingame0.sav`). **God mode** adds health, stamina and defence
+  on top of the level, as the skill tree does.
+- **Trophies** lists each trophy that a save can prepare. The counters stop one step before
+  the end: do it once in the game, and the trophy comes.
+
+### 7 Days to Die
+
+- PS4 version. The save of a world holds the player (`primary.ttp`), the clock (`main.ttw`)
+  and the rules (`gameOptions.sdf`). The save of the profile (`achievements.bin`) holds what
+  the trophies count: it is a separate save, edited the same way.
+- Chests are part of the blocks of the world: they stay as they are. Put items in the
+  backpack or the toolbelt.
 
 ### God of War
 

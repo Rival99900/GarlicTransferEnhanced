@@ -225,13 +225,15 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
 - Bibliotecă locală cu căutare, import, export și export ZIP decriptat.
 - Editor de salvări: decriptare, editarea fișierelor, criptare, resemnare pentru
   alt cont, ReRegion.
-- **Copii în cloud**: membrii GarlicSaves Priority Queue au 25 GB pentru
+- **Copii în cloud** (PC, Android, iOS): membrii GarlicSaves Priority Queue au 25 GB pentru
   salvările criptate online, fără PlayStation Plus. Fișierele ajung la
   GarlicSaves, niciodată la Sony.
 - Pagina **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (salvări PS4 și PS5). Atribute,

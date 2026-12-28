@@ -220,13 +220,15 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 - Lokalt bibliotek med søk, import, eksport og dekryptert ZIP-eksport.
 - Lagringsredigering: dekrypter, rediger filer, krypter, signer på nytt for en
   annen konto, ReRegion.
-- **Sikkerhetskopier i skyen**: medlemmer av GarlicSaves Priority Queue får 25
+- **Sikkerhetskopier i skyen** (PC, Android, iOS): medlemmer av GarlicSaves Priority Queue får 25
   GB til krypterte lagringer på nett, uten PlayStation Plus. Filene går til
   GarlicSaves, aldri til Sony.
 - Siden **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (PS4- og PS5-lagringer).

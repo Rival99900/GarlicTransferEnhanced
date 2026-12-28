@@ -237,13 +237,15 @@ primera es la **0.4.30**.
   descifrada.
 - Editor de partidas: descifrar, editar archivos, cifrar, re-firmar para otra
   cuenta, ReRegion.
-- **Copias en la nube**: los miembros de la Priority Queue de GarlicSaves
+- **Copias en la nube** (PC, Android, iOS): los miembros de la Priority Queue de GarlicSaves
   tienen 25 GB para guardar en línea sus partidas cifradas, sin PlayStation
   Plus. Los archivos van a GarlicSaves, nunca a Sony.
 - Página **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (guardados de PS4 y PS5).

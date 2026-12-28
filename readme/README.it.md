@@ -231,13 +231,15 @@ di GarlicTransfer e restano sopra la sua ultima versione, quindi la prima è la
   decifrata.
 - Editor dei salvataggi: decifra, modifica i file, cifra, ri-firma per un altro
   account, ReRegion.
-- **Backup nel cloud**: i membri della Priority Queue di GarlicSaves hanno 25
+- **Backup nel cloud** (PC, Android, iOS): i membri della Priority Queue di GarlicSaves hanno 25
   GB per tenere online i salvataggi cifrati, senza PlayStation Plus. I file
   vanno a GarlicSaves, mai a Sony.
 - Pagina **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (salvataggi PS4 e PS5).

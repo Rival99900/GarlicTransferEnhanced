@@ -239,13 +239,15 @@ première est donc la **0.4.30**.
 - Bibliothèque locale avec recherche, import, export et export ZIP déchiffré.
 - Éditeur de saves : déchiffrer, modifier les fichiers, chiffrer, re-signer
   pour un autre compte, ReRegion.
-- **Sauvegardes cloud** : les membres de la Priority Queue de GarlicSaves ont
+- **Sauvegardes cloud** (PC, Android, iOS) : les membres de la Priority Queue de GarlicSaves ont
   25 Go pour garder leurs saves chiffrées en ligne, sans PlayStation Plus. Les
   fichiers vont chez GarlicSaves, jamais chez Sony.
 - Page **Save Editor** : Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (saves PS4 et PS5). Attributs,

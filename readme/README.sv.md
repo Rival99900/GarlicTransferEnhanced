@@ -223,13 +223,15 @@ numrering och ligger över dess senaste version, därför är den första **0.4.
 - Lokalt bibliotek med sökning, import, export och dekrypterad ZIP-export.
 - Sparredigerare: dekryptera, redigera filer, kryptera, signera om för ett annat
   konto, ReRegion.
-- **Molnbackuper**: medlemmar i GarlicSaves Priority Queue får 25 GB för
+- **Molnbackuper** (PC, Android, iOS): medlemmar i GarlicSaves Priority Queue får 25 GB för
   krypterade sparfiler online, utan PlayStation Plus. Filerna går till
   GarlicSaves, aldrig till Sony.
 - Sidan **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (PS4- och PS5-sparfiler).

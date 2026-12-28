@@ -224,13 +224,15 @@ GarlicTransfer і завжди вищі за його останню версі�
   розшифрованого ZIP.
 - Редактор збережень: розшифрування, редагування файлів, шифрування,
   перепідписання для іншого облікового запису, ReRegion.
-- **Хмарні копії**: учасники GarlicSaves Priority Queue мають 25 ГБ для
+- **Хмарні копії** (PC, Android, iOS): учасники GarlicSaves Priority Queue мають 25 ГБ для
   зашифрованих збережень онлайн, без PlayStation Plus. Файли надсилаються на
   GarlicSaves і ніколи до Sony.
 - Сторінка **Save Editor**: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
+  Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (збереження PS4 і PS5).

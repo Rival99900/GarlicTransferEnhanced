@@ -64,6 +64,8 @@ from your own jailbroken PS5.
   <img src="docs/images/save-editor-garage.webp" alt="Save Editor: the garage of a GTA VI save, with a car in 3D, its finish, its parts and its plate" width="49%">
   <img src="docs/images/save-editor-storage.webp" alt="Save Editor: the inventory and the storage of a Sekiro save, side by side" width="49%">
   <img src="docs/images/save-editor-gta5.webp" alt="Save Editor: the garage of a GTA V save, with a car in 3D in its real paint, the colours and the parts" width="49%">
+  <img src="docs/images/save-editor-creed.webp" alt="Save Editor: the items of an Assassin's Creed Valhalla save" width="49%">
+  <img src="docs/images/save-editor-trophies.webp" alt="Save Editor: the Trophies card of a Demon's Souls save, each trophy chosen on its own" width="49%">
   <img src="docs/images/cloud-backups.webp" alt="Library: the Cloud backups card, with the space used and the backups of each game" width="49%">
 </p>
 
@@ -229,14 +231,16 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - A **status strip** on every page: the transfer or the save job that runs, its
   progress, its speed and the time left.
 - **Cloud backups**: members of the GarlicSaves Priority Queue keep up to 25 GB of
-  encrypted saves online, without PlayStation Plus. Right-click a game or a save
-  of the Library to send it; the **Cloud backups** card shows the space used and
-  restores or deletes each one. The files go to GarlicSaves, never to Sony. From
-  GarlicTransfer 0.4.32.
+  encrypted saves online, without PlayStation Plus, on PC, Android and iOS. **Upload
+  to cloud** in the Library sends a game; the **Cloud backups** card shows the space
+  used, each backup by game (`Astro Bot - PPSA21567`), and restores it, saves it as a
+  file or deletes it. The files go to GarlicSaves, never to Sony. From GarlicTransfer
+  0.4.32.
 - **Save Editor** page: Grand Theft Auto VI and V, Need for Speed Rivals and Hot
   Pursuit Remastered, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
+  Phantom Blade Zero, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
+  Shadows and Black Flag Resynced), 7 Days to Die, The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
   (HD Collection) and 4 Special Edition, GTA III, Vice City and San Andreas (The Definitive Edition),
   and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 and the
   remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and PS5 saves.
@@ -251,6 +255,11 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     the mod shop, missions, Strangers and Freaks, collectibles, Director Mode.
   - **Need for Speed Rivals**: Speed Points, every racer and police car, upgrades,
     pursuit tech, Speedlists, plate.
+  - **Assassin's Creed**: health, money, resources, skill points, weapons, outfits,
+    collections, and everything a complete game has that yours does not.
+  - **Wuchang**: attributes, every weapon, outfit, spell and shrine, trophies one by one.
+    **7 Days to Die** (PS4): health, hunger, level, skills, items, clock and rules of the
+    world, what the trophies count.
   - **God of War**: runes with their stats and numbers to edit, talismans,
     enchantments, armour, resources, bestiary, Valhalla.
   - **Bloodborne**: blood gems and runes with their effects, the Gem Forge,
@@ -264,6 +273,8 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     reloading, difficulty, play time, bonuses, what a trophy asks for, and a
     repair for the Black Myth: Wukong saves whose values are out of the limits
     of the game.
+  - **Trophies** have their own card: choose them one by one, or only a part of one (a
+    ring, a record, a spell). The game gives the trophy itself when you play on.
   - The saves of the Library are listed by account, with the name of the PS5 user,
     and by slot, for every game. The one you choose is decrypted for you.
   - Each change is listed, and can be undone, before anything is written.
@@ -519,10 +530,13 @@ Every release lists them too.
 - GTA: The Trilogy save editors: [GTA-Trilogy-Definitive-Edition-SE](https://github.com/clokyyyy/GTA-Trilogy-Definitive-Edition-SE) by [@clokyyyy](https://github.com/clokyyyy) (MIT).
 - Grand Theft Auto V save editor: the places of the save, the vehicles, their parts and the names from [GtaVEditor](https://github.com/nikankad/GtaVEditor) by [@nikankad](https://github.com/nikankad) (Apache-2.0, see its [NOTICE](src-tauri/core/data/save-editors/gta-5/NOTICE)), the container of the PS4 save from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) (GPL-3.0).
 - Need for Speed Rivals save editor: the container of the save from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) (GPL-3.0).
+- Assassin's Creed save editors: the format of the saves from [ACBrotherhoodEditor](https://github.com/comradesean/ACBrotherhoodEditor) by [@comradesean](https://github.com/comradesean) (GPL-3.0). What the numbers of the later games mean was learned from the work of [@TpRedNinja](https://github.com/TpRedNinja), [@weicongx](https://github.com/weicongx), [@linzhouyu](https://github.com/linzhouyu), [@Necroarcano](https://github.com/Necroarcano) and [@Jenari-Dev](https://github.com/Jenari-Dev); no code of theirs is here.
+- Wuchang: Fallen Feathers save editor: the names of the items from [give_item_cmd_db](https://github.com/mattdavida/give_item_cmd_db) by [@mattdavida](https://github.com/mattdavida) (MIT).
+- 7 Days to Die save editor: the layout of a player from the work of [@Karlovsky120](https://github.com/Karlovsky120), [@gamerpaddy](https://github.com/gamerpaddy) (Unlicense) and [@RussDev7](https://github.com/RussDev7) (GPL-3.0).
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.
-- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts). This project is not affiliated with them.
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts, Ubisoft, 505 Games, The Fun Pimps). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

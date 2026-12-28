@@ -6,6 +6,44 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.7.0 (based on GarlicTransfer 0.4.32)
+
+### Additions
+- Save Editor, seventeen more games, 55 in all:
+  - Assassin's Creed (`anvil/`): II, Brotherhood, Revelations, III Remastered, Liberation,
+    IV Black Flag, Rogue, Unity, Syndicate, Origins, Odyssey, Valhalla, Mirage, Shadows and
+    Black Flag Resynced. One engine reads and writes them all: the container and its
+    compression (`stream.rs`), the tree of values (`tree.rs`), what changes between two
+    games (`titles.rs`), the bags (`bags.rs`, `items.rs`). A save is written back byte for
+    byte when nothing changes;
+  - Wuchang: Fallen Feathers (`wuchang.rs`), with the names of the items from
+    give_item_cmd_db by @mattdavida (MIT);
+  - 7 Days to Die, PS4 (`seven_days.rs`): player, clock and rules of the world, counters of
+    the trophies in the save of the profile, sizes in `saveDataInfo.bin` kept in step.
+- Assassin's Creed Chronicles China, India and Russia: listed as locked, with the reason.
+- Trophies card (`save_editor_views.ts`): each trophy is ticked on its own, whole or piece by
+  piece. 28 trophies of Demon's Souls, Dark Souls, Elden Ring and Nightreign are split by
+  kind of item or school of magic.
+- God mode for Demon's Souls, Dark Souls: Remastered, Dark Souls III, Elden Ring, Bloodborne
+  and Devil May Cry 4 Special Edition.
+- Cloud backups on Android (`core/cloud/`, `CloudCard.kt`, 25 languages) and iOS
+  (`CloudBackups.swift`, `CloudBackupsView.swift`, 5 languages), with the same files as the PC.
+- Resident Evil Requiem: names of the challenges, and the first ones added by updates.
+
+### Modifications
+- Cloud backups: named after the game, on the card and on GarlicSaves; **Save as a file** for
+  any backup; **Upload to cloud** in the Actions of a game.
+- Pictures of the items: rules of their own for the new games, one per kind when no word helps.
+- Support part of the Save Editor: ten more people.
+
+### Fixes
+- Cloud backups: the card was hidden when GarlicSaves gave no usable answer. It always shows,
+  with the reason. `X-Installation-Id` is sent, and the redirect from one address of
+  GarlicSaves to the other is followed once, never to anywhere else.
+- Demon's Souls: a stack above the limit of the item was lost at its first use. The limit of
+  each item comes from the table of the game, and a quick change repairs a save.
+- Library: the space used in the cloud follows the number format of the language.
+
 ## 0.6.5 (based on GarlicTransfer 0.4.32)
 
 ### Additions

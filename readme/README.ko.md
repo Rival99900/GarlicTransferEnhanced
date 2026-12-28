@@ -198,12 +198,12 @@ GarlicTransfer 0.4.32과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - 고른 사용자에게 여러 세이브를 한꺼번에 업로드.
 - 검색, 가져오기, 내보내기, 복호화된 ZIP 내보내기가 되는 로컬 라이브러리.
 - 세이브 편집기: 복호화, 파일 편집, 암호화, 다른 계정용 재서명, ReRegion.
-- **클라우드 백업**: GarlicSaves Priority Queue 회원은 PlayStation Plus 없이도 암호화된 세이브를
+- **클라우드 백업** (PC, Android, iOS): GarlicSaves Priority Queue 회원은 PlayStation Plus 없이도 암호화된 세이브를
   온라인에 25GB까지 보관할 수 있습니다. 파일은 GarlicSaves로만 가고 Sony로는 가지 않습니다.
 - **Save Editor** 페이지: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (PS4·PS5 세이브). 능력치, 3D 그림이 있는 모든
