@@ -964,7 +964,15 @@ public final class WorkerClient: @unchecked Sendable {
             if Task.isCancelled { throw CancellationError() }
             throw WorkerError.submissionUnconfirmed("pairing transport error \((error as NSError).code); reconnect cooldown 120 seconds")
         }
-        if http.statusCode==429 {throw await WorkerAPILimits.shared.throttleSubmission(origin:origin,retryAfter:http.value(forHTTPHeaderField:"Retry-After"))}
+        if http.statusCode==429 {
+            let throttle=await WorkerAPILimits.shared.throttleSubmission(origin:origin,retryAfter:http.value(forHTTPHeaderField:"Retry-After"))
+            let response=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any]
+            if let message=response?["error"] as? String,
+               message.hasPrefix("Free PPR ") || response?["code"] as? String == "free_ppr_network_limit" {
+                try check(data,http,known:[key])
+            }
+            throw throttle
+        }
         if http.statusCode>=500 || http.statusCode==408 {
             await WorkerAPILimits.shared.deferUnconfirmedPairing(origin:origin)
             throw WorkerError.submissionUnconfirmed("pairing HTTP \(http.statusCode); reconnect cooldown 120 seconds")

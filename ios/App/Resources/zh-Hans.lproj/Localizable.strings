@@ -1489,7 +1489,6 @@
 
 "%lld / %lld jobs queued" = "%lld / %lld 个排队任务";
 
-"The free queue is full. New hosted jobs must wait until it drops below 250. Accepted jobs and local saves are kept." = "免费队列已满。新的服务器任务需等待队列降至 250 以下。已受理的任务和本地存档将保留。";
 
 "GarlicSaves free access is limited to 250 queued jobs shared across free users. Priority skips this limit." = "GarlicSaves 免费用户共用一个最多容纳 250 个排队任务的队列。Priority 不受此限制。";
 
@@ -1509,9 +1508,7 @@
 
 "The system grants background time at its discretion. Keep the app open for long PS5 transfers. Interrupted worker jobs resume only when you tap Start / resume queue. Interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "系统自行决定后台运行时间。长时间传输 PS5 存档时请保持 App 打开。中断的任务仅在点击开始 / 恢复队列后恢复。中断的 PS5 传输可能需要开启新会话。首次解锁后，活动存档数据可访问直至重启。凭据仍由钥匙串保护。";
 
-"Wait until the queue drops below 250. Your saves and accepted jobs are kept." = "请等待队列降至 250 以下。你的存档和已受理任务将保留。";
 
-"250 shared free jobs. Priority skips this limit." = "免费用户共享 250 个任务名额。Priority 不受此限制。";
 
 "%lld / %lld" = "%lld / %lld";
 
@@ -1714,7 +1711,7 @@
 
 "Server key could not be verified. The existing key was kept." = "无法验证服务器密钥。已保留原密钥。";
 "$1 · Single use" = "1 美元 · 单次使用";
-"20 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "20 次成功的 API 任务（含 PPR）。失败任务不扣除额度。";
+"50 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "50 次成功的 API 任务（含 PPR）。失败任务不扣除额度。";
 "$5 · 30 days" = "5 美元 · 30 天";
 "Unlimited successful API jobs. Process two save jobs at once." = "成功的 API 任务不限次数。可同时处理两个存档任务。";
 "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves." = "每分钟 15 次 API 任务（含 PPR）。任务按操作次数计算，而不是单个存档。";
@@ -1738,9 +1735,9 @@
 "Only a few successful jobs remain. Renew priority before starting more work." = "剩余成功任务次数不多。开始更多任务前请续订优先权限。";
 "Jobs count as successful API operations, including PPR, not individual saves." = "额度按成功的 API 操作（含 PPR）计算，而不是单个存档。";
 
-"Single-use · 20 jobs" = "单次使用 · 20 次任务";
+"Single-use · 50 jobs" = "单次使用 · 50 次任务";
 "Preview the allowance in Settings and the queue status bar." = "在设置和队列状态栏中预览额度。";
-"20 successful API jobs" = "20 次成功的 API 任务";
+"50 successful API jobs" = "50 次成功的 API 任务";
 "Unlimited successful API jobs" = "成功的 API 任务不限次数";
 "Failed jobs do not count." = "失败任务不计入额度。";
 "2 save jobs at once" = "同时处理 2 个存档任务";
@@ -1805,7 +1802,7 @@
 
 "Monthly Priority" = "月度 Priority";
 "One-time Priority" = "一次性付款 Priority";
-"$1 · 20 API jobs" = "$1 · 20 个 API 任务";
+"$1 · 50 API jobs" = "$1 · 50 个 API 任务";
 "Account previews" = "账户预览";
 "Choose one preview, then return to Settings. Sample data only." = "选择一种预览，然后返回设置。仅使用示例数据。";
 "Live account API" = "实时账户 API";
@@ -1820,3 +1817,15 @@
 "Release distribution inspiration" = "发布分发灵感";
 "Choose a nonempty file or ZIP up to 1 GiB." = "请选择非空文件或 ZIP，最大 1 GiB。";
 "GarlicTransfer" = "GarlicTransfer";
+
+"Monthly Supporter" = "月度支持者";
+"Four-month Supporter" = "四个月支持者";
+"Annual Supporter" = "年度支持者";
+"Per month. Renews until canceled." = "按月收费，直到取消为止。";
+"120 days. No automatic renewal." = "120 天，不自动续费。";
+"365 days. No automatic renewal." = "365 天，不自动续费。";
+"All three plans include 25 GB of private cloud backups." = "以上三个方案均包含 25 GB 私有云备份空间。";
+"A one-time 30-day pass costs $5 and excludes cloud backups." = "30 天单次通行证售价 $5，不含云备份。";
+"Up to 15 jobs per minute, including PPR, and 2 active save jobs" = "每分钟最多 15 个任务（含 PPR），可同时处理 2 个存档任务";
+"Free transfers currently allow 15 PPR requests per rolling 12 hours." = "目前，免费传输在滚动 12 小时内可发起 15 次 PPR 请求。";
+"This Supporter plan does not renew. Renew manually to continue priority access." = "此支持者方案不会自动续费。请手动续费以继续使用优先服务。";

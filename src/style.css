@@ -1754,8 +1754,16 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
   color: #fff;
 }
 
-/* The three plans, as on garlicsaves.com/donate/priority: Good, Better
- * (highlighted, the most popular), Best. */
+.priority-card .priority-offer {
+  display: grid;
+  gap: 8px;
+}
+
+.priority-card .priority-offer .card-hint {
+  margin: 0;
+  color: var(--text-2);
+}
+
 .priority-card .priority-plans {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
@@ -1784,18 +1792,6 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-}
-
-.priority-card .priority-plan-tier {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-
-.priority-card .priority-plan.featured .priority-plan-tier {
-  color: var(--gold);
 }
 
 .priority-card .priority-plan-tag {

@@ -424,13 +424,13 @@ struct ReportLogView:View {
     }
     private var jobsPreview:some View {
         VStack(alignment:.leading,spacing:10) {
-            LabeledContent("API jobs remaining",value:"\(updates.supporterPreviewJobsRemaining)/20")
-            Slider(value:Binding(get:{Double(updates.supporterPreviewJobsRemaining)},set:{updates.supporterPreviewJobsRemaining=Int($0)}),in:0...20,step:1)
+            LabeledContent("API jobs remaining",value:"\(updates.supporterPreviewJobsRemaining)/50")
+            Slider(value:Binding(get:{Double(updates.supporterPreviewJobsRemaining)},set:{updates.supporterPreviewJobsRemaining=Int($0)}),in:0...50,step:1)
                 .accessibilityLabel("API jobs remaining")
             HStack {
                 Text(verbatim:"0")
                 Spacer()
-                Text(verbatim:"20")
+                Text(verbatim:"50")
             }.garlicFont(.caption).foregroundStyle(.secondary)
         }.padding(.vertical,4)
     }
@@ -462,7 +462,7 @@ struct ReportLogView:View {
             Toggle(isOn:Binding(get:{
                 previewAuthorized && updates.supporterPreviewEnabled && updates.supporterPreviewPlan == .singleUse
             },set:{updates.setSupporterPreviewPlan(.singleUse,enabled:$0)})) {
-                previewLabel("Single-use priority",detail:"$1 · 20 API jobs")
+                previewLabel("Single-use priority",detail:"$1 · 50 API jobs")
             }
             if previewAuthorized && updates.supporterPreviewEnabled && updates.supporterPreviewPlan == .singleUse {jobsPreview}
         } header:{

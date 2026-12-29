@@ -200,7 +200,7 @@ class HtosDeriver(
             } catch (failure: Exception) {
                 val status = httpStatus(failure)
                 if (status in setOf(401, 403)) throw DtException(REFUSED_KEY, failure)
-                // 15/12/2026: 50 free jobs a day per user; past it, nothing reopens before tomorrow.
+                freePprMessage(failure.message)?.let { throw DtException(it, failure) }
                 if (dailyLimitMessage(failure.message)) {
                     onDetail("[oracle] GarlicSaves daily limit: ${failure.message}")
                     throw DtException(FREE_DAILY_LIMIT, failure)
@@ -310,7 +310,7 @@ class HtosDeriver(
             } catch (failure: Exception) {
                 val status = httpStatus(failure)
                 // A used daily limit is not a passing error: no quick retries.
-                val retryable = if (status != null) status in statuses && !dailyLimitMessage(failure.message)
+                val retryable = if (status != null) status in statuses && !dailyLimitMessage(failure.message) && freePprMessage(failure.message) == null
                     else failure is java.io.IOException && retryIo(failure)
                 if (!retryable || attempt >= attempts) throw failure
                 val delay = minOf(1000L shl (attempt - 1), 15000L)
@@ -348,9 +348,16 @@ class HtosDeriver(
     }
 
     companion object {
-        /** The GarlicSaves free queue allows 50 jobs a day per user (since 15/12/2026). */
-        const val FREE_DAILY_LIMIT = "You have used your free GarlicSaves jobs for today (50 a day per user). " +
-            "Try again tomorrow, or use a Priority Queue subscription or a jailbroken PS5 as local oracle."
+        const val FREE_DAILY_LIMIT = "You have reached a GarlicSaves usage limit. Check your account for details."
+
+        // Preserve the server's current allowance, which can change independently of the app.
+        private val FREE_PPR_MESSAGE = Regex(
+            """Free PPR limit of [0-9]+ derivations per 12 hours reached\. Try again when earlier derivations expire\.|""" +
+                """Free PPR derivations are temporarily disabled\.|""" +
+                """The free pairing allowance on this network has been used\. Keep your existing account and try again later\."""
+        )
+
+        fun freePprMessage(text: String?): String? = FREE_PPR_MESSAGE.find(text.orEmpty())?.value
 
         private val DAILY_LIMIT_WORDS = Regex(
             "\\b(?:daily|per[- ]day|today|24 ?h(?:ours)?)\\b[^\\n]{0,60}\\b(?:limit|quota|jobs?)\\b|" +

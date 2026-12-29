@@ -16,9 +16,11 @@ test('the card shows every state with the right buttons', () => {
   const text = () => el.querySelector('#priorityBody').textContent;
   const get = el.querySelector('#priorityGetBtn'), manage = el.querySelector('#priorityManageBtn');
   view.render(el, { state: 'unauthorized' }, { language: 'en-US' });
-  assert.match(text(), /Not signed in.*Authorize this installation.*Good.*24-hour pass.*\$3.*Better.*Most popular.*\$5.*Best.*Supporter for 65 days.*\$10/);
+  assert.match(text(), /Not signed in.*Authorize this installation.*Monthly Supporter.*\$5.*Four-month Supporter.*\$15.*120 days.*Annual Supporter.*\$39\.99.*365 days/);
+  assert.match(text(), /25 GB.*one-time 30-day pass costs \$5 and excludes cloud backups/);
+  assert.doesNotMatch(text(), /24-hour pass|50 a day/);
   assert.equal(el.querySelectorAll('.priority-plan').length, 3);
-  assert.equal(el.querySelectorAll('.priority-plan.featured').length, 1, 'only the 30-day plan is highlighted');
+  assert.equal(el.querySelectorAll('.priority-plan.featured').length, 1, 'only the annual plan is highlighted');
   assert.deepEqual([get.textContent, get.hidden, manage.hidden], ['Get priority', false, true]);
   view.render(el, { state: 'ok', username: 'tester', membership: { state: 'none' } });
   assert.match(text(), /Not taken.*free queue/);
@@ -105,5 +107,5 @@ test('the card counts the jobs of a 24-hour pass and says when they run out', ()
   assert.equal(el.querySelector('.priority-meter').dataset.level, 'out');
   const supporter = { state: 'active', plan: 'supporter', expiresAt: '2027-02-09T12:00:00.000Z', daysLeft: 55, timeFraction: 0.85, autoRenew: false, nextRenewal: null };
   view.render(el, { state: 'ok', membership: supporter }, { language: 'en-US' });
-  assert.match(text(), /55days left.*PlanSupporter for 65 days.*does not renew/);
+  assert.match(text(), /55days left.*PlanSupporter.*does not renew/);
 });
