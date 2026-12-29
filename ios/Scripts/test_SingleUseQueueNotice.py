@@ -58,5 +58,6 @@ class SingleUseQueueNoticeTests(unittest.TestCase):
         self.assertIn("guard developerAccessGranted else{return}", monitor.split("func setSupporterPreviewPlan", 1)[1].split("var supporterPreviewMembership", 1)[0])
         self.assertIn("if supporterPreviewEnabled {nonPriorityPreviewEnabled=false}", monitor)
         self.assertIn("if nonPriorityPreviewEnabled {supporterPreviewEnabled=false}", monitor)
-        self.assertIn("in:0...20", view)
+        self.assertIn("in:0...50", view)
+        self.assertIn("$1 · 50 API jobs", view)
         self.assertIn("in:0...30", view)
