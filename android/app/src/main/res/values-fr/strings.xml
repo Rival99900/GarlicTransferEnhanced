@@ -152,7 +152,7 @@
     <string name="help_upload_title">Envoyer une save sur la PS5 (root)</string>
     <string name="help_upload_body">① Touchez Accorder le root, puis autorisez GarlicTransfer Enhanced dans Magisk (ou KernelSU / APatch).\n② Choisissez l’utilisateur de la PS5 et les saves.\n③ Touchez Démarrer le transfert.\n④ Sur la PS5 : Paramètres → Système → Logiciel système → Transfert de données → Continuer → GarlicTransfer.</string>
     <string name="help_trouble_title">Un problème ?</string>
-    <string name="help_trouble_body">• Bloqué sur « Réveil … pour le transfert de données », puis « nouvel essai » : GarlicSaves est occupé, ou vos travaux gratuits du jour sont épuisés. Patientez, ou prenez la Priority Queue (Paramètres).\n• La PS5 est introuvable : même Wi-Fi ? Dans une VM Android (Anderium, Waydroid…), tapez l’adresse IP de la PS5.\n• « Port bloqué » malgré le root : touchez Accorder le root dans Envoi et autorisez l’appli dans Magisk.\n• Résultat 0x6 : l’utilisateur de la PS5 n’est pas connecté au PSN.\n• « Root refusé ou sans réponse » : KernelSU et APatch n’affichent jamais de fenêtre, activez l’appli dans leur onglet Superutilisateur. Dans Magisk → Paramètres, l’accès superutilisateur doit autoriser les applis et la réponse automatique doit être Demander.\n• Anciens téléphones (« pas de réglage ip_unprivileged_port_start ») : l’appli fait passer les ports par iptables à la place. Si ça échoue aussi, l’envoi ne peut pas marcher sur ce téléphone : utilisez l’appli PC.\n• Pour demander de l’aide : cochez Détails techniques au-dessus du journal, puis Copier le journal.</string>
+    <string name="help_trouble_body">• Bloqué sur « Réveil … pour le transfert de données », puis « nouvel essai » : GarlicSaves est occupé, ou vos clés gratuites sont épuisées pour l’instant. Patientez, ou prenez la Priority Queue (Paramètres).\n• La PS5 est introuvable : même Wi-Fi ? Dans une VM Android (Anderium, Waydroid…), tapez l’adresse IP de la PS5.\n• « Port bloqué » malgré le root : touchez Accorder le root dans Envoi et autorisez l’appli dans Magisk.\n• Résultat 0x6 : l’utilisateur de la PS5 n’est pas connecté au PSN.\n• « Root refusé ou sans réponse » : KernelSU et APatch n’affichent jamais de fenêtre, activez l’appli dans leur onglet Superutilisateur. Dans Magisk → Paramètres, l’accès superutilisateur doit autoriser les applis et la réponse automatique doit être Demander.\n• Anciens téléphones (« pas de réglage ip_unprivileged_port_start ») : l’appli fait passer les ports par iptables à la place. Si ça échoue aussi, l’envoi ne peut pas marcher sur ce téléphone : utilisez l’appli PC.\n• Pour demander de l’aide : cochez Détails techniques au-dessus du journal, puis Copier le journal.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Propriétaire %1$s · fichiers : %2$d · %3$s</item>
         <item quantity="one">Propriétaire %1$s · fichiers : %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Sauvegardes cloud</string>
     <string name="cloud_refresh">Actualiser</string>
     <string name="cloud_loading">Vérification de ton espace cloud…</string>
-    <string name="cloud_sign_in">Connecte-toi à GarlicSaves pour garder tes saves en ligne. Les membres de la Priority Queue ont 25 Go.</string>
+    <string name="cloud_sign_in">Connectez-vous à GarlicSaves pour garder vos saves en ligne. Le cloud est inclus dans l’offre mensuelle qui se renouvelle et dans les offres de 65 jours, 4 mois et 1 an.</string>
     <string name="cloud_refused">GarlicSaves a refusé la clé de cette installation. Autorise-la de nouveau.</string>
     <string name="cloud_other_server">Les sauvegardes cloud ne marchent qu’avec garlicsaves.com. Un autre serveur est réglé dans Paramètres → Oracle.</string>
     <string name="cloud_missing">GarlicSaves n’a pas encore d’espace cloud pour ce compte. Si tu viens de devenir membre, attends un moment puis appuie sur Actualiser.</string>
     <string name="cloud_failed">GarlicSaves n’a pas répondu. Vérifie ta connexion, puis appuie sur Actualiser.</string>
     <string name="cloud_plans">Voir les offres</string>
-    <string name="cloud_offer">Les membres de la Priority Queue de GarlicSaves ont 25 Go pour garder leurs saves chiffrées en ligne, même sans PlayStation Plus.</string>
+    <string name="cloud_offer">25 Go pour garder vos saves chiffrées en ligne, même sans PlayStation Plus. Le cloud est inclus dans l’offre mensuelle qui se renouvelle et dans les offres de 65 jours, 4 mois et 1 an.</string>
     <string name="cloud_space">%1$s Go utilisés sur 25 Go</string>
     <string name="cloud_restore">Restaurer</string>
     <string name="cloud_delete">Supprimer</string>

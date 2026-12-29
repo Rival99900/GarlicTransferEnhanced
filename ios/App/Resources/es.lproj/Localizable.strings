@@ -1711,7 +1711,8 @@
 
 "Server key could not be verified. The existing key was kept." = "No se pudo verificar la clave del servidor. Se conservó la clave anterior.";
 "$1 · Single use" = "1 USD · Uso único";
-"50 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "50 tareas de API exitosas, incluido PPR. Las tareas fallidas no consumen tu cupo.";
+"50 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "50 tareas de API exitosas. Las solicitudes PPR y las tareas fallidas no consumen tu cupo.";
+"100 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "100 tareas de API exitosas. Las solicitudes PPR y las tareas fallidas no consumen tu cupo.";
 "$5 · 30 days" = "5 USD · 30 días";
 "Unlimited successful API jobs. Process two save jobs at once." = "Tareas de API exitosas ilimitadas. Procesa dos tareas de guardado a la vez.";
 "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves." = "15 tareas de API por minuto, incluido PPR. Se cuentan operaciones, no partidas individuales.";
@@ -1733,7 +1734,7 @@
 "Refresh allowance" = "Actualizar cupo";
 "Your single-use allowance is exhausted. Get Priority to continue submitting priority jobs." = "Tu cupo de uso único se ha agotado. Obtén prioridad para seguir enviando tareas prioritarias.";
 "Only a few successful jobs remain. Renew priority before starting more work." = "Solo quedan unas pocas tareas exitosas. Renueva la prioridad antes de empezar más tareas.";
-"Jobs count as successful API operations, including PPR, not individual saves." = "Se cuentan las operaciones API exitosas, incluido PPR, no las partidas individuales.";
+"Jobs count as successful API operations, not individual saves. PPR requests do not count." = "Se cuentan las operaciones API exitosas, no las partidas individuales. Las solicitudes PPR no cuentan.";
 
 "Single-use · 50 jobs" = "Uso único · 50 tareas";
 "Preview the allowance in Settings and the queue status bar." = "Consulta la vista previa del cupo en Ajustes y en la barra de estado de la cola.";
@@ -1824,11 +1825,11 @@
 "Cloud backups" = "Copias en la nube";
 "This backup is removed from GarlicSaves for good." = "Esta copia se elimina de GarlicSaves para siempre.";
 "Checking your cloud space…" = "Comprobando tu espacio en la nube…";
-"Sign in to GarlicSaves to keep your saves online. Members of the Priority Queue get 25 GB." = "Inicia sesión en GarlicSaves para guardar tus partidas en línea. Los miembros de la Priority Queue tienen 25 GB.";
+"Sign in to GarlicSaves to keep your saves online. The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans." = "Inicia sesión en GarlicSaves para guardar tus partidas en línea. La nube va incluida en el plan mensual que se renueva y en los planes de 65 días, 4 meses y 1 año.";
 "GarlicSaves has no cloud space for this account yet. If you just became a member, wait a moment and press Refresh." = "GarlicSaves aún no tiene espacio en la nube para esta cuenta. Si acabas de hacerte miembro, espera un momento y pulsa Actualizar.";
 "GarlicSaves refused the key of this installation. Authorize it again." = "GarlicSaves rechazó la clave de esta instalación. Autorízala de nuevo.";
 "GarlicSaves did not answer. Check your connection, then press Refresh." = "GarlicSaves no respondió. Comprueba tu conexión y pulsa Actualizar.";
-"Members of the GarlicSaves Priority Queue get 25 GB to keep their encrypted saves online, even without PlayStation Plus." = "Los miembros de la Priority Queue de GarlicSaves tienen 25 GB para guardar en línea sus partidas cifradas, incluso sin PlayStation Plus.";
+"25 GB to keep your encrypted saves online, even without PlayStation Plus. The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans." = "25 GB para guardar tus partidas cifradas en línea, incluso sin PlayStation Plus. La nube va incluida en el plan mensual que se renueva y en los planes de 65 días, 4 meses y 1 año.";
 "See the plans" = "Ver los planes";
 "Uploaded to My Backups on GarlicSaves." = "Subida a My Backups en GarlicSaves.";
 "Cloud backup restored." = "Copia de la nube restaurada.";

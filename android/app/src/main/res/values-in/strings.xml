@@ -152,7 +152,7 @@
     <string name="help_upload_title">Unggah save ke PS5 (root)</string>
     <string name="help_upload_body">① Ketuk Berikan root, lalu izinkan GarlicTransfer Enhanced di Magisk (atau KernelSU / APatch).\n② Pilih pengguna PS5 dan save-nya.\n③ Ketuk Mulai transfer.\n④ Di PS5: Pengaturan → Sistem → Perangkat Lunak Sistem → Transfer Data → Lanjutkan → GarlicTransfer.</string>
     <string name="help_trouble_title">Ada yang salah?</string>
-    <string name="help_trouble_body">• Tertahan di “Membangunkan … untuk transfer data”, lalu “mencoba lagi”: GarlicSaves sedang sibuk, atau pekerjaan gratis Anda hari ini sudah habis. Tunggu, atau ambil Priority Queue (Pengaturan).\n• PS5 tidak ditemukan: Wi-Fi yang sama? Di VM Android (Anderium, Waydroid…), ketik alamat IP PS5.\n• “Port diblokir” padahal sudah root: ketuk Berikan root di Unggah dan izinkan aplikasi di Magisk.\n• Hasil 0x6: pengguna PS5 belum masuk ke PSN.\n• “Root ditolak atau tidak dijawab”: KernelSU dan APatch tidak pernah menampilkan jendela, nyalakan aplikasi di tab Superuser mereka. Di Magisk → Pengaturan, akses superuser harus mengizinkan aplikasi dan respons otomatis harus Tanya.\n• Ponsel lama (“tidak ada pengaturan ip_unprivileged_port_start”): aplikasi mengalirkan port lewat iptables sebagai gantinya. Jika itu juga gagal, unggah tidak bisa di ponsel ini: gunakan aplikasi PC.\n• Saat minta bantuan: centang Detail teknis di atas log, lalu Salin log.</string>
+    <string name="help_trouble_body">• Tertahan di “Membangunkan … untuk transfer data”, lalu “mencoba lagi”: GarlicSaves sedang sibuk, atau kunci gratis Anda untuk saat ini sudah habis. Tunggu, atau ambil Priority Queue (Pengaturan).\n• PS5 tidak ditemukan: Wi-Fi yang sama? Di VM Android (Anderium, Waydroid…), ketik alamat IP PS5.\n• “Port diblokir” padahal sudah root: ketuk Berikan root di Unggah dan izinkan aplikasi di Magisk.\n• Hasil 0x6: pengguna PS5 belum masuk ke PSN.\n• “Root ditolak atau tidak dijawab”: KernelSU dan APatch tidak pernah menampilkan jendela, nyalakan aplikasi di tab Superuser mereka. Di Magisk → Pengaturan, akses superuser harus mengizinkan aplikasi dan respons otomatis harus Tanya.\n• Ponsel lama (“tidak ada pengaturan ip_unprivileged_port_start”): aplikasi mengalirkan port lewat iptables sebagai gantinya. Jika itu juga gagal, unggah tidak bisa di ponsel ini: gunakan aplikasi PC.\n• Saat minta bantuan: centang Detail teknis di atas log, lalu Salin log.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Pemilik %1$s · file: %2$d · %3$s</item>
         <item quantity="one">Pemilik %1$s · file: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Cadangan cloud</string>
     <string name="cloud_refresh">Segarkan</string>
     <string name="cloud_loading">Memeriksa ruang cloud Anda…</string>
-    <string name="cloud_sign_in">Masuk ke GarlicSaves untuk menyimpan save Anda secara online. Anggota Priority Queue mendapat 25 GB.</string>
+    <string name="cloud_sign_in">Masuk ke GarlicSaves untuk menyimpan save Anda secara online. Cloud tersedia di paket bulanan yang diperpanjang, dan di paket 65 hari, 4 bulan, dan 1 tahun.</string>
     <string name="cloud_refused">GarlicSaves menolak kunci instalasi ini. Otorisasi lagi.</string>
     <string name="cloud_other_server">Cadangan cloud hanya berfungsi dengan garlicsaves.com. Server lain diatur di Pengaturan → Oracle.</string>
     <string name="cloud_missing">GarlicSaves belum punya ruang cloud untuk akun ini. Jika Anda baru menjadi anggota, tunggu sebentar lalu tekan Segarkan.</string>
     <string name="cloud_failed">GarlicSaves tidak menjawab. Periksa koneksi Anda, lalu tekan Segarkan.</string>
     <string name="cloud_plans">Lihat paket</string>
-    <string name="cloud_offer">Anggota Priority Queue GarlicSaves mendapat 25 GB untuk menyimpan save terenkripsi secara online, bahkan tanpa PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB untuk menyimpan save terenkripsi Anda secara online, bahkan tanpa PlayStation Plus. Cloud tersedia di paket bulanan yang diperpanjang, dan di paket 65 hari, 4 bulan, dan 1 tahun.</string>
     <string name="cloud_space">%1$s dari 25 GB terpakai</string>
     <string name="cloud_restore">Pulihkan</string>
     <string name="cloud_delete">Hapus</string>

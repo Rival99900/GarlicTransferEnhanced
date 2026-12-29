@@ -13,6 +13,8 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   "monthly" too. "Not verified" when GarlicSaves does not answer.
 - Priority Queue card: PPR requests do not count in the jobs of a pass, and the 24-hour pass is no
   longer offered. Those who have one still see their jobs left.
+- iOS: the same for the jobs of a pass. Android and iOS: the cloud card names the plans that have the
+  cloud, instead of every member of the Priority Queue; the Android help speaks of the free keys.
 - Data Transfer identity checks: the Python test of the list of editors knows the games of 0.7.1.
 
 ## 0.7.1 (based on GarlicTransfer 0.4.35)

@@ -112,13 +112,13 @@ struct CloudBackupsView:View {
     @ViewBuilder private var status:some View {
         switch cloud {
         case .loading:Text("Checking your cloud space…")
-        case .signedOut:reason("Sign in to GarlicSaves to keep your saves online. Members of the Priority Queue get 25 GB.",signIn:true)
+        case .signedOut:reason("Sign in to GarlicSaves to keep your saves online. The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans.",signIn:true)
         case .otherServer:reason("Cloud backups only work with garlicsaves.com. Another server is set in Settings.")
         case .missing:reason("GarlicSaves has no cloud space for this account yet. If you just became a member, wait a moment and press Refresh.",plans:true)
         case .refused(let detail):reason("GarlicSaves refused the key of this installation. Authorize it again.",detail:detail,signIn:true)
         case .failed(let detail):reason("GarlicSaves did not answer. Check your connection, then press Refresh.",detail:detail)
         case .ready(let member,let used,_):
-            if !member {reason("Members of the GarlicSaves Priority Queue get 25 GB to keep their encrypted saves online, even without PlayStation Plus.",plans:true)}
+            if !member {reason("25 GB to keep your encrypted saves online, even without PlayStation Plus. The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans.",plans:true)}
             if member || used>0 {
                 VStack(alignment:.leading,spacing:6) {
                     Text(verbatim:size(used)+" / 25 GB")

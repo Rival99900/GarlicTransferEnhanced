@@ -152,7 +152,7 @@
     <string name="help_upload_title">Sube una partida a la PS5 (root)</string>
     <string name="help_upload_body">① Toca Conceder root y permite GarlicTransfer Enhanced en Magisk (o KernelSU / APatch).\n② Elige el usuario de la PS5 y las partidas.\n③ Toca Iniciar transferencia.\n④ En la PS5: Ajustes → Sistema → Software del sistema → Transferencia de datos → Continuar → GarlicTransfer.</string>
     <string name="help_trouble_title">¿Algo va mal?</string>
-    <string name="help_trouble_body">• Atascado en «Despertando … para la transferencia de datos» y luego «reintentando»: GarlicSaves está ocupado o ya usaste tus trabajos gratis de hoy. Espera o usa la Priority Queue (Ajustes).\n• No se encuentra la PS5: ¿misma Wi-Fi? En una VM de Android (Anderium, Waydroid…), escribe la IP de la PS5.\n• «Puerto bloqueado» aun con root: toca Conceder root en Subida y permite la app en Magisk.\n• Resultado 0x6: el usuario de la PS5 no ha iniciado sesión en PSN.\n• «Root denegado o sin respuesta»: KernelSU y APatch nunca muestran una ventana, activa la app en su pestaña Superusuario. En Magisk → Ajustes, el acceso de superusuario debe permitir apps y la respuesta automática debe ser Preguntar.\n• Teléfonos antiguos («sin ajuste ip_unprivileged_port_start»): la app pasa los puertos por iptables. Si eso también falla, subir no funciona en este teléfono: usa la app de PC.\n• Para pedir ayuda: marca Detalles técnicos encima del registro y luego Copiar registro.</string>
+    <string name="help_trouble_body">• Atascado en «Despertando … para la transferencia de datos» y luego «reintentando»: GarlicSaves está ocupado o ya usaste tus claves gratis por ahora. Espera o usa la Priority Queue (Ajustes).\n• No se encuentra la PS5: ¿misma Wi-Fi? En una VM de Android (Anderium, Waydroid…), escribe la IP de la PS5.\n• «Puerto bloqueado» aun con root: toca Conceder root en Subida y permite la app en Magisk.\n• Resultado 0x6: el usuario de la PS5 no ha iniciado sesión en PSN.\n• «Root denegado o sin respuesta»: KernelSU y APatch nunca muestran una ventana, activa la app en su pestaña Superusuario. En Magisk → Ajustes, el acceso de superusuario debe permitir apps y la respuesta automática debe ser Preguntar.\n• Teléfonos antiguos («sin ajuste ip_unprivileged_port_start»): la app pasa los puertos por iptables. Si eso también falla, subir no funciona en este teléfono: usa la app de PC.\n• Para pedir ayuda: marca Detalles técnicos encima del registro y luego Copiar registro.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Propietario %1$s · archivos: %2$d · %3$s</item>
         <item quantity="one">Propietario %1$s · archivos: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Copias en la nube</string>
     <string name="cloud_refresh">Actualizar</string>
     <string name="cloud_loading">Comprobando tu espacio en la nube…</string>
-    <string name="cloud_sign_in">Inicia sesión en GarlicSaves para guardar tus partidas en línea. Los miembros de la Priority Queue tienen 25 GB.</string>
+    <string name="cloud_sign_in">Inicia sesión en GarlicSaves para guardar tus partidas en línea. La nube va incluida en el plan mensual que se renueva y en los planes de 65 días, 4 meses y 1 año.</string>
     <string name="cloud_refused">GarlicSaves rechazó la clave de esta instalación. Autorízala de nuevo.</string>
     <string name="cloud_other_server">Las copias en la nube solo funcionan con garlicsaves.com. Hay otro servidor en Ajustes → Oracle.</string>
     <string name="cloud_missing">GarlicSaves aún no tiene espacio en la nube para esta cuenta. Si acabas de hacerte miembro, espera un momento y pulsa Actualizar.</string>
     <string name="cloud_failed">GarlicSaves no respondió. Comprueba tu conexión y pulsa Actualizar.</string>
     <string name="cloud_plans">Ver los planes</string>
-    <string name="cloud_offer">Los miembros de la Priority Queue de GarlicSaves tienen 25 GB para guardar en línea sus partidas cifradas, incluso sin PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB para guardar tus partidas cifradas en línea, incluso sin PlayStation Plus. La nube va incluida en el plan mensual que se renueva y en los planes de 65 días, 4 meses y 1 año.</string>
     <string name="cloud_space">%1$s de 25 GB usados</string>
     <string name="cloud_restore">Restaurar</string>
     <string name="cloud_delete">Eliminar</string>

@@ -164,7 +164,7 @@
     <string name="help_upload_title">Upload a save to the PS5 (root)</string>
     <string name="help_upload_body">① Tap Grant root, then allow GarlicTransfer Enhanced in Magisk (or KernelSU / APatch).\n② Choose the PS5 user and the saves.\n③ Tap Start transfer.\n④ On the PS5: Settings → System → System Software → Data Transfer → Continue → GarlicTransfer.</string>
     <string name="help_trouble_title">Something is wrong?</string>
-    <string name="help_trouble_body">• Stuck on “Waking … for Data Transfer”, then “Retrying”: GarlicSaves is busy, or your free jobs for today are used. Wait, or take the Priority Queue (Settings).\n• The PS5 is not found: same Wi-Fi? In a phone VM (Anderium, Waydroid…), type the PS5 IP address.\n• “Port blocked” even with root: tap Grant root on Upload and allow the app in Magisk.\n• Result 0x6: the PS5 user is not signed in to PSN.\n• “Root was refused or not answered”: KernelSU and APatch never show a popup, turn the app on in their Superuser tab. In Magisk → Settings, Superuser access must allow apps and Automatic response must be Prompt.\n• Older phones (“no ip_unprivileged_port_start setting”): the app sends the ports through iptables instead. If that fails too, uploads cannot work on this phone: use the PC app.\n• Asking for help: tick Technical details above the log, then Copy log.</string>
+    <string name="help_trouble_body">• Stuck on “Waking … for Data Transfer”, then “Retrying”: GarlicSaves is busy, or your free keys are used for now. Wait, or take the Priority Queue (Settings).\n• The PS5 is not found: same Wi-Fi? In a phone VM (Anderium, Waydroid…), type the PS5 IP address.\n• “Port blocked” even with root: tap Grant root on Upload and allow the app in Magisk.\n• Result 0x6: the PS5 user is not signed in to PSN.\n• “Root was refused or not answered”: KernelSU and APatch never show a popup, turn the app on in their Superuser tab. In Magisk → Settings, Superuser access must allow apps and Automatic response must be Prompt.\n• Older phones (“no ip_unprivileged_port_start setting”): the app sends the ports through iptables instead. If that fails too, uploads cannot work on this phone: use the PC app.\n• Asking for help: tick Technical details above the log, then Copy log.</string>
     <string name="root_denied_magisk">Magisk refused or did not answer. In Magisk → Superuser, turn GarlicTransfer Enhanced on if it is listed. In Magisk → Settings, Superuser access must allow apps, and Automatic response must be Prompt. Then tap Grant root again.</string>
     <string name="root_denied_manual">%1$s never shows a popup: open %1$s → Superuser, turn GarlicTransfer Enhanced on, then tap Grant root again.</string>
     <string name="settings_pair_wait">Pairing waits up to</string>
@@ -202,13 +202,13 @@
     <string name="cloud_title">Cloud backups</string>
     <string name="cloud_refresh">Refresh</string>
     <string name="cloud_loading">Checking your cloud space…</string>
-    <string name="cloud_sign_in">Sign in to GarlicSaves to keep your saves online. Members of the Priority Queue get 25 GB.</string>
+    <string name="cloud_sign_in">Sign in to GarlicSaves to keep your saves online. The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans.</string>
     <string name="cloud_refused">GarlicSaves refused the key of this installation. Authorize it again.</string>
     <string name="cloud_other_server">Cloud backups only work with garlicsaves.com. Another server is set in Settings → Oracle.</string>
     <string name="cloud_missing">GarlicSaves has no cloud space for this account yet. If you just became a member, wait a moment and press Refresh.</string>
     <string name="cloud_failed">GarlicSaves did not answer. Check your connection, then press Refresh.</string>
     <string name="cloud_plans">See the plans</string>
-    <string name="cloud_offer">Members of the GarlicSaves Priority Queue get 25 GB to keep their encrypted saves online, even without PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB to keep your encrypted saves online, even without PlayStation Plus. The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans.</string>
     <string name="cloud_space">%1$s of 25 GB used</string>
     <string name="cloud_restore">Restore</string>
     <string name="cloud_delete">Delete</string>

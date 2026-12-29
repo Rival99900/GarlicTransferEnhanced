@@ -152,7 +152,7 @@
     <string name="help_upload_title">把存檔上傳到 PS5（root）</string>
     <string name="help_upload_body">① 點按「授予 root」，並在 Magisk（或 KernelSU / APatch）中允許 GarlicTransfer Enhanced。\n② 選擇 PS5 使用者和存檔。\n③ 點按「開始傳輸」。\n④ 在 PS5 上：設定 → 系統 → 系統軟體 → 資料傳輸 → 繼續 → GarlicTransfer。</string>
     <string name="help_trouble_title">遇到問題？</string>
-    <string name="help_trouble_body">• 卡在「正在喚醒 … 進行資料傳輸」，然後「正在重試」：GarlicSaves 正忙，或你今天的免費任務已用完。請等待，或使用 Priority Queue（設定）。\n• 找不到 PS5：是否在同一個 Wi-Fi？在 Android 虛擬機（Anderium、Waydroid 等）中，請輸入 PS5 的 IP 位址。\n• 已有 root 仍顯示「端口被阻止」：在「上傳」中點按「授予 root」，並在 Magisk 中允許應用。\n• 結果 0x6：PS5 使用者未登錄 PSN。\n•「root 被拒絕或未響應」：KernelSU 和 APatch 從不彈出視窗，請在它們的「超級使用者」標簽中打開本應用。在 Magisk → 設定中，超級使用者存取必須允許應用，自動響應必須為「詢問」。\n• 較舊的手機（「沒有 ip_unprivileged_port_start 設定」）：應用改用 iptables 轉發端口。如果這也失敗，這部手機無法上傳：請使用電腦版應用。\n• 尋求說明時：勾選日誌上方的「技術詳情」，然後點按「複製日誌」。</string>
+    <string name="help_trouble_body">• 卡在「正在喚醒 … 進行資料傳輸」，然後「正在重試」：GarlicSaves 正忙，或你的免費金鑰暫時已用完。請等待，或使用 Priority Queue（設定）。\n• 找不到 PS5：是否在同一個 Wi-Fi？在 Android 虛擬機（Anderium、Waydroid 等）中，請輸入 PS5 的 IP 位址。\n• 已有 root 仍顯示「端口被阻止」：在「上傳」中點按「授予 root」，並在 Magisk 中允許應用。\n• 結果 0x6：PS5 使用者未登錄 PSN。\n•「root 被拒絕或未響應」：KernelSU 和 APatch 從不彈出視窗，請在它們的「超級使用者」標簽中打開本應用。在 Magisk → 設定中，超級使用者存取必須允許應用，自動響應必須為「詢問」。\n• 較舊的手機（「沒有 ip_unprivileged_port_start 設定」）：應用改用 iptables 轉發端口。如果這也失敗，這部手機無法上傳：請使用電腦版應用。\n• 尋求說明時：勾選日誌上方的「技術詳情」，然後點按「複製日誌」。</string>
     <plurals name="library_entry_details">
         <item quantity="zero">所有者 %1$s · 檔案：%2$d · %3$s</item>
         <item quantity="one">所有者 %1$s · 檔案：%2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">雲備份</string>
     <string name="cloud_refresh">重新整理</string>
     <string name="cloud_loading">正在檢查你的雲空間…</string>
-    <string name="cloud_sign_in">登錄 GarlicSaves，把存檔儲存到網路上。Priority Queue 會員可獲得 25 GB。</string>
+    <string name="cloud_sign_in">登錄 GarlicSaves 即可線上儲存你的存檔。雲空間包含在自動續訂的月度方案以及 65 天、4 個月和 1 年方案中。</string>
     <string name="cloud_refused">GarlicSaves 拒絕了此安裝的金鑰。請重新授權。</string>
     <string name="cloud_other_server">雲備份僅適用於 garlicsaves.com。「設定 → Oracle」中設定了其他伺服器。</string>
     <string name="cloud_missing">GarlicSaves 尚未為此帳號提供雲空間。如果你剛成為會員，請稍等片刻再點選「重新整理」。</string>
     <string name="cloud_failed">GarlicSaves 沒有回應。請檢查網路連接，然後點選「重新整理」。</string>
     <string name="cloud_plans">查看方案</string>
-    <string name="cloud_offer">GarlicSaves Priority Queue 會員可獲得 25 GB 空間線上儲存加密存檔，無需 PlayStation Plus。</string>
+    <string name="cloud_offer">25 GB 空間，線上儲存你的加密存檔，無需 PlayStation Plus。雲空間包含在自動續訂的月度方案以及 65 天、4 個月和 1 年方案中。</string>
     <string name="cloud_space">已用 %1$s / 25 GB</string>
     <string name="cloud_restore">恢復</string>
     <string name="cloud_delete">刪除</string>

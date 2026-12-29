@@ -152,7 +152,7 @@
     <string name="help_upload_title">Încarcă o salvare pe PS5 (root)</string>
     <string name="help_upload_body">① Atinge Acordă root, apoi permite GarlicTransfer Enhanced în Magisk (sau KernelSU / APatch).\n② Alege utilizatorul PS5 și salvările.\n③ Atinge Pornește transferul.\n④ Pe PS5: Setări → Sistem → Software de sistem → Transfer de date → Continuă → GarlicTransfer.</string>
     <string name="help_trouble_title">Ceva nu merge?</string>
-    <string name="help_trouble_body">• Blocat la „Se trezește … pentru transferul de date”, apoi „se reîncearcă”: GarlicSaves e ocupat sau lucrările gratuite de azi s-au terminat. Așteaptă sau ia Priority Queue (Setări).\n• PS5-ul nu e găsit: același Wi-Fi? Într-o mașină virtuală Android (Anderium, Waydroid…), scrie adresa IP a PS5-ului.\n• „Port blocat” chiar și cu root: atinge Acordă root la Încărcare și permite aplicația în Magisk.\n• Rezultatul 0x6: utilizatorul PS5 nu e conectat la PSN.\n• „Root refuzat sau fără răspuns”: KernelSU și APatch nu afișează niciodată o fereastră, activează aplicația în fila lor Superutilizator. În Magisk → Setări, accesul de superutilizator trebuie să permită aplicațiile, iar răspunsul automat trebuie să fie Întreabă.\n• Telefoane mai vechi („fără setarea ip_unprivileged_port_start”): aplicația trece porturile prin iptables. Dacă și asta eșuează, încărcarea nu merge pe acest telefon: folosește aplicația pentru PC.\n• Pentru ajutor: bifează Detalii tehnice deasupra jurnalului, apoi Copiază jurnalul.</string>
+    <string name="help_trouble_body">• Blocat la „Se trezește … pentru transferul de date”, apoi „se reîncearcă”: GarlicSaves e ocupat sau cheile gratuite s-au terminat pentru moment. Așteaptă sau ia Priority Queue (Setări).\n• PS5-ul nu e găsit: același Wi-Fi? Într-o mașină virtuală Android (Anderium, Waydroid…), scrie adresa IP a PS5-ului.\n• „Port blocat” chiar și cu root: atinge Acordă root la Încărcare și permite aplicația în Magisk.\n• Rezultatul 0x6: utilizatorul PS5 nu e conectat la PSN.\n• „Root refuzat sau fără răspuns”: KernelSU și APatch nu afișează niciodată o fereastră, activează aplicația în fila lor Superutilizator. În Magisk → Setări, accesul de superutilizator trebuie să permită aplicațiile, iar răspunsul automat trebuie să fie Întreabă.\n• Telefoane mai vechi („fără setarea ip_unprivileged_port_start”): aplicația trece porturile prin iptables. Dacă și asta eșuează, încărcarea nu merge pe acest telefon: folosește aplicația pentru PC.\n• Pentru ajutor: bifează Detalii tehnice deasupra jurnalului, apoi Copiază jurnalul.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Proprietar %1$s · fișiere: %2$d · %3$s</item>
         <item quantity="one">Proprietar %1$s · fișiere: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Copii în cloud</string>
     <string name="cloud_refresh">Reîmprospătează</string>
     <string name="cloud_loading">Se verifică spațiul tău din cloud…</string>
-    <string name="cloud_sign_in">Conectează-te la GarlicSaves ca să-ți păstrezi salvările online. Membrii Priority Queue au 25 GB.</string>
+    <string name="cloud_sign_in">Conectează-te la GarlicSaves ca să-ți păstrezi salvările online. Cloudul este inclus în planul lunar cu reînnoire și în planurile de 65 de zile, 4 luni și 1 an.</string>
     <string name="cloud_refused">GarlicSaves a refuzat cheia acestei instalări. Autorizeaz-o din nou.</string>
     <string name="cloud_other_server">Copiile în cloud merg doar cu garlicsaves.com. În Setări → Oracle este setat alt server.</string>
     <string name="cloud_missing">GarlicSaves nu are încă spațiu în cloud pentru acest cont. Dacă tocmai ai devenit membru, așteaptă puțin și apasă Actualizează.</string>
     <string name="cloud_failed">GarlicSaves nu a răspuns. Verifică-ți conexiunea, apoi apasă Actualizează.</string>
     <string name="cloud_plans">Vezi planurile</string>
-    <string name="cloud_offer">Membrii GarlicSaves Priority Queue au 25 GB pentru salvările criptate online, chiar și fără PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB pentru salvările tale criptate online, chiar și fără PlayStation Plus. Cloudul este inclus în planul lunar cu reînnoire și în planurile de 65 de zile, 4 luni și 1 an.</string>
     <string name="cloud_space">%1$s din 25 GB folosiți</string>
     <string name="cloud_restore">Restaurează</string>
     <string name="cloud_delete">Șterge</string>

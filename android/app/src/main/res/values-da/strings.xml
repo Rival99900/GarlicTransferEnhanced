@@ -152,7 +152,7 @@
     <string name="help_upload_title">Upload et gemt spil til PS5\'en (root)</string>
     <string name="help_upload_body">① Tryk på Giv root, og tillad GarlicTransfer Enhanced i Magisk (eller KernelSU / APatch).\n② Vælg PS5-brugeren og de gemte spil.\n③ Tryk på Start overførsel.\n④ På PS5\'en: Indstillinger → System → Systemsoftware → Dataoverførsel → Fortsæt → GarlicTransfer.</string>
     <string name="help_trouble_title">Noget er galt?</string>
-    <string name="help_trouble_body">• Hænger på “Vækker … til dataoverførsel” og derefter “prøver igen”: GarlicSaves har travlt, eller dagens gratis jobs er brugt. Vent, eller tag Priority Queue (Indstillinger).\n• PS5\'en findes ikke: samme wi-fi? I en Android-VM (Anderium, Waydroid…) skriver du PS5\'ens IP-adresse.\n• “Port spærret” selv med root: tryk på Giv root under Upload, og tillad appen i Magisk.\n• Resultat 0x6: PS5-brugeren er ikke logget på PSN.\n• “Root blev afvist eller ikke besvaret”: KernelSU og APatch viser aldrig et vindue, slå appen til under deres fane Superbruger. I Magisk → Indstillinger skal superbrugeradgang tillade apps, og automatisk svar skal være Spørg.\n• Ældre telefoner (“ingen indstilling ip_unprivileged_port_start”): appen sender portene gennem iptables i stedet. Mislykkes det også, virker upload ikke på denne telefon: brug pc-appen.\n• Bed om hjælp: markér Tekniske detaljer over loggen, og tryk derefter på Kopiér log.</string>
+    <string name="help_trouble_body">• Hænger på “Vækker … til dataoverførsel” og derefter “prøver igen”: GarlicSaves har travlt, eller dine gratis nøgler er brugt for nu. Vent, eller tag Priority Queue (Indstillinger).\n• PS5\'en findes ikke: samme wi-fi? I en Android-VM (Anderium, Waydroid…) skriver du PS5\'ens IP-adresse.\n• “Port spærret” selv med root: tryk på Giv root under Upload, og tillad appen i Magisk.\n• Resultat 0x6: PS5-brugeren er ikke logget på PSN.\n• “Root blev afvist eller ikke besvaret”: KernelSU og APatch viser aldrig et vindue, slå appen til under deres fane Superbruger. I Magisk → Indstillinger skal superbrugeradgang tillade apps, og automatisk svar skal være Spørg.\n• Ældre telefoner (“ingen indstilling ip_unprivileged_port_start”): appen sender portene gennem iptables i stedet. Mislykkes det også, virker upload ikke på denne telefon: brug pc-appen.\n• Bed om hjælp: markér Tekniske detaljer over loggen, og tryk derefter på Kopiér log.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Ejer %1$s · filer: %2$d · %3$s</item>
         <item quantity="one">Ejer %1$s · filer: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Sikkerhedskopier i skyen</string>
     <string name="cloud_refresh">Opdater</string>
     <string name="cloud_loading">Tjekker din cloudplads…</string>
-    <string name="cloud_sign_in">Log ind på GarlicSaves for at have dine saves online. Medlemmer af Priority Queue får 25 GB.</string>
+    <string name="cloud_sign_in">Log ind på GarlicSaves for at have dine gemte spil online. Skyen følger med månedsabonnementet, der fornyes, og med abonnementerne på 65 dage, 4 måneder og 1 år.</string>
     <string name="cloud_refused">GarlicSaves afviste nøglen til denne installation. Godkend den igen.</string>
     <string name="cloud_other_server">Cloudkopier virker kun med garlicsaves.com. Der er angivet en anden server i Indstillinger → Oracle.</string>
     <string name="cloud_missing">GarlicSaves har endnu ingen cloudplads til denne konto. Er du lige blevet medlem, så vent lidt, og tryk på Opdater.</string>
     <string name="cloud_failed">GarlicSaves svarede ikke. Tjek din forbindelse, og tryk på Opdater.</string>
     <string name="cloud_plans">Se abonnementerne</string>
-    <string name="cloud_offer">Medlemmer af GarlicSaves Priority Queue får 25 GB til deres krypterede saves online, også uden PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB til dine krypterede gemte spil online, også uden PlayStation Plus. Skyen følger med månedsabonnementet, der fornyes, og med abonnementerne på 65 dage, 4 måneder og 1 år.</string>
     <string name="cloud_space">%1$s af 25 GB brugt</string>
     <string name="cloud_restore">Gendan</string>
     <string name="cloud_delete">Slet</string>

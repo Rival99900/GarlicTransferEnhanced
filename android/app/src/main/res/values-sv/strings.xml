@@ -152,7 +152,7 @@
     <string name="help_upload_title">Skicka en sparfil till PS5:an (root)</string>
     <string name="help_upload_body">① Tryck på Ge root och tillåt GarlicTransfer Enhanced i Magisk (eller KernelSU / APatch).\n② Välj PS5-användaren och sparfilerna.\n③ Tryck på Starta överföring.\n④ På PS5:an: Inställningar → System → Systemprogramvara → Dataöverföring → Fortsätt → GarlicTransfer.</string>
     <string name="help_trouble_title">Något fungerar inte?</string>
-    <string name="help_trouble_body">• Fastnar på ”Väcker … för dataöverföring” och sedan ”försöker igen”: GarlicSaves är upptagen eller dagens gratisjobb är slut. Vänta eller skaffa Priority Queue (Inställningar).\n• PS5:an hittas inte: samma wifi? I en Android-VM (Anderium, Waydroid…), skriv PS5:ans IP-adress.\n• ”Port spärrad” trots root: tryck på Ge root under Skicka och tillåt appen i Magisk.\n• Resultat 0x6: PS5-användaren är inte inloggad på PSN.\n• ”Root nekades eller fick inget svar”: KernelSU och APatch visar aldrig något fönster, slå på appen under deras flik Superanvändare. I Magisk → Inställningar måste superanvändaråtkomst tillåta appar och automatiskt svar vara Fråga.\n• Äldre telefoner (”ingen inställning ip_unprivileged_port_start”): appen skickar portarna genom iptables i stället. Misslyckas även det fungerar det inte att skicka från den här telefonen: använd PC-appen.\n• Be om hjälp: markera Tekniska detaljer ovanför loggen och sedan Kopiera logg.</string>
+    <string name="help_trouble_body">• Fastnar på ”Väcker … för dataöverföring” och sedan ”försöker igen”: GarlicSaves är upptagen eller dina gratisnycklar är slut för tillfället. Vänta eller skaffa Priority Queue (Inställningar).\n• PS5:an hittas inte: samma wifi? I en Android-VM (Anderium, Waydroid…), skriv PS5:ans IP-adress.\n• ”Port spärrad” trots root: tryck på Ge root under Skicka och tillåt appen i Magisk.\n• Resultat 0x6: PS5-användaren är inte inloggad på PSN.\n• ”Root nekades eller fick inget svar”: KernelSU och APatch visar aldrig något fönster, slå på appen under deras flik Superanvändare. I Magisk → Inställningar måste superanvändaråtkomst tillåta appar och automatiskt svar vara Fråga.\n• Äldre telefoner (”ingen inställning ip_unprivileged_port_start”): appen skickar portarna genom iptables i stället. Misslyckas även det fungerar det inte att skicka från den här telefonen: använd PC-appen.\n• Be om hjälp: markera Tekniska detaljer ovanför loggen och sedan Kopiera logg.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Ägare %1$s · filer: %2$d · %3$s</item>
         <item quantity="one">Ägare %1$s · filer: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Molnbackuper</string>
     <string name="cloud_refresh">Uppdatera</string>
     <string name="cloud_loading">Kontrollerar ditt molnutrymme…</string>
-    <string name="cloud_sign_in">Logga in på GarlicSaves för att ha dina sparfiler online. Medlemmar i Priority Queue får 25 GB.</string>
+    <string name="cloud_sign_in">Logga in på GarlicSaves för att ha dina sparfiler på nätet. Molnet ingår i månadsplanen som förnyas och i planerna på 65 dagar, 4 månader och 1 år.</string>
     <string name="cloud_refused">GarlicSaves nekade nyckeln för den här installationen. Godkänn den igen.</string>
     <string name="cloud_other_server">Molnkopior fungerar bara med garlicsaves.com. En annan server är angiven i Inställningar → Oracle.</string>
     <string name="cloud_missing">GarlicSaves har inget molnutrymme för det här kontot än. Har du precis blivit medlem, vänta en stund och tryck på Uppdatera.</string>
     <string name="cloud_failed">GarlicSaves svarade inte. Kontrollera anslutningen och tryck på Uppdatera.</string>
     <string name="cloud_plans">Se planerna</string>
-    <string name="cloud_offer">Medlemmar i GarlicSaves Priority Queue får 25 GB för sina krypterade sparningar online, även utan PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB för dina krypterade sparfiler på nätet, även utan PlayStation Plus. Molnet ingår i månadsplanen som förnyas och i planerna på 65 dagar, 4 månader och 1 år.</string>
     <string name="cloud_space">%1$s av 25 GB används</string>
     <string name="cloud_restore">Återställ</string>
     <string name="cloud_delete">Ta bort</string>

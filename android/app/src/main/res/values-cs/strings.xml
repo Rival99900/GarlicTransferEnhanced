@@ -152,7 +152,7 @@
     <string name="help_upload_title">Nahrajte uloženou pozici do PS5 (root)</string>
     <string name="help_upload_body">① Klepněte na Udělit root a povolte GarlicTransfer Enhanced v Magisku (nebo KernelSU / APatch).\n② Vyberte uživatele PS5 a pozice.\n③ Klepněte na Spustit přenos.\n④ Na PS5: Nastavení → Systém → Systémový software → Přenos dat → Pokračovat → GarlicTransfer.</string>
     <string name="help_trouble_title">Něco nefunguje?</string>
-    <string name="help_trouble_body">• Zasekne se na „Probouzím … pro přenos dat“, pak „nový pokus“: GarlicSaves je vytížený, nebo jsou vaše dnešní bezplatné úlohy vyčerpané. Počkejte, nebo si pořiďte Priority Queue (Nastavení).\n• PS5 nejde najít: stejná Wi-Fi? Ve virtuálním Androidu (Anderium, Waydroid…) zadejte IP adresu PS5.\n• „Port blokován“ i s rootem: klepněte na Udělit root v Nahrání a povolte aplikaci v Magisku.\n• Výsledek 0x6: uživatel PS5 není přihlášen k PSN.\n• „Root odmítnut nebo bez odpovědi“: KernelSU a APatch nikdy nezobrazí okno, zapněte aplikaci v jejich kartě Superuživatel. V Magisk → Nastavení musí přístup superuživatele povolovat aplikace a automatická odpověď musí být Zeptat se.\n• Starší telefony („žádné nastavení ip_unprivileged_port_start“): aplikace místo toho vede porty přes iptables. Pokud selže i to, nahrávání na tomto telefonu nefunguje: použijte aplikaci pro PC.\n• Když žádáte o pomoc: zaškrtněte Technické podrobnosti nad protokolem a pak Kopírovat protokol.</string>
+    <string name="help_trouble_body">• Zasekne se na „Probouzím … pro přenos dat“, pak „nový pokus“: GarlicSaves je vytížený, nebo jsou vaše bezplatné klíče pro tuto chvíli vyčerpané. Počkejte, nebo si pořiďte Priority Queue (Nastavení).\n• PS5 nejde najít: stejná Wi-Fi? Ve virtuálním Androidu (Anderium, Waydroid…) zadejte IP adresu PS5.\n• „Port blokován“ i s rootem: klepněte na Udělit root v Nahrání a povolte aplikaci v Magisku.\n• Výsledek 0x6: uživatel PS5 není přihlášen k PSN.\n• „Root odmítnut nebo bez odpovědi“: KernelSU a APatch nikdy nezobrazí okno, zapněte aplikaci v jejich kartě Superuživatel. V Magisk → Nastavení musí přístup superuživatele povolovat aplikace a automatická odpověď musí být Zeptat se.\n• Starší telefony („žádné nastavení ip_unprivileged_port_start“): aplikace místo toho vede porty přes iptables. Pokud selže i to, nahrávání na tomto telefonu nefunguje: použijte aplikaci pro PC.\n• Když žádáte o pomoc: zaškrtněte Technické podrobnosti nad protokolem a pak Kopírovat protokol.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Vlastník %1$s · souborů: %2$d · %3$s</item>
         <item quantity="one">Vlastník %1$s · souborů: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Cloudové zálohy</string>
     <string name="cloud_refresh">Obnovit</string>
     <string name="cloud_loading">Kontroluje se vaše místo v cloudu…</string>
-    <string name="cloud_sign_in">Přihlaste se do GarlicSaves a mějte své uložené pozice online. Členové Priority Queue mají 25 GB.</string>
+    <string name="cloud_sign_in">Přihlaste se ke GarlicSaves a mějte uložené pozice online. Cloud patří k měsíčnímu plánu s obnovováním a k plánům na 65 dní, 4 měsíce a 1 rok.</string>
     <string name="cloud_refused">GarlicSaves odmítl klíč této instalace. Autorizujte ji znovu.</string>
     <string name="cloud_other_server">Cloudové zálohy fungují jen s garlicsaves.com. V Nastavení → Oracle je nastaven jiný server.</string>
     <string name="cloud_missing">GarlicSaves zatím nemá pro tento účet místo v cloudu. Pokud jste se právě stali členem, chvíli počkejte a stiskněte Obnovit.</string>
     <string name="cloud_failed">GarlicSaves neodpověděl. Zkontrolujte připojení a stiskněte Obnovit.</string>
     <string name="cloud_plans">Zobrazit nabídky</string>
-    <string name="cloud_offer">Členové GarlicSaves Priority Queue mají 25 GB na šifrované uložené hry online, i bez PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB pro šifrované uložené pozice online, i bez PlayStation Plus. Cloud patří k měsíčnímu plánu s obnovováním a k plánům na 65 dní, 4 měsíce a 1 rok.</string>
     <string name="cloud_space">Využito %1$s z 25 GB</string>
     <string name="cloud_restore">Obnovit</string>
     <string name="cloud_delete">Smazat</string>

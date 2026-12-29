@@ -152,7 +152,7 @@
     <string name="help_upload_title">Mentés feltöltése a PS5-re (root)</string>
     <string name="help_upload_body">① Koppints a Root engedélyezése gombra, és engedélyezd a GarlicTransfer Enhancedet a Magiskban (vagy KernelSU-ban / APatch-ben).\n② Válaszd ki a PS5-felhasználót és a mentéseket.\n③ Koppints az Átvitel indítása gombra.\n④ A PS5-ön: Beállítások → Rendszer → Rendszerszoftver → Adatátvitel → Folytatás → GarlicTransfer.</string>
     <string name="help_trouble_title">Valami nem működik?</string>
-    <string name="help_trouble_body">• Elakad itt: „… felébresztése az adatátvitelhez”, majd „újrapróbálás”: a GarlicSaves leterhelt, vagy elfogytak a mai ingyenes feladataid. Várj, vagy vegyél Priority Queue-t (Beállítások).\n• Nem található a PS5: ugyanaz a Wi-Fi? Android virtuális gépen (Anderium, Waydroid…) írd be a PS5 IP-címét.\n• „Port letiltva” root mellett is: a Feltöltésnél koppints a Root engedélyezése gombra, és engedélyezd az alkalmazást a Magiskban.\n• 0x6-os eredmény: a PS5 felhasználója nincs bejelentkezve a PSN-be.\n• „A root kérést elutasították vagy nem válaszoltak rá”: a KernelSU és az APatch soha nem jelenít meg ablakot, kapcsold be az alkalmazást a Superuser lapjukon. A Magisk → Beállítások alatt a superuser hozzáférésnek engedélyeznie kell az alkalmazásokat, az automatikus válasznak pedig Kérdezés-nek kell lennie.\n• Régebbi telefonok („nincs ip_unprivileged_port_start beállítás”): az alkalmazás iptables-en át vezeti a portokat. Ha ez sem sikerül, a feltöltés ezen a telefonon nem működik: használd a PC-s alkalmazást.\n• Segítségkéréshez: jelöld be a Technikai részletek opciót a napló felett, majd Napló másolása.</string>
+    <string name="help_trouble_body">• Elakad itt: „… felébresztése az adatátvitelhez”, majd „újrapróbálás”: a GarlicSaves leterhelt, vagy egyelőre elfogytak az ingyenes kulcsaid. Várj, vagy vegyél Priority Queue-t (Beállítások).\n• Nem található a PS5: ugyanaz a Wi-Fi? Android virtuális gépen (Anderium, Waydroid…) írd be a PS5 IP-címét.\n• „Port letiltva” root mellett is: a Feltöltésnél koppints a Root engedélyezése gombra, és engedélyezd az alkalmazást a Magiskban.\n• 0x6-os eredmény: a PS5 felhasználója nincs bejelentkezve a PSN-be.\n• „A root kérést elutasították vagy nem válaszoltak rá”: a KernelSU és az APatch soha nem jelenít meg ablakot, kapcsold be az alkalmazást a Superuser lapjukon. A Magisk → Beállítások alatt a superuser hozzáférésnek engedélyeznie kell az alkalmazásokat, az automatikus válasznak pedig Kérdezés-nek kell lennie.\n• Régebbi telefonok („nincs ip_unprivileged_port_start beállítás”): az alkalmazás iptables-en át vezeti a portokat. Ha ez sem sikerül, a feltöltés ezen a telefonon nem működik: használd a PC-s alkalmazást.\n• Segítségkéréshez: jelöld be a Technikai részletek opciót a napló felett, majd Napló másolása.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Tulajdonos %1$s · fájlok: %2$d · %3$s</item>
         <item quantity="one">Tulajdonos %1$s · fájlok: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Felhőmentések</string>
     <string name="cloud_refresh">Frissítés</string>
     <string name="cloud_loading">A felhőtárhely ellenőrzése…</string>
-    <string name="cloud_sign_in">Jelentkezzen be a GarlicSavesbe, hogy online is megmaradjanak a mentései. A Priority Queue tagjai 25 GB-ot kapnak.</string>
+    <string name="cloud_sign_in">Jelentkezz be a GarlicSavesbe, hogy online tárold a mentéseidet. A felhő a megújuló havi csomaghoz, valamint a 65 napos, 4 hónapos és 1 éves csomaghoz jár.</string>
     <string name="cloud_refused">A GarlicSaves elutasította a telepítés kulcsát. Engedélyezze újra.</string>
     <string name="cloud_other_server">A felhőmentés csak a garlicsaves.com oldallal működik. A Beállítások → Oracle résznél másik kiszolgáló van megadva.</string>
     <string name="cloud_missing">A GarlicSavesnél ehhez a fiókhoz még nincs felhőtárhely. Ha most lett tag, várjon egy kicsit, majd nyomja meg a Frissítés gombot.</string>
     <string name="cloud_failed">A GarlicSaves nem válaszolt. Ellenőrizze a kapcsolatot, majd nyomja meg a Frissítés gombot.</string>
     <string name="cloud_plans">Csomagok megtekintése</string>
-    <string name="cloud_offer">A GarlicSaves Priority Queue tagjai 25 GB-ot kapnak titkosított mentéseik online tárolására, PlayStation Plus nélkül is.</string>
+    <string name="cloud_offer">25 GB a titkosított mentéseidnek online, PlayStation Plus nélkül is. A felhő a megújuló havi csomaghoz, valamint a 65 napos, 4 hónapos és 1 éves csomaghoz jár.</string>
     <string name="cloud_space">%1$s / 25 GB felhasználva</string>
     <string name="cloud_restore">Visszaállítás</string>
     <string name="cloud_delete">Törlés</string>

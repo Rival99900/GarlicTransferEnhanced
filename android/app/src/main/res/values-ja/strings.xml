@@ -152,7 +152,7 @@
     <string name="help_upload_title">セーブを PS5 にアップロード（root）</string>
     <string name="help_upload_body">①「root を許可」をタップし、Magisk（または KernelSU / APatch）で GarlicTransfer Enhanced を許可。\n② PS5 のユーザーとセーブを選択。\n③「転送を開始」をタップ。\n④ PS5：設定 → システム → システムソフトウェア → データ転送 → 続ける → GarlicTransfer。</string>
     <string name="help_trouble_title">うまくいかないときは</string>
-    <string name="help_trouble_body">•「データ転送のため … を起動中」のあと「再試行」で止まる：GarlicSaves が混んでいるか、今日の無料ジョブを使い切っています。待つか、Priority Queue（設定）を利用してください。\n• PS5 が見つからない：同じ Wi-Fi ですか？Android の仮想環境（Anderium、Waydroid など）では PS5 の IP アドレスを入力してください。\n• root があるのに「ポートがブロック」：アップロードで「root を許可」をタップし、Magisk でアプリを許可してください。\n• 結果 0x6：PS5 のユーザーが PSN にサインインしていません。\n•「root が拒否されたか応答がない」：KernelSU と APatch は確認画面を出さないので、それぞれのスーパーユーザータブでアプリをオンにしてください。Magisk → 設定では、スーパーユーザーアクセスがアプリを許可し、自動応答が「確認する」である必要があります。\n• 古いスマホ（「ip_unprivileged_port_start の設定がない」）：アプリは代わりに iptables でポートを通します。それも失敗する場合、このスマホではアップロードできません。PC アプリを使ってください。\n• サポートを頼むとき：ログの上の「技術的な詳細」にチェックを入れ、「ログをコピー」。</string>
+    <string name="help_trouble_body">•「データ転送のため … を起動中」のあと「再試行」で止まる：GarlicSaves が混んでいるか、無料のキーを使い切っています。待つか、Priority Queue（設定）を利用してください。\n• PS5 が見つからない：同じ Wi-Fi ですか？Android の仮想環境（Anderium、Waydroid など）では PS5 の IP アドレスを入力してください。\n• root があるのに「ポートがブロック」：アップロードで「root を許可」をタップし、Magisk でアプリを許可してください。\n• 結果 0x6：PS5 のユーザーが PSN にサインインしていません。\n•「root が拒否されたか応答がない」：KernelSU と APatch は確認画面を出さないので、それぞれのスーパーユーザータブでアプリをオンにしてください。Magisk → 設定では、スーパーユーザーアクセスがアプリを許可し、自動応答が「確認する」である必要があります。\n• 古いスマホ（「ip_unprivileged_port_start の設定がない」）：アプリは代わりに iptables でポートを通します。それも失敗する場合、このスマホではアップロードできません。PC アプリを使ってください。\n• サポートを頼むとき：ログの上の「技術的な詳細」にチェックを入れ、「ログをコピー」。</string>
     <plurals name="library_entry_details">
         <item quantity="zero">所有者 %1$s · ファイル：%2$d · %3$s</item>
         <item quantity="one">所有者 %1$s · ファイル：%2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">クラウドバックアップ</string>
     <string name="cloud_refresh">更新</string>
     <string name="cloud_loading">クラウドの容量を確認しています…</string>
-    <string name="cloud_sign_in">GarlicSaves にサインインすると、セーブをオンラインに保管できます。Priority Queue のメンバーは 25 GB を使えます。</string>
+    <string name="cloud_sign_in">セーブをオンラインで保管するには GarlicSaves にサインインしてください。クラウドは、自動更新の月額プランと、65 日、4 か月、1 年のプランに付いています。</string>
     <string name="cloud_refused">GarlicSaves がこのインストールのキーを拒否しました。もう一度認証してください。</string>
     <string name="cloud_other_server">クラウドバックアップは garlicsaves.com でのみ使えます。設定 → Oracle に別のサーバーが設定されています。</string>
     <string name="cloud_missing">GarlicSaves にはこのアカウントのクラウド容量がまだありません。メンバーになったばかりの場合は、少し待ってから「更新」を押してください。</string>
     <string name="cloud_failed">GarlicSaves から応答がありません。接続を確認してから「更新」を押してください。</string>
     <string name="cloud_plans">プランを見る</string>
-    <string name="cloud_offer">GarlicSaves の Priority Queue メンバーは、PlayStation Plus がなくても、暗号化されたセーブを 25 GB までオンラインに保存できます。</string>
+    <string name="cloud_offer">暗号化したセーブをオンラインで保管できる 25 GB。PlayStation Plus は不要です。クラウドは、自動更新の月額プランと、65 日、4 か月、1 年のプランに付いています。</string>
     <string name="cloud_space">25 GB 中 %1$s GB を使用</string>
     <string name="cloud_restore">復元</string>
     <string name="cloud_delete">削除</string>

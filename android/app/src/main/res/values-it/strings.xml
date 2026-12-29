@@ -152,7 +152,7 @@
     <string name="help_upload_title">Carica un salvataggio sulla PS5 (root)</string>
     <string name="help_upload_body">① Tocca Concedi root, poi consenti GarlicTransfer Enhanced in Magisk (o KernelSU / APatch).\n② Scegli l’utente della PS5 e i salvataggi.\n③ Tocca Avvia trasferimento.\n④ Sulla PS5: Impostazioni → Sistema → Software di sistema → Trasferimento dati → Continua → GarlicTransfer.</string>
     <string name="help_trouble_title">Qualcosa non va?</string>
-    <string name="help_trouble_body">• Fermo su «Risveglio … per il trasferimento dati», poi «nuovo tentativo»: GarlicSaves è occupato o i tuoi lavori gratuiti di oggi sono finiti. Aspetta, oppure prendi la Priority Queue (Impostazioni).\n• La PS5 non si trova: stessa Wi-Fi? In una VM Android (Anderium, Waydroid…), inserisci l’IP della PS5.\n• «Porta bloccata» anche con il root: tocca Concedi root in Upload e consenti l’app in Magisk.\n• Risultato 0x6: l’utente della PS5 non è connesso al PSN.\n• «Root rifiutato o senza risposta»: KernelSU e APatch non mostrano mai una finestra, attiva l’app nella loro scheda Superutente. In Magisk → Impostazioni, l’accesso superutente deve consentire le app e la risposta automatica deve essere Chiedi.\n• Telefoni più vecchi («nessuna impostazione ip_unprivileged_port_start»): l’app fa passare le porte tramite iptables. Se fallisce anche questo, l’upload non funziona su questo telefono: usa l’app per PC.\n• Per chiedere aiuto: seleziona Dettagli tecnici sopra il registro, poi Copia registro.</string>
+    <string name="help_trouble_body">• Fermo su «Risveglio … per il trasferimento dati», poi «nuovo tentativo»: GarlicSaves è occupato o le tue chiavi gratuite per ora sono finite. Aspetta, oppure prendi la Priority Queue (Impostazioni).\n• La PS5 non si trova: stessa Wi-Fi? In una VM Android (Anderium, Waydroid…), inserisci l’IP della PS5.\n• «Porta bloccata» anche con il root: tocca Concedi root in Upload e consenti l’app in Magisk.\n• Risultato 0x6: l’utente della PS5 non è connesso al PSN.\n• «Root rifiutato o senza risposta»: KernelSU e APatch non mostrano mai una finestra, attiva l’app nella loro scheda Superutente. In Magisk → Impostazioni, l’accesso superutente deve consentire le app e la risposta automatica deve essere Chiedi.\n• Telefoni più vecchi («nessuna impostazione ip_unprivileged_port_start»): l’app fa passare le porte tramite iptables. Se fallisce anche questo, l’upload non funziona su questo telefono: usa l’app per PC.\n• Per chiedere aiuto: seleziona Dettagli tecnici sopra il registro, poi Copia registro.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Proprietario %1$s · file: %2$d · %3$s</item>
         <item quantity="one">Proprietario %1$s · file: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Backup nel cloud</string>
     <string name="cloud_refresh">Aggiorna</string>
     <string name="cloud_loading">Controllo del tuo spazio cloud…</string>
-    <string name="cloud_sign_in">Accedi a GarlicSaves per tenere i tuoi salvataggi online. I membri della Priority Queue hanno 25 GB.</string>
+    <string name="cloud_sign_in">Accedi a GarlicSaves per conservare i tuoi salvataggi online. Il cloud è incluso nel piano mensile che si rinnova e nei piani da 65 giorni, 4 mesi e 1 anno.</string>
     <string name="cloud_refused">GarlicSaves ha rifiutato la chiave di questa installazione. Autorizzala di nuovo.</string>
     <string name="cloud_other_server">I backup cloud funzionano solo con garlicsaves.com. In Impostazioni → Oracle è impostato un altro server.</string>
     <string name="cloud_missing">GarlicSaves non ha ancora uno spazio cloud per questo account. Se sei appena diventato membro, aspetta un momento e premi Aggiorna.</string>
     <string name="cloud_failed">GarlicSaves non ha risposto. Controlla la connessione, poi premi Aggiorna.</string>
     <string name="cloud_plans">Vedi i piani</string>
-    <string name="cloud_offer">I membri della Priority Queue di GarlicSaves hanno 25 GB per tenere online i salvataggi cifrati, anche senza PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB per conservare online i tuoi salvataggi cifrati, anche senza PlayStation Plus. Il cloud è incluso nel piano mensile che si rinnova e nei piani da 65 giorni, 4 mesi e 1 anno.</string>
     <string name="cloud_space">%1$s di 25 GB usati</string>
     <string name="cloud_restore">Ripristina</string>
     <string name="cloud_delete">Elimina</string>

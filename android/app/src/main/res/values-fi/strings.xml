@@ -152,7 +152,7 @@
     <string name="help_upload_title">Lähetä tallennus PS5:lle (root)</string>
     <string name="help_upload_body">① Napauta Myönnä root ja salli GarlicTransfer Enhanced Magiskissa (tai KernelSU:ssa / APatchissa).\n② Valitse PS5-käyttäjä ja tallennukset.\n③ Napauta Aloita siirto.\n④ PS5:llä: Asetukset → Järjestelmä → Järjestelmäohjelmisto → Tiedonsiirto → Jatka → GarlicTransfer.</string>
     <string name="help_trouble_title">Jokin vialla?</string>
-    <string name="help_trouble_body">• Jumittuu kohtaan ”Herätetään … tiedonsiirtoa varten” ja sitten ”yritetään uudelleen”: GarlicSaves on kiireinen tai tämän päivän ilmaiset työt on käytetty. Odota tai ota Priority Queue (Asetukset).\n• PS5:tä ei löydy: sama Wi-Fi? Android-virtuaalikoneessa (Anderium, Waydroid…) kirjoita PS5:n IP-osoite.\n• ”Portti estetty” rootista huolimatta: napauta Lähetys-kohdassa Myönnä root ja salli sovellus Magiskissa.\n• Tulos 0x6: PS5-käyttäjä ei ole kirjautunut PSN:ään.\n• ”Root evättiin tai siihen ei vastattu”: KernelSU ja APatch eivät koskaan näytä ikkunaa, kytke sovellus päälle niiden Superkäyttäjä-välilehdellä. Kohdassa Magisk → Asetukset superkäyttäjän käytön täytyy sallia sovellukset ja automaattisen vastauksen olla Kysy.\n• Vanhemmat puhelimet (”ei asetusta ip_unprivileged_port_start”): sovellus ohjaa portit iptablesin kautta. Jos sekin epäonnistuu, lähetys ei toimi tällä puhelimella: käytä PC-sovellusta.\n• Avun pyytäminen: valitse Tekniset tiedot lokin yläpuolelta ja sitten Kopioi loki.</string>
+    <string name="help_trouble_body">• Jumittuu kohtaan ”Herätetään … tiedonsiirtoa varten” ja sitten ”yritetään uudelleen”: GarlicSaves on kiireinen tai ilmaiset avaimet on toistaiseksi käytetty. Odota tai ota Priority Queue (Asetukset).\n• PS5:tä ei löydy: sama Wi-Fi? Android-virtuaalikoneessa (Anderium, Waydroid…) kirjoita PS5:n IP-osoite.\n• ”Portti estetty” rootista huolimatta: napauta Lähetys-kohdassa Myönnä root ja salli sovellus Magiskissa.\n• Tulos 0x6: PS5-käyttäjä ei ole kirjautunut PSN:ään.\n• ”Root evättiin tai siihen ei vastattu”: KernelSU ja APatch eivät koskaan näytä ikkunaa, kytke sovellus päälle niiden Superkäyttäjä-välilehdellä. Kohdassa Magisk → Asetukset superkäyttäjän käytön täytyy sallia sovellukset ja automaattisen vastauksen olla Kysy.\n• Vanhemmat puhelimet (”ei asetusta ip_unprivileged_port_start”): sovellus ohjaa portit iptablesin kautta. Jos sekin epäonnistuu, lähetys ei toimi tällä puhelimella: käytä PC-sovellusta.\n• Avun pyytäminen: valitse Tekniset tiedot lokin yläpuolelta ja sitten Kopioi loki.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Omistaja %1$s · tiedostoja: %2$d · %3$s</item>
         <item quantity="one">Omistaja %1$s · tiedostoja: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Pilvivarmuuskopiot</string>
     <string name="cloud_refresh">Päivitä</string>
     <string name="cloud_loading">Tarkistetaan pilvitilaasi…</string>
-    <string name="cloud_sign_in">Kirjaudu GarlicSavesiin, niin tallennuksesi pysyvät verkossa. Priority Queuen jäsenet saavat 25 Gt.</string>
+    <string name="cloud_sign_in">Kirjaudu GarlicSavesiin, jotta voit säilyttää tallennuksesi verkossa. Pilvi kuuluu uusiutuvaan kuukausitilaukseen sekä 65 päivän, 4 kuukauden ja 1 vuoden tilauksiin.</string>
     <string name="cloud_refused">GarlicSaves hylkäsi tämän asennuksen avaimen. Valtuuta se uudelleen.</string>
     <string name="cloud_other_server">Pilvikopiot toimivat vain osoitteessa garlicsaves.com. Kohdassa Asetukset → Oracle on toinen palvelin.</string>
     <string name="cloud_missing">GarlicSavesilla ei ole vielä pilvitilaa tälle tilille. Jos liityit juuri jäseneksi, odota hetki ja paina Päivitä.</string>
     <string name="cloud_failed">GarlicSaves ei vastannut. Tarkista yhteytesi ja paina Päivitä.</string>
     <string name="cloud_plans">Katso tilaukset</string>
-    <string name="cloud_offer">GarlicSavesin Priority Queue -jäsenet saavat 25 Gt tilaa salatuille tallennuksilleen verkossa, myös ilman PlayStation Plussaa.</string>
+    <string name="cloud_offer">25 Gt salattuja tallennuksiasi varten verkossa, myös ilman PlayStation Plusia. Pilvi kuuluu uusiutuvaan kuukausitilaukseen sekä 65 päivän, 4 kuukauden ja 1 vuoden tilauksiin.</string>
     <string name="cloud_space">%1$s / 25 Gt käytössä</string>
     <string name="cloud_restore">Palauta</string>
     <string name="cloud_delete">Poista</string>

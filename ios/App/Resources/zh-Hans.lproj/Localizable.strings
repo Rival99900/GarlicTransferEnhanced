@@ -1711,7 +1711,8 @@
 
 "Server key could not be verified. The existing key was kept." = "无法验证服务器密钥。已保留原密钥。";
 "$1 · Single use" = "1 美元 · 单次使用";
-"50 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "50 次成功的 API 任务（含 PPR）。失败任务不扣除额度。";
+"50 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "50 次成功的 API 任务。PPR 请求和失败任务不扣除额度。";
+"100 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "100 次成功的 API 任务。PPR 请求和失败任务不扣除额度。";
 "$5 · 30 days" = "5 美元 · 30 天";
 "Unlimited successful API jobs. Process two save jobs at once." = "成功的 API 任务不限次数。可同时处理两个存档任务。";
 "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves." = "每分钟 15 次 API 任务（含 PPR）。任务按操作次数计算，而不是单个存档。";
@@ -1733,7 +1734,7 @@
 "Refresh allowance" = "刷新额度";
 "Your single-use allowance is exhausted. Get Priority to continue submitting priority jobs." = "单次使用额度已用完。获取优先权限后可继续提交优先任务。";
 "Only a few successful jobs remain. Renew priority before starting more work." = "剩余成功任务次数不多。开始更多任务前请续订优先权限。";
-"Jobs count as successful API operations, including PPR, not individual saves." = "额度按成功的 API 操作（含 PPR）计算，而不是单个存档。";
+"Jobs count as successful API operations, not individual saves. PPR requests do not count." = "额度按成功的 API 操作计算，而不是单个存档。PPR 请求不计入。";
 
 "Single-use · 50 jobs" = "单次使用 · 50 次任务";
 "Preview the allowance in Settings and the queue status bar." = "在设置和队列状态栏中预览额度。";
@@ -1824,11 +1825,11 @@
 "Cloud backups" = "云备份";
 "This backup is removed from GarlicSaves for good." = "此备份将从 GarlicSaves 永久删除。";
 "Checking your cloud space…" = "正在检查你的云空间…";
-"Sign in to GarlicSaves to keep your saves online. Members of the Priority Queue get 25 GB." = "登录 GarlicSaves，把存档保存到网上。Priority Queue 会员可获得 25 GB。";
+"Sign in to GarlicSaves to keep your saves online. The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans." = "登录 GarlicSaves 即可在线保存你的存档。云空间包含在自动续订的月度方案以及 65 天、4 个月和 1 年方案中。";
 "GarlicSaves has no cloud space for this account yet. If you just became a member, wait a moment and press Refresh." = "GarlicSaves 尚未为此账户提供云空间。如果你刚成为会员，请稍等片刻再点击“刷新”。";
 "GarlicSaves refused the key of this installation. Authorize it again." = "GarlicSaves 拒绝了此安装的密钥。请重新授权。";
 "GarlicSaves did not answer. Check your connection, then press Refresh." = "GarlicSaves 没有响应。请检查网络连接，然后点击“刷新”。";
-"Members of the GarlicSaves Priority Queue get 25 GB to keep their encrypted saves online, even without PlayStation Plus." = "GarlicSaves Priority Queue 会员可获得 25 GB 空间在线保存加密存档，无需 PlayStation Plus。";
+"25 GB to keep your encrypted saves online, even without PlayStation Plus. The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans." = "25 GB 空间，在线保存你的加密存档，无需 PlayStation Plus。云空间包含在自动续订的月度方案以及 65 天、4 个月和 1 年方案中。";
 "See the plans" = "查看方案";
 "Uploaded to My Backups on GarlicSaves." = "已上传到 GarlicSaves 的 My Backups。";
 "Cloud backup restored." = "云备份已恢复。";

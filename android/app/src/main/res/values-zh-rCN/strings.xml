@@ -152,7 +152,7 @@
     <string name="help_upload_title">把存档上传到 PS5（root）</string>
     <string name="help_upload_body">① 点按“授予 root”，并在 Magisk（或 KernelSU / APatch）中允许 GarlicTransfer Enhanced。\n② 选择 PS5 用户和存档。\n③ 点按“开始传输”。\n④ 在 PS5 上：设置 → 系统 → 系统软件 → 数据传输 → 继续 → GarlicTransfer。</string>
     <string name="help_trouble_title">遇到问题？</string>
-    <string name="help_trouble_body">• 卡在“正在唤醒 … 进行数据传输”，然后“正在重试”：GarlicSaves 正忙，或你今天的免费任务已用完。请等待，或使用 Priority Queue（设置）。\n• 找不到 PS5：是否在同一个 Wi-Fi？在 Android 虚拟机（Anderium、Waydroid 等）中，请输入 PS5 的 IP 地址。\n• 已有 root 仍显示“端口被阻止”：在“上传”中点按“授予 root”，并在 Magisk 中允许应用。\n• 结果 0x6：PS5 用户未登录 PSN。\n•“root 被拒绝或未响应”：KernelSU 和 APatch 从不弹出窗口，请在它们的“超级用户”标签中打开本应用。在 Magisk → 设置中，超级用户访问必须允许应用，自动响应必须为“询问”。\n• 较旧的手机（“没有 ip_unprivileged_port_start 设置”）：应用改用 iptables 转发端口。如果这也失败，这部手机无法上传：请使用电脑版应用。\n• 寻求帮助时：勾选日志上方的“技术详情”，然后点按“复制日志”。</string>
+    <string name="help_trouble_body">• 卡在“正在唤醒 … 进行数据传输”，然后“正在重试”：GarlicSaves 正忙，或你的免费密钥暂时已用完。请等待，或使用 Priority Queue（设置）。\n• 找不到 PS5：是否在同一个 Wi-Fi？在 Android 虚拟机（Anderium、Waydroid 等）中，请输入 PS5 的 IP 地址。\n• 已有 root 仍显示“端口被阻止”：在“上传”中点按“授予 root”，并在 Magisk 中允许应用。\n• 结果 0x6：PS5 用户未登录 PSN。\n•“root 被拒绝或未响应”：KernelSU 和 APatch 从不弹出窗口，请在它们的“超级用户”标签中打开本应用。在 Magisk → 设置中，超级用户访问必须允许应用，自动响应必须为“询问”。\n• 较旧的手机（“没有 ip_unprivileged_port_start 设置”）：应用改用 iptables 转发端口。如果这也失败，这部手机无法上传：请使用电脑版应用。\n• 寻求帮助时：勾选日志上方的“技术详情”，然后点按“复制日志”。</string>
     <plurals name="library_entry_details">
         <item quantity="zero">所有者 %1$s · 文件：%2$d · %3$s</item>
         <item quantity="one">所有者 %1$s · 文件：%2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">云备份</string>
     <string name="cloud_refresh">刷新</string>
     <string name="cloud_loading">正在检查你的云空间…</string>
-    <string name="cloud_sign_in">登录 GarlicSaves，把存档保存到网上。Priority Queue 会员可获得 25 GB。</string>
+    <string name="cloud_sign_in">登录 GarlicSaves 即可在线保存你的存档。云空间包含在自动续订的月度方案以及 65 天、4 个月和 1 年方案中。</string>
     <string name="cloud_refused">GarlicSaves 拒绝了此安装的密钥。请重新授权。</string>
     <string name="cloud_other_server">云备份仅适用于 garlicsaves.com。“设置 → Oracle”中设置了其他服务器。</string>
     <string name="cloud_missing">GarlicSaves 尚未为此账户提供云空间。如果你刚成为会员，请稍等片刻再点击“刷新”。</string>
     <string name="cloud_failed">GarlicSaves 没有响应。请检查网络连接，然后点击“刷新”。</string>
     <string name="cloud_plans">查看方案</string>
-    <string name="cloud_offer">GarlicSaves Priority Queue 会员可获得 25 GB 空间在线保存加密存档，无需 PlayStation Plus。</string>
+    <string name="cloud_offer">25 GB 空间，在线保存你的加密存档，无需 PlayStation Plus。云空间包含在自动续订的月度方案以及 65 天、4 个月和 1 年方案中。</string>
     <string name="cloud_space">已用 %1$s / 25 GB</string>
     <string name="cloud_restore">恢复</string>
     <string name="cloud_delete">删除</string>

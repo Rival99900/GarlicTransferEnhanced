@@ -152,7 +152,7 @@
     <string name="help_upload_title">Enviar um save para a PS5 (root)</string>
     <string name="help_upload_body">① Toque em Conceder root e autorize o GarlicTransfer Enhanced no Magisk (ou KernelSU / APatch).\n② Escolha o utilizador da PS5 e os saves.\n③ Toque em Iniciar transferência.\n④ Na PS5: Definições → Sistema → Software do sistema → Transferência de dados → Continuar → GarlicTransfer.</string>
     <string name="help_trouble_title">Algo não corre bem?</string>
-    <string name="help_trouble_body">• Parado em «A acordar … para a transferência de dados» e depois «nova tentativa»: o GarlicSaves está ocupado ou os seus trabalhos gratuitos de hoje acabaram. Aguarde ou use a Priority Queue (Definições).\n• A PS5 não é encontrada: mesma rede Wi-Fi? Numa VM Android (Anderium, Waydroid…), escreva o IP da PS5.\n• «Porta bloqueada» mesmo com root: toque em Conceder root em Envio e autorize a aplicação no Magisk.\n• Resultado 0x6: o utilizador da PS5 não tem sessão iniciada na PSN.\n• «Root recusado ou sem resposta»: o KernelSU e o APatch nunca mostram janela, ative a aplicação no separador Superutilizador deles. No Magisk → Definições, o acesso de superutilizador deve permitir aplicações e a resposta automática deve ser Perguntar.\n• Telemóveis mais antigos («sem a definição ip_unprivileged_port_start»): a aplicação passa as portas pelo iptables. Se também falhar, o envio não funciona neste telemóvel: use a aplicação para PC.\n• Para pedir ajuda: marque Detalhes técnicos acima do registo e depois Copiar registo.</string>
+    <string name="help_trouble_body">• Parado em «A acordar … para a transferência de dados» e depois «nova tentativa»: o GarlicSaves está ocupado ou as suas chaves gratuitas acabaram por agora. Aguarde ou use a Priority Queue (Definições).\n• A PS5 não é encontrada: mesma rede Wi-Fi? Numa VM Android (Anderium, Waydroid…), escreva o IP da PS5.\n• «Porta bloqueada» mesmo com root: toque em Conceder root em Envio e autorize a aplicação no Magisk.\n• Resultado 0x6: o utilizador da PS5 não tem sessão iniciada na PSN.\n• «Root recusado ou sem resposta»: o KernelSU e o APatch nunca mostram janela, ative a aplicação no separador Superutilizador deles. No Magisk → Definições, o acesso de superutilizador deve permitir aplicações e a resposta automática deve ser Perguntar.\n• Telemóveis mais antigos («sem a definição ip_unprivileged_port_start»): a aplicação passa as portas pelo iptables. Se também falhar, o envio não funciona neste telemóvel: use a aplicação para PC.\n• Para pedir ajuda: marque Detalhes técnicos acima do registo e depois Copiar registo.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Dono %1$s · ficheiros: %2$d · %3$s</item>
         <item quantity="one">Dono %1$s · ficheiros: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Cópias na nuvem</string>
     <string name="cloud_refresh">Atualizar</string>
     <string name="cloud_loading">A verificar o teu espaço na nuvem…</string>
-    <string name="cloud_sign_in">Inicia sessão no GarlicSaves para manteres os teus saves online. Os membros da Priority Queue têm 25 GB.</string>
+    <string name="cloud_sign_in">Inicia sessão no GarlicSaves para guardar os teus jogos guardados online. A nuvem está incluída no plano mensal com renovação e nos planos de 65 dias, 4 meses e 1 ano.</string>
     <string name="cloud_refused">O GarlicSaves recusou a chave desta instalação. Autoriza-a novamente.</string>
     <string name="cloud_other_server">As cópias na nuvem só funcionam com garlicsaves.com. Está definido outro servidor em Definições → Oracle.</string>
     <string name="cloud_missing">O GarlicSaves ainda não tem espaço na nuvem para esta conta. Se acabaste de te tornar membro, espera um momento e carrega em Atualizar.</string>
     <string name="cloud_failed">O GarlicSaves não respondeu. Verifica a tua ligação e carrega em Atualizar.</string>
     <string name="cloud_plans">Ver os planos</string>
-    <string name="cloud_offer">Os membros da Priority Queue do GarlicSaves têm 25 GB para guardar os saves encriptados online, mesmo sem PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB para guardar online os teus jogos guardados cifrados, mesmo sem PlayStation Plus. A nuvem está incluída no plano mensal com renovação e nos planos de 65 dias, 4 meses e 1 ano.</string>
     <string name="cloud_space">%1$s de 25 GB usados</string>
     <string name="cloud_restore">Restaurar</string>
     <string name="cloud_delete">Eliminar</string>

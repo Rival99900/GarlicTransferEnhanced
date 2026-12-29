@@ -152,7 +152,7 @@
     <string name="help_upload_title">Wyślij zapis na PS5 (root)</string>
     <string name="help_upload_body">① Stuknij Przyznaj roota, a potem zezwól GarlicTransfer Enhanced w Magisku (albo KernelSU / APatch).\n② Wybierz użytkownika PS5 i zapisy.\n③ Stuknij Rozpocznij transfer.\n④ Na PS5: Ustawienia → System → Oprogramowanie systemowe → Przenoszenie danych → Kontynuuj → GarlicTransfer.</string>
     <string name="help_trouble_title">Coś nie działa?</string>
-    <string name="help_trouble_body">• Zatrzymuje się na „Budzenie … do przenoszenia danych”, potem „ponawianie”: GarlicSaves jest zajęty albo wykorzystałeś dzisiejsze darmowe zadania. Poczekaj albo weź Priority Queue (Ustawienia).\n• Nie można znaleźć PS5: ta sama sieć Wi-Fi? W maszynie wirtualnej Androida (Anderium, Waydroid…) wpisz adres IP PS5.\n• „Port zablokowany” mimo roota: stuknij Przyznaj roota w Wysyłaniu i zezwól aplikacji w Magisku.\n• Wynik 0x6: użytkownik PS5 nie jest zalogowany do PSN.\n• „Root odrzucony lub brak odpowiedzi”: KernelSU i APatch nigdy nie pokazują okienka, włącz aplikację w ich karcie Superużytkownik. W Magisk → Ustawienia dostęp superużytkownika musi zezwalać aplikacjom, a automatyczna odpowiedź musi być ustawiona na Pytaj.\n• Starsze telefony („brak ustawienia ip_unprivileged_port_start”): aplikacja kieruje porty przez iptables. Jeśli i to zawiedzie, wysyłanie nie działa na tym telefonie: użyj aplikacji na PC.\n• Prośba o pomoc: zaznacz Szczegóły techniczne nad dziennikiem, potem Kopiuj dziennik.</string>
+    <string name="help_trouble_body">• Zatrzymuje się na „Budzenie … do przenoszenia danych”, potem „ponawianie”: GarlicSaves jest zajęty albo wykorzystałeś na razie darmowe klucze. Poczekaj albo weź Priority Queue (Ustawienia).\n• Nie można znaleźć PS5: ta sama sieć Wi-Fi? W maszynie wirtualnej Androida (Anderium, Waydroid…) wpisz adres IP PS5.\n• „Port zablokowany” mimo roota: stuknij Przyznaj roota w Wysyłaniu i zezwól aplikacji w Magisku.\n• Wynik 0x6: użytkownik PS5 nie jest zalogowany do PSN.\n• „Root odrzucony lub brak odpowiedzi”: KernelSU i APatch nigdy nie pokazują okienka, włącz aplikację w ich karcie Superużytkownik. W Magisk → Ustawienia dostęp superużytkownika musi zezwalać aplikacjom, a automatyczna odpowiedź musi być ustawiona na Pytaj.\n• Starsze telefony („brak ustawienia ip_unprivileged_port_start”): aplikacja kieruje porty przez iptables. Jeśli i to zawiedzie, wysyłanie nie działa na tym telefonie: użyj aplikacji na PC.\n• Prośba o pomoc: zaznacz Szczegóły techniczne nad dziennikiem, potem Kopiuj dziennik.</string>
     <plurals name="library_entry_details">
         <item quantity="zero">Właściciel %1$s · pliki: %2$d · %3$s</item>
         <item quantity="one">Właściciel %1$s · pliki: %2$d · %3$s</item>
@@ -198,13 +198,13 @@
     <string name="cloud_title">Kopie w chmurze</string>
     <string name="cloud_refresh">Odśwież</string>
     <string name="cloud_loading">Sprawdzanie Twojego miejsca w chmurze…</string>
-    <string name="cloud_sign_in">Zaloguj się do GarlicSaves, aby trzymać zapisy online. Członkowie Priority Queue mają 25 GB.</string>
+    <string name="cloud_sign_in">Zaloguj się do GarlicSaves, aby trzymać zapisy online. Chmura jest w planie miesięcznym z odnawianiem oraz w planach na 65 dni, 4 miesiące i 1 rok.</string>
     <string name="cloud_refused">GarlicSaves odrzucił klucz tej instalacji. Autoryzuj ją ponownie.</string>
     <string name="cloud_other_server">Kopie w chmurze działają tylko z garlicsaves.com. W Ustawieniach → Oracle ustawiono inny serwer.</string>
     <string name="cloud_missing">GarlicSaves nie ma jeszcze miejsca w chmurze dla tego konta. Jeśli dopiero zostałeś członkiem, odczekaj chwilę i kliknij Odśwież.</string>
     <string name="cloud_failed">GarlicSaves nie odpowiedział. Sprawdź połączenie i kliknij Odśwież.</string>
     <string name="cloud_plans">Zobacz plany</string>
-    <string name="cloud_offer">Członkowie GarlicSaves Priority Queue mają 25 GB na zaszyfrowane zapisy online, nawet bez PlayStation Plus.</string>
+    <string name="cloud_offer">25 GB na zaszyfrowane zapisy online, nawet bez PlayStation Plus. Chmura jest w planie miesięcznym z odnawianiem oraz w planach na 65 dni, 4 miesiące i 1 rok.</string>
     <string name="cloud_space">Zajęte %1$s z 25 GB</string>
     <string name="cloud_restore">Przywróć</string>
     <string name="cloud_delete">Usuń</string>
