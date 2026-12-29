@@ -1489,7 +1489,6 @@
 
 "%lld / %lld jobs queued" = "%lld / %lld jobs queued";
 
-"The free queue is full. New hosted jobs must wait until it drops below 250. Accepted jobs and local saves are kept." = "The free queue is full. New hosted jobs must wait until it drops below 250. Accepted jobs and local saves are kept.";
 
 "GarlicSaves free access is limited to 250 queued jobs shared across free users. Priority skips this limit." = "GarlicSaves free access is limited to 250 queued jobs shared across free users. Priority skips this limit.";
 
@@ -1509,9 +1508,7 @@
 
 "The system grants background time at its discretion. Keep the app open for long PS5 transfers. Interrupted worker jobs resume only when you tap Start / resume queue. Interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "The system grants background time at its discretion. Keep the app open for long PS5 transfers. Interrupted worker jobs resume only when you tap Start / resume queue. Interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain.";
 
-"Wait until the queue drops below 250. Your saves and accepted jobs are kept." = "Wait until the queue drops below 250. Your saves and accepted jobs are kept.";
 
-"250 shared free jobs. Priority skips this limit." = "250 shared free jobs. Priority skips this limit.";
 
 "%lld / %lld" = "%lld / %lld";
 
@@ -1714,7 +1711,7 @@
 
 "Server key could not be verified. The existing key was kept." = "Server key could not be verified. The existing key was kept.";
 "$1 · Single use" = "$1 · Single use";
-"20 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "20 successful API jobs, including PPR. Failed jobs do not count toward your allowance.";
+"50 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "50 successful API jobs, including PPR. Failed jobs do not count toward your allowance.";
 "$5 · 30 days" = "$5 · 30 days";
 "Unlimited successful API jobs. Process two save jobs at once." = "Unlimited successful API jobs. Process two save jobs at once.";
 "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves." = "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves.";
@@ -1738,9 +1735,9 @@
 "Only a few successful jobs remain. Renew priority before starting more work." = "Only a few successful jobs remain. Renew priority before starting more work.";
 "Jobs count as successful API operations, including PPR, not individual saves." = "Jobs count as successful API operations, including PPR, not individual saves.";
 
-"Single-use · 20 jobs" = "Single-use · 20 jobs";
+"Single-use · 50 jobs" = "Single-use · 50 jobs";
 "Preview the allowance in Settings and the queue status bar." = "Preview the allowance in Settings and the queue status bar.";
-"20 successful API jobs" = "20 successful API jobs";
+"50 successful API jobs" = "50 successful API jobs";
 "Unlimited successful API jobs" = "Unlimited successful API jobs";
 "Failed jobs do not count." = "Failed jobs do not count.";
 "2 save jobs at once" = "2 save jobs at once";
@@ -1805,7 +1802,7 @@
 
 "Monthly Priority" = "Monthly Priority";
 "One-time Priority" = "One-time Priority";
-"$1 · 20 API jobs" = "$1 · 20 API jobs";
+"$1 · 50 API jobs" = "$1 · 50 API jobs";
 "Account previews" = "Account previews";
 "Choose one preview, then return to Settings. Sample data only." = "Choose one preview, then return to Settings. Sample data only.";
 "Live account API" = "Live account API";
@@ -1845,3 +1842,15 @@
 "Sending" = "Sending";
 "PS5 check" = "PS5 check";
 "Preparing" = "Preparing";
+
+"Monthly Supporter" = "Monthly Supporter";
+"Four-month Supporter" = "Four-month Supporter";
+"Annual Supporter" = "Annual Supporter";
+"Per month. Renews until canceled." = "Per month. Renews until canceled.";
+"120 days. No automatic renewal." = "120 days. No automatic renewal.";
+"365 days. No automatic renewal." = "365 days. No automatic renewal.";
+"All three plans include 25 GB of private cloud backups." = "All three plans include 25 GB of private cloud backups.";
+"A one-time 30-day pass costs $5 and excludes cloud backups." = "A one-time 30-day pass costs $5 and excludes cloud backups.";
+"Up to 15 jobs per minute, including PPR, and 2 active save jobs" = "Up to 15 jobs per minute, including PPR, and 2 active save jobs";
+"Free transfers currently allow 15 PPR requests per rolling 12 hours." = "Free transfers currently allow 15 PPR requests per rolling 12 hours.";
+"This Supporter plan does not renew. Renew manually to continue priority access." = "This Supporter plan does not renew. Renew manually to continue priority access.";

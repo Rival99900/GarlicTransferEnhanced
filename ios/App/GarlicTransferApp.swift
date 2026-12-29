@@ -5201,14 +5201,11 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
             supportOfferCard
         }
     }
-    private func priorityPlan(_ title:String,price:String,detail:String,extra:String?=nil)->some View {
+    private func priorityPlan(_ title:String,price:String,detail:String)->some View {
         VStack(alignment:.leading,spacing:4) {
             Text(LocalizedStringKey(title)).garlicFont(.caption,weight:.medium).foregroundStyle(.secondary)
             Text(verbatim:price).garlicFont(.title2,weight:.bold)
             Text(LocalizedStringKey(detail)).garlicFont(.caption).fixedSize(horizontal:false,vertical:true)
-            if let extra {
-                Text(LocalizedStringKey(extra)).garlicFont(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-            }
         }.frame(maxWidth:.infinity,alignment:.leading)
     }
     private var supportOfferCard:some View {
@@ -5221,29 +5218,25 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
                 supporterBenefit("Faster Decryption & Encryption",detail:"Spend less time waiting for saves.",symbol:"timer")
             }.frame(maxWidth:.infinity,alignment:centerSupportOffer ? .center : .leading)
             Divider()
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment:.leading,spacing:12) {
-                    priorityPlan("Single use",price:"$1",detail:"20 successful API jobs",extra:"Failed jobs do not count.")
-                    Divider()
-                    priorityPlan("30 days",price:"$5",detail:"Unlimited successful API jobs",extra:"2 save jobs at once")
-                }
-            } else {
-                HStack(alignment:.top,spacing:12) {
-                    priorityPlan("Single use",price:"$1",detail:"20 successful API jobs",extra:"Failed jobs do not count.")
-                    Divider()
-                    priorityPlan("30 days",price:"$5",detail:"Unlimited successful API jobs",extra:"2 save jobs at once")
-                }.fixedSize(horizontal:false,vertical:true)
-            }
-            Text("15 API jobs/min, including PPR. Jobs count as operations, not individual saves.")
-                .garlicFont(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            VStack(alignment:.leading,spacing:12) {
+                priorityPlan("Monthly Supporter",price:"$5",detail:"Per month. Renews until canceled.")
+                Divider()
+                priorityPlan("Four-month Supporter",price:"$15",detail:"120 days. No automatic renewal.")
+                Divider()
+                priorityPlan("Annual Supporter",price:"$39.99",detail:"365 days. No automatic renewal.")
+                Text("All three plans include 25 GB of private cloud backups.")
+                Text("A one-time 30-day pass costs $5 and excludes cloud backups.")
+                Text("Unlimited successful API jobs")
+                Text("Up to 15 jobs per minute, including PPR, and 2 active save jobs")
+            }.garlicFont(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 .frame(maxWidth:.infinity,alignment:.leading)
-            Link(destination:URL(string:"https://garlicsaves.com/donate/priority")!) {
+            Link(destination:URL(string:"https://garlicsaves.com/plans/priority")!) {
                 Text("Get Priority").garlicFont(.subheadline,weight:.semibold)
                     .frame(maxWidth:.infinity).frame(minHeight:32)
             }.buttonStyle(.borderedProminent).tint(buttonColor).controlSize(.small).buttonBorderShape(.roundedRectangle(radius:10))
             DisclosureGroup("Priority details") {
                 VStack(alignment:.leading,spacing:6) {
-                    Text("Priority does not fix network, app or save errors.")
+                    Text("Free transfers currently allow 15 PPR requests per rolling 12 hours.")
                     Text("Check GarlicSaves for current pricing, renewal and refund terms.")
                 }.garlicFont(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }.garlicFont(.caption)
@@ -5815,7 +5808,7 @@ private enum MobileTab: Hashable { case home, saves, activity, settings }
         List {
             Group {
                 Section {
-                    Link(destination:URL(string:"https://garlicsaves.com/donate/priority")!) {
+                    Link(destination:URL(string:"https://garlicsaves.com/plans/priority")!) {
                         settingsRow("GarlicSaves priority queue",symbol:"bolt.fill",external:true)
                     }
                     Link(destination:URL(string:"https://github.com/earthonion/GarlicTransfer")!) {
@@ -6673,7 +6666,7 @@ private struct HandoffDraft: Identifiable {
                 Text(model.localized(model.freeQueueBlockMessage))
                     .garlicFont(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal:false,vertical:true)
-                Link("Get Priority",destination:URL(string:"https://garlicsaves.com/donate/priority")!)
+                Link("Get Priority",destination:URL(string:"https://garlicsaves.com/plans/priority")!)
                     .garlicFont(.caption,weight:.medium)
                     .foregroundStyle(Color.accentColor)
                     .frame(minHeight:44)
@@ -6767,7 +6760,7 @@ private struct HandoffDraft: Identifiable {
                 ProgressView(value:allowance.remainingFraction).tint(tint).accessibilityHidden(true)
                 Text("API jobs remaining").garlicFont(.caption).foregroundStyle(.secondary)
                 if allowance.exhausted || !isActive {
-                    Link("Get Priority",destination:URL(string:"https://garlicsaves.com/donate/priority")!)
+                    Link("Get Priority",destination:URL(string:"https://garlicsaves.com/plans/priority")!)
                         .garlicFont(.caption,weight:.medium).frame(minHeight:44)
                         .disabled(previewMembership != nil)
                 }

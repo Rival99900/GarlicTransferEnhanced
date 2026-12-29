@@ -114,8 +114,6 @@ jobs:
         run: node scripts/test-python.cjs --worker
 
   android-core:
-    # For a tag, build.yml runs these tests before it makes the APK.
-    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

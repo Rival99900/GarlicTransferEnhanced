@@ -3,6 +3,7 @@ package com.garlictransfer.core.source
 import com.garlictransfer.core.DtException
 import com.garlictransfer.core.TransferEvent
 import com.garlictransfer.core.UploadConfig
+import com.garlictransfer.core.crypto.CommandHeader
 import com.garlictransfer.core.gfp5.Gfp5
 import com.garlictransfer.core.metadata.SqlDbFactory
 import com.garlictransfer.core.oracle.LocalPskDeriver
@@ -392,29 +393,24 @@ class UploadServerTest {
     }
 
     @Test
-    fun `data channel b4 reads the registry`() {
-        val cmd = TestPorts.take(); val data = TestPorts.take(); val ddp = TestPorts.take()
-        val events = Events()
-        startServer(newConfig(cmd, data, ddp, File(tempDir, "metadata.db"), tempDir), events).use {
-            FakeConsole("127.0.0.1", data).use { client ->
-                client.handshake()
-                val body = leBuffer(16).putInt(0x02020000).putInt(0xFFFFFF41.toInt()).putLong(4).array()
-                client.request(0xB4, body)
-                val (response, _) = client.readResponse()
-                assertEquals(0L, response.result)
-                val descriptor = client.readRecord()
-                assertEquals(24, descriptor.size)
-                assertArrayEquals(leBuffer(4).putInt(0x35505247).array(), descriptor.copyOfRange(0, 4))
-                assertArrayEquals(body.copyOfRange(0, 4), descriptor.copyOfRange(4, 8))
-                assertArrayEquals(leBuffer(8).putLong(0x41).array(), descriptor.copyOfRange(8, 16))
-                assertArrayEquals(body.copyOfRange(8, 16), descriptor.copyOfRange(16, 24))
-                assertArrayEquals(leBuffer(4).putInt(1).array(), client.readRecord())
-
-                val other = leBuffer(16).putInt(0x1234).putInt(0).putLong(6).array()
-                client.request(0xB4, other)
-                assertEquals(0L, client.readResponse().first.result)
-                client.readRecord()
-                assertArrayEquals(ByteArray(6), client.readRecord())
+    fun `global registry request stops both upload channels before replying`() {
+        for (onCommand in listOf(true, false)) {
+            val cmd = TestPorts.take(); val data = TestPorts.take(); val ddp = TestPorts.take()
+            val events = Events()
+            startServer(newConfig(cmd, data, ddp, File(tempDir, "metadata.db"), tempDir), events).use { server ->
+                FakeConsole("127.0.0.1", cmd).use { command ->
+                    FakeConsole("127.0.0.1", data).use { payload ->
+                        command.handshake()
+                        payload.handshake()
+                        val requester = if (onCommand) command else payload
+                        requester.sendRecord(CommandHeader(0xB4, 2, 0x130, 0, 16).pack())
+                        assertThrows(EOFException::class.java) { command.readRecord() }
+                        assertThrows(EOFException::class.java) { payload.readRecord() }
+                        assertTrue(events.waitFor { it is TransferEvent.Error && it.message.contains("Copy Console Settings") })
+                        assertFalse(server.isRunning)
+                        assertFalse(events.snapshot().any { it is TransferEvent.Done })
+                    }
+                }
             }
         }
     }

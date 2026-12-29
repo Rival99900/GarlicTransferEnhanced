@@ -247,7 +247,22 @@ class OracleTest {
         assertEquals("Transfer keys received from GarlicSaves", logs.last())
     }
 
-    // 15/12/2026: 50 free jobs a day per user; past it, stop at once.
+    @Test
+    fun `a free PPR quota response preserves the server limit without retries`() {
+        val message = "Free PPR limit of 15 derivations per 12 hours reached. Try again when earlier derivations expire."
+        val transport = object : HttpTransport {
+            override fun postMultipart(url: String, headers: Map<String, String>, fields: Map<String, String>): String {
+                throw DtException("HTOS POST $url failed with HTTP 429: {\"error\":\"$message\"}")
+            }
+            override fun get(url: String, headers: Map<String, String>): String = error("no stats needed")
+        }
+        val error = assertThrows<DtException> {
+            HtosDeriver("https://htos.example", "worker-123", transport, sleeper = { error("unexpected retry") })
+                .derive(ByteArray(16), ByteArray(16))
+        }
+        assertEquals(message, error.message)
+    }
+
     @Test
     fun `htos derive stops at once when the free jobs of the day are used`() {
         var now = 0L

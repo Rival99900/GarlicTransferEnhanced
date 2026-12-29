@@ -1489,7 +1489,6 @@
 
 "%lld / %lld jobs queued" = "%lld / %lld tâches en attente";
 
-"The free queue is full. New hosted jobs must wait until it drops below 250. Accepted jobs and local saves are kept." = "La file gratuite est pleine. Les nouvelles tâches hébergées doivent attendre que la file passe sous 250. Les tâches acceptées et les sauvegardes locales sont conservées.";
 
 "GarlicSaves free access is limited to 250 queued jobs shared across free users. Priority skips this limit." = "L’accès gratuit à GarlicSaves est limité à 250 tâches en attente, partagées entre les utilisateurs gratuits. Priority permet de dépasser cette limite.";
 
@@ -1509,9 +1508,7 @@
 
 "The system grants background time at its discretion. Keep the app open for long PS5 transfers. Interrupted worker jobs resume only when you tap Start / resume queue. Interrupted PS5 transfers may need a new session. Active save data remains accessible after the first unlock until reboot. Credentials remain protected by Keychain." = "Le système accorde du temps en arrière-plan à sa discrétion. Gardez l’app ouverte pendant les longs transferts PS5. Les tâches interrompues ne reprennent que lorsque vous touchez Démarrer / reprendre la file. Les transferts PS5 interrompus peuvent nécessiter une nouvelle session. Les données actives restent accessibles après le premier déverrouillage jusqu’au redémarrage. Les identifiants restent protégés par le trousseau.";
 
-"Wait until the queue drops below 250. Your saves and accepted jobs are kept." = "Attendez que la file passe sous 250. Vos sauvegardes et tâches acceptées sont conservées.";
 
-"250 shared free jobs. Priority skips this limit." = "250 tâches gratuites partagées. Priority contourne cette limite.";
 
 "%lld / %lld" = "%lld / %lld";
 
@@ -1714,7 +1711,7 @@
 
 "Server key could not be verified. The existing key was kept." = "Impossible de vérifier la clé du serveur. La clé existante a été conservée.";
 "$1 · Single use" = "1 $ · Usage unique";
-"20 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "20 tâches API réussies, dont PPR. Les échecs ne réduisent pas votre quota.";
+"50 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "50 tâches API réussies, dont PPR. Les échecs ne réduisent pas votre quota.";
 "$5 · 30 days" = "5 $ · 30 jours";
 "Unlimited successful API jobs. Process two save jobs at once." = "Tâches API réussies illimitées. Traitez deux tâches de sauvegarde à la fois.";
 "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves." = "15 tâches API par minute, dont PPR. Les tâches comptent comme des opérations, pas comme des sauvegardes individuelles.";
@@ -1738,9 +1735,9 @@
 "Only a few successful jobs remain. Renew priority before starting more work." = "Il ne reste que quelques tâches réussies. Renouvelez la priorité avant de lancer d’autres tâches.";
 "Jobs count as successful API operations, including PPR, not individual saves." = "Le quota compte les opérations API réussies, dont PPR, et non les sauvegardes individuelles.";
 
-"Single-use · 20 jobs" = "Usage unique · 20 tâches";
+"Single-use · 50 jobs" = "Usage unique · 50 tâches";
 "Preview the allowance in Settings and the queue status bar." = "Aperçu du quota dans les réglages et la barre d’état de la file.";
-"20 successful API jobs" = "20 tâches API réussies";
+"50 successful API jobs" = "50 tâches API réussies";
 "Unlimited successful API jobs" = "Tâches API réussies illimitées";
 "Failed jobs do not count." = "Les tâches échouées ne comptent pas.";
 "2 save jobs at once" = "2 tâches de sauvegarde à la fois";
@@ -1805,7 +1802,7 @@
 
 "Monthly Priority" = "Priority mensuel";
 "One-time Priority" = "Priority à paiement unique";
-"$1 · 20 API jobs" = "1 $ · 20 tâches API";
+"$1 · 50 API jobs" = "1 $ · 50 tâches API";
 "Account previews" = "Aperçus de compte";
 "Choose one preview, then return to Settings. Sample data only." = "Choisissez un aperçu, puis revenez aux réglages. Données fictives uniquement.";
 "Live account API" = "API de compte réelle";
@@ -1845,3 +1842,15 @@
 "Sending" = "Envoi";
 "PS5 check" = "Contrôle PS5";
 "Preparing" = "Préparation";
+
+"Monthly Supporter" = "Supporter mensuel";
+"Four-month Supporter" = "Supporter quatre mois";
+"Annual Supporter" = "Supporter annuel";
+"Per month. Renews until canceled." = "Par mois. Renouvellement jusqu’à résiliation.";
+"120 days. No automatic renewal." = "120 jours sans renouvellement automatique.";
+"365 days. No automatic renewal." = "365 jours sans renouvellement automatique.";
+"All three plans include 25 GB of private cloud backups." = "Les trois offres incluent 25 Go de sauvegardes privées dans le cloud.";
+"A one-time 30-day pass costs $5 and excludes cloud backups." = "Le pass de 30 jours coûte 5 $ en un seul paiement, sans sauvegardes dans le cloud.";
+"Up to 15 jobs per minute, including PPR, and 2 active save jobs" = "Jusqu’à 15 tâches par minute, PPR compris, et 2 tâches de sauvegarde simultanées";
+"Free transfers currently allow 15 PPR requests per rolling 12 hours." = "Les transferts gratuits permettent actuellement 15 requêtes PPR sur 12 heures glissantes.";
+"This Supporter plan does not renew. Renew manually to continue priority access." = "Cette offre Supporter ne se renouvelle pas. Renouvelez-la manuellement pour conserver la priorité.";

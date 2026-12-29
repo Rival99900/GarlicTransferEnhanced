@@ -101,6 +101,11 @@ impl App {
                     .map(|title| (title.clone(), titles::title_name(&title))).filter(|(_, name)| name != "Unknown title")
                     .map(|(title, name)| (title, name.into())).collect();
                 answer["names"] = names.into();
+                // No space: the plan tells a member without the cloud from someone who has none.
+                if state == "missing" || (state == "ok" && answer.key("write") != &Value::Bool(true)) {
+                    let account = garlic::read_account(&self.load());
+                    answer["membership"] = account.key("membership").clone();
+                }
                 Ok(answer)
             }
             "garlic:cloud-delete" => crate::cloud::Client::new(&self.load())

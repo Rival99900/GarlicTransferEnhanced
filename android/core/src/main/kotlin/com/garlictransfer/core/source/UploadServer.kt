@@ -206,11 +206,14 @@ class UploadServer(
         synchronized(stateLock) { powerLatch }.countDown()
     }
 
-    fun stop() {
+    fun stop() = stop(null)
+
+    private fun stop(error: String?) {
         val toJoin: List<Thread>
         synchronized(stateLock) {
             if (!running && discoverySocket == null && commandListener == null && dataListener == null) return
             running = false
+            sawB3 = false
             runCatching { discoverySocket?.close() }
             runCatching { replySocket?.close() }
             runCatching { commandListener?.close() }
@@ -225,9 +228,10 @@ class UploadServer(
             // A snapshot copy: threads remove themselves while this runs (toList() can race).
             toJoin = ArrayList(threads)
             threads.clear()
-            for (thread in toJoin) thread.interrupt()
+            for (thread in toJoin) if (thread != Thread.currentThread()) thread.interrupt()
         }
-        for (thread in toJoin) runCatching { thread.join(2000) }
+        if (error != null) emit(TransferEvent.Error(error))
+        for (thread in toJoin) if (thread != Thread.currentThread()) runCatching { thread.join(2000) }
     }
 
     override fun close(): Unit = stop()
@@ -377,9 +381,15 @@ class UploadServer(
             } catch (e: Exception) {
                 break
             }
+            synchronized(stateLock) {
+                if (!running || server.isClosed) {
+                    runCatching { socket.close() }
+                    return
+                }
+                sessions += socket
+            }
             connected = true
             log("[$tag] connection from ${socket.remoteSocketAddress}")
-            sessions += socket
             spawn("gt-$tag-session") {
                 try {
                     handler(socket)
@@ -475,6 +485,12 @@ class UploadServer(
 
     // --- Command channel ---
 
+    private fun blockGlobalRegistry(header: CommandHeader): Boolean {
+        if (header.cmd != 0xB4) return false
+        stop("Upload stopped. Uncheck Copy Console Settings on the PS5 and start a new transfer.")
+        return true
+    }
+
     private fun serveCommand(socket: Socket) {
         socket.soTimeout = SESSION_TIMEOUT_MS
         var reason = "session closed"
@@ -493,6 +509,7 @@ class UploadServer(
             var sendSequence = 0L
             while (running) {
                 val header = CommandHeader.parse(records.recv(keys.recvKey, keys.recvNoncePrefix, recvSequence++))
+                if (blockGlobalRegistry(header)) return
                 log("[cmd] cmd=0x%02x sub=%d version=0x%x body=%d".format(header.cmd, header.sub, header.version, header.bodySize))
                 var body = ByteArray(0)
                 if (header.bodySize != 0L && !(header.cmd == 0x92 && header.bodySize == ECHO_QUIRK_SIZE)) {
@@ -536,7 +553,7 @@ class UploadServer(
             reason = e.message ?: e.javaClass.simpleName
         } finally {
             log("[cmd] session ended: $reason")
-            if (sawB3) {
+            if (running && sawB3) {
                 sawB3 = false
                 emit(TransferEvent.Done("console closed the transfer session"))
             }
@@ -563,6 +580,7 @@ class UploadServer(
             var sendSequence = 0L
             while (running) {
                 val header = CommandHeader.parse(records.recv(keys.recvKey, keys.recvNoncePrefix, recvSequence++))
+                if (blockGlobalRegistry(header)) return
                 log("[data] cmd=0x%02x sub=%d version=0x%x body=%d".format(header.cmd, header.sub, header.version, header.bodySize))
                 if (header.cmd == 0x92) {
                     sendSequence = sendResponse(records, keys, sendSequence, header, 0, ByteArray(0), declaredSize = header.bodySize)
@@ -595,7 +613,6 @@ class UploadServer(
                         }
                     }
                     0xB2 -> sendSequence = serveEntryFiles(records, keys, sendSequence, header, body)
-                    0xB4 -> sendSequence = serveRegistryRead(records, keys, sendSequence, header, body)
                     0xB5 -> sendSequence = serveUserRegistry(records, keys, sendSequence, header, body)
                     0xB1 -> sendSequence = sendResponse(records, keys, sendSequence, header, 0, ByteArray(0))
                     0xB3 -> {
@@ -702,25 +719,6 @@ class UploadServer(
         }
         records.send(keys.sendKey, keys.sendNoncePrefix, sequence++, finalHeader)
         log("[data] GFP5 final header id=$fileId bytes=${finalHeader.size}")
-        return sequence
-    }
-
-    private fun serveRegistryRead(records: RecordLayer, keys: SessionKeys, sendSequence: Long, header: CommandHeader, body: ByteArray): Long {
-        if (body.size < 16) throw DtException("malformed 0xb4 request")
-        val reader = leReader(body)
-        val key = reader.int.toLong() and 0xFFFFFFFFL
-        val valueSize = reader.apply { position(8) }.long
-        if (valueSize < 0 || valueSize > RECORD_MAX_SIZE) throw DtException("malformed 0xb4 value size")
-        val value = if (key == 0x02020000L) leBuffer(4).putInt(1).array() else ByteArray(valueSize.toInt())
-        log("[data] GRP5 key=0x${key.toString(16)} size=$valueSize")
-        var sequence = sendResponse(records, keys, sendSequence, header, 0, ByteArray(0))
-        // body[4] is a single byte repacked as u64, matching the PoC descriptor layout.
-        val descriptor = leBuffer(4).putInt(0x35505247).array() +
-            body.copyOfRange(0, 4) +
-            leBuffer(8).putLong(body[4].toLong() and 0xFFL).array() +
-            body.copyOfRange(8, 16)
-        records.send(keys.sendKey, keys.sendNoncePrefix, sequence++, descriptor)
-        records.send(keys.sendKey, keys.sendNoncePrefix, sequence++, value)
         return sequence
     }
 
