@@ -6,6 +6,15 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## Unreleased
+
+- Priority Queue card: the cloud backups of an active plan come from GarlicSaves (`write` of
+  `/api/v1/cloud/list`) and no longer from the name of the plan, since commercial subscriptions are
+  "monthly" too. "Not verified" when GarlicSaves does not answer.
+- Priority Queue card: PPR requests do not count in the jobs of a pass, and the 24-hour pass is no
+  longer offered. Those who have one still see their jobs left.
+- Data Transfer identity checks: the Python test of the list of editors knows the games of 0.7.1.
+
 ## 0.7.1 (based on GarlicTransfer 0.4.35)
 
 ### Additions

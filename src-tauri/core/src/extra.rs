@@ -101,8 +101,8 @@ impl App {
                     .map(|title| (title.clone(), titles::title_name(&title))).filter(|(_, name)| name != "Unknown title")
                     .map(|(title, name)| (title, name.into())).collect();
                 answer["names"] = names.into();
-                // No space: the plan tells a member without the cloud from someone who has none.
-                if state == "missing" || (state == "ok" && answer.key("write") != &Value::Bool(true)) {
+                // No space: a member without the cloud reads something else than someone who is not one.
+                if state == "ok" && answer.key("write") != &Value::Bool(true) {
                     let account = garlic::read_account(&self.load());
                     answer["membership"] = account.key("membership").clone();
                 }
@@ -112,7 +112,10 @@ impl App {
                 .ok_or_else(|| Error::new("Sign in to GarlicSaves first."))?.delete(first.text()),
             "enhanced:garlic-status" => Ok(self.garlic_status(first.key("force") == &Value::Bool(true))),
             "enhanced:garlic-status-watch" => Ok(self.watch_garlic(*first.key("on") == Value::Bool(true)).into()),
-            "enhanced:priority-status" => Ok(garlic::read_account(&self.load())),
+            "enhanced:priority-status" => {
+                let settings = self.load();
+                Ok(garlic::with_cloud(garlic::read_account(&settings), || crate::cloud::Client::new(&settings).map(|client| client.list())))
+            }
             "enhanced:priority-open" => {
                 let settings = self.load();
                 let server = settings.key("serverUrl").text();

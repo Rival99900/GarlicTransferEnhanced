@@ -57,10 +57,8 @@
   function reason(cloud, t) {
     const plans = t('The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans.');
     // A member whose plan has no cloud: "become a member" would make no sense.
-    if (['missing', 'ok'].includes(cloud?.state) && cloud.write !== true && cloud.membership?.state === 'active' && cloud.membership.cloud !== null) {
-      return cloud.membership.cloud === false
-        ? [`${t('Your priority is active, but this plan has no cloud backups.')} ${plans}`, t('See the plans'), 'plans']
-        : [t('Your plan includes the cloud, but GarlicSaves has not opened it yet. Press Refresh in a few minutes. Still nothing? Write to support@garlicsaves.com.')];
+    if (cloud?.state === 'ok' && cloud.write !== true && cloud.membership?.state === 'active') {
+      return [`${t('Your priority is active, but this plan has no cloud backups.')} ${plans}`, t('See the plans'), 'plans'];
     }
     if (!cloud) return [t('Checking your cloud space…')];
     switch (cloud.state) {

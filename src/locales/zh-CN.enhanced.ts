@@ -876,7 +876,6 @@
     "A paid GarlicSaves plan (24 hours, 30 or 65 days). Its jobs keep running.": "GarlicSaves 付费方案（24 小时、30 天或 65 天）。其任务会继续运行。",
     "GarlicSaves priority: a 24-hour pass with up to 100 jobs, unlimited jobs for 30 days, or Supporter priority for 65 days. Priority jobs skip the free queue and its limit of 50 jobs a day, even when it is full or closed. See whether your account has it, then get, renew, manage or cancel it without leaving the app.": "GarlicSaves 优先：最多 100 个任务的 24 小时通行证、30 天无限任务，或 65 天 Supporter 优先。优先任务会跳过免费队列及其每天 50 个任务的上限，即使队列已满或关闭。查看你的账户是否拥有，并在应用内获取、续订、管理或取消。",
     "Your jobs go through the priority queue, even when the free queue is full or closed": "即使免费队列已满或关闭，你的任务也会走优先队列",
-    "Up to {0} successful API jobs, PPR included; failed jobs do not count": "最多 {0} 个成功的 API 任务（含 PPR）；失败的任务不计入",
     "Only successful API jobs count; the keys of a transfer or a pairing (PPR) are one job": "只计算成功的 API 任务；一次传输或配对的密钥（PPR）算一个任务",
     "Most popular": "最受欢迎",
     "Good": "好",
@@ -1355,7 +1354,6 @@
     "A GarlicSaves account, or a jailbroken PS5 that replaces it.": "一个 GarlicSaves 账户，或可替代它的越狱 PS5。",
     "The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans.": "云空间包含在自动续订的月度方案以及 65 天、4 个月和 1 年方案中。",
     "Your priority is active, but this plan has no cloud backups.": "你的优先权有效，但此方案不含云备份。",
-    "Your plan includes the cloud, but GarlicSaves has not opened it yet. Press Refresh in a few minutes. Still nothing? Write to support@garlicsaves.com.": "你的方案包含云空间，但 GarlicSaves 尚未开通。请几分钟后按“刷新”。仍然没有？请写信至 support@garlicsaves.com。",
     "Sign in to GarlicSaves to keep your saves online.": "登录 GarlicSaves 即可在线保存你的存档。",
     "GarlicSaves has no cloud space for this account yet.": "GarlicSaves 尚无此账户的云空间。",
     "25 GB to keep your encrypted saves online, even without PlayStation Plus.": "25 GB 空间，在线保存你的加密存档，无需 PlayStation Plus。",
@@ -1372,7 +1370,6 @@
     "Renews every month until you cancel it.": "每月自动续订，直到你取消。",
     "Paid once, no renewal. Supporter role on Discord and closer support.": "一次付费，不续订。含 Discord Supporter 身份组和更贴近的支持。",
     "Passes paid once": "一次性付费通行证",
-    "Up to 100 successful API jobs": "最多 100 个成功的 API 任务",
     "30-day pass": "30 天通行证",
     "This account has no priority: its jobs use the free queue, shared by everyone.": "此账户没有优先权：其任务使用所有人共享的免费队列。",
     "Other games": "其他游戏",
@@ -1386,5 +1383,6 @@
     "This save still has the lock of the game": "此存档仍带有游戏的锁",
     "You have reached a GarlicSaves usage limit. Check your account for details.": "你已达到 GarlicSaves 的使用上限。详情请查看你的账户。",
     "Upload stopped. Uncheck Copy Console Settings on the PS5 and start a new transfer.": "上传已停止。请在 PS5 上取消勾选“复制主机设置”，然后重新开始传输。",
+    "Up to {0} successful API jobs; PPR requests and failed jobs do not count": "最多 {0} 个成功的 API 任务；PPR 请求和失败的任务不计入",
   });
 })(typeof module === 'object' && module.exports ? require('../i18n.js') : globalThis.GarlicI18n);

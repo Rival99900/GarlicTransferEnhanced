@@ -44,9 +44,10 @@ test('the games of this PC are listed by account, like on the Upload page', () =
 });
 
 test('a member without the cloud knows which plans have it', () => {
-  const plan = cloud => card({ state: 'missing', membership: { state: 'active', cloud } }).node.textContent;
-  assert.match(plan(false), /this plan has no cloud backups/);
-  assert.match(plan(true), /has not opened it yet/);
+  // GarlicSaves says it (`write`): a commercial subscription is "monthly" too, without the cloud.
+  const refused = membership => card({ state: 'ok', write: false, backups: [], membership }).node.textContent;
+  assert.match(refused({ state: 'active', plan: 'monthly' }), /this plan has no cloud backups/);
+  assert.doesNotMatch(refused({ state: 'none' }), /this plan has no cloud backups/);
 });
 
 test('backups are listed by game, newest first, with the space they take', () => {

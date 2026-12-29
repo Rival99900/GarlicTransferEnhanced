@@ -285,8 +285,8 @@ records an edited GTA VI story slot sent back to the console, and the save layou
 ## Cloud backups
 
 For the GarlicSaves plans that have the cloud (monthly with automatic renewal, 65 days, 4 months
-and 1 year), signed in to GarlicSaves in the app. The 24-hour and 30-day passes give priority
-without the cloud: the card says so. The
+and 1 year), signed in to GarlicSaves in the app. The 30-day pass gives priority without
+the cloud. The card shows what GarlicSaves answers for your account. The
 files are kept on GarlicSaves, not on the servers of Sony, and need no PlayStation Plus.
 
 - **Send**: in the **Cloud backups** card, under the **Library**, the games of this PC are listed by
