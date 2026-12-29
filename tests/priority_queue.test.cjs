@@ -16,9 +16,14 @@ test('the card shows every state with the right buttons', () => {
   const text = () => el.querySelector('#priorityBody').textContent;
   const get = el.querySelector('#priorityGetBtn'), manage = el.querySelector('#priorityManageBtn');
   view.render(el, { state: 'unauthorized' }, { language: 'en-US' });
-  assert.match(text(), /Not signed in.*Authorize this installation.*Monthly Supporter.*\$5.*Four-month Supporter.*\$15.*120 days.*Annual Supporter.*\$39\.99.*365 days/);
-  assert.match(text(), /25 GB.*one-time 30-day pass costs \$5 and excludes cloud backups/);
-  assert.doesNotMatch(text(), /24-hour pass|50 a day/);
+  assert.match(text(), /Not signed in.*Authorize this installation.*Monthly plan.*\$5.*Four months.*\$15.*120 days.*One year.*\$39\.99.*365 days/);
+  assert.deepEqual([...el.querySelectorAll('.priority-pass')].map(line => line.textContent), [
+    '$324-hour passUp to 100 successful API jobs✕ Cloud backups',
+    '$530-day passUnlimited successful API jobs✕ Cloud backups',
+    '$10Supporter for 65 daysUnlimited successful API jobs✓ Cloud backups · 25 GB',
+  ], 'each pass says whether it has the cloud');
+  assert.equal(el.querySelectorAll('.priority-plan .priority-chip.on').length, 3, 'the three main plans have it');
+  assert.doesNotMatch(text(), /50 a day/);
   assert.equal(el.querySelectorAll('.priority-plan').length, 3);
   assert.equal(el.querySelectorAll('.priority-plan.featured').length, 1, 'only the annual plan is highlighted');
   assert.deepEqual([get.textContent, get.hidden, manage.hidden], ['Get priority', false, true]);
@@ -41,6 +46,12 @@ test('the card shows every state with the right buttons', () => {
   assert.equal(el.querySelector('.priority-meter').dataset.level, 'low', 'a plan that ends soon shows in gold');
   assert.doesNotMatch(text(), /Automatic renewal/);
   assert.deepEqual([get.textContent, get.hidden], ['Renew priority', false]);
+  // Priority without the cloud: the card says so, and the plans can be compared.
+  view.render(el, { state: 'ok', membership: { ...active, plan: 'oneTime', cloud: false, autoRenew: false, nextRenewal: null } });
+  assert.match(text(), /Cloud backupsOff.*See the plans/);
+  view.render(el, { state: 'ok', membership: { ...active, plan: 'annual', cloud: true, autoRenew: false, nextRenewal: null } });
+  assert.match(text(), /PlanOne year.*Cloud backups25 GB/);
+  assert.equal(el.querySelector('.priority-more'), null);
   view.render(el, { state: 'ok', membership: { ...active, state: 'expired', daysLeft: 0, autoRenew: false, nextRenewal: null } });
   assert.match(text(), /Priority expired.*Access has ended.*Ended on/);
   assert.doesNotMatch(text(), /Next renewal/);
