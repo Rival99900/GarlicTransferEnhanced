@@ -731,12 +731,14 @@ function cloudGames() {
   const groups = [...window.SaveTreeBridge.gameIndex(mySaves)].filter(([, group]) => group.saves.every(save => !save.entry.orphanCompanion)
     && savePlatform(group.saves[0].entry) && group.saves[0].entry.localSource === 'pc');
   const names = new Map(cmpLocalUsers.map(user => [String(user.id).toLowerCase(), user.name]));
-  const labels = groups.map(([id, group]) => {
+  const owners = [...new Set(groups.map(([, group]) => String(group.saves[0].entry.owner || '').toLowerCase()))];
+  const hidden = document.documentElement.classList.contains('youtube-mode');
+  return groups.map(([id, group]) => {
     const entry = group.saves[0].entry, title = String(entry.title || '').toUpperCase(), owner = String(entry.owner || '').toLowerCase();
-    return { id, account: names.get(owner) || owner, label: window.GarlicCloudView.gameName(entry.name || cloudAnswer?.names?.[title] || '', title) };
-  });
-  return labels.map(({ id, account, label }) => ({ id, label: labels.filter(other => other.label === label).length > 1 ? `${label} (${account})` : label }))
-    .sort((one, two) => one.label.localeCompare(two.label));
+    return { id, account: hidden ? uiText`User ${owners.indexOf(owner) + 1}` : names.get(owner) || owner,
+      size: group.saves.reduce((sum, save) => sum + (Number(save.file?.size) || 0), 0),
+      label: window.GarlicCloudView.gameName(entry.name || cloudAnswer?.names?.[title] || '', title) };
+  }).sort((one, two) => one.account.localeCompare(two.account) || one.label.localeCompare(two.label));
 }
 
 // Function = Cloud Card
@@ -816,6 +818,7 @@ async function deleteCloudBackup(item) {
 
 document.getElementById('cloudRefreshBtn')?.addEventListener('click', () => void refreshCloudAccess());
 document.addEventListener('garlic-authorized', () => void refreshCloudAccess());
+document.addEventListener('youtube-mode-changed', () => renderCloudCard());
 
 let cloudRequest = 0;
 let cloudAnswer: any = null;

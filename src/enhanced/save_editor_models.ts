@@ -360,10 +360,46 @@
     [/stench/, 'm_vial_blue'], [/bogeys/, 'm_dust_gold'], [/broom/, 'm_staff_wood'], [/^gloves/, 'm_glove'], [/^glasses/, 'm_shades'], [/^hat/, 'm_hat'], [/^scarf/, 'm_cloth'], [/^cloak/, 'm_mantle'], [/^outfit/, 'm_robe'],
   ];
 
+  // Kingdom Come, Palworld, Monster Hunter, Onimusha, Xenoverse and Immortals
+  // (0.7.1): the word of the name first, then the kind.
+  const GEARED = /^(kingdom-come|palworld|monster-hunter|onimusha|xenoverse|immortals)/;
+  const FINDS: Rule[] = [
+    [/schematic|sketch|^recipe|recipe$|^map|\bmaps?\b|manual|instructions|exchange$/, 'recipe'], [/\bbook|codex|history$/, 'm_book'], [/letter|scroll|note\b|deed|message|contract/, 'm_scroll'],
+    [/\bdice\b|\bdie\b/, 'm_cube'], [/badge|medal\b/, 'm_medal'], [/lockpick/, 'm_needle'], [/\bkit\b/, 'm_medkit'], [/bandage/, 'm_cloth_white'], [/whetstone|grindstone/, 'm_stone'], [/torch|lantern/, 'm_torch'],
+    [/^sage$|chamomile|marigold|nettle|mint|wormwood|comfrey|valerian|dandelion|eyebright|henbane|wort|artemisia|thistle|belladonna|poppy|herb|\bleaf|grass/, 'm_leaf'], [/flower|rose\b/, 'm_flower_red'], [/seed/, 'm_seeds'], [/mushroom|toadstool/, 'm_mushroom'],
+    [/arrow/, ARROW], [/\bbolts?$/, 'm_bolt'], [/rocket|missile/, 'm_rocket'], [/shell$|shells$/, 'm_rounds_red'], [/ammo|bullet|\bshot$/, 'm_ammo'], [/grenade/, 'm_grenade'], [/bomb|barrel/, 'm_bomb'],
+    [/sphere(?! module)/, name => (/legend|ultimate|exotic/.test(name) ? 'm_orb_red' : /hyper|ultra/.test(name) ? 'm_orb_dark' : /giga/.test(name) ? 'm_pearl_gold' : /mega/.test(name) ? 'm_pearl_green' : 'm_orb_blue')], [/dragon ball/, 'm_pearl_gold'], [/module/, 'm_chip'],
+    [/coin|groschen|gold bar/, 'm_coin'], [/ingot/, name => (/copper/.test(name) ? 'm_ingots_copper' : /gold/.test(name) ? 'm_ingots_gold' : 'm_ingots')], [/ore\b|coal|quartz|sulfur|stone\b/, 'm_chunk'], [/circuit|chip/, 'm_chip'], [/wood|timber|log\b/, 'm_timber'], [/fiber|cloth|linen|wool|leather$/, 'm_cloth'],
+    [/hide|pelt|skin|fur\b/, 'm_hide'], [/feather/, 'm_feather'], [/horn|antler/, 'm_horn'], [/claw/, 'm_claw'], [/fang|tooth/, 'm_fang'], [/bone|skull/, 'm_bone'], [/scale/, 'm_scale'], [/shell|carapace/, 'm_shell'], [/entrails|gland|sac\b/, 'm_tear_purple'], [/fluid|oil\b|slime|gel/, 'm_vial_blue'],
+    [/crystal|shard|paldium/, 'm_crystal_blue'], [/gem\b|jewel|orb\b|orbs\b|amber/, GEM], [/saddle|harness/, 'm_shackle'], [/whistle/, 'm_whistle'], [/bell/, 'm_bell_hand'], [/feed bag|pouch|\bbag\b|purse/, 'm_sack'], [/glider/, 'm_mantle'],
+    [/pendant|necklace|amulet|talisman|charm/, 'm_pendant'], [/\bring\b/, RING], [/shield/, 'm_shield'], [/scouter/, 'm_shades'],
+    [/capsule|medicine|remedy|pill|tonic/, 'm_med_bottle'], [/potion|schnapps|brew|decoction|elixir|cockerel|embrocation|poison|drink|liquid/, POTION], [/wine|beer|ale\b|vodka|sake|mead/, 'm_beer'], [/water|juice|milk|tea\b/, 'm_jug'],
+    [/^egg|\begg\b/, 'egg_white'], [/bread|cake|dumpling|pie\b|pizza|pancake|bun/, 'm_cake'], [/cheese/, 'm_cheese'], [/berr|cherr/, 'm_berries'], [/apple|pear|plum|fruit/, 'm_apple'], [/meat|beef|pork|chicken|sausage|ham|bacon|mutton|steak|fish|herring|stew|soup|fried|burger|kebab/, 'm_meat'], [/honey|jam/, 'm_jar'],
+  ];
+  const FIND_USUAL = {
+    weapons: 'm_sword', shields: 'm_shield', ammunition: 'm_ammo', armor: 'm_plate', 'clothes and jewelry': 'm_tunic', 'horse gear': 'm_shackle', potions: 'm_potion_dark', 'food and drink': 'm_meat_white', food: 'm_meat_white', 'herbs and materials': 'm_leaf', 'dice and tools': 'm_hammer',
+    'keys and documents': 'key_brass', 'key items': 'key_brass', 'accessories, gliders and shields': 'm_pendant', materials: 'm_chunk', schematics: 'recipe', 'spheres, medicine and other items': 'm_med_bottle',
+    'great swords': 'm_greatsword', 'sword and shields': 'm_sword', hammers: 'm_hammer', lances: 'm_lance', 'long swords': 'm_katana', 'switch axes': 'm_greataxe', gunlances: 'm_lance', 'dual blades': 'm_twinblade', 'hunting horns': 'm_horn', 'insect glaives': 'm_glaive', 'charge blades': 'm_axe',
+    'light bowguns': 'm_crossbow', 'heavy bowguns': 'm_cannon', bows: 'm_bow', 'head armor': 'm_helm', 'chest armor': 'm_plate', 'arm armor': 'm_gauntlet', 'waist armor': 'm_skirt', 'leg armor': 'm_greaves',
+    healing: 'm_leaf', upgrades: 'm_gem_purple', equipment: 'm_lamellar', techniques: 'm_star_gold', gifts: 'm_jewel', films: 'm_record', maps: 'recipe', books: 'm_book',
+    tops: 'm_tunic', bottoms: 'm_trousers', gloves: 'm_glove', shoes: 'm_boots', accessories: 'm_shades', 'super souls': 'm_soul_gold', 'mix items': 'm_crystal_green', 'important items': 'm_medal', capsules: 'm_med_bottle',
+    'skills: super': 'm_star', 'skills: ultimate': 'm_star_gold', 'skills: evasive': 'm_lightning', 'skills: awoken': 'm_fire', resources: 'm_gem_blue',
+  };
+  function findOf(item) {
+    const [category, name] = [String(item.category || '').toLowerCase(), String(item.name || '').toLowerCase()];
+    const usual = FIND_USUAL[category] || 'm_sack';
+    if (/^weapons$/.test(category)) return first(HELD, name) || first(FINDS, name) || usual;
+    if (/^(armor|clothes and jewelry|equipment)$/.test(category)) return first(GEAR, name) || first(FINDS, name) || usual;
+    // The kind says it all: "Goku's Gi" of the shoes is a pair of shoes.
+    if (/^(tops|bottoms|gloves|shoes|super souls|skills: .*|techniques|films|schematics|.* armor|great swords|sword and shields|hammers|lances|long swords|switch axes|gunlances|dual blades|hunting horns|insect glaives|charge blades|.* bowguns|bows)$/.test(category)) return usual;
+    return first(FINDS, name) || usual;
+  }
+
   // Function = Model Of
   // The picture of an item: a name that always exists among our models.
   function modelOf(item, game = '') {
     if (ADVENTURE.test(game)) return adventureOf(item);
+    if (GEARED.test(game)) return findOf(item);
     if (game === 'hogwarts-legacy') return first(WIZARD, String(item.name || '').toLowerCase()) || 'm_sack';
     if (game === 'gta-6') return cityOf(item);
     if (game === 'gta-5') return first(LOS_SANTOS, String(item.name || '').toLowerCase()) || LOS_SANTOS_KINDS[item.category] || 'm_sack';

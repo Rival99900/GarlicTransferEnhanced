@@ -15,6 +15,8 @@ const MAGIC: [u8; 4] = [0xac, 0xdb, 0xfe, 0x00];
 const SIGNATURE: [u8; 8] = [0x33, 0xaa, 0xfb, 0x57, 0x99, 0xfa, 0x04, 0x10];
 const HEADER: usize = 15;
 const BIGGEST: usize = 128 << 20;
+/// Kraken, and Mermaid in Immortals Fenyx Rising.
+const OODLE: [u8; 2] = [5, 9];
 
 // ---- Checksums ----
 
@@ -208,7 +210,7 @@ impl Container {
             let (raw, sum) = (data.u32(at + 5)? as usize, data.u32(at + 9)?);
             let part = data.get(at + 13..at + 13 + size).ok_or_else(broken)?;
             if block_sum(part) != sum || raw > self.block { return Err(broken()); }
-            if self.codec == 5 {
+            if OODLE.contains(&self.codec) {
                 let from = out.len();
                 out.resize(from + raw, 0);
                 let reader = kraken.get_or_insert_with(oozextract::Extractor::new);
@@ -245,7 +247,7 @@ impl Container {
                 out.extend(*block);
                 continue;
             }
-            if self.codec == 5 {
+            if OODLE.contains(&self.codec) {
                 out.push(0);
                 out.extend((part.len() as u32).to_le_bytes());
                 out.extend(part);

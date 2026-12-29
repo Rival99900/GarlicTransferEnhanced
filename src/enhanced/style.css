@@ -807,7 +807,7 @@ body.log-show-details .log-original {
 }
 
 .update-release-notes a {
-  color: var(--accent);
+  color: var(--primary);
 }
 
 .release-notes-more {
@@ -1635,7 +1635,87 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
   color: #fff;
 }
 
-/* The three plans, as on garlicsaves.com/plans/priority. */
+/* The plans, as on garlicsaves.com/plans/priority: three cards, then the
+ * passes paid once, one line each. The chip says if the cloud comes with it. */
+.priority-card .priority-offer {
+  display: grid;
+  gap: 12px;
+}
+
+.priority-card .priority-chip {
+  align-self: flex-start;
+  justify-self: start;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.priority-card .priority-chip.on {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success);
+}
+
+.priority-card .priority-passes {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-input);
+  overflow: hidden;
+}
+
+.priority-card .priority-passes-title {
+  margin: 0;
+  padding: 9px 13px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.priority-card .priority-pass {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 13px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.priority-card .priority-pass-price {
+  min-width: 34px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.priority-card .priority-pass-name {
+  min-width: 130px;
+  font-weight: 600;
+}
+
+.priority-card .priority-pass-detail {
+  flex: 1 1 180px;
+  color: var(--text-2);
+}
+
+.priority-card .priority-pass .priority-chip {
+  align-self: center;
+}
+
+.priority-card .priority-more > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.priority-card .priority-more[open] > summary {
+  margin-bottom: 10px;
+}
+
 .priority-card .priority-plans {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
@@ -1646,8 +1726,8 @@ body[data-layout="cmp"] .nav-item[data-page="help"] {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 13px 13px;
+  gap: 7px;
+  padding: 14px 15px 15px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--bg-input);
@@ -2581,6 +2661,102 @@ table td,
 .se-hub-tools .se-search {
   flex: 1 1 260px;
   max-width: 520px;
+}
+
+/* The sagas, then what the game allows: one of each is chosen. */
+.se-hub-filters {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.se-sagas,
+.se-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.se-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.se-choice .se-emblem {
+  width: 18px;
+  height: 18px;
+  color: var(--se-accent);
+}
+
+.se-choice:hover:not(:disabled) {
+  border-color: var(--se-accent, var(--primary));
+  color: var(--text);
+}
+
+.se-choice[aria-pressed="true"] {
+  border-color: var(--se-accent, var(--primary));
+  background: color-mix(in srgb, var(--se-accent, var(--primary)) 18%, var(--bg-card));
+  color: var(--text);
+  font-weight: 650;
+}
+
+/* The state is a detail next to the saga: smaller, joined together. */
+.se-states {
+  gap: 0;
+}
+
+.se-states .se-choice {
+  min-height: 30px;
+  border-radius: 0;
+  font-size: 12.5px;
+}
+
+.se-states .se-choice + .se-choice {
+  margin-left: -1px;
+}
+
+.se-states .se-choice[aria-pressed="true"] {
+  z-index: 1;
+}
+
+.se-states .se-choice:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.se-states .se-choice:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.se-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 18px 0 6px;
+}
+
+.se-pager[hidden] {
+  display: none;
+}
+
+.se-pager button {
+  min-width: 38px;
+  min-height: 36px;
+}
+
+.se-page[aria-current="page"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-accent, #fff);
+  font-weight: 700;
 }
 
 .se-tile {
@@ -5320,7 +5496,7 @@ body[data-layout="cmp"] .sidebar > .nav {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--primary);
 }
 
 .cloud-card .cloud-space[data-level="low"] .cloud-bar span {
@@ -5331,26 +5507,48 @@ body[data-layout="cmp"] .sidebar > .nav {
   background: var(--danger-border);
 }
 
+/* The backups, in the same dark list as the saves of the Upload page. */
+.cloud-card .cloud-list {
+  max-height: 380px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+
+.cloud-card .cloud-game {
+  padding: 0 12px 8px;
+}
+
 .cloud-card .cloud-game h4 {
-  margin: 0 0 4px;
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 9px 0 5px;
+  background: var(--bg-input);
   font-size: 14px;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .cloud-card .cloud-send {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
+  display: grid;
   gap: 10px;
 }
 
 .cloud-card .cloud-send label {
-  flex: 1 1 260px;
   min-width: 0;
 }
 
 .cloud-card .cloud-send select {
   width: 100%;
+  min-height: 0;
+}
+
+.cloud-card .cloud-send-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .cloud-card .cloud-error {
@@ -5362,9 +5560,18 @@ body[data-layout="cmp"] .sidebar > .nav {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border);
+  gap: 4px 12px;
+  padding: 4px 0 4px 8px;
+  font-size: 13px;
+}
+
+.cloud-card .cloud-row:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.cloud-card .cloud-row button {
+  padding: 3px 10px;
+  font-size: 12px;
 }
 
 .cloud-card .cloud-actions {

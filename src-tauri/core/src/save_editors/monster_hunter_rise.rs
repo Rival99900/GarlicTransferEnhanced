@@ -1,0 +1,237 @@
+//! Monster Hunter Rise and Sunbreak (data001Slot.bin and the next ones, PS4 and PS5).
+//!
+//! GarlicTransfer Enhanced's own editor, on the RE Engine reader of the app. The
+//! names of the classes come from mhrise-save-editor by ChevalGrand (MIT), and
+//! the numbers of the items, the weapons and the armors from the tables of the
+//! game listed by MHR-Editor (Synthlight).
+use super::common::*;
+use super::resident_evil::engine::{Cipher, Class, Data, Save};
+use super::resident_evil::{data_files, slot_number};
+use super::simple::*;
+use crate::error::{Error, Result};
+use crate::js::Js;
+use crate::{bail, files};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+const MONEY: &str = "snow.data.HandMoney";
+const POINTS: &str = "snow.data.VillagePoint";
+const ITEMS: &str = "snow.data.ItemBox";
+const EQUIPMENT: &str = "snow.data.EquipBox";
+const PROGRESS: &str = "snow.progress.ProgressSaveData";
+const CARD: &str = "snow.data.GuildCardData";
+const BOX_ITEMS: &str = "_InventoryList";
+const BOX_EQUIPMENT: &str = "_WeaponArmorInventoryList";
+/// What an empty line of the item box holds.
+const NOTHING: i64 = 0x0400_0000;
+/// The name on the guild card.
+const NAME: u32 = 0x02bb_0110;
+const RICH: i64 = 99_999_999;
+const EVERY: i64 = 9_999;
+const LINES: &str = "Items";
+const WEAPONS: [&str; 14] = ["Great Swords", "Sword and Shields", "Hammers", "Lances", "Long Swords", "Switch Axes", "Gunlances", "Dual Blades", "Hunting Horns", "Insect Glaives", "Charge Blades", "Light Bowguns", "Heavy Bowguns", "Bows"];
+const ARMORS: [&str; 5] = ["Head armor", "Chest armor", "Arm armor", "Waist armor", "Leg armor"];
+
+/// (name in the save, label, highest, copy on the guild card)
+const RANKS: [(&str, &str, i64, &str); 3] = [("_HunterRank", "Hunter Rank", 999, "HunterRank"), ("_MasterRank", "Master Rank", 999, "_MasterRank"), ("_MysteryResearchLevel", "Anomaly Research Level", 300, "LaboLv")];
+
+/// The things a hunter runs out of first, by their names.
+const HUNT: [&str; 22] = ["Mega Potion", "Max Potion", "Ancient Potion", "Mega Nutrients", "Energy Drink", "Dash Juice", "Mega Demondrug", "Mega Armorskin", "Might Seed", "Adamant Seed", "Demon Powder", "Hardshell Powder", "Lifepowder", "Large Barrel Bomb", "Mega Barrel Bomb", "Shock Trap", "Pitfall Trap", "Tranq Bomb", "Farcaster", "Flash Bomb", "Whetfish Fin+", "Honey"];
+
+fn names() -> &'static Table {
+    static TABLE: OnceLock<Table> = OnceLock::new();
+    TABLE.get_or_init(|| table("monster-hunter-rise"))
+}
+
+fn gear() -> Vec<&'static str> { WEAPONS.into_iter().chain(ARMORS).collect() }
+
+/// The slots of the hunters: 1 to 3. The other files hold the settings and the pictures.
+fn hunters(path: &Path) -> Result<Vec<PathBuf>> {
+    let found: Vec<PathBuf> = data_files(path)?.into_iter().filter(|file| slot_number(&files::name_of(file)).is_some_and(|number| number > 0)).collect();
+    if found.is_empty() { bail!("No hunter here: choose the save with data001Slot.bin, data002Slot.bin or data003Slot.bin."); }
+    Ok(found)
+}
+
+fn read(file: &Path) -> Result<Save> {
+    let save = Save::read(&files::read(file)?, Cipher::Plain)?;
+    if save.find(ITEMS).is_none() { bail!("This is not a hunter of Monster Hunter Rise."); }
+    Ok(save)
+}
+
+/// The number and the quantity of a line of the item box.
+fn line(item: &Class) -> Option<(i64, i64)> {
+    let count = item.class("_ItemCount")?;
+    Some((count.int("_Id"), count.int("_Num")))
+}
+
+fn sheet(save: &Save, file: &str, place: i64) -> Sheet {
+    let mut sheet = Sheet { id: file.into(), file: file.into(), place: format!("Slot {place}"), apart: gear(), panels_name: "Unlocks", ..Sheet::default() };
+    sheet.add = [LINES].into_iter().chain(gear()).collect();
+    let card = save.find(CARD);
+    sheet.name = card.and_then(|card| card.at(NAME)).map(Data::text).filter(|name| !name.is_empty()).unwrap_or_else(|| "Hunter".into());
+    for (class, key, id, label) in [(MONEY, "_Value", "zenny", "Zenny"), (POINTS, "_Point", "points", "Kamura Points")] {
+        if let Some(value) = save.find(class).map(|class| class.int(key)) { sheet.fields.push(labeled(field(id, value, "Money", 0, RICH.max(value)), label)) }
+    }
+    if let Some(progress) = save.find(PROGRESS) {
+        for (key, label, high, _) in RANKS {
+            let value = progress.int(key);
+            sheet.fields.push(noted(labeled(field(key, value, "Ranks", 1.min(value), high.max(value)), label), "The game brings it back down while the urgent quests before it are not done."));
+        }
+    }
+    let table = names();
+    if let Some(items) = save.find(ITEMS) {
+        for (at, item) in items.classes(BOX_ITEMS).enumerate() {
+            let Some((id, quantity)) = line(item).filter(|(id, quantity)| *id != NOTHING && *quantity > 0) else { continue };
+            sheet.items.push(stack(format!("item:{at}"), id, &name_in(table, LINES, id).unwrap_or_else(|| format!("Item {:x}", id)), LINES, quantity, EVERY));
+        }
+    }
+    if let Some(equipment) = save.find(EQUIPMENT) {
+        for (at, piece) in equipment.classes(BOX_EQUIPMENT).enumerate() {
+            let id = piece.int("_IdVal");
+            // Talismans and petalaces have no name of their own here.
+            let Some((category, name)) = matches!(piece.int("_IdType"), 1 | 2).then(|| named(table, id)).flatten() else { continue };
+            // The loadouts point at a line of the box: nothing is taken out of it.
+            let mut piece = single(format!("gear:{at}"), id, &name, category);
+            piece["removable"] = false.into();
+            sheet.items.push(piece);
+        }
+    }
+    let rich = sheet.below(&[("zenny", RICH), ("points", RICH)]);
+    sheet.button("money", "Zenny and points", "coin", "99,999,999 Zenny and Kamura Points.", json!({ "fields": rich }));
+    let full = sheet.stacks();
+    sheet.button("stacks", "Fill every stack", "bag", "9,999 of each item in the box.", json!({ "quantities": full }));
+    let owned: Vec<i64> = sheet.items.iter().filter(|item| item["category"] == LINES).filter_map(|item| item["id"].as_i64()).collect();
+    let rows = crate::js::list(&table.0[LINES]);
+    let missing = |wanted: &dyn Fn(&str) -> bool| -> Vec<Value> {
+        rows.iter().filter(|row| wanted(row[1].text()) && !owned.contains(&row[0].as_i64().unwrap_or(0))).map(|row| json!({ "id": row[0], "name": row[1], "category": LINES, "quantity": EVERY, "copies": 1 })).collect()
+    };
+    let hunt = missing(&|name| HUNT.contains(&name));
+    sheet.button("god", "Never run out in a hunt", "shield", "9,999 of the best healing, stamina, attack and defense items, traps and bombs. The game has no health in the save: this is the closest to a god mode.", json!({ "add": hunt }));
+    let all = missing(&|_| true);
+    sheet.button("items", "Every item and material", "ore", "9,999 of everything the box can hold: each weapon and armor can then be made. Some are for events.", json!({ "add": all }));
+    sheet
+}
+
+pub fn inspect(path: &Path) -> Result {
+    let (mut characters, mut failed) = (Vec::new(), None);
+    for file in hunters(path)? {
+        let name = files::name_of(&file);
+        match read(&file) {
+            Ok(save) => characters.push(sheet(&save, &name, slot_number(&name).unwrap_or(1)).json()),
+            Err(error) => { failed.get_or_insert(error); }
+        }
+    }
+    match failed { Some(error) if characters.is_empty() => Err(error), _ => Ok(json!({ "editor": "monster-hunter-rise", "characters": characters })) }
+}
+
+pub fn catalog() -> Value {
+    offers(names(), &[LINES].into_iter().chain(gear()).collect::<Vec<_>>())
+}
+
+/// A new piece is a copy of a plain one of the same kind, with another number.
+fn new_piece(equipment: &mut Class, id: u32, kind: i64) -> Result<()> {
+    let model = equipment.classes(BOX_EQUIPMENT).find(|piece| piece.int("_IdType") == 0).cloned();
+    let place = equipment.classes_mut(BOX_EQUIPMENT).find(|piece| piece.int("_IdType") == 0);
+    let (Some(mut piece), Some(place)) = (model, place) else { bail!("The equipment box is full.") };
+    piece.set("_IdType", kind);
+    piece.set("_IdVal", id.into());
+    *place = piece;
+    Ok(())
+}
+
+pub fn apply(path: &Path, changes: &Value) -> Result {
+    let file = character_file(hunters(path)?, changes)?;
+    let mut save = read(&file)?;
+    let (table, mut done) = (names(), Vec::new());
+    for (key, value) in each(changes, "fields") {
+        let (class, name, label) = match key {
+            "zenny" => (MONEY, "_Value", "Zenny"),
+            "points" => (POINTS, "_Point", "Kamura Points"),
+            _ => match RANKS.iter().find(|rank| rank.0 == key) { Some(rank) => (PROGRESS, rank.0, rank.1), None => bail!("Unknown value {key}.") },
+        };
+        let Some(place) = save.find_mut(class) else { bail!("Unknown value {key}.") };
+        let rank = RANKS.iter().find(|rank| rank.0 == key);
+        let value = clamp(value, 0, rank.map_or(RICH, |rank| rank.2).max(place.int(name)), label)?;
+        place.set(name, value);
+        if let (Some(rank), Some(card)) = (rank, save.find_mut(CARD)) { card.set(rank.3, value) }
+        done.push(format!("{label} = {value}"));
+    }
+    let removed: Vec<(String, Value)> = list(changes, "remove").iter().map(|at| (at.string(), 0.into())).collect();
+    let quantities: Vec<(String, Value)> = each(changes, "quantities").map(|(at, value)| (at.to_string(), value.clone())).chain(removed).collect();
+    let (mut lines, mut news) = (Vec::new(), Vec::new());
+    if !quantities.is_empty() || !list(changes, "add").is_empty() {
+        let items = save.find_mut(ITEMS).ok_or_else(|| Error::new("This hunter has no item box."))?;
+        for (at, value) in &quantities {
+            let Some(item) = at.strip_prefix("item:").and_then(|at| at.parse().ok()).and_then(|at| items.classes_mut(BOX_ITEMS).nth(at)).and_then(|item| item.class_mut("_ItemCount")) else { return gone() };
+            let name = name_in(table, LINES, item.int("_Id")).unwrap_or_else(|| "Item".into());
+            let value = clamp(value, 0, EVERY.max(item.int("_Num")), "Quantity")?;
+            item.set("_Num", value);
+            if value == 0 { item.set("_Id", NOTHING) }
+            lines.push(if value == 0 { format!("{name} removed") } else { format!("{name} x{value}") });
+        }
+        let mut places: std::collections::HashMap<i64, usize> = items.classes(BOX_ITEMS).enumerate().filter_map(|(at, item)| line(item).map(|(id, _)| (id, at))).filter(|(id, _)| *id != NOTHING).collect();
+        let mut free: Vec<usize> = items.classes(BOX_ITEMS).enumerate().filter(|(_, item)| line(item).is_some_and(|(id, quantity)| id == NOTHING || quantity == 0)).map(|(at, _)| at).collect();
+        free.reverse();
+        for one in list(changes, "add").iter().filter(|one| one.key("category").text() == LINES) {
+            let (id, _, name) = wanted(table, one)?;
+            let quantity = clamp_or(one.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")?.min(EVERY);
+            let at = match places.get(&i64::from(id)) { Some(at) => *at, None => free.pop().ok_or_else(|| Error::new("The item box is full."))? };
+            places.insert(id.into(), at);
+            let Some(item) = items.list_mut(BOX_ITEMS).and_then(|list| list.get_mut(at)).and_then(Data::class_mut).and_then(|item| item.class_mut("_ItemCount")) else { return gone() };
+            let held = if item.int("_Id") == i64::from(id) { item.int("_Num") } else { 0 };
+            item.set("_Id", id.into());
+            item.set("_Num", held.max((held + quantity).min(EVERY)));
+            news.push(added(&name, Some(quantity), 1));
+        }
+    }
+    for one in list(changes, "add").iter().filter(|one| one.key("category").text() != LINES) {
+        let (id, category, name) = wanted(table, one)?;
+        let kind = if WEAPONS.contains(&category) { 1 } else if ARMORS.contains(&category) { 2 } else { bail!("Unknown item {id}.") };
+        let copies = clamp_or(one.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
+        let equipment = save.find_mut(EQUIPMENT).ok_or_else(|| Error::new("This hunter has no equipment box."))?;
+        for _ in 0..copies { new_piece(equipment, id, kind)?; }
+        news.push(added(&name, None, copies));
+    }
+    counted(&mut done, "Items", lines);
+    counted(&mut done, "New items", news);
+    let data = save.write()?;
+    let written = keep(&file, &data, |data| if Save::read(data, Cipher::Plain)?.roots == save.roots { Ok(()) } else { bail!("different") })?;
+    Ok(json!({ "written": written, "changes": done }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::resident_evil::engine::{enumeration, list as classes, name, signed, unsigned, Field};
+    use super::*;
+
+    fn made() -> Vec<u8> {
+        let item = |id: i64, count: i64| Class::new("snow.data.ItemInventoryData", vec![("_ItemCount", Data::Class(Class::new("snow.data.ItemCount", vec![("_Id", unsigned(id as u32)), ("_Num", unsigned(count as u32))])))]);
+        let piece = |kind: i64, id: i64| Class::new("snow.data.EquipmentInventoryData", vec![("_IdType", enumeration(kind)), ("_IdVal", unsigned(id as u32))]);
+        let boxes = Class::new("boxes", vec![
+            ("money", Data::Class(Class::new(MONEY, vec![("_Value", signed(1500))]))),
+            ("points", Data::Class(Class::new(POINTS, vec![("_Point", unsigned(20))]))),
+            ("items", Data::Class(Class::new(ITEMS, vec![(BOX_ITEMS, classes(vec![item(0x0410_0002, 3), item(NOTHING, 0), item(NOTHING, 0)]))]))),
+            ("gear", Data::Class(Class::new(EQUIPMENT, vec![(BOX_EQUIPMENT, classes(vec![piece(1, 0x0810_0000), piece(0, 0)]))]))),
+        ]);
+        let progress = Class::new(PROGRESS, vec![("_HunterRank", signed(1)), ("_MasterRank", signed(1)), ("_MysteryResearchLevel", signed(1))]);
+        Save::new(Cipher::Plain, vec![Field { name: name("a"), data: Data::Class(Class::new("root", vec![("boxes", Data::Class(boxes))])) }, Field { name: name("b"), data: Data::Class(progress) }]).write().unwrap()
+    }
+
+    #[test]
+    fn a_hunter_gets_items_and_weapons() {
+        let folder = tests_folder("monster-hunter-rise");
+        std::fs::write(folder.join("data002Slot.bin"), made()).unwrap();
+        let hunter = inspect(&folder).unwrap()["characters"][0].clone();
+        assert_eq!((hunter["place"].as_str(), hunter["fields"][0]["value"].as_i64()), (Some("Slot 2"), Some(1500)));
+        let bow = catalog()["Bows"][0].clone();
+        let change = |changes: Value| apply(&folder, &crate::js::merge(&changes, json!({ "character": "data002Slot.bin" })));
+        change(json!({ "fields": { "zenny": RICH, "_HunterRank": 100 }, "quantities": { "item:0": 50 }, "add": [{ "id": 0x0410_0003, "category": "Items", "quantity": 20 }, { "id": bow["id"], "category": "Bows" }] })).unwrap();
+        let hunter = inspect(&folder).unwrap()["characters"][0].clone();
+        let bag: Vec<(&str, i64)> = crate::js::list(&hunter["inventory"]).iter().map(|item| (item["name"].as_str().unwrap(), item["quantity"].as_i64().unwrap())).collect();
+        assert_eq!(bag, [("Barrel Bomb", 50), ("Large Barrel Bomb", 20), ("Buster Sword I", 1), (bow["name"].as_str().unwrap(), 1)]);
+        assert!(change(json!({ "add": [{ "id": bow["id"], "category": "Bows" }] })).is_err(), "the box is full");
+        change(json!({ "remove": ["item:0"] })).unwrap();
+        assert_eq!(crate::js::list(&inspect(&folder).unwrap()["characters"][0]["inventory"]).len(), 3);
+    }
+}

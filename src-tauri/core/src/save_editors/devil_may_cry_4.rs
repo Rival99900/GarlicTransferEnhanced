@@ -26,11 +26,14 @@ const fn number(key: &'static str, label: &'static str, group: &'static str, at:
     Number { key, label, group, at, high, float: false, note }
 }
 
-/// More vitality than the bar shows: hundreds of hits before the first pixel goes.
-const GOD: i64 = 9_999_999;
+/// The game brings a longer bar back to this one, in the missions and in the Bloody Palace.
 const FULL_BAR: i64 = 20_000;
+const VITALITY: usize = 0x78;
+/// Not a number: taking damage away from it changes nothing, and it is never
+/// "zero or less". Nobody has tried it in the game yet.
+const ENDLESS: f32 = f32::NAN;
 
-const NUMBERS: [Number; 17] = [
+const NUMBERS: [Number; 19] = [
     number("RedOrbs", "Red Orbs", "Orbs", 0x28, 9_999_999, ""),
     number("ProudSouls", "Proud Souls earned", "Orbs", 0x4C, 999_999, "All of them come back when a character forgets its skills."),
     number("GoldOrbs", "Gold Orbs", "Items", 0x30, 3, ""),
@@ -40,8 +43,10 @@ const NUMBERS: [Number; 17] = [
     number("DevilS", "Devil Star S", "Items", 0x40, 10, ""),
     number("DevilL", "Devil Star L", "Items", 0x44, 10, ""),
     number("Holy", "Holy Water", "Items", 0x48, 30, ""),
-    Number { key: "Vitality", label: "Vitality", group: "Bars", at: 0x78, high: GOD, float: true, note: "20,000 is the full bar. Above it, the bar stays full and hits barely count." },
+    Number { key: "Vitality", label: "Vitality", group: "Bars", at: VITALITY, high: FULL_BAR, float: true, note: "20,000 is the full bar. The game brings anything longer back to it." },
     Number { key: "DevilTrigger", label: "Devil Trigger", group: "Bars", at: 0x7C, high: 10_000, float: true, note: "10,000 is the full bar." },
+    number("BlueOrbs", "Blue Orbs bought", "Shop", 0x74, 6, "At 6, the shop says that you need no more. At 0, all six can be bought again."),
+    number("PurpleOrbs", "Purple Orbs bought", "Shop", 0x70, 7, "At 7, the shop says that you need no more. At 0, all seven can be bought again."),
     number("SoulsDante", "Dante", "Proud Souls to spend", 0x17C, 999_999, ""),
     number("SoulsNero", "Nero", "Proud Souls to spend", 0x218, 999_999, ""),
     number("SoulsVergil", "Vergil", "Proud Souls to spend", 0x29C, 999_999, ""),
@@ -183,7 +188,8 @@ fn sheet(data: &[u8]) -> Result<Value> {
     let all = (0..ALL_MODES).map(|mode| data.u32(NEXT + mode * 4)).collect::<Result<Vec<_>>>()?.iter().all(|next| *next > MISSIONS as u32);
     let mut gallery = true;
     for (at, wanted) in &GALLERY { gallery &= has(data, *at, wanted)? }
-    let mut panels = vec![panel("skills", "Every skill learned", skills, "Weapons, moves and their highest levels. The Proud Souls are not spent.")];
+    let endless = data.f32(VITALITY)?.is_nan();
+    let mut panels = vec![panel("cheats", "Cheats to try", vec![noted(toggle("endless", "Vitality that never goes down", endless), "Written in a way the game cannot count down. Not tried in the game yet: keep the backup. Unticked, the full bar comes back.")], ""), panel("skills", "Every skill learned", skills, "Weapons, moves and their highest levels. The Proud Souls are not spent.")];
     if !best.is_empty() { panels.push(panel("ranks", "S rank on every mission done", best, "Only the missions you already played.")) }
     panels.push(panel("unlocks", "Unlocks", vec![toggle("missions", "Every mission in every mode (Nero and Dante)", all), toggle("gallery", "The whole gallery", gallery)], ""));
     let mut presets = Vec::new();
@@ -191,14 +197,17 @@ fn sheet(data: &[u8]) -> Result<Value> {
         let low: Map<String, Value> = NUMBERS.iter().filter(|number| wanted(number)).filter(|number| number.read(data).is_ok_and(|now| now < number.high)).map(|number| (number.key.into(), number.high.into())).collect();
         if !low.is_empty() { presets.push(preset(id, name, icon, note, json!({ "fields": low }))) }
     };
-    fill("orbs", "All the orbs and souls", "soul", "9,999,999 Red Orbs, and 999,999 Proud Souls to spend for each character.", &|number| number.group != "Items" && number.group != "Bars" && number.group != "Game");
+    fill("orbs", "All the orbs and souls", "soul", "9,999,999 Red Orbs, and 999,999 Proud Souls to spend for each character.", &|number| number.group != "Items" && !["Bars", "Game", "Shop"].contains(&number.group));
     fill("items", "Every star, orb and Holy Water", "bag", "As many as the game lets you carry.", &|number| number.group == "Items");
-    let (vitality, trigger) = (data.f32(0x78)? as i64, data.f32(0x7C)? as i64);
-    if vitality < GOD {
-        presets.push(preset("god", "God mode", "shield", "Vitality far beyond the bar, the full Devil Trigger bar, and every star and orb.",
-            json!({ "fields": { "Vitality": GOD, "DevilTrigger": 10_000, "GoldOrbs": 3, "VitalS": 30, "VitalM": 30, "VitalL": 30, "DevilS": 10, "DevilL": 10, "Holy": 30 } })));
+    let (vitality, trigger) = (data.f32(VITALITY)? as i64, data.f32(0x7C)? as i64);
+    if !endless {
+        presets.push(preset("god", "God mode (to try)", "shield", "A vitality that the game cannot count down, the full Devil Trigger bar, and every star and orb. Not tried in the game yet.",
+            json!({ "fields": { "DevilTrigger": 10_000, "GoldOrbs": 3, "VitalS": 30, "VitalM": 30, "VitalL": 30, "DevilS": 10, "DevilL": 10, "Holy": 30 }, "panels": { "cheats": { "endless": 1 } } })));
     }
-    if vitality != FULL_BAR || trigger < 10_000 {
+    if data.u32(0x74)? + data.u32(0x70)? > 0 {
+        presets.push(preset("shop", "Buy the Blue and Purple Orbs again", "coin", "The shop forgets the six Blue Orbs and the seven Purple Orbs you bought. The bars you have stay.", json!({ "fields": { "BlueOrbs": 0, "PurpleOrbs": 0 } })));
+    }
+    if !endless && vitality != FULL_BAR || trigger < 10_000 {
         presets.push(preset("bars", "Full bars", "heart", "The longest vitality and Devil Trigger bars of the game.", json!({ "fields": { "Vitality": FULL_BAR, "DevilTrigger": 10_000 } })));
     }
     presets.extend(tick_all("skills", "Every skill", "star", "The five characters, at the highest levels.", &panels, &["skills"]));
@@ -236,6 +245,10 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
         }
     }
     let panels = changes.key("panels");
+    if let Some((_, value)) = each(panels, "cheats").find(|(key, _)| *key == "endless") {
+        data.set(VITALITY, &if on(value) { ENDLESS } else { FULL_BAR as f32 }.to_le_bytes())?;
+        done.push(if on(value) { "Vitality that never goes down" } else { "The full vitality bar" }.into());
+    }
     for (key, value) in each(panels, "skills") {
         let hero = HEROES.iter().find(|hero| hero.id == key).ok_or_else(|| Error::new(format!("Unknown value {key}.")))?;
         if on(value) { hero.learn(&mut data)?; done.push(format!("Every skill of {}", hero.name)) }
@@ -287,6 +300,14 @@ mod tests {
         assert_eq!((&after[0x21C..0x223], &after[0x248..0x24B], after.u32(0x9C).unwrap()), (&HEROES[1].skills[..7], &[2, 2, 2][..], 21));
         let changed: Vec<usize> = (0..SIZE).filter(|at| data[*at] != after[*at]).collect();
         assert!(changed.iter().all(|at| [0x28..0x2C, 0x78..0x7C, 0x84..0xA0, 0x1B4..0x1B8, 0x204..0x24B, 0x3EC..0x3F0, rank..rank + 4].iter().any(|range| range.contains(at))));
+        // The shop sells the orbs again, and the vitality without end comes and goes.
+        let preset = |id: &str| inspect(&file).unwrap()["characters"][0]["presets"].as_array().unwrap().iter().find(|preset| preset["id"] == id).cloned();
+        assert!(preset("shop").is_none());
+        apply(&file, &json!({ "character": "0", "fields": { "BlueOrbs": 6, "PurpleOrbs": 7 }, "panels": { "cheats": { "endless": 1 } } })).unwrap();
+        assert!(files::read(&file).unwrap().f32(VITALITY).unwrap().is_nan() && preset("god").is_none() && preset("shop").is_some());
+        apply(&file, &json!({ "character": "0", "fields": { "BlueOrbs": 0, "PurpleOrbs": 0 }, "panels": { "cheats": { "endless": 0 } } })).unwrap();
+        let after = files::read(&file).unwrap();
+        assert_eq!((after.f32(VITALITY).unwrap(), after.u32(0x74).unwrap(), after.u32(0x70).unwrap()), (20_000.0, 0, 0));
         data[LENGTH.0] = 0;
         std::fs::write(&file, &data).unwrap();
         assert!(inspect(&file).is_err());

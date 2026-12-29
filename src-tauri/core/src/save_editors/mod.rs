@@ -14,17 +14,24 @@ mod ds1;
 mod ds2;
 mod ds3;
 mod er;
+mod fighterz;
 mod god_of_war;
 mod gta5;
 pub(crate) mod gta6;
 mod gta_trilogy;
 mod gvas;
 mod hogwarts;
+mod kakarot;
+mod kingdom_come;
 mod lop;
+mod monster_hunter_rise;
 mod need_for_speed;
 mod nr;
+mod onimusha_2;
+mod palworld;
 mod pbzs;
 mod phantom_blade;
+mod pixeljunk;
 mod presets;
 mod proto;
 mod resident_evil;
@@ -32,9 +39,11 @@ mod resident_evil_classics;
 mod sekiro;
 mod seven_days;
 mod seven_days_ps5;
+mod simple;
 mod witcher;
 mod wuchang;
 mod wukong;
+mod xenoverse;
 
 use crate::app::{path_of, unknown, App};
 use crate::error::{Error, Result};
@@ -68,7 +77,7 @@ macro_rules! assassins_creed {
     };
 }
 
-static EDITORS: [Editor; 60] = [
+static EDITORS: [Editor; 71] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -84,6 +93,16 @@ static EDITORS: [Editor; 60] = [
     Editor { id: "devil-may-cry-2", inspect: devil_may_cry::second::inspect, apply: devil_may_cry::second::apply, catalog: devil_may_cry::second::catalog },
     Editor { id: "devil-may-cry-3", inspect: devil_may_cry::third::inspect, apply: devil_may_cry::third::apply, catalog: devil_may_cry::third::catalog },
     Editor { id: "devil-may-cry-4", inspect: devil_may_cry_4::inspect, apply: devil_may_cry_4::apply, catalog: devil_may_cry_4::catalog },
+    Editor { id: "monster-hunter-rise", inspect: monster_hunter_rise::inspect, apply: monster_hunter_rise::apply, catalog: monster_hunter_rise::catalog },
+    Editor { id: "xenoverse", inspect: xenoverse::one::inspect, apply: xenoverse::one::apply, catalog: xenoverse::one::catalog },
+    Editor { id: "xenoverse-2", inspect: xenoverse::two::inspect, apply: xenoverse::two::apply, catalog: xenoverse::two::catalog },
+    Editor { id: "dragon-ball-fighterz", inspect: fighterz::inspect, apply: fighterz::apply, catalog: fighterz::catalog },
+    Editor { id: "dragon-ball-kakarot", inspect: kakarot::inspect, apply: kakarot::apply, catalog: kakarot::catalog },
+    Editor { id: "pixeljunk-monsters-2", inspect: pixeljunk::inspect, apply: pixeljunk::apply, catalog: pixeljunk::catalog },
+    Editor { id: "kingdom-come-deliverance", inspect: kingdom_come::one::inspect, apply: kingdom_come::one::apply, catalog: kingdom_come::one::catalog },
+    Editor { id: "kingdom-come-deliverance-2", inspect: kingdom_come::two::inspect, apply: kingdom_come::two::apply, catalog: kingdom_come::two::catalog },
+    Editor { id: "palworld", inspect: palworld::inspect, apply: palworld::apply, catalog: palworld::catalog },
+    Editor { id: "onimusha-2", inspect: onimusha_2::inspect, apply: onimusha_2::apply, catalog: onimusha_2::catalog },
     Editor { id: "demons-souls", inspect: des::inspect, apply: des::apply, catalog: des::catalog },
     Editor { id: "dark-souls-1", inspect: ds1::inspect, apply: ds1::apply, catalog: ds1::catalog },
     Editor { id: "dark-souls-2", inspect: ds2::inspect, apply: ds2::apply, catalog: ds2::catalog },
@@ -129,6 +148,7 @@ static EDITORS: [Editor; 60] = [
     assassins_creed!(12),
     assassins_creed!(13),
     assassins_creed!(14),
+    assassins_creed!(15),
 ];
 
 fn editor(id: &str) -> Result<&'static Editor> {
@@ -167,7 +187,7 @@ pub fn catalog(id: &str) -> Result {
 /// DevilMayCry4.DAT), Wuchang (maingame0.sav), GTA: The Trilogy (GTA3sf1.sav).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || xenoverse::is_save(&name) || kingdom_come::is_save(&name) || palworld::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {
@@ -184,7 +204,7 @@ fn picture_kind(name: &str) -> Option<&'static str> {
 ///
 /// The slots of a Resident Evil are often one folder each, under the same one.
 fn files_of(id: &str, target: &Path) -> Result<Vec<PathBuf>> {
-    if id.starts_with("resident-evil") && !resident_evil_classics::owns(id) {
+    if id.starts_with("resident-evil") && !resident_evil_classics::owns(id) || ["onimusha-2", "monster-hunter-rise"].contains(&id) {
         return resident_evil::data_files(target);
     }
     if id == "gta-6" {
@@ -204,6 +224,16 @@ fn files_of(id: &str, target: &Path) -> Result<Vec<PathBuf>> {
     }
     if id == "hogwarts-legacy" {
         return hogwarts::save_files(target);
+    }
+    if id.starts_with("kingdom-come") {
+        return kingdom_come::files_of(target);
+    }
+    if id == "palworld" {
+        return palworld::files_of(target);
+    }
+    // One file, a few folders down.
+    if ["xenoverse", "xenoverse-2", "dragon-ball-fighterz", "dragon-ball-kakarot", "pixeljunk-monsters-2"].contains(&id) {
+        return common::saves_under(target, &save_file, "No save of the game here.");
     }
     if files::is_file(target) && common::userdata_number(&files::name_of(target)).is_none() {
         return Ok(vec![target.into()]);
@@ -312,6 +342,9 @@ impl App {
         if id == "gta-6" {
             gta6::use_python(&self.python, &self.places.data);
         }
+        if id == "dragon-ball-kakarot" {
+            kakarot::use_folder(&self.places.data);
+        }
         match name {
             "list" => Ok(editors().clone()),
             "catalog" => catalog(id),
@@ -340,6 +373,7 @@ impl App {
                     }
                 }
             }
+            "keys" if id == "dragon-ball-kakarot" => kakarot::keep_keys(&target, &path_of(options.key("save"))),
             "keys" => gta6::keep_keys(&target),
             "find" => Ok(find_save_folder(&path_of(options)).map_or(Value::Null, |folder| files::text(folder).into())),
             "log" => Ok(self.save_editors_log().into()),
@@ -396,8 +430,12 @@ impl App {
             let filters = vec![(crate::i18n::t("Key file"), vec!["py", "json", "txt"]), (crate::i18n::t("All files"), Vec::new())];
             return self.pick(Pick { title: crate::i18n::t("Choose the key file"), filters, ..Default::default() }).into_iter().next();
         }
+        if kind.starts_with("AT-Win64") {
+            let filters = vec![("AT-Win64-Shipping.exe".to_string(), vec!["exe", "txt"]), (crate::i18n::t("All files"), Vec::new())];
+            return self.pick(Pick { title: crate::i18n::t("Choose the program of the game…"), filters, ..Default::default() }).into_iter().next();
+        }
         // userdata files have no extension: every file is shown for them.
-        let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" | "savegame00.sav" | "Manual….sav" => Some("sav"), "data….bin" | "savedata.bin" => Some("bin"), "SYSTEM.DAT" | "DATA0.DAT" | "FILENAME.DAT" | "DevilMayCry4.DAT" => Some("dat"), "VMC0.card" => Some("card"), _ => None };
+        let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" | "savegame00.sav" | "Manual….sav" => Some("sav"), "data….bin" | "savedata.bin" => Some("bin"), "SYSTEM.DAT" | "DATA0.DAT" | "FILENAME.DAT" | "DevilMayCry4.DAT" | "SDATA000.DAT" => Some("dat"), "save….whs" => Some("whs"), "VMC0.card" => Some("card"), _ => None };
         let mut filters: Vec<(String, Vec<&'static str>)> = known.map(|extension| (kind.into(), vec![extension])).into_iter().collect();
         filters.push((crate::i18n::t("All files"), Vec::new()));
         let title = crate::i18n::t("Choose the decrypted {0} file").replace("{0}", if kind.is_empty() { "save" } else { kind });

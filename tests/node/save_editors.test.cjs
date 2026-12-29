@@ -414,3 +414,38 @@ test('a game is found by its short name, its number and its title ID', () => {
   assert.deepEqual(found('cusa00411'), ['gta-5']);
   assert.equal(found('need for speed').length, 5);
 });
+
+test('the hub shows twenty games a page, by saga, open or locked', async () => {
+  const { JSDOM } = require('jsdom');
+  const { document } = new JSDOM('<main></main>').window;
+  const container = document.querySelector('main');
+  const catalogue = JSON.parse(fs.readFileSync(path.join(DATA, 'editors.json'), 'utf8'));
+  const all = catalogue.groups.flatMap(group => group.editors);
+  const view = page.createPage({ document, container, actions: { run: async () => [] }, api: { list: async () => catalogue } });
+  await view.load();
+  await new Promise(resolve => { setTimeout(resolve, 0); });
+  const tiles = () => [...container.querySelectorAll('.se-tile')].map(one => one.dataset.editor);
+  const press = selector => container.querySelector(selector).click();
+  assert.equal(tiles().length, 20);
+  assert.equal(container.querySelectorAll('.se-page').length, Math.ceil(all.length / 20));
+  const seen = [];
+  for (let at = 0; at < container.querySelectorAll('.se-page').length; at += 1) {
+    container.querySelectorAll('.se-page')[at].click();
+    seen.push(...tiles());
+    assert.ok(container.querySelector('.se-support'), 'the people are on every page');
+  }
+  assert.deepEqual(seen, all.map(editor => editor.id));
+  press('[data-choice="dragon-ball"]');
+  assert.deepEqual(tiles(), catalogue.groups.find(group => group.id === 'dragon-ball').editors.map(editor => editor.id));
+  assert.equal(container.querySelector('.se-pager').hidden, true);
+  press('[data-choice="locked"]');
+  assert.deepEqual(tiles(), all.filter(editor => editor.id.startsWith('dragon-ball') && editor.status === 'locked').map(editor => editor.id));
+  press('.se-sagas [data-choice=""]');
+  assert.equal(tiles().length, all.filter(editor => editor.status === 'locked').length);
+});
+
+test('a save of the second game of a saga is not one of the first', () => {
+  const saves = [{ titleId: 'PPSA99999', title: 'DRAGON BALL XENOVERSE 2' }, { titleId: 'CUSA99999', title: 'DRAGON BALL XENOVERSE' }];
+  const names = ['DRAGON BALL XENOVERSE', 'DRAGON BALL XENOVERSE 2'];
+  assert.deepEqual(names.map(titleName => page.matchingSaves(saves, { titleName }, new Set(), names)), [[saves[1]], [saves[0]]]);
+});

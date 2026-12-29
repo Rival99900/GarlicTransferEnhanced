@@ -85,6 +85,14 @@
     'assassins-creed': ['!M12 2.5c4.5 3 7 7.5 7 13.5h-4c0-3.500-1-6-3-8-2 2-3 4.500-3 8H5C5 10 7.500 5.500 12 2.500z', 'M12 2.500c4.500 3 7 7.500 7 13.500h-4c0-3.500-1-6-3-8-2 2-3 4.500-3 8H5C5 10 7.500 5.500 12 2.500zM12 12v7.500M10.500 17l1.500 4.500 1.500-4.500'],
     wuchang: ['!M19.500 3.500c.5 7-3 13-10 14.500C8 12 12 5.500 19.500 3.500z', 'M19.500 3.500c.5 7-3 13-10 14.500C8 12 12 5.500 19.500 3.500zM17 7 4.500 20.500M12.500 11.500V8M11 13.500h4.500'],
     hogwarts: ['!M4 20.5c2-6 5-9 8-9s6 3 8 9z', 'M4 20.5h16M6.5 20.5 8 9.5l4-6 4 6 1.5 11M8 9.5h8M10.5 20.5v-4a1.5 1.5 0 0 1 3 0v4M12 12.5h.01M3 6l1 1M20 4.5l-1.5 1.5M5 3l.5.5'],
+    // A wyvern's eye, a tiki mask, a demon gauntlet, a wing, a seven-pointed ball, a helm over a sword, a sphere.
+    'monster-hunter': ['!M2.5 12C5.5 7 8.500 5 12 5s6.500 2 9.500 7c-3 5-6 7-9.500 7s-6.500-2-9.500-7z', 'M2.5 12C5.5 7 8.500 5 12 5s6.500 2 9.500 7c-3 5-6 7-9.500 7s-6.500-2-9.500-7zM12 6.500c2 3.500 2 7.500 0 11-2-3.500-2-7.500 0-11zM4 6l2 1.500M20 6l-2 1.500'],
+    pixeljunk: ['!M7 4h10v11c0 3-2 5.500-5 5.500S7 18 7 15z', 'M7 4h10v11c0 3-2 5.500-5 5.500S7 18 7 15zM9.500 9.500h1.500M13 9.500h1.500M9.500 14.500h5v2h-5zM7 6 4 4v5l3 1M17 6l3-2v5l-3 1M10 4V2.500M14 4V2.500'],
+    onimusha: ['!M8 10h8l1.500 6-2 4.500h-7l-2-4.500z', 'M8 10h8l1.500 6-2 4.500h-7l-2-4.500zM8 10 7 5.500M10.700 10V4M13.300 10V4M16 10l1-4.500M12 13.500a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400z'],
+    immortals: ['!M4 19c0-8 5-14 16-15-.5 3-1.500 5-3.500 6.500C16 13 14 15 11 15.500 9.500 18 7.500 19 4 19z', 'M4 19c0-8 5-14 16-15-.5 3-1.500 5-3.500 6.500C16 13 14 15 11 15.500 9.500 18 7.500 19 4 19zM4 19 14 9M11 12h4.500M8.500 14.500h2.500'],
+    'dragon-ball': ['!M12 3.500a8.500 8.500 0 1 1 0 17 8.500 8.500 0 0 1 0-17z', 'M12 3.500a8.500 8.500 0 1 1 0 17 8.500 8.500 0 0 1 0-17zM9.500 8l.6 1.300 1.400.2-1 1 .2 1.400-1.200-.7-1.200.7.2-1.400-1-1 1.400-.2zM15 12l.6 1.300 1.400.2-1 1 .2 1.400-1.200-.7-1.200.7.2-1.400-1-1 1.400-.2z'],
+    'kingdom-come': ['!M6 12c0-4.500 2.500-8 6-8s6 3.500 6 8v3H6z', 'M6 12c0-4.500 2.500-8 6-8s6 3.500 6 8v3H6zM12 4v17M8.500 11.500h7M9.500 21h5M12 4V2.500'],
+    palworld: ['!M4 12a8 8 0 0 1 16 0z', 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM4 12h5M15 12h5M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 1.500V4M18 3.500 16.500 5.500M6 3.500l1.500 2'],
     'seven-days': ['!M6 3.500h12v17H6z', 'M6 3.500h12v17H6zM3.500 8l17-2M3.500 13.500l17 1.500M3.500 19l17-2M15 11h.01'],
     'resident-evil': ['!M12 13.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z', 'M12 9.8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM8.7 9.5a4.2 4.2 0 1 1 6.6 0M7.6 8.6C4.6 9.3 3 12 3.7 14.8M16.4 8.6c3 .7 4.6 3.4 3.9 6.2M9 13.6a4.3 4.3 0 1 0 2.6 5.4M15 13.6a4.3 4.3 0 1 1-2.6 5.4M10 4.6C8.6 5.3 7.8 6.8 7.9 8.6M14 4.6c1.4.7 2.2 2.2 2.1 4'],
   };
@@ -120,6 +128,11 @@
     [/^(outfits|outfits and looks|clothing and armour|gear)$/i, 'body'], [/^hats$/i, 'head'], [/^(tools|goods)$/i, 'hammer'], [/^books$/i, 'spell'], [/^medicine$/i, 'med'], [/^blocks$/i, 'misc'], [/^quests$/i, 'map'], [/^vehicle parts$/i, 'car'], [/^(longswords|one-handed swords|dual blades)$/i, 'sword'], [/^axes$/i, 'axe'], [/^spears$/i, 'spear'], [/^pendants$/i, 'amulet'], [/needles$/i, 'thrust'], [/ship/i, 'chest'], [/^(resources)$/i, 'ore'],
     // Hogwarts Legacy.
     [/^(combat plants|ingredients)$/i, 'herb'], [/^beast materials$/i, 'meat'], [/^brooms$/i, 'gesture'],
+    // Kingdom Come, Palworld, Monster Hunter, Dragon Ball and Onimusha.
+    [/^herbs and materials$/i, 'herb'], [/^dice and tools$/i, 'misc'], [/^keys and documents$/i, 'spell'], [/^accessories, gliders and shields$/i, 'amulet'], [/^spheres, medicine/i, 'potion'], [/^schematics$/i, 'map'],
+    [/^(great swords|sword and shields|dual blades)$/i, 'sword'], [/^long swords$/i, 'curved'], [/^(hammers|hunting horns)$/i, 'hammer'], [/^(lances|gunlances)$/i, 'spear'], [/^(switch axes|charge blades)$/i, 'axe'], [/^insect glaives$/i, 'polearm'], [/bowguns$/i, 'crossbow'],
+    [/^head armor$/i, 'head'], [/^chest armor$/i, 'body'], [/^arm armor$/i, 'arms'], [/^(waist|leg) armor$/i, 'legs'], [/^(super souls|skills: )/i, 'star'], [/^(capsules|mix items)$/i, 'potion'], [/^important items$/i, 'key'],
+    [/^techniques$/i, 'star'], [/^gifts$/i, 'gem'], [/^films$/i, 'spell'], [/^healing$/i, 'potion'],
     // The Witcher 3.
     [/^crossbows$/i, 'crossbow'], [/^horse gear$/i, 'chest'], [/^(potions|oils|decoctions)$/i, 'potion'], [/^bombs$/i, 'bomb'], [/^repair kits$/i, 'hammer'], [/^runes and glyphs$/i, 'gem'], [/^mutagens$/i, 'soul'], [/^dyes$/i, 'star'], [/^letters/i, 'spell'], [/^trophies$/i, 'trophy'], [/^gwent/i, 'relic'],
     [/^(headgear)$/i, 'head'], [/^armour$/i, 'body'], [/^bracers$/i, 'arms'], [/^leg armour$/i, 'legs'], [/^(gourds|drinks|medicines|soaks)$/i, 'potion'], [/^curios$|^accessories$|^vessels$/i, 'amulet'], [/^spirits$/i, 'soul'], [/^(ingredients|seeds)$/i, 'herb'], [/^phantom edges$/i, 'sword'], [/^(quest items|books and records)$/i, 'map'],
@@ -193,6 +206,10 @@
     'assassins-creed-rogue': ['assassins-creed', '#6fa6c9'], 'assassins-creed-unity': ['assassins-creed', '#5f7fc0'], 'assassins-creed-syndicate': ['assassins-creed', '#a8763f'], 'assassins-creed-origins': ['assassins-creed', '#d9a63a'], 'assassins-creed-odyssey': ['assassins-creed', '#d98a3a'], 'assassins-creed-valhalla': ['assassins-creed', '#5aa0b8'],
     'assassins-creed-mirage': ['assassins-creed', '#b99a62'], 'assassins-creed-shadows': ['assassins-creed', '#d4363a'], 'assassins-creed-black-flag-resynced': ['assassins-creed', '#3f97b0'], 'assassins-creed-chronicles-china': ['assassins-creed', '#c94a44'], 'assassins-creed-chronicles-india': ['assassins-creed', '#cf8f3c'], 'assassins-creed-chronicles-russia': ['assassins-creed', '#a84a52'],
     wuchang: ['wuchang', '#6fb0b8'], 'hogwarts-legacy': ['hogwarts', '#c9a24a'], 'seven-days-to-die': ['seven-days', '#c8412f'], 'seven-days-to-die-ps5': ['seven-days', '#d9642f'],
+    'monster-hunter-rise': ['monster-hunter', '#4f7fd6'], 'pixeljunk-monsters-2': ['pixeljunk', '#6fb84a'], 'onimusha-2': ['onimusha', '#c9423a'], 'immortals-fenyx-rising': ['immortals', '#5fb0d8'],
+    'dragon-ball-kakarot': ['dragon-ball', '#e8692c'], xenoverse: ['dragon-ball', '#d9542f'], 'xenoverse-2': ['dragon-ball', '#4a86d8'], 'dragon-ball-fighterz': ['dragon-ball', '#e0892f'], 'dragon-ball-the-breakers': ['dragon-ball', '#d8743a'],
+    'dragon-ball-sparking-zero': ['dragon-ball', '#8a5fd0'], 'dragon-ball-gekishin-squadra': ['dragon-ball', '#d8457a'],
+    'kingdom-come-deliverance': ['kingdom-come', '#d8a02c'], 'kingdom-come-deliverance-2': ['kingdom-come', '#8f9a5c'], palworld: ['palworld', '#4fa8d0'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
     'resident-evil-0': ['resident-evil', '#6fa3a8'], 'resident-evil-hd': ['resident-evil', '#c9a45c'], 'resident-evil-code-veronica': ['resident-evil', '#4f86c9'], 'resident-evil-4-2005': ['resident-evil', '#a88a5c'], 'resident-evil-5': ['resident-evil', '#e0762f'], 'resident-evil-6': ['resident-evil', '#7a7fe0'],
     'resident-evil-7': ['resident-evil', '#8fae5a'], 'resident-evil-village': ['resident-evil', '#b79a6a'], 'resident-evil-requiem': ['resident-evil', '#d2563f'],

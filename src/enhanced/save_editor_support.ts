@@ -30,6 +30,12 @@
   // They have no donation page: their work is on GitHub, where a star helps.
   // [the games, [the people]], in the order of the list of games.
   const THANKS: [string, string[]][] = [
+    ['Kingdom Come: Deliverance I, II', ['Juanen47', 'Mizkii', 'pryans', 'tristanjahier']],
+    ['Palworld', ['cheahjs', 'oMaN-Rod']],
+    ['Monster Hunter Rise', ['ChevalGrand', 'Synthlight']],
+    ['Dragon Ball Z: Kakarot', ['DeusGladiorum']],
+    ['Dragon Ball Xenoverse 1, 2', ['LazyBone152', 'bawsdeep', 'bucanero']],
+    ['Immortals Fenyx Rising', ['comradesean']],
     ['Bloodborne', ['Argagaes']],
     ["Demon's Souls", ['sekhnat', 'alfizari']],
     ['Dark Souls I, II, III', ['alfizari', 'Nordgaren', 'pseudostripy', 'JKAnderson']],

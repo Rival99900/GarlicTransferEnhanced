@@ -55,25 +55,33 @@
   // Function = Reason
   // Why the backups are not there, and what to do: [text, button, action].
   function reason(cloud, t) {
+    const plans = t('The cloud comes with the monthly plan that renews, and with the 65-day, 4-month and 1-year plans.');
+    // A member whose plan has no cloud: "become a member" would make no sense.
+    if (['missing', 'ok'].includes(cloud?.state) && cloud.write !== true && cloud.membership?.state === 'active' && cloud.membership.cloud !== null) {
+      return cloud.membership.cloud === false
+        ? [`${t('Your priority is active, but this plan has no cloud backups.')} ${plans}`, t('See the plans'), 'plans']
+        : [t('Your plan includes the cloud, but GarlicSaves has not opened it yet. Press Refresh in a few minutes. Still nothing? Write to support@garlicsaves.com.')];
+    }
     if (!cloud) return [t('Checking your cloud space…')];
     switch (cloud.state) {
-      case 'signedOut': return [t('Sign in to GarlicSaves to keep your saves online. Members of the Priority Queue get 25 GB.'), t('Sign in to GarlicSaves'), 'signIn'];
+      case 'signedOut': return [t('Sign in to GarlicSaves to keep your saves online.'), t('Sign in to GarlicSaves'), 'signIn'];
       case 'refused': return [t('GarlicSaves refused the key of this installation. Authorize it again.'), t('Authorize again'), 'signIn'];
       case 'otherServer': return [t('Cloud backups only work with garlicsaves.com. Another server is set in Settings → Oracle.')];
-      case 'missing': return [t('GarlicSaves has no cloud space for this account yet. If you just became a member, wait a moment and press Refresh.'), t('See the plans'), 'plans'];
+      case 'missing': return [`${t('GarlicSaves has no cloud space for this account yet.')} ${plans}`, t('See the plans'), 'plans'];
       case 'failed': return [t('GarlicSaves did not answer. Check your connection, then press Refresh.')];
       default: return cloud.write === true ? null
-        : [t('Members of the GarlicSaves Priority Queue get 25 GB to keep their encrypted saves online, even without PlayStation Plus.'), t('See the plans'), 'plans'];
+        : [`${t('25 GB to keep your encrypted saves online, even without PlayStation Plus.')} ${plans}`, t('See the plans'), 'plans'];
     }
   }
 
   // Function = Render
   // cloud: the answer of the app (cloud.rs, state), or null before the first one.
-  // games: the games of this PC that can be backed up, { id, label }.
+  // games: the games of this PC that can be backed up, { id, label, account, size }.
   function render(card, cloud, { t, size, name, language, busy, games = [], onUpload, onRestore, onDownload, onDelete, onPlans, onSignIn }) {
     const document = card.ownerDocument;
     const body = card.querySelector('.cloud-body');
-    const picked = body.querySelector('select')?.value;
+    const picked = new Set([...(body.querySelector('select')?.selectedOptions || [])].map(option => option.value));
+    const scrolled = body.querySelector('.cloud-list')?.scrollTop || 0;
     body.replaceChildren();
     card.dataset.cloud = cloud?.state || 'loading';
     const action = (label, run, className = '') => {
@@ -105,22 +113,46 @@
     space.append(el(document, 'span', '', t`${gigabytes(total, language)} of 25 GB used`), bar);
     body.append(space);
     if (games.length) {
+      // The same list as on the Upload page: one group per account.
       const line = el(document, 'div', 'cloud-send');
-      const label = el(document, 'label', '', t('Game to back up'));
+      const label = el(document, 'label', '', t('Games to back up (Ctrl/Cmd-click for multiple)'));
       const list = el(document, 'select', '');
-      const option = (value, text) => { const item = el(document, 'option', '', text); item.value = value; return item; };
-      if (games.length > 1) list.append(option('', t`All games (${games.length})`));
-      list.append(...games.map(game => option(game.id, game.label)));
-      if (picked && games.some(game => game.id === picked)) list.value = picked;
+      list.multiple = true;
+      list.size = Math.min(8, Math.max(4, games.length + new Set(games.map(game => game.account)).size));
+      const groups = new Map();
+      for (const game of games) groups.set(game.account || '', [...(groups.get(game.account || '') || []), game]);
+      for (const [account, own] of groups) {
+        const group = el(document, 'optgroup', '');
+        group.label = `${account || t('This PC')} (${own.length})`;
+        group.append(...own.map(game => {
+          const option = el(document, 'option', '', game.size ? `${game.label} · ${size(game.size)}` : game.label);
+          option.value = game.id;
+          option.selected = picked.has(game.id);
+          return option;
+        }));
+        list.append(group);
+      }
       label.append(list);
-      line.append(label, action(t('Upload to cloud'), () => onUpload(list.value ? [list.value] : games.map(game => game.id)), 'btn-primary'));
+      const send = () => {
+        const ids = [...list.selectedOptions].map(option => option.value);
+        if (ids.length) onUpload(ids);
+        else list.focus();
+      };
+      const buttons = el(document, 'div', 'cloud-send-actions');
+      buttons.append(action(t('Upload to cloud'), send, 'btn-primary'));
+      if (games.length > 1) buttons.append(action(t`Upload all games (${games.length})`, () => onUpload(games.map(game => game.id))));
+      line.append(label, buttons);
       body.append(line);
     }
     const saved = backups(cloud);
-    if (!saved.length) body.append(el(document, 'p', 'card-hint', t('No backup yet. Choose a game above, or right-click it in the list, then “Upload to cloud”.')));
+    if (!saved.length) {
+      body.append(el(document, 'p', 'card-hint', t('No backup yet. Choose a game above, or right-click it in the list, then “Upload to cloud”.')));
+      return;
+    }
+    const list = el(document, 'div', 'cloud-list');
     for (const game of saved) {
       const box = el(document, 'section', 'cloud-game');
-      box.append(el(document, 'h4', '', gameName(name(game.title), game.title) || t('Other files')));
+      box.append(el(document, 'h4', '', `${gameName(name(game.title), game.title) || t('Other files')} (${game.list.length})`));
       for (const item of game.list) {
         const row = el(document, 'div', 'cloud-row');
         const text = el(document, 'span', 'cloud-when', dateText(item.created_at, language));
@@ -136,8 +168,10 @@
         if (!own) row.append(el(document, 'p', 'card-hint cloud-note', t('This file was added on the website. Download it, then open it with “Decrypt another save…”.')));
         box.append(row);
       }
-      body.append(box);
+      list.append(box);
     }
+    body.append(list);
+    list.scrollTop = scrolled;
   }
 
   return { LIMIT, backups, used, gigabytes, dateText, gameName, reason, render };

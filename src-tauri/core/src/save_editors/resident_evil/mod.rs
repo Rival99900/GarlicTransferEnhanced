@@ -6,7 +6,7 @@
 //! a PS5: a slot is shown as a character, and so is the system file
 //! (data00-1.bin), which holds the records, the bonuses and the points.
 mod classic;
-mod engine;
+pub mod engine;
 mod four;
 mod requiem;
 mod seven;

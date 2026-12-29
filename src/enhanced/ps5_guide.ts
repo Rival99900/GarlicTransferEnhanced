@@ -28,7 +28,7 @@
     upload: () => [
       path(),
       choose(uiText('Press “Continue”, then choose “GarlicTransfer”.'), 'GarlicTransfer'),
-      { picture: 'start', text: uiText('Select “Start transfer”.'), words: [{ text: uiText('Start transfer'), x: 420, y: 197, size: 21, room: 236, middle: true, dark: true }] },
+      { picture: 'start', text: `${uiText('Leave “Copy Console Settings” unticked on the PS5: tick only the saves.')} ${uiText('Select “Start transfer”.')}`, words: [{ text: uiText('Start transfer'), x: 420, y: 197, size: 21, room: 236, middle: true, dark: true }] },
       { picture: 'wait', text: uiText('Leave both on until the PS5 says that the transfer is complete.') },
     ],
     pair: () => [

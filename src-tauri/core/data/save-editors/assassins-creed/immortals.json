@@ -1,0 +1,21 @@
+{
+  "Resources": [
+    ["43e344147b", "Arrows"],
+    ["1b3f0e6d803", "Potion 1 of 4"],
+    ["1b3f0e782a9", "Potion 2 of 4"],
+    ["1b526b98499", "Potion 3 of 4"],
+    ["1b526b98598", "Potion 4 of 4"],
+    ["1bb732831f3", "Ingredient for potions 1 of 4"],
+    ["1bb732831fb", "Ingredient for potions 2 of 4"],
+    ["1c0e9f6cecc", "Ingredient for potions 3 of 4"],
+    ["1c3b6593a34", "Ingredient for potions 4 of 4"],
+    ["1506fb5c133", "Adamantine shards 1 of 4"],
+    ["1506fb5c135", "Adamantine shards 2 of 4"],
+    ["150408f9013", "Adamantine shards 3 of 4"],
+    ["1cf26ab3389", "Adamantine shards 4 of 4"],
+    ["150408f7320", "Ambrosia, lightning, coins or amber 1 of 4"],
+    ["150408f900f", "Ambrosia, lightning, coins or amber 2 of 4"],
+    ["1bb732825c7", "Ambrosia, lightning, coins or amber 3 of 4"],
+    ["1bb73283203", "Ambrosia, lightning, coins or amber 4 of 4"]
+  ]
+}

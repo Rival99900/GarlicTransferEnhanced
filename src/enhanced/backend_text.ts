@@ -13,6 +13,8 @@
 
   // Backend and main-process texts shown as they are.
   const KEYS = Object.freeze([
+    'Upload stopped. Uncheck Copy Console Settings on the PS5 and start a new transfer.',
+    'You have reached a GarlicSaves usage limit. Check your account for details.',
     // cloud.rs: the backups on GarlicSaves
     'Select saves from a recognized account and game.',
     'This backup exceeds the 25 GB limit.',

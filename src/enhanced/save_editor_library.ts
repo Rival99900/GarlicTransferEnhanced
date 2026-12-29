@@ -113,6 +113,16 @@
       [/^World(\d+)$/i, found => ({ name: t`World ${Number(found[1]) + 1}`, order: Number(found[1]) + 1 })],
       [/^Profile$/i, () => ({ name: t('Trophies of the profile'), order: SYSTEM })],
     ],
+    'palworld': [[/^SaveDataV?(\d*)$/i, found => ({ name: found[1] ? t`Save ${Number(found[1])}` : t('Save'), order: Number(found[1] || 0) })], [/^UserOption$/i, () => ({ other: true })]],
+    'dragon-ball-kakarot': [
+      [/^ManualSave(\d+)$/i, found => slot(Number(found[1]) + 1)],
+      [/^AutoSave(\d*)$/i, found => autosave(Number(found[1] || 0))],
+      [/^SystemSave/i, () => ({ other: true })],
+    ],
+    'immortals-fenyx-rising': manual,
+    xenoverse: everySlot(/^CUSA\d+0$/i),
+    'xenoverse-2': everySlot(/^CUSA\d+0$/i),
+    'dragon-ball-fighterz': [[/^SYSTEM$/i, () => ({ name: t('Records of the game'), order: 0 })]],
     'resident-evil-0': everySlot(/^BH0HD\d+$/i),
     'resident-evil-hd': everySlot(/^SAVEDATA\d+$/i),
     'resident-evil-code-veronica': everySlot(/^SL[A-Z]{2}-\d+$/i),
@@ -134,7 +144,7 @@
     const copy = /^sce_bu_/i.test(plain);
     const real = plain.replace(/^sce_bu_/i, '');
     const id = String(editor?.id || editor || '');
-    for (const [pattern, make] of NAMES[id] || (id.startsWith('resident-evil') ? NAMES['resident-evil'] : [])) {
+    for (const [pattern, make] of NAMES[id] || (/^(?:resident-evil|onimusha-2$|monster-hunter-rise$)/.test(id) ? NAMES['resident-evil'] : [])) {
       const found = real.match(pattern);
       if (!found) continue;
       const made = make(found);

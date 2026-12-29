@@ -1,5 +1,6 @@
 //! The Assassin's Creed games (PS4 and PS5 saves), from the Ezio Collection to
-//! Black Flag Resynced: one engine, so one editor with a sheet for each game.
+//! Black Flag Resynced, and Immortals Fenyx Rising: one engine, so one editor
+//! with a sheet for each game.
 //!
 //! stream.rs opens the file, tree.rs reads its values, titles.rs says what
 //! changes between two games, bags.rs and items.rs what the hero carries.
@@ -89,7 +90,7 @@ impl Save {
     fn read(title: &'static Title, data: &[u8], game: stream::Game) -> Result<Self> {
         let version = data.u32(game_start(data, &game))?;
         if !title.version.contains(&version) {
-            return Err(TITLES.iter().find(|title| title.version.contains(&version)).map_or_else(|| Error::new("This save is not one of an Assassin's Creed the editor knows."), wrong));
+            return Err(TITLES.iter().find(|title| title.version.contains(&version)).map_or_else(|| Error::new("This save is not one of a game this editor knows."), wrong));
         }
         let mut parts = Vec::new();
         if stream::plain(data, &game) {
@@ -344,7 +345,8 @@ fn sheet(save: &Save, file: &str, room: usize, several: bool, hero: &Hero) -> Va
     if !chapters.is_empty() { about.push(json!(["Missions finished", done.to_string()])); }
     let categories: Vec<&str> = title.names().iter().map(|(category, _)| category.as_str()).collect();
     json!({ "id": format!("{file}|{room}|{}", hero.at), "file": file, "name": hero.name, "place": places_of(file, room, several), "fields": fields, "inventory": inventory, "canAdd": categories, "separateCopies": categories.iter().filter(|name| **name != "Resources").collect::<Vec<_>>(),
-        "panels": panels, "panelsName": "Missions and collections", "places": [place(BAG, "Inventory", 0)], "groups": [], "presets": presets, "about": about, "warnings": [] })
+        "panels": panels, "panelsName": "Missions and collections", "places": [place(BAG, "Inventory", 0)], "groups": [], "presets": presets, "about": about,
+        "warnings": if title.id == "immortals-fenyx-rising" { vec!["The save does not name the resources of the game: they are sorted by kind. Fill them all, or look at the numbers you have."] } else { Vec::new() } })
 }
 
 fn presets(save: &Save, hero: &Hero, numbers: &[Number], unlocks: &[Unlock], chapters: &[Chapter], nearly: usize, inventory: &[Value]) -> Vec<Value> {

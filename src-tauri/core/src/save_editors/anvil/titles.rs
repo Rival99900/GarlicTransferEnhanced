@@ -31,7 +31,7 @@ pub struct Title {
 
 macro_rules! complete { ($name:literal) => { include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/data/save-editors/assassins-creed/", $name, ".br")) }; }
 
-pub static TITLES: [Title; 15] = [
+pub static TITLES: [Title; 16] = [
     Title { id: "assassins-creed-2", name: "Assassin's Creed II", version: 17..=17, era: Era::Bags, files: &["AC2"], heroes: &[(0, "Ezio")], names: "2", complete: complete!("2"), first: true },
     Title { id: "assassins-creed-brotherhood", name: "Assassin's Creed Brotherhood", version: 22..=22, era: Era::Bags, files: &["ACB"], heroes: &[(5, "Ezio")], names: "brotherhood", complete: complete!("brotherhood"), first: true },
     Title { id: "assassins-creed-revelations", name: "Assassin's Creed Revelations", version: 22..=22, era: Era::Bags, files: &["ACR"], heroes: &[(18, "Ezio")], names: "revelations", complete: complete!("revelations"), first: true },
@@ -47,6 +47,8 @@ pub static TITLES: [Title; 15] = [
     Title { id: "assassins-creed-mirage", name: "Assassin's Creed Mirage", version: 52..=52, era: Era::Items, files: &["ManualSave", "AutoSave", "QuickSave"], heroes: &[(0x1e5_5957_200c, "Basim")], names: "mirage", complete: complete!("mirage"), first: false },
     Title { id: "assassins-creed-shadows", name: "Assassin's Creed Shadows", version: 54..=54, era: Era::Pool, files: &["ManualSave", "AutoSave", "QuickSave"], heroes: &[(0x1ea_e718_1e5a, "Naoe"), (0x1f0_f1e2_0b06, "Yasuke")], names: "shadows", complete: complete!("shadows"), first: false },
     Title { id: "assassins-creed-black-flag-resynced", name: "Assassin's Creed Black Flag Resynced", version: 54..=54, era: Era::Pool, files: &["ManualSave", "AutoSave", "QuickSave"], heroes: &[(0x20d_0fa9_21e1, "Edward Kenway")], names: "black-flag-resynced", complete: complete!("black-flag-resynced"), first: false },
+    // Fenyx, then the heroes of the challenges and of the three expansions.
+    Title { id: "immortals-fenyx-rising", name: "Immortals Fenyx Rising", version: 54..=54, era: Era::Items, files: &["ManualSave", "AutoSave", "QuickSave"], heroes: &[(0x1b7_8adc_d0a7, "Fenyx"), (0x1cc_8757_c86b, "Fenyx (A New God)"), (0x1cc_6c54_24bd, "Hero of the second expansion"), (0x1cc_3222_cc8b, "Hero of the third expansion")], names: "immortals", complete: complete!("immortals"), first: false },
 ];
 
 impl Title {
@@ -56,7 +58,7 @@ impl Title {
 
     /// The parts of a complete game, in the same layout as a save.
     pub fn complete(&self) -> &'static Tree {
-        static READ: [OnceLock<Tree>; 15] = [const { OnceLock::new() }; 15];
+        static READ: [OnceLock<Tree>; 16] = [const { OnceLock::new() }; 16];
         READ[self.index()].get_or_init(|| {
             let mut data = Vec::new();
             brotli_decompressor::Decompressor::new(self.complete, 1 << 16).read_to_end(&mut data).expect("the data of the app is whole");
@@ -66,7 +68,7 @@ impl Title {
 
     /// (category, [(number, name)])
     pub fn names(&self) -> &'static [(String, Vec<(u64, String)>)] {
-        static READ: [OnceLock<Vec<(String, Vec<(u64, String)>)>>; 15] = [const { OnceLock::new() }; 15];
+        static READ: [OnceLock<Vec<(String, Vec<(u64, String)>)>>; 16] = [const { OnceLock::new() }; 16];
         READ[self.index()].get_or_init(|| if self.names.is_empty() { super::bags::numbered(self) } else {
             let table: serde_json::Value = serde_json::from_str(crate::data::text(&format!("save-editors/assassins-creed/{}.json", self.names))).expect("the tables of the editors are valid");
             table.as_object().into_iter().flatten().map(|(category, rows)| {
@@ -77,7 +79,7 @@ impl Title {
     }
 
     pub fn name_of(&self, id: u64) -> Option<(&'static str, &'static str)> {
-        static INDEX: [OnceLock<std::collections::HashMap<u64, (&'static str, &'static str)>>; 15] = [const { OnceLock::new() }; 15];
+        static INDEX: [OnceLock<std::collections::HashMap<u64, (&'static str, &'static str)>>; 16] = [const { OnceLock::new() }; 16];
         INDEX[self.index()].get_or_init(|| self.names().iter().flat_map(|(category, rows)| rows.iter().map(move |(id, name)| (*id, (category.as_str(), name.as_str())))).collect()).get(&id).copied()
     }
 }

@@ -199,6 +199,29 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **Assassin's Creed Chronicles**: encrypted in blocks of 16 bytes with a key that nobody has
   published. Status `locked`.
 
+## Kingdom Come, Palworld, Dragon Ball and the others (0.7.1)
+
+- **Kingdom Come: Deliverance I and II** (`*.whs`): an optional description, blocks of 32 KB packed
+  with zlib, and an end that has an MD5 on PC and none on PS5. Inside is a tree of numbered nodes.
+  The format of the second game comes from [Savesmith](https://github.com/Juanen47/savesmith)
+  (GPL-3.0) and the MD5 from [Mizkii](https://github.com/Mizkii/KCD_2_SaveGAme_Editor) (MIT); the bag
+  of the first game was found here. `kingdom-come-2.json` and `kingdom-come-1.json` hold the names
+  listed by [kcd2-cheat](https://github.com/pryans/kcd2-cheat): the first game has no list of its own,
+  so only the items the two games share have a name.
+- **Palworld** (`<world>.Level`, `<world>-<player>`, `.WorldOption`, `.LocalData`): Unreal Engine 5
+  saves packed with Oodle or zlib. The app writes zlib, as the game does for its settings. The names
+  come from the tables of [PalStudio](https://github.com/oMaN-Rod/palworld-save-pal), what the lists
+  of bytes hold from [palworld-save-tools](https://github.com/cheahjs/palworld-save-tools) (MIT).
+- **Monster Hunter Rise** and **Onimusha 2** (`data001Slot.bin`): RE Engine saves.
+- **Dragon Ball Xenoverse 1 and 2** (`SDATA000.DAT`): places of [XV2-Tools](https://github.com/LazyBone152/XV2-Tools)
+  (MIT), eight bytes earlier on a console. **FighterZ** (`SYSTEM.DAT`): the parties of the story.
+- **Dragon Ball Z: Kakarot**: an Unreal Engine save encrypted by the game. The key is read in the PC
+  program of the player and kept in `save-editor/kakarot.key`; it is not in this repository.
+- **Immortals Fenyx Rising** (`ManualSaveNN.sav`): the engine of Assassin's Creed.
+- **PixelJunk Monsters 2** (`memory.dat`): .NET binary format, gzip, base64.
+- **Sparking! ZERO**, **The Breakers**, **Gekishin Squadra**: status `locked`. The first one is encrypted
+  with an unknown key, the two others keep the progress on their servers.
+
 ## Running an editor by hand
 
 ```

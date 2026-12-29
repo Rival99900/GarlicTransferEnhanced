@@ -213,6 +213,15 @@ impl Class {
         self.fields.iter_mut().find(|other| other.name == field).map(|found| &mut found.data)
     }
 
+    /// A field whose name is not known, by its checksum.
+    pub fn at(&self, field: u32) -> Option<&Data> {
+        self.fields.iter().find(|other| other.name == field).map(|found| &found.data)
+    }
+
+    pub fn at_mut(&mut self, field: u32) -> Option<&mut Data> {
+        self.fields.iter_mut().find(|other| other.name == field).map(|found| &mut found.data)
+    }
+
     pub fn int(&self, field: &str) -> i64 {
         self.get(field).map_or(0, Data::int)
     }

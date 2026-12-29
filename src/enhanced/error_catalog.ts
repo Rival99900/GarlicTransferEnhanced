@@ -40,12 +40,12 @@
       steps: [t('GarlicSaves takes no free jobs for now: nothing is wrong with your PS5 or your PC.'),
         t('To keep transferring: a Priority Queue subscription (Settings → GarlicSaves Priority Queue), or a jailbroken PS5 as local oracle (Settings → Oracle → Set up a jailbroken PS5).'),
         t('Help → “The GarlicSaves free queue: closed or open?” shows its state live and explains each option.')] },
-    // GarlicSaves free queue: 50 jobs a day per user since 15/12/2026 (enhanced/free_queue.cjs).
+    // The free allowance of GarlicSaves: PPR keys (15 in 12 hours) and save jobs.
     { code: 'GTE-GS-06', family: 'garlicsaves',
-      match: /used your free GarlicSaves jobs for today|\b(?:daily|per[- ]day)\b[^\n]{0,60}\b(?:limit|quota)\b/i,
-      title: t('Your free GarlicSaves jobs for today are used'),
-      steps: [t('The GarlicSaves free queue allows 50 jobs a day per user. A transfer uses one job (one more for each save to encrypt, decrypt or resign).'),
-        t('Try again tomorrow, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.')] },
+      match: /used your free GarlicSaves jobs for today|reached a GarlicSaves usage limit|Free PPR (?:limit|derivations)|free pairing allowance on this network|\b(?:daily|per[- ]day)\b[^\n]{0,60}\b(?:limit|quota)\b/i,
+      title: t('Your free GarlicSaves allowance is used'),
+      steps: [t('Pairing and transfers use PPR keys: 15 are free every 12 hours for now. The Account page of GarlicSaves shows what is left.'),
+        t('Try again in a few hours, or take a Priority Queue (Settings → GarlicSaves Priority Queue), or use a jailbroken PS5 as local oracle.')] },
     // One file above what GarlicSaves takes: only another worker can do it.
     { code: 'GTE-GS-07', family: 'garlicsaves',
       match: /GarlicSaves does not take .+ MB per file|File too large: /i,
@@ -86,6 +86,11 @@
       title: t('The PS5 refused the connection'),
       steps: [t('On the PS5, go back to the home screen and close the game, then retry.'), HELP_NETWORK] },
     // PS5 side
+    { code: 'GTE-PS5-08', family: 'ps5',
+      match: /Uncheck Copy Console Settings/i,
+      title: t('Upload stopped: “Copy Console Settings” was ticked on the PS5'),
+      steps: [t('The app never sends console settings: they could damage the PS5 user or turn on parental controls. Nothing was changed.'),
+        t('Leave “Copy Console Settings” unticked on the PS5: tick only the saves.')] },
     { code: 'GTE-PS5-01', family: 'ps5',
       match: /Selected console identity changed|power request console ID does not match|did not match the selected console/i,
       title: t('This is not the PS5 that was chosen or paired'),

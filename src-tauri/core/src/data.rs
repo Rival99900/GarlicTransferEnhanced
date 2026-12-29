@@ -1,4 +1,5 @@
-//! The tables of data/, packed by build.rs: 3 MB of text that take 0.3 in the app.
+//! The tables of data/ and the names of the games, packed by build.rs: 8 MB of
+//! text that take 1 in the app.
 use std::collections::HashMap;
 use std::io::Read;
 use std::sync::OnceLock;

@@ -30,15 +30,23 @@ test('the card is always there, and says what is missing', () => {
   }
 });
 
-test('a game of this PC, or all of them, can be sent from the card', () => {
-  const games = [{ id: 'one', label: 'First game - PPSA00001' }, { id: 'two', label: 'CUSA00002' }];
+test('the games of this PC are listed by account, like on the Upload page', () => {
+  const games = [{ id: 'one', label: 'First game - PPSA00001', account: 'Someone', size: 2000 }, { id: 'two', label: 'CUSA00002' }, { id: 'three', label: 'CUSA00003', account: 'Someone' }];
   const { node, calls } = card({ state: 'ok', write: true, backups: [] }, { games });
-  const list = node.querySelector('select'), send = node.querySelector('.cloud-send button');
-  assert.deepEqual([...list.options].map(option => option.textContent), ['All games (2)', 'First game - PPSA00001', 'CUSA00002']);
+  const list = node.querySelector('select'), [send, all] = node.querySelectorAll('.cloud-send button');
+  assert.deepEqual([...list.querySelectorAll('optgroup')].map(group => [group.label, [...group.children].map(option => option.textContent)]),
+    [['Someone (2)', ['First game - PPSA00001 · 2000 B', 'CUSA00003']], ['This PC (1)', ['CUSA00002']]]);
+  send.click(); // nothing is chosen yet
+  for (const option of list.options) option.selected = option.value !== 'one';
   send.click();
-  list.value = 'two';
-  send.click();
-  assert.deepEqual(calls, [['upload', ['one', 'two']], ['upload', ['two']]]);
+  all.click();
+  assert.deepEqual(calls, [['upload', ['three', 'two']], ['upload', ['one', 'two', 'three']]]);
+});
+
+test('a member without the cloud knows which plans have it', () => {
+  const plan = cloud => card({ state: 'missing', membership: { state: 'active', cloud } }).node.textContent;
+  assert.match(plan(false), /this plan has no cloud backups/);
+  assert.match(plan(true), /has not opened it yet/);
 });
 
 test('backups are listed by game, newest first, with the space they take', () => {
@@ -50,7 +58,7 @@ test('backups are listed by game, newest first, with the space they take', () =>
   assert.deepEqual(view.backups(cloud).map(game => [game.title, game.list.map(item => item.id)]), [['PPSA00001', ['b', 'a']], ['CUSA00002', ['c']], ['', ['e']]]);
   const { node, calls } = card(cloud);
   assert.match(node.querySelector('.cloud-space').textContent, /5\.00 of 25 GB used/);
-  assert.deepEqual([...node.querySelectorAll('h4')].map(head => head.textContent), ['First game - PPSA00001', 'CUSA00002', 'Other files']);
+  assert.deepEqual([...node.querySelectorAll('h4')].map(head => head.textContent), ['First game - PPSA00001 (2)', 'CUSA00002 (1)', 'Other files (1)']);
   const [restore, download, remove] = node.querySelectorAll('.cloud-row button');
   restore.click(); download.click(); remove.click();
   assert.deepEqual(calls, [['restore', 'b', 'PPSA00001'], ['download', 'b'], ['delete', 'b']]);

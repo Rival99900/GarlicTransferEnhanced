@@ -79,6 +79,246 @@
       ]
     },
     {
+      "id": "kingdom-come",
+      "name": "Kingdom Come: Deliverance",
+      "editors": [
+        {
+          "id": "kingdom-come-deliverance",
+          "name": "Kingdom Come: Deliverance",
+          "short": "Kingdom Come 1",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "items", "money", "stats", "skills"],
+          "titleIds": ["CUSA07180", "CUSA07238", "CUSA09682", "CUSA15643", "CUSA15436", "CUSA15610", "CUSA26113", "PPSA28731", "PPSA28783", "PPSA28784", "PPSA28785"],
+          "titleName": "Kingdom Come: Deliverance",
+          "files": "permanent001.whs",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "kingdom-come-deliverance-2",
+          "name": "Kingdom Come: Deliverance II",
+          "short": "Kingdom Come 2",
+          "platforms": ["PS5"],
+          "can": ["god", "items", "money", "stats", "skills", "weapons", "map", "unlocks", "trophies"],
+          "titleIds": ["PPSA21704", "PPSA21705", "PPSA21881"],
+          "titleName": "Kingdom Come: Deliverance II",
+          "files": "permanent001.whs",
+          "upstream": "https://github.com/Juanen47/savesmith",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "palworld",
+      "name": "Palworld",
+      "editors": [
+        {
+          "id": "palworld",
+          "name": "Palworld",
+          "short": "Palworld",
+          "platforms": ["PS5"],
+          "can": ["god", "items", "money", "level", "stats", "weapons", "map", "unlocks", "world"],
+          "titleIds": ["PPSA23126"],
+          "titleName": "Palworld",
+          "files": "Level",
+          "upstream": "https://github.com/oMaN-Rod/palworld-save-pal",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "monster-hunter",
+      "name": "Monster Hunter",
+      "editors": [
+        {
+          "id": "monster-hunter-rise",
+          "name": "Monster Hunter Rise",
+          "short": "Monster Hunter Rise",
+          "platforms": ["PS4", "PS5"],
+          "can": ["items", "money", "weapons", "outfits", "stats"],
+          "titleIds": ["CUSA34118", "CUSA34119", "CUSA34120", "CUSA34121", "CUSA40262", "PPSA08033", "PPSA08035", "PPSA08038", "PPSA13296"],
+          "titleName": "Monster Hunter Rise",
+          "files": "data001Slot.bin",
+          "upstream": "https://github.com/ChevalGrand/mhrise-save-editor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "onimusha",
+      "name": "Onimusha",
+      "editors": [
+        {
+          "id": "onimusha-2",
+          "name": "Onimusha 2: Samurai's Destiny",
+          "short": "Onimusha 2",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "items", "money", "magic", "weapons", "ammo", "outfits", "unlocks"],
+          "titleIds": ["CUSA49799"],
+          "titleName": "Onimusha 2: Samurai's Destiny",
+          "files": "data001Slot.bin",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "immortals",
+      "name": "Immortals Fenyx Rising",
+      "editors": [
+        {
+          "id": "immortals-fenyx-rising",
+          "name": "Immortals Fenyx Rising",
+          "short": "Immortals Fenyx Rising",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "items", "skills", "outfits", "weapons", "trophies"],
+          "titleIds": ["CUSA16257", "CUSA16345", "CUSA16387", "CUSA16388", "CUSA16403", "CUSA24038", "CUSA48987", "PPSA01506", "PPSA01507", "PPSA01508", "PPSA01509", "PPSA01510"],
+          "titleName": "Immortals Fenyx Rising",
+          "files": "ManualSave01.sav",
+          "upstream": "https://github.com/comradesean/ACSaveTool",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "dragon-ball",
+      "name": "Dragon Ball",
+      "editors": [
+        {
+          "id": "dragon-ball-kakarot",
+          "name": "Dragon Ball Z: Kakarot",
+          "short": "Kakarot",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "level", "items", "money"],
+          "titleIds": ["CUSA14613", "CUSA14614", "CUSA14655", "CUSA14835", "PPSA08081", "PPSA08083", "PPSA08084"],
+          "titleName": "Dragon Ball Z: Kakarot",
+          "files": "ue4savegame.ps4.sav, ue4savegame.dpx.sav",
+          "upstream": "https://github.com/deusgladiorum/dbz-kakarot-save-syncer",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "xenoverse-2",
+          "name": "Dragon Ball Xenoverse 2",
+          "short": "Xenoverse 2",
+          "platforms": ["PS4"],
+          "can": ["items", "money", "stats", "level", "skills", "outfits", "unlocks"],
+          "titleIds": ["CUSA04901", "CUSA04902", "CUSA04903", "CUSA04904", "CUSA05085", "CUSA05088", "CUSA05350", "CUSA06772", "CUSA10051", "PPSA08583", "PPSA08585", "PPSA08586", "PPSA08587", "PPSA14286"],
+          "titleName": "DRAGON BALL XENOVERSE 2",
+          "files": "SDATA000.DAT",
+          "upstream": "https://github.com/LazyBone152/XV2-Tools",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "xenoverse",
+          "name": "Dragon Ball Xenoverse",
+          "short": "Xenoverse",
+          "platforms": ["PS4"],
+          "can": ["items", "money", "stats", "level", "skills", "outfits"],
+          "titleIds": ["CUSA01057", "CUSA01186", "CUSA01341", "CUSA01794", "CUSA01848"],
+          "titleName": "DRAGON BALL XENOVERSE",
+          "files": "SDATA000.DAT",
+          "upstream": "https://github.com/LazyBone152/XV2-Tools",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "dragon-ball-fighterz",
+          "name": "Dragon Ball FighterZ",
+          "short": "FighterZ",
+          "platforms": ["PS4"],
+          "can": ["god", "level", "skills"],
+          "titleIds": ["CUSA08511", "CUSA08870", "CUSA08992", "CUSA09072", "CUSA14522", "PPSA09788", "PPSA09789", "PPSA09790"],
+          "titleName": "DRAGON BALL FighterZ",
+          "files": "SYSTEM.DAT",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "dragon-ball-sparking-zero",
+          "name": "Dragon Ball: Sparking! ZERO",
+          "short": "Sparking! ZERO",
+          "platforms": ["PS5"],
+          "can": [],
+          "titleIds": ["PPSA15207", "PPSA15210", "PPSA15211"],
+          "titleName": "Dragon Ball: Sparking! ZERO",
+          "files": "MainGameSaveData",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked"
+        },
+        {
+          "id": "dragon-ball-the-breakers",
+          "name": "Dragon Ball: The Breakers",
+          "short": "The Breakers",
+          "platforms": ["PS4"],
+          "can": [],
+          "titleIds": ["CUSA29213", "CUSA29241", "CUSA33413"],
+          "titleName": "Dragon Ball: The Breakers",
+          "files": "system.DAT",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked",
+          "why": "online"
+        },
+        {
+          "id": "dragon-ball-gekishin-squadra",
+          "name": "Dragon Ball Gekishin Squadra",
+          "short": "Gekishin Squadra",
+          "platforms": ["PS4", "PS5"],
+          "can": [],
+          "titleIds": ["CUSA41358", "CUSA41359", "CUSA41360", "CUSA41361", "CUSA54245"],
+          "titleName": "Dragon Ball Gekishin Squadra",
+          "files": "",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked",
+          "why": "online"
+        }
+      ]
+    },
+    {
+      "id": "pixeljunk",
+      "name": "PixelJunk Monsters",
+      "editors": [
+        {
+          "id": "pixeljunk-monsters-2",
+          "name": "PixelJunk Monsters 2",
+          "short": "PixelJunk Monsters 2",
+          "platforms": ["PS4", "PS5"],
+          "can": ["money", "unlocks", "outfits", "trophies"],
+          "titleIds": ["CUSA09617", "CUSA11917", "CUSA11967", "CUSA13598"],
+          "titleName": "PixelJunk Monsters 2",
+          "files": "memory.dat",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "need-for-speed",
       "name": "Need for Speed",
       "editors": [

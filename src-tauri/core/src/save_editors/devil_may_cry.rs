@@ -433,8 +433,8 @@ pub mod third {
         line("RedOrbs", "Red Orbs", "Orbs", 0x04, 4, 0, ORBS, ""),
         line("GoldOrbs", "Gold Orbs", "Orbs", 0x0D, 1, 0, 99, "For the Gold mode."),
         line("YellowOrbs", "Yellow Orbs", "Orbs", 0x0E, 1, 0, 99, "For the Yellow mode."),
-        line("BlueOrbs", "Blue Orbs bought", "Orbs", 0x0F, 1, 0, 6, ""),
-        line("PurpleOrbs", "Purple Orbs bought", "Orbs", 0x10, 1, 0, 7, ""),
+        line("BlueOrbs", "Blue Orbs bought", "Orbs", 0x0F, 1, 0, 6, "At 0, all six can be bought again."),
+        line("PurpleOrbs", "Purple Orbs bought", "Orbs", 0x10, 1, 0, 7, "At 0, all seven can be bought again."),
         line("Health", "Vitality", "Fighter", 0xAC, FLOAT, 1, 20_000, "20,000 is the full bar."),
         line("DevilTrigger", "Devil Trigger", "Fighter", 0xB0, FLOAT, 0, 10_000, "10,000 is the full bar."),
         line("BigStars", "Vital Star L", "Items", 0x18, 1, 0, 99, "The game stops buying at 30."),
@@ -505,6 +505,9 @@ pub mod third {
         if !bars.is_empty() { presets.push(preset("bars", "Full bars", "heart", "The longest vitality and Devil Trigger bars.", json!({ "fields": bars }))) }
         let stars = filled(&fields, &[("BigStars", 99), ("SmallStars", 99), ("DevilStars", 99), ("HolyWater", 99)]);
         if !stars.is_empty() { presets.push(preset("stars", "99 of every star", "bag", "Vital Stars, Devil Star and Holy Water.", json!({ "fields": stars }))) }
+        if data.byte(base + 0x0F)? + data.byte(base + 0x10)? > 0 {
+            presets.push(preset("shop", "Buy the Blue and Purple Orbs again", "coin", "The shop forgets the Blue Orbs and the Purple Orbs you bought. The bars you have stay.", json!({ "fields": { "BlueOrbs": 0, "PurpleOrbs": 0 } })));
+        }
         let mut best = Map::new();
         for id in ["guns", "levels"] {
             let low: Map<String, Value> = panels.iter().filter(|panel| panel["id"] == id).flat_map(|panel| crate::js::list(&panel["entries"])).filter(|entry| entry["value"].as_i64().is_some_and(|now| now < 3)).map(|entry| (entry["key"].string(), 3.into())).collect();

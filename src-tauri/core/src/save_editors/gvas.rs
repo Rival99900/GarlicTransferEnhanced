@@ -1,4 +1,4 @@
-//! Reads and writes Unreal Engine 4 saves (GVAS, tagged properties).
+//! Reads and writes Unreal Engine 4 and 5 saves (GVAS, tagged properties).
 //!
 //! Everything is kept: reading a save and writing it back gives the same
 //! bytes. The sizes stored in the file are computed again, so values, list
@@ -30,7 +30,7 @@ impl From<&str> for Text {
 
 /// What the tag of a property holds beside its size.
 #[derive(Clone)]
-enum Extra { None, Struct(Text, [u8; 16]), One(Text), Two(Text, Text) }
+pub enum Extra { None, Struct(Text, [u8; 16]), One(Text), Two(Text, Text) }
 
 #[derive(Clone)]
 pub enum Data {
@@ -56,9 +56,14 @@ pub struct Prop { pub name: Text, kind: Text, extra: Extra, pub data: Data, inde
 #[derive(Clone, Default)]
 pub struct Props(pub Vec<Prop>);
 
-/// Size of the types the engine writes without tags.
-fn native(name: &str) -> Option<usize> {
-    Some(match name { "Vector" | "Rotator" => 12, "Quat" | "LinearColor" | "Guid" => 16, "Color" => 4, "Vector2D" | "DateTime" | "Timespan" | "IntPoint" => 8, _ => return None })
+/// Size of the types the engine writes without tags; `wide` since Unreal Engine
+/// 5, whose places are double numbers.
+fn native(name: &str, wide: bool) -> Option<usize> {
+    Some(match name {
+        "Vector" | "Rotator" if wide => 24,
+        "Quat" if wide => 32,
+        "Vector2D" if wide => 16,
+        "Vector" | "Rotator" => 12, "Quat" | "LinearColor" | "Guid" | "GUID" => 16, "Color" => 4, "Vector2D" | "DateTime" | "Timespan" | "IntPoint" => 8, _ => return None })
 }
 
 fn number_size(kind: &str) -> Option<usize> {
@@ -147,6 +152,20 @@ impl Props {
         true
     }
 
+    /// Changes a value, or adds it when the game left it out.
+    pub fn put(&mut self, name: &str, kind: &str, extra: Extra, data: Data) {
+        match self.0.iter_mut().find(|prop| prop.name.value == name) {
+            Some(prop) => prop.data = data,
+            None => self.0.push(Prop { name: name.into(), kind: kind.into(), extra, data, index: 0, guid: None }),
+        }
+    }
+
+    pub fn remove(&mut self, name: &str) -> bool {
+        let before = self.0.len();
+        self.0.retain(|prop| prop.name.value != name);
+        self.0.len() != before
+    }
+
     pub fn insert_int(&mut self, at: usize, name: &str, value: i64) {
         let data = Data::Number((value as i32).to_le_bytes().to_vec());
         self.0.insert(at, Prop { name: name.into(), kind: "IntProperty".into(), extra: Extra::None, data, index: 0, guid: None });
@@ -159,7 +178,7 @@ impl From<i64> for Data {
     }
 }
 
-struct Reader<'a> { data: &'a [u8], at: usize }
+struct Reader<'a> { data: &'a [u8], at: usize, wide: bool }
 
 impl Reader<'_> {
     fn take(&mut self, size: usize) -> Result<Vec<u8>> {
@@ -257,7 +276,14 @@ impl Reader<'_> {
     }
 
     fn structure(&mut self, name: &str) -> Result<Data> {
-        match native(name) { Some(size) => self.take(size).map(Data::Bytes), None => self.props().map(Data::Props) }
+        match native(name, self.wide) { Some(size) => self.take(size).map(Data::Bytes), None => self.props().map(Data::Props) }
+    }
+
+    /// A list or a map does not say what its structs are: the ones without
+    /// properties are identifiers.
+    fn at_props(&self) -> bool {
+        let Some(size) = self.data.i32(self.at).ok().filter(|size| (2..=256).contains(size)) else { return false };
+        self.data.get(self.at + 4..self.at + 4 + size as usize).is_some_and(|name| name[..name.len() - 1].iter().all(|byte| (0x20..0x7F).contains(byte)) && name.ends_with(&[0]))
     }
 
     fn item(&mut self, kind: &str) -> Result<Data> {
@@ -268,7 +294,8 @@ impl Reader<'_> {
             kind if is_text(kind) => self.text().map(Data::Text),
             "BoolProperty" => Ok(Data::Bool(self.take(1)?[0] != 0)),
             "ByteProperty" => self.take(1).map(Data::Number),
-            "StructProperty" => self.props().map(Data::Props),
+            "StructProperty" if self.at_props() => self.props().map(Data::Props),
+            "StructProperty" => self.take(16).map(Data::Bytes),
             _ => bail!("Unknown property type {kind}."),
         }
     }
@@ -340,16 +367,23 @@ fn write_props(out: &mut Vec<u8>, props: &Props) {
     out.extend(Text::from("None").raw);
 }
 
+/// The version of Unreal Engine 5 that made the places double numbers.
+const WIDE: i32 = 1004;
+
 /// A save: its header, the name of its class, its properties, its last bytes.
 pub struct Save { head: Vec<u8>, pub class: Text, pub props: Props, tail: Vec<u8> }
 
 impl Save {
     pub fn read(data: &[u8]) -> Result<Self> {
-        let mut reader = Reader { data, at: 0 };
+        let mut reader = Reader { data, at: 0, wide: false };
         if reader.take(4).map_or(true, |magic| magic != b"GVAS") {
             bail!("This is not an Unreal Engine save.");
         }
-        reader.take(8 + 10)?; // versions of the save, the package and the engine
+        // Versions of the save, of the package (two since Unreal Engine 5), of the engine.
+        let newer = reader.int()? >= 3;
+        reader.take(4)?;
+        reader.wide = newer && reader.int()? >= WIDE;
+        reader.take(10)?;
         reader.text()?;
         reader.take(4)?;
         let versions = reader.count()?;
@@ -359,10 +393,59 @@ impl Save {
         Ok(Self { head, class, props, tail: data[reader.at..].to_vec() })
     }
 
+    /// Properties kept inside a list of bytes, and what follows them.
+    pub fn inside(data: &[u8]) -> Result<(Props, Vec<u8>)> {
+        let mut reader = Reader { data, at: 0, wide: true };
+        let props = reader.props()?;
+        Ok((props, data[reader.at..].to_vec()))
+    }
+
+    pub fn pack(props: &Props, rest: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        write_props(&mut out, props);
+        out.extend(rest);
+        out
+    }
+
     pub fn write(&self) -> Vec<u8> {
         let mut out = [&self.head[..], &self.class.raw].concat();
         write_props(&mut out, &self.props);
         out.extend(&self.tail);
+        out
+    }
+}
+
+/// Saves made from nothing, for the tests.
+#[cfg(test)]
+pub mod made {
+    use super::*;
+
+    fn prop(name: &str, kind: &str, extra: Extra, data: Data) -> Prop { Prop { name: name.into(), kind: kind.into(), extra, data, index: 0, guid: None } }
+
+    pub fn props(all: &[Prop]) -> Props { Props(all.to_vec()) }
+    pub fn text(name: &str, value: &str) -> Prop { prop(name, "NameProperty", Extra::None, Data::Text(value.into())) }
+    pub fn bytes(name: &str, value: Vec<u8>) -> Prop { prop(name, "ArrayProperty", Extra::One("ByteProperty".into()), Data::Bytes(value)) }
+    /// A struct the engine writes without tags.
+    pub fn value(name: &str, kind: &str, value: Vec<u8>) -> Prop { prop(name, "StructProperty", Extra::Struct(kind.into(), [0; 16]), Data::Bytes(value)) }
+    pub fn object(name: &str, kind: &str, value: Props) -> Prop { prop(name, "StructProperty", Extra::Struct(kind.into(), [0; 16]), Data::Props(value)) }
+    pub fn list(name: &str, kind: &str, all: Vec<Props>) -> Prop {
+        let head = Head { name: name.into(), kind: "StructProperty".into(), index: 0, struct_name: kind.into(), guid: [0; 17] };
+        prop(name, "ArrayProperty", Extra::One("StructProperty".into()), Data::Structs(Box::new(head), all.into_iter().map(Data::Props).collect()))
+    }
+    pub fn map(name: &str, all: Vec<(Props, Props)>) -> Prop {
+        prop(name, "MapProperty", Extra::Two("StructProperty".into(), "StructProperty".into()), Data::Map(all.into_iter().map(|(key, value)| (Data::Props(key), Data::Props(value))).collect()))
+    }
+
+    /// The file of an Unreal Engine 5.1 save.
+    pub fn save(props: &Props) -> Vec<u8> {
+        let mut out = b"GVAS".to_vec();
+        for version in [3, 522, 1008] { out.extend(i32::to_le_bytes(version)) }
+        out.extend([0; 10]);
+        out.extend(Text::from("5.1").raw);
+        out.extend([0; 8]);
+        out.extend(Text::from("/Script/Test.Save").raw);
+        write_props(&mut out, props);
+        out.extend([0; 4]);
         out
     }
 }

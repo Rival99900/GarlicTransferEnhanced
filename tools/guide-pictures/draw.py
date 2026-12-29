@@ -50,7 +50,7 @@ def main():
     for name in names:
         first, *rest = frames(name)
         target = OUT / f"{name}.webp"
-        first.save(target, save_all=True, append_images=rest, duration=1000 // FPS, loop=0, quality=80, method=4, kmin=3, kmax=8)
+        first.save(target, save_all=True, append_images=rest, duration=1000 // FPS, loop=0, quality=70, method=6, minimize_size=True)
         still = ([first] + rest)[len(rest) * 6 // 10]
         still.save(OUT / f"{name}-still.webp", quality=82, method=6)
         print(name, len(rest) + 1, "frames", target.stat().st_size, "bytes")

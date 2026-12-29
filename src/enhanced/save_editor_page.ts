@@ -41,11 +41,14 @@
   // PPSA for the PS5 one), or by name when not every ID is known. The two games
   // of the Origins Collection share an ID: `folder` says which save is whose.
   // `others` are the IDs of the other editors: Resident Evil 4 is two games.
-  function matchingSaves(saves, editor, others = new Set()) {
+  // `names` are their names: "Xenoverse 2" is not a save of "Xenoverse".
+  function matchingSaves(saves, editor, others = new Set(), names: string[] = []) {
     const wanted = new Set(editor.titleIds || []);
     const name = String(editor.titleName || '').toLowerCase();
     const folder = editor.folder && new RegExp(editor.folder, 'i');
-    return saves.filter(save => (wanted.has(titleOf(save.titleId)) || (name && !others.has(titleOf(save.titleId)) && String(save.title || '').toLowerCase().includes(name)))
+    const longer = names.map(other => other.toLowerCase()).filter(other => other !== name && other.includes(name));
+    const named = title => name && title.includes(name) && !longer.some(other => title.includes(other));
+    return saves.filter(save => (wanted.has(titleOf(save.titleId)) || (!others.has(titleOf(save.titleId)) && named(String(save.title || '').toLowerCase())))
       && (!folder || folder.test(libraryList.plainName(save.file).replace(/^sce_bu_/i, ''))));
   }
 
@@ -136,8 +139,10 @@
     if (editor.id === 'nfs-hot-pursuit') return 'MUD64…NFS11Save';
     if (editor.id === 'god-of-war-3') return 'SAVEDATA';
     if (editor.id === 'god-of-war-ragnarok') return 'GOWRSAVE';
-    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card', 'FILENAME.DAT'].includes(editor.files)) return editor.files;
+    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card', 'FILENAME.DAT', 'SDATA000.DAT'].includes(editor.files)) return editor.files;
     if (editor.id === 'witcher-3') return 'Manual….sav';
+    if (editor.id === 'palworld') return '….Level';
+    if (/\.whs$/.test(editor.files || '')) return 'save….whs';
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     if (editor.files?.startsWith('ue4savegame')) return 'ue4savegame';
     return /\.(sav|dat|ttp)\b/i.test(editor.files || '') ? editor.files.split(', ')[0] : 'userdata';
@@ -151,6 +156,10 @@
     const names = `${editor.name} ${editor.short || ''}`;
     return `${names} ${names.replace(/\b(?:I{1,3}|IV|VI?)\b/g, sign => NUMERALS[sign])}${/^\s*(?:cusa|ppsa)/i.test(text) ? ` ${editor.titleIds.join(' ')}` : ''}`;
   }
+
+  // The list of games: how many on a page, and the choice of those without a saga.
+  const PER_PAGE = 20;
+  const ALONE = 'alone';
 
   // Function = Is Locked
   // A game whose own key is not known: its card says why.
@@ -258,62 +267,107 @@
     }
 
     // ── Hub ──
-    function hubView() {
-      const grid = el(document, 'div', 'se-grid');
-      const cards: any[] = [];
-      for (const group of state.catalogue.groups) {
-        for (const editor of group.editors) {
-          const card = button(document, '', () => { state.group = group; void openSource(editor); }, 'se-tile');
-          card.dataset.group = group.id;
-          card.dataset.editor = editor.id;
-          const art = cover(card, editor.id);
-          const text = el(document, 'span', 'se-tile-text');
-          const locked = isLocked(editor);
-          card.classList.toggle('se-tile-locked', locked);
-          text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')), abilities(editor, 4),
-            el(document, 'span', 'se-tile-credit', locked ? t('Locked by the game for now') : isOurs(editor) ? t('Our own editor') : editor.notice ? t`Based on the editor of ${editor.author} (${editor.license}).` : t`Editor by ${editor.author} (${editor.license})`));
-          card.append(art, text);
-          const count = state.counts?.[editor.id];
-          if (count) {
-            const badge = el(document, 'span', 'se-tile-count', String(count));
-            badge.title = t`${count} saves in your Library`;
-            art.append(badge);
-          }
-          cards.push({ card, editor, name: editor.name, group: group.name });
-          grid.append(card);
-        }
+    // One card for each game.
+    function tile(group, editor) {
+      const card = button(document, '', () => { state.group = group; void openSource(editor); }, 'se-tile');
+      card.dataset.group = group.id;
+      card.dataset.editor = editor.id;
+      const art = cover(card, editor.id);
+      const text = el(document, 'span', 'se-tile-text');
+      const locked = isLocked(editor);
+      card.classList.toggle('se-tile-locked', locked);
+      text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')), abilities(editor, 4),
+        el(document, 'span', 'se-tile-credit', locked ? t('Locked by the game for now') : isOurs(editor) ? t('Our own editor') : editor.notice ? t`Based on the editor of ${editor.author} (${editor.license}).` : t`Editor by ${editor.author} (${editor.license})`));
+      card.append(art, text);
+      const count = state.counts?.[editor.id];
+      if (count) {
+        const badge = el(document, 'span', 'se-tile-count', String(count));
+        badge.title = t`${count} saves in your Library`;
+        art.append(badge);
       }
+      return card;
+    }
+
+    // A row of buttons where one is chosen: [id, label, icon, how many].
+    function chooser(className, label, choices, chosen, choose) {
+      const row = el(document, 'div', className);
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', label);
+      for (const [id, text, emblem, count] of choices) {
+        const one = button(document, '', () => choose(id), 'se-choice');
+        one.dataset.choice = id;
+        one.setAttribute('aria-pressed', String(id === chosen));
+        if (emblem) one.append(accent(one, emblem));
+        one.append(el(document, 'span', '', text), el(document, 'span', 'se-cat-count', String(count)));
+        row.append(one);
+      }
+      return row;
+    }
+
+    function hubView() {
+      const games = state.catalogue.groups.flatMap(group => group.editors.map(editor => ({ group, editor, name: editor.name })));
+      const grid = el(document, 'div', 'se-grid');
+      const top = el(document, 'div', 'se-hub-filters');
+      const pager = el(document, 'nav', 'se-pager');
       const tools = el(document, 'div', 'se-toolbar se-hub-tools');
       const search = el(document, 'input', 'se-search');
       const mine = el(document, 'label', 'se-check');
       const only = el(document, 'input');
       const none = el(document, 'p', 'se-empty', t('No game matches your search.'));
+      pager.setAttribute('aria-label', t('All games'));
       search.type = 'search'; search.value = state.hubFilter || ''; search.placeholder = t('Search a game');
       search.setAttribute('aria-label', search.placeholder);
       only.type = 'checkbox'; only.checked = Boolean(state.hubMine);
       mine.hidden = !Object.values(state.counts || {}).some(Boolean);
       mine.append(only, el(document, 'span', '', t('Only the games of my Library')));
-      const filter = () => {
-        state.hubFilter = search.value;
-        state.hubMine = only.checked && !mine.hidden;
-        const found = new Set(items.matching(cards.map(one => Object.assign(one, { note: findable(one.editor, search.value) })), search.value).filter(({ card }) => !state.hubMine || state.counts?.[card.dataset.editor]));
-        for (const one of cards) one.card.hidden = !found.has(one);
-        none.hidden = found.size > 0;
+
+      const turn = page => { state.hubPage = page; draw(); grid.querySelector('.se-tile')?.focus({ preventScroll: true }); (top.closest('.page') || top).scrollIntoView?.({ block: 'start' }); };
+      const draw = () => {
+        const status = ({ editor }) => !state.hubStatus || isLocked(editor) === (state.hubStatus === 'locked');
+        const saga = ({ group }) => !state.hubSaga || (state.hubSaga === ALONE ? group.editors.length === 1 : group.id === state.hubSaga);
+        const owned = ({ editor }) => !state.hubMine || state.counts?.[editor.id];
+        // Each number is what the button would show, with the other choices kept.
+        const words = items.matching(games.map(one => ({ ...one, note: findable(one.editor, search.value) })), search.value).filter(owned);
+        const inStatus = words.filter(status);
+        const sagas = state.catalogue.groups.filter(group => group.editors.length > 1);
+        const found = inStatus.filter(saga);
+        top.replaceChildren(
+          chooser('se-sagas', t('All games'), [['', t('All games'), '', inStatus.length],
+            ...sagas.map(group => [group.id, group.name, group.editors[0].id, inStatus.filter(one => one.group === group).length]),
+            [ALONE, t('Other games'), '', inStatus.filter(one => one.group.editors.length === 1).length]], state.hubSaga || '', id => { state.hubSaga = id; state.hubPage = 0; draw(); }),
+          chooser('se-states', t('Everything'), [['', t('Everything'), '', words.filter(saga).length], ['open', t('Can be edited'), '', words.filter(saga).filter(one => !isLocked(one.editor)).length],
+            ['locked', t('Locked by the game for now'), '', words.filter(saga).filter(one => isLocked(one.editor)).length]], state.hubStatus || '', id => { state.hubStatus = id; state.hubPage = 0; draw(); }));
+        const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
+        const page = Math.min(state.hubPage || 0, pages - 1);
+        grid.replaceChildren(...found.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map(one => tile(one.group, one.editor)));
+        none.hidden = found.length > 0;
+        pager.hidden = pages < 2;
+        const step = (label, to, className) => {
+          const one = button(document, label, () => turn(to), className);
+          one.disabled = to < 0 || to >= pages;
+          return one;
+        };
+        pager.replaceChildren(step(t('Previous'), page - 1, 'se-page-step'), ...Array.from({ length: pages }, (_, at) => {
+          const one = step(String(at + 1), at, 'se-page');
+          if (at === page) one.setAttribute('aria-current', 'page');
+          return one;
+        }), step(t('Next'), page + 1, 'se-page-step'));
       };
-      search.addEventListener('input', filter);
-      only.addEventListener('change', filter);
-      filter();
+      search.addEventListener('input', () => { state.hubFilter = search.value; state.hubPage = 0; draw(); });
+      only.addEventListener('change', () => { state.hubMine = only.checked && !mine.hidden; state.hubPage = 0; draw(); });
       tools.append(search, mine);
-      return [tools, grid, none, support.view(document, api), el(document, 'p', 'card-hint se-trademarks', t('Game names and images belong to their publishers. This app is not affiliated with them.'))];
+      draw();
+      return [tools, top, grid, none, pager, support.view(document, api), el(document, 'p', 'card-hint se-trademarks', t('Game names and images belong to their publishers. This app is not affiliated with them.'))];
     }
 
     const allEditors = () => state.catalogue.groups.flatMap(group => group.editors);
+    const names = () => allEditors().map(editor => editor.titleName || '');
     const idsOfOthers = editor => new Set(allEditors().filter(other => other.id !== editor.id).flatMap(other => other.titleIds || []));
 
     // How many saves of each game the Library holds.
     async function countSaves() {
       const saves = await actions.run('save-editor-library') || [];
-      state.counts = Object.fromEntries(allEditors().map(editor => [editor.id, matchingSaves(saves, editor, idsOfOthers(editor)).filter(save => !libraryList.nameOf(editor, save.file).other).length]));
+      state.counts = Object.fromEntries(allEditors().map(editor => [editor.id, matchingSaves(saves, editor, idsOfOthers(editor), names()).filter(save => !libraryList.nameOf(editor, save.file).other).length]));
       if (state.view === 'hub') render();
     }
 
@@ -329,7 +383,7 @@
       render();
       const saves = await actions.run('save-editor-library') || [];
       if (state.editor !== editor || state.view !== 'source') return;
-      state.saves = matchingSaves(saves, editor, idsOfOthers(editor));
+      state.saves = matchingSaves(saves, editor, idsOfOthers(editor), names());
       render();
     }
 
@@ -344,8 +398,10 @@
       if (isLocked(editor)) {
         const why = el(document, 'section', 'card se-source');
         why.append(el(document, 'h4', '', t('Locked by the game for now')),
-          el(document, 'p', '', t('This game locks its saves with a key of its own, on top of the encryption of the console. Nobody has published that key yet, so no tool can edit them.')),
-          el(document, 'p', 'card-hint', t('Everything else works: you can download these saves, re-sign them for another account and send them to your PS5. The editor will come here when the key is known.')));
+          el(document, 'p', '', editor.why === 'online' ? t('This game keeps your progress on its own servers: the save on the console has nothing to edit. You can still download it, re-sign it and send it to your PS5.')
+            : t('This game locks its saves with a key of its own, on top of the encryption of the console. Nobody has published that key yet, so no tool can edit them.')),
+          el(document, 'p', 'card-hint', editor.why === 'online' ? ''
+            : t('Everything else works: you can download these saves, re-sign them for another account and send them to your PS5. The editor will come here when the key is known.')));
         return [...nodes, why];
       }
       const library = el(document, 'section', 'card se-source');
@@ -394,24 +450,28 @@
     // Function = Keys View
     // GTA VI encrypts its saves itself: GarlicSaves opens them, other tools (Garlic
     // SaveMgr on a jailbroken PS5) leave them closed.
+    // Kakarot does the same, and its key is in the program of the PC version.
     function keysView(editor) {
+      const gta = editor.id === 'gta-6';
       const box = el(document, 'section', 'card se-source se-keys');
-      const choose = button(document, t('Choose the key file…'), async () => {
-        const file = await api.choose({ file: true, kind: 'gta6_save_tool.py' });
+      const choose = button(document, gta ? t('Choose the key file…') : t('Choose the program of the game…'), async () => {
+        const file = await api.choose({ file: true, kind: gta ? 'gta6_save_tool.py' : 'AT-Win64-Shipping.exe' });
         if (!file) return;
         onBusy(true, t('Opening the save…'));
         try {
-          await api.keys({ editor: editor.id, target: file });
+          await api.keys({ editor: editor.id, target: file, save: state.target });
           await openEditor(state.target);
         } catch (error) { state.keysError = error.message; render(); } finally { onBusy(false); }
       }, 'btn-primary');
       choose.dataset.action = 'choose-keys';
       const row = el(document, 'div', 'se-actions');
       row.append(choose);
-      box.append(el(document, 'h4', '', t('This save still has the lock of GTA VI')),
-        el(document, 'p', 'card-hint', t('Nothing is broken. A GTA VI save has two locks: the one of the PS5, and the one of the game. The tool you used opened only the first one.')),
-        el(document, 'p', 'card-hint', t`The easy way: put the encrypted save of the PS5 in the Library, then press “${t('Decrypt and edit')}”. GarlicSaves opens both locks.`),
-        el(document, 'p', 'card-hint', t('You already have a key file (gta6_save_tool.py, or a .json)? Choose it below. It stays on this computer, and this app cannot give you one.')),
+      const hints = gta ? [t('Nothing is broken. A GTA VI save has two locks: the one of the PS5, and the one of the game. The tool you used opened only the first one.'),
+        t`The easy way: put the encrypted save of the PS5 in the Library, then press “${t('Decrypt and edit')}”. GarlicSaves opens both locks.`,
+        t('You already have a key file (gta6_save_tool.py, or a .json)? Choose it below. It stays on this computer, and this app cannot give you one.')]
+        : [t('Nothing is broken: the game adds its own lock to its saves, and its key is inside the PC version of the game.'),
+          t('If you own it, choose its program, AT-Win64-Shipping.exe (folder AT, Binaries, Win64). The app reads the key in it, once, and keeps it on this computer. This app cannot give you one.')];
+      box.append(el(document, 'h4', '', gta ? t('This save still has the lock of GTA VI') : t('This save still has the lock of the game')), ...hints.map(hint => el(document, 'p', 'card-hint', hint)),
         ...(state.keysError ? [el(document, 'p', 'se-error', state.keysError)] : []), row);
       return box;
     }
