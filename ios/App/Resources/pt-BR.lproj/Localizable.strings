@@ -1711,7 +1711,8 @@
 
 "Server key could not be verified. The existing key was kept." = "Não foi possível verificar a chave do servidor. A chave anterior foi mantida.";
 "$1 · Single use" = "US$ 1 · Uso único";
-"50 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "50 tarefas de API bem-sucedidas, incluindo PPR. Falhas não consomem sua cota.";
+"50 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "50 tarefas de API bem-sucedidas. Solicitações PPR e falhas não consomem sua cota.";
+"100 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "100 tarefas de API bem-sucedidas. Solicitações PPR e falhas não consomem sua cota.";
 "$5 · 30 days" = "US$ 5 · 30 dias";
 "Unlimited successful API jobs. Process two save jobs at once." = "Tarefas de API bem-sucedidas ilimitadas. Processe duas tarefas de saves ao mesmo tempo.";
 "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves." = "15 tarefas de API por minuto, incluindo PPR. As tarefas contam como operações, não como saves individuais.";
@@ -1733,7 +1734,7 @@
 "Refresh allowance" = "Atualizar cota";
 "Your single-use allowance is exhausted. Get Priority to continue submitting priority jobs." = "Sua cota de uso único acabou. Obtenha prioridade para continuar enviando tarefas prioritárias.";
 "Only a few successful jobs remain. Renew priority before starting more work." = "Restam poucas tarefas bem-sucedidas. Renove a prioridade antes de iniciar mais tarefas.";
-"Jobs count as successful API operations, including PPR, not individual saves." = "A cota conta operações de API bem-sucedidas, incluindo PPR, não saves individuais.";
+"Jobs count as successful API operations, not individual saves. PPR requests do not count." = "A cota conta operações de API bem-sucedidas, não saves individuais. Solicitações PPR não contam.";
 
 "Single-use · 50 jobs" = "Uso único · 50 tarefas";
 "Preview the allowance in Settings and the queue status bar." = "Veja a prévia da cota nos Ajustes e na barra de status da fila.";
