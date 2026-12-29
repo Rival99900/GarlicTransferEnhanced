@@ -235,6 +235,7 @@ Downloaded save folders contain the encrypted containers. Separate manifests und
 4. Delete **all selected original saves** on the client console.
 5. Confirm in GarlicTransfer and authenticate the backend if prompted.
 6. On the console, open **Settings → System → System Software → Data Transfer**, press **Continue**, select **GarlicTransfer**, then **Start transfer**.
+7. Select only the saves and leave **Copy Console Settings** unchecked. GarlicTransfer stops the upload if the PS5 requests global registry settings. Start a new transfer with that option unchecked if this happens.
 
 The source power signal is sent automatically after one second. If the PS5 asks you to press the **source console** power button during upload, wait for GarlicTransfer to acknowledge it; do not press the destination PS5 power button. This differs from downloading, where you may need to press the physical PS5 power button. Upload generates a filtered metadata database containing one user and only the selected save entries.
 

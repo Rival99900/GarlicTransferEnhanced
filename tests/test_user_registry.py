@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import socket
 import sqlite3
 import struct
 import tempfile
@@ -108,6 +109,33 @@ class RegistrySourceTests(unittest.TestCase):
 
 
 class RegistryProtocolTests(unittest.TestCase):
+    def test_global_registry_stops_both_channels_before_reading_body(self):
+        for serve in (dt_source.serve_command, dt_source.serve_data):
+            with self.subTest(channel=serve.__name__):
+                session = dt_source.UploadSession()
+                header = struct.pack("<BBHIQ", 0xB4, 2, 0x140, 0, 16)
+                client, server = socket.socketpair()
+                peer, other = socket.socketpair()
+                with client, server, peer, other, session.connection(other), \
+                     patch.object(dt_source, "derive_session", return_value=(None,) * 4), \
+                     patch.object(dt_source, "recv_record", side_effect=[b"", header]) as read, \
+                     patch.object(dt_source, "send_record") as send, \
+                     patch.object(dt_source, "COMMAND_STATE", {}), \
+                     patch.object(dt_source, "POWER_EVENT"), redirect_stdout(io.StringIO()) as output:
+                    client.settimeout(1)
+                    peer.settimeout(1)
+                    client.sendall(bytes(64))
+                    with self.assertRaises(dt_source.GlobalRegistryRequested), session.connection(server):
+                        serve(server, "unused", 0)
+                    self.assertEqual(read.call_count, 2)
+                    send.assert_not_called()
+                    self.assertEqual(len(client.recv(64)), 64)
+                    self.assertEqual(client.recv(1), b"")
+                    self.assertEqual(peer.recv(1), b"")
+                    self.assertIn("Copy Console Settings", output.getvalue())
+                    with self.assertRaises(dt_source.GlobalRegistryRequested), session.connection(server):
+                        self.fail("Upload accepted a retry")
+
     def test_b5_exchange_returns_cached_japan_value(self):
         import socket
         import threading

@@ -12,6 +12,9 @@ private struct SourceHeader {
     init(_ data:Data)throws {
         let b=Array(data)
         guard b.count==16,let size=PairingWire.read64(data,8),size<=4_000_000 else{throw WorkerError.invalid("Invalid source command header")}
+        guard b[0] != 0xb4 else {
+            throw WorkerError.invalid("Upload stopped. Uncheck Copy Console Settings on the PS5 and start a new transfer.")
+        }
         cmd=b[0];sub=b[1];version=UInt16(b[2]) | UInt16(b[3])<<8;self.size=Int(size)
     }
     var summary:String {String(format:"cmd=0x%02x sub=%d version=0x%04x body=%d",Int(cmd),Int(sub),Int(version),size)}
@@ -343,7 +346,7 @@ enum NativeUpload {
                 try await r.response(h,end:end);await state.acknowledgeCommandEnd()
                 await report("[Command] End-session acknowledgement sent.")
                 return
-            case 0x94,0xb0,0xb1,0xb4:
+            case 0x94,0xb0,0xb1:
                 try await r.response(h,end:end)
                 if h.cmd==0x94 {await state.finishCommand()}
                 await report("[Command] Response sent for "+h.summary+"; closing command connection.")
@@ -432,12 +435,6 @@ enum NativeUpload {
                     try await r.response(h,end:end);try await r.send(UploadWire.final(entry:id),end)
                     await report("[Data] No prepared payload for requested entry/type, final record sent.")
                 }
-            case 0xb4:
-                guard body.count>=16,let id=DownloadWire.read32(body,0),let n=PairingWire.read64(body,8),n<=0x200000 else{throw WorkerError.invalid("Invalid registry request")}
-                try await r.response(h,end:end)
-                try await r.send(DownloadWire.le32(0x35505247)+Data(body.prefix(4))+PairingWire.le64(UInt64(body[4]))+Data(body[8..<16]),end)
-                try await r.send(id==0x02020000 ? DownloadWire.le32(1) : Data(repeating:0,count:Int(n)),end)
-                await report("[Data] Global registry response key=0x"+String(id,radix:16)+" requested bytes=\(n).")
             case 0xb5:
                 guard body.count>=24,let uid=DownloadWire.read32(body,0),let id=DownloadWire.read32(body,4),let type=DownloadWire.read32(body,8),let n=PairingWire.read64(body,16),n<=0x200000 else{throw WorkerError.invalid("Invalid user registry request")}
                 var value=Data(repeating:0,count:Int(n))
