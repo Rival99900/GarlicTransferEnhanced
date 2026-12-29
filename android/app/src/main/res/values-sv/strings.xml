@@ -142,7 +142,7 @@
     <string name="help_title">Så använder du GarlicTransfer Enhanced</string>
     <string name="help_intro">Kopiera sparfiler mellan din PS5 och den här telefonen, utan att jailbreaka PS5:an. Följ stegen i ordning första gången.</string>
     <string name="help_need_title">Det här behövs</string>
-    <string name="help_need_body">• Den här telefonen och PS5:an på samma wifi.\n• PS5:an på startskärmen, med användaren inloggad på PSN.\n• En GarlicSaves-nyckel: Inställningar → Anslut GarlicSaves. GarlicSaves skapar nycklarna för varje överföring: 50 gratisjobb per dag och användare, eller ingen gräns med Priority Queue.\n• Root, bara för att skicka sparfiler till PS5:an. Att hämta fungerar utan root.</string>
+    <string name="help_need_body">• Den här telefonen och PS5:an på samma wifi.\n• PS5:an på startskärmen, med användaren inloggad på PSN.\n• En GarlicSaves-nyckel: Inställningar → Anslut GarlicSaves. GarlicSaves skapar nycklarna för varje överföring.\n• Root, bara för att skicka sparfiler till PS5:an. Att hämta fungerar utan root.</string>
     <string name="help_find_title">Hitta din PS5</string>
     <string name="help_find_body">① Tryck på Sök efter konsoler.\n② Hittades den inte? Skriv PS5:ans IP-adress (på PS5:an: Inställningar → Nätverk → Anslutningsstatus → IPv4-adress) och tryck på Lägg till.\n③ Tryck på din PS5.</string>
     <string name="help_browse_title">Hämta sparfiler</string>

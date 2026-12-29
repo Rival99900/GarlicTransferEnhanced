@@ -142,7 +142,7 @@
     <string name="help_title">GarlicTransfer Enhancedin käyttö</string>
     <string name="help_intro">Kopioi tallennuksia PS5:n ja tämän puhelimen välillä ilman PS5:n jailbreakia. Seuraa ensimmäisellä kerralla vaiheita järjestyksessä.</string>
     <string name="help_need_title">Mitä tarvitset</string>
-    <string name="help_need_body">• Tämä puhelin ja PS5 samassa Wi-Fi-verkossa.\n• PS5 aloitusnäytössä, sen käyttäjä kirjautuneena PSN:ään.\n• GarlicSaves-avain: Asetukset → Yhdistä GarlicSaves. GarlicSaves luo jokaisen siirron avaimet: 50 ilmaista työtä päivässä käyttäjää kohden, tai ei rajaa Priority Queuen kanssa.\n• Root vain tallennusten lähettämiseen PS5:lle. Lataaminen toimii ilman rootia.</string>
+    <string name="help_need_body">• Tämä puhelin ja PS5 samassa Wi-Fi-verkossa.\n• PS5 aloitusnäytössä, sen käyttäjä kirjautuneena PSN:ään.\n• GarlicSaves-avain: Asetukset → Yhdistä GarlicSaves. GarlicSaves luo jokaisen siirron avaimet.\n• Root vain tallennusten lähettämiseen PS5:lle. Lataaminen toimii ilman rootia.</string>
     <string name="help_find_title">Löydä PS5</string>
     <string name="help_find_body">① Napauta Etsi konsoleita.\n② Ei löytynyt? Kirjoita PS5:n IP-osoite (PS5:llä: Asetukset → Verkko → Yhteyden tila → IPv4-osoite) ja napauta Lisää.\n③ Napauta PS5:tä.</string>
     <string name="help_browse_title">Lataa tallennuksia</string>

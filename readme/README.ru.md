@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicTransfer Enhanced — форк [GarlicTransfer](https://github.com/earthon
 
 ## Что добавляет Enhanced
 
-По сравнению с GarlicTransfer 0.4.32. Версии Enhanced следуют нумерации
+По сравнению с GarlicTransfer 0.4.35. Версии Enhanced следуют нумерации
 GarlicTransfer и всегда выше его последней версии, поэтому первая — **0.4.30**.
 
 - **Для новичков**
@@ -105,8 +105,7 @@ GarlicTransfer и всегда выше его последней версии, 
   открыта или заполнена, и когда заполненная очередь откроется снова; карточки
   становятся зелёными, когда она снова открывается. Пока она закрыта, передачи
   сразу останавливаются с понятным сообщением (участники Priority Queue
-  продолжают). После 50 бесплатных задач в день приложение сразу говорит об
-  этом, а не ждёт. **Настройки → Oracle → Настроить PS5 с джейлбрейком…**
+  продолжают). **Настройки → Oracle → Настроить PS5 с джейлбрейком…**
   отправляет помощника на PS5 с джейлбрейком, проверяет её ключи и службы
   сохранений, а затем переключает приложение на неё.
 - **PS5 не находится?** Справка проверяет в пять шагов (та же сеть, что у PS5,
@@ -239,7 +238,7 @@ GarlicTransfer и всегда выше его последней версии, 
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -326,15 +325,13 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 Нужны PS5 и компьютер в одной локальной сети, а также аккаунт GarlicSaves или
 PS5 с джейлбрейком для локального оракула.
 
-> **Бесплатная очередь GarlicSaves: 50 задач в день на пользователя (с 15 декабря
-> 2026 года).** GarlicSaves закрыл бесплатную очередь 12 декабря и снова открыл
-> её 15 декабря с дневным лимитом. Когда она заполнена, она закрывается на время
-> и открывается сама: Скачивание, Загрузка и Справка показывают её состояние в
-> реальном времени (закрыта, открыта или заполнена, и когда откроется). После 50
-> задач за день приложение сразу сообщает об этом. Платная
-> [Priority Queue](https://garlicsaves.com/donate/priority) обходит бесплатную
-> очередь и её лимит, а PS5 с джейлбрейком может создавать ключи вместо неё
-> (**Настройки → Oracle → Настроить PS5 с джейлбрейком…**).
+> **GarlicSaves**: В бесплатной очереди до 500 ожидающих заданий, общих для
+> всех. Когда она заполнена, она ненадолго закрывается, а потом открывается
+> сама. Приоритетные задания идут в отдельной очереди. Сопряжение и передача
+> используют ключи PPR: пока 15 бесплатных каждые 12 часов. Остаток показан на
+> странице Account сайта GarlicSaves. Облако входит в месячный тариф с
+> продлением и в тарифы на 65 дней, 4 месяца и 1 год. [Priority
+> Queue](https://garlicsaves.com/donate/priority).
 
 ## Быстрый старт
 

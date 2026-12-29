@@ -142,7 +142,7 @@
     <string name="help_title">GarlicTransfer Enhanced verwenden</string>
     <string name="help_intro">Kopieren Sie Spielstände zwischen Ihrer PS5 und diesem Telefon, ohne Jailbreak der PS5. Folgen Sie beim ersten Mal den Schritten der Reihe nach.</string>
     <string name="help_need_title">Was Sie brauchen</string>
-    <string name="help_need_body">• Dieses Telefon und die PS5 im selben WLAN.\n• Die PS5 auf dem Startbildschirm, ihr Benutzer im PSN angemeldet.\n• Einen GarlicSaves-Schlüssel: Einstellungen → GarlicSaves verbinden. GarlicSaves erstellt die Schlüssel jeder Übertragung: 50 kostenlose Aufträge pro Tag und Benutzer, oder ohne Limit mit der Priority Queue.\n• Root, nur zum Hochladen auf die PS5. Herunterladen geht ohne Root.</string>
+    <string name="help_need_body">• Dieses Telefon und die PS5 im selben WLAN.\n• Die PS5 auf dem Startbildschirm, ihr Benutzer im PSN angemeldet.\n• Einen GarlicSaves-Schlüssel: Einstellungen → GarlicSaves verbinden. GarlicSaves erstellt die Schlüssel jeder Übertragung.\n• Root, nur zum Hochladen auf die PS5. Herunterladen geht ohne Root.</string>
     <string name="help_find_title">Ihre PS5 finden</string>
     <string name="help_find_body">① Tippen Sie auf Konsolen suchen.\n② Nicht gefunden? Geben Sie die IP-Adresse der PS5 ein (auf der PS5: Einstellungen → Netzwerk → Verbindungsstatus → IPv4-Adresse) und tippen Sie auf Hinzufügen.\n③ Tippen Sie auf Ihre PS5.</string>
     <string name="help_browse_title">Spielstände herunterladen</string>

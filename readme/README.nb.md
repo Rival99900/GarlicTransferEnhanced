@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ workers eller fra din egen jailbreakede PS5.
 
 ## Dette legger Enhanced til
 
-Sammenlignet med GarlicTransfer 0.4.32. Enhanced-versjoner følger GarlicTransfers
+Sammenlignet med GarlicTransfer 0.4.35. Enhanced-versjoner følger GarlicTransfers
 nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 
 - **Laget for nybegynnere**
@@ -101,14 +101,13 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
 - **Testermodus** i Hjelp for dem som tester nye versjoner (se
   [testerarket](../tests/TESTING-COMMUNITY.md)); på en Chromebook forklarer appen at
   PS5-en ikke når Linux-apper, og lenker til Android-appen.
-- **GarlicSaves' gratiskø direkte**: en linje på Last ned, Last opp og Hjelp viser
-  om gratiskøen er stengt, åpen eller full, og når en full kø åpner igjen; kortene
-  blir grønne når den åpner igjen. Mens den er stengt, stopper overføringer med
-  en gang med en tydelig melding (Priority Queue-medlemmer fortsetter). Etter de
-  50 gratisjobbene per dag sier appen det med en gang i stedet for å vente.
-  **Innstillinger → Oracle → Sett opp en jailbreaket PS5…** sender hjelperen til
-  en jailbreaket PS5, tester nøklene og lagringstjenestene og bytter deretter
-  appen over til den.
+- **GarlicSaves' gratiskø direkte**: en linje på Last ned, Last opp og Hjelp
+  viser om gratiskøen er stengt, åpen eller full, og når en full kø åpner
+  igjen; kortene blir grønne når den åpner igjen. Mens den er stengt, stopper
+  overføringer med en gang med en tydelig melding (Priority Queue-medlemmer
+  fortsetter). **Innstillinger → Oracle → Sett opp en jailbreaket PS5…**
+  sender hjelperen til en jailbreaket PS5, tester nøklene og
+  lagringstjenestene og bytter deretter appen over til den.
 - **Finner du ikke PS5-en?** Hjelp sjekker i fem trinn (samme nettverk som PS5-en,
   brannmur, ledige porter, IPv6 link-local, VPN), hvert grønt, oransje eller rødt
   med sin handling, og PS5-en på adressen sin; på Windows retter **Reparer
@@ -231,7 +230,7 @@ nummerering og ligger over den nyeste versjonen, så den første er **0.4.30**.
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -318,15 +317,13 @@ meldingen ved oppstart eller **Se etter oppdateringer** nederst i Innstillinger.
 Du trenger en PS5 og en PC i samme lokale nettverk, og enten en GarlicSaves-konto
 eller en jailbreaket PS5 for det lokale oraclet.
 
-> **GarlicSaves' gratiskø: 50 jobber per dag per bruker (siden 15. desember
-> 2026).** GarlicSaves stengte gratiskøen 12. desember og åpnet den igjen
-> 15. desember med en daglig grense. Når den er full, stenger den en stund og
-> åpner igjen av seg selv: Last ned, Last opp og Hjelp viser tilstanden direkte
-> (stengt, åpen eller full, og når den åpner igjen). Etter 50 jobber på én dag
-> sier appen det med en gang. Den betalte
-> [Priority Queue](https://garlicsaves.com/donate/priority) hopper over
-> gratiskøen og grensen, og en jailbreaket PS5 kan lage nøklene i stedet
-> (**Innstillinger → Oracle → Sett opp en jailbreaket PS5…**).
+> **GarlicSaves**: Den gratis køen har plass til 500 ventende jobber, delt av
+> alle. Når den er full, stenger den en stund og åpner så av seg selv.
+> Prioriterte jobber bruker en egen kø. Paring og overføringer bruker
+> PPR-nøkler: foreløpig er 15 gratis hver 12. time. Siden Account hos
+> GarlicSaves viser hva som er igjen. Skyen følger med månedsabonnementet som
+> fornyes, og med abonnementene på 65 dager, 4 måneder og 1 år. [Priority
+> Queue](https://garlicsaves.com/donate/priority).
 
 ## Hurtigstart
 

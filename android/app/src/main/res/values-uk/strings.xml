@@ -142,7 +142,7 @@
     <string name="help_title">Як користуватися GarlicTransfer Enhanced</string>
     <string name="help_intro">Копіюйте збереження між PS5 і цим телефоном без джейлбрейку PS5. Першого разу виконуйте кроки по черзі.</string>
     <string name="help_need_title">Що потрібно</string>
-    <string name="help_need_body">• Цей телефон і PS5 в одній мережі Wi-Fi.\n• PS5 на головному екрані, її користувач увійшов у PSN.\n• Ключ GarlicSaves: Налаштування → Підключити GarlicSaves. GarlicSaves створює ключі кожного передавання: 50 безкоштовних завдань на день на користувача або без ліміту з Priority Queue.\n• Root — лише для надсилання збережень на PS5. Завантаження працює без root.</string>
+    <string name="help_need_body">• Цей телефон і PS5 в одній мережі Wi-Fi.\n• PS5 на головному екрані, її користувач увійшов у PSN.\n• Ключ GarlicSaves: Налаштування → Підключити GarlicSaves. GarlicSaves створює ключі кожного передавання.\n• Root — лише для надсилання збережень на PS5. Завантаження працює без root.</string>
     <string name="help_find_title">Знайдіть PS5</string>
     <string name="help_find_body">① Торкніться «Шукати консолі».\n② Не знайшлася? Введіть IP-адресу PS5 (на PS5: Налаштування → Мережа → Стан з’єднання → IPv4-адреса) і торкніться «Додати».\n③ Торкніться своєї PS5.</string>
     <string name="help_browse_title">Завантажте збереження</string>

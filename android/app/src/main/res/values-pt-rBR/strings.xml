@@ -142,7 +142,7 @@
     <string name="help_title">Como usar o GarlicTransfer Enhanced</string>
     <string name="help_intro">Copie saves entre o seu PS5 e este celular, sem desbloquear o PS5. Na primeira vez, siga os passos na ordem.</string>
     <string name="help_need_title">O que você precisa</string>
-    <string name="help_need_body">• Este celular e o PS5 na mesma Wi-Fi.\n• O PS5 na tela inicial, com o usuário conectado à PSN.\n• Uma chave do GarlicSaves: Configurações → Conectar GarlicSaves. O GarlicSaves cria as chaves de cada transferência: 50 trabalhos grátis por dia por usuário, ou sem limite com a Priority Queue.\n• Root, só para enviar saves ao PS5. Baixar funciona sem root.</string>
+    <string name="help_need_body">• Este celular e o PS5 na mesma Wi-Fi.\n• O PS5 na tela inicial, com o usuário conectado à PSN.\n• Uma chave do GarlicSaves: Configurações → Conectar GarlicSaves. O GarlicSaves cria as chaves de cada transferência.\n• Root, só para enviar saves ao PS5. Baixar funciona sem root.</string>
     <string name="help_find_title">Encontre o seu PS5</string>
     <string name="help_find_body">① Toque em Procurar consoles.\n② Não achou? Digite o endereço IP do PS5 (no PS5: Configurações → Rede → Status da conexão → Endereço IPv4) e toque em Adicionar.\n③ Toque no seu PS5.</string>
     <string name="help_browse_title">Baixe saves</string>

@@ -142,7 +142,7 @@
     <string name="help_title">Cum folosești GarlicTransfer Enhanced</string>
     <string name="help_intro">Copiază salvări între PS5 și acest telefon, fără jailbreak pe PS5. Prima dată, urmează pașii în ordine.</string>
     <string name="help_need_title">De ce ai nevoie</string>
-    <string name="help_need_body">• Acest telefon și PS5-ul în același Wi-Fi.\n• PS5-ul pe ecranul de pornire, cu utilizatorul conectat la PSN.\n• O cheie GarlicSaves: Setări → Conectează GarlicSaves. GarlicSaves creează cheile fiecărui transfer: 50 de lucrări gratuite pe zi pentru fiecare utilizator, sau fără limită cu Priority Queue.\n• Root, doar pentru a încărca salvări pe PS5. Descărcarea merge fără root.</string>
+    <string name="help_need_body">• Acest telefon și PS5-ul în același Wi-Fi.\n• PS5-ul pe ecranul de pornire, cu utilizatorul conectat la PSN.\n• O cheie GarlicSaves: Setări → Conectează GarlicSaves. GarlicSaves creează cheile fiecărui transfer.\n• Root, doar pentru a încărca salvări pe PS5. Descărcarea merge fără root.</string>
     <string name="help_find_title">Găsește-ți PS5-ul</string>
     <string name="help_find_body">① Atinge Caută console.\n② Nu l-a găsit? Scrie adresa IP a PS5-ului (pe PS5: Setări → Rețea → Starea conexiunii → Adresă IPv4), apoi atinge Adaugă.\n③ Atinge PS5-ul tău.</string>
     <string name="help_browse_title">Descarcă salvări</string>

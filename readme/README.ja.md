@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicTransfer Enhanced は、earthonion による [GarlicTransfer](https://gith
 
 ## Enhanced で追加されたもの
 
-GarlicTransfer 0.4.32 との比較です。Enhanced のバージョンは GarlicTransfer の番号に
+GarlicTransfer 0.4.35 との比較です。Enhanced のバージョンは GarlicTransfer の番号に
 合わせ、その最新版より上になるようにしているため、最初のバージョンは
 **0.4.30** です。
 
@@ -101,13 +101,7 @@ GarlicTransfer 0.4.32 との比較です。Enhanced のバージョンは Garlic
   （[テスター向けシート](../tests/TESTING-COMMUNITY.md) を参照）。Chromebook では、
   PS5 から Linux アプリには接続できないことを説明し、Android アプリへのリンクを
   表示します。
-- **GarlicSaves 無料キューをリアルタイム表示**：ダウンロード、アップロード、
-  ヘルプの各ページに、無料キューが閉鎖中・開放中・満杯のどれか、満杯のキューが
-  いつ再開するかを表示し、再開するとカードが緑になります。閉鎖中は転送がすぐに
-  止まり、わかりやすいメッセージが出ます（Priority Queue メンバーは続行）。
-  1 日 50 件の無料ジョブを超えると、待たずにすぐ知らせます。
-  **設定 → Oracle → 脱獄済み PS5 を設定…** はヘルパーを脱獄済み PS5 に送り、
-  キーとセーブサービスをテストしてから、アプリをそちらに切り替えます。
+- **GarlicSaves 無料キューをリアルタイム表示**：ダウンロード、アップロード、ヘルプの各ページに、無料キューが閉鎖中・開放中・満杯のどれか、満杯のキューがいつ再開するかを表示し、再開するとカードが緑になります。閉鎖中は転送がすぐに止まり、わかりやすいメッセージが出ます（Priority Queue メンバーは続行）。**設定 → Oracle → 脱獄済み PS5 を設定…** はヘルパーを脱獄済み PS5 に送り、キーとセーブサービスをテストしてから、アプリをそちらに切り替えます。
 - **PS5 が見つからない？** ヘルプが 5 つのステップ（PS5 と同じネットワーク、
   ファイアウォール、空きポート、IPv6 リンクローカル、VPN）で確認し、それぞれを
   緑・オレンジ・赤と対応する操作で示し、指定したアドレスの PS5 も確認します。
@@ -216,7 +210,7 @@ GarlicTransfer 0.4.32 との比較です。Enhanced のバージョンは Garlic
   ReRegion。
 - **クラウドバックアップ**（PC、Android、iOS）：GarlicSaves の Priority Queue メンバーは、PlayStation Plus がなくても、暗号化されたセーブを 25 GB までオンラインに保存できます。送り先は GarlicSaves で、Sony ではありません。
 - **セーブを選んでダウンロード**：ダウンロードページの「セーブを選ぶ…」でゲーム内のセーブを表示し、欲しいものだけをダウンロードできます。**アニメーションのガイド**がPS5での操作を示し、上部の**進行バー**（AndroidとiOSにも対応）が各手順を表示します。
-- **Save Editor** ページ：Grand Theft Auto VI, V, Need for Speed Rivals, Hot Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher 3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
+- **Save Editor** ページ：Grand Theft Auto VI, V, Need for Speed Rivals, Hot Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher 3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4・PS5のセーブデータ）。能力値、3D画像付きの全アイテム、保管箱、ボス、スキル、そして無敵・弾薬無限・トロフィーの条件などのクイック変更。変更はすべて一覧に表示され、書き込む前に取り消せます。[@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) と [@alfizari](https://github.com/alfizari) のエディターが元で、ほかは自作です。[save-editors](../src-tauri/core/data/save-editors/README.md) を参照。
   - **GTA VI**：ガレージの車を3Dで表示（追加、パーツ、塗装の仕上げ、ナンバープレート）、ほかの人物の見た目。**God of War**：能力値を編集できるルーン。**Bloodborne**：血晶石、Gem Forge、聖杯。
   - **GTA V**：お金、武器、服、809台の乗り物（GTAオンラインのものも）の塗装とパーツ、ミッション、不審者と変人、ディレクターモード。
   - ライブラリのセーブは、PS5ユーザーの名前付きで、アカウントとスロットごとに並びます。
@@ -285,14 +279,7 @@ Windows のインストーラー版、ポータブル exe、AppImage / `.deb` / 
 PS5 と PC を同じローカルネットワークに置き、GarlicSaves アカウントか、ローカル
 オラクル用の脱獄済み PS5 のどちらかが必要です。
 
-> **GarlicSaves 無料キュー：1 ユーザーあたり 1 日 50 件（2026 年 12 月 15 日から）。**
-> GarlicSaves は 12 月 12 日に無料キューを閉鎖し、12 月 15 日に 1 日の上限付きで
-> 再開しました。満杯になるとしばらく閉じ、自動的に再開します。ダウンロード、
-> アップロード、ヘルプの各ページでその状態（閉鎖中・開放中・満杯、再開時刻）を
-> リアルタイムで表示します。1 日に 50 件を超えると、アプリがすぐに知らせます。
-> 有料の [Priority Queue](https://garlicsaves.com/donate/priority) は無料キューと
-> その上限を飛ばせます。脱獄済み PS5 でキーを作ることもできます
-> （**設定 → Oracle → 脱獄済み PS5 を設定…**）。
+> **GarlicSaves**: 無料キューに入る待機中のジョブは全員で最大 500 件です。いっぱいになるとしばらく閉じ、自動で再開します。優先ジョブは別のキューを使います。ペアリングと転送は PPR キーを使います。今は 12 時間ごとに 15 個が無料です。残りは GarlicSaves の Account ページで確認できます。クラウドは、自動更新の月額プランと、65 日、4 か月、1 年のプランに付いています。 [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## クイックスタート
 

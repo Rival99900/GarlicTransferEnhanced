@@ -142,7 +142,7 @@
     <string name="help_title">Cara memakai GarlicTransfer Enhanced</string>
     <string name="help_intro">Salin save antara PS5 Anda dan ponsel ini, tanpa jailbreak PS5. Pertama kali, ikuti langkah-langkahnya secara berurutan.</string>
     <string name="help_need_title">Yang Anda perlukan</string>
-    <string name="help_need_body">• Ponsel ini dan PS5 di Wi-Fi yang sama.\n• PS5 di layar beranda, dengan penggunanya masuk ke PSN.\n• Kunci GarlicSaves: Pengaturan → Hubungkan GarlicSaves. GarlicSaves membuat kunci setiap transfer: 50 pekerjaan gratis per hari per pengguna, atau tanpa batas dengan Priority Queue.\n• Root, hanya untuk mengunggah save ke PS5. Mengunduh berjalan tanpa root.</string>
+    <string name="help_need_body">• Ponsel ini dan PS5 di Wi-Fi yang sama.\n• PS5 di layar beranda, dengan penggunanya masuk ke PSN.\n• Kunci GarlicSaves: Pengaturan → Hubungkan GarlicSaves. GarlicSaves membuat kunci setiap transfer.\n• Root, hanya untuk mengunggah save ke PS5. Mengunduh berjalan tanpa root.</string>
     <string name="help_find_title">Temukan PS5 Anda</string>
     <string name="help_find_body">① Ketuk Cari konsol.\n② Tidak ditemukan? Ketik alamat IP PS5 (di PS5: Pengaturan → Jaringan → Status koneksi → Alamat IPv4), lalu ketuk Tambah.\n③ Ketuk PS5 Anda.</string>
     <string name="help_browse_title">Unduh save</string>

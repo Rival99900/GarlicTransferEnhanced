@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -61,7 +61,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 
 ## Enhanced 新增的內容
 
-與 GarlicTransfer 0.4.32 相比。Enhanced 的版本號沿用 GarlicTransfer 的編號，
+與 GarlicTransfer 0.4.35 相比。Enhanced 的版本號沿用 GarlicTransfer 的編號，
 並始終高於其最新版本，因此第一個版本是 **0.4.30**。
 
 - **為新手設計**
@@ -93,7 +93,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - **GarlicSaves 免費佇列即時狀態**：下載、上傳和說明頁面上的一行文字會顯示
   免費佇列是關閉、開放還是已滿，以及已滿的佇列何時重新開放；重新開放時卡片
   會變成綠色。佇列關閉期間，傳輸會立即停止並給出清楚的提示（優先佇列成員不
-  受影響）。超過每天 50 個免費任務後，應用會立即提示，而不是一直等待。
+  受影響）。
   **設定 → Oracle → 設定已越獄的 PS5…** 會把輔助程式傳送到已越獄的 PS5，
   測試其金鑰和存檔服務，然後讓應用切換過去。
 - **找不到 PS5？** 說明頁面分五步檢查（與 PS5 同一網路、防火牆、埠空閒、
@@ -182,7 +182,7 @@ GarlicTransfer Enhanced 是 earthonion 的 [GarlicTransfer](https://github.com/e
 - 存檔編輯器：解密、編輯檔案、加密、為其他帳號重新簽名、ReRegion。
 - **雲端備份**（PC、Android、iOS）：GarlicSaves Priority Queue 會員可獲得 25 GB 空間線上保存加密存檔，無需 PlayStation Plus。檔案只傳送到 GarlicSaves，絕不會傳給索尼。
 - **選擇存檔**：下載頁面的「選擇存檔…」會顯示遊戲裡的存檔，只下載你想要的。**動畫指南**示範在 PS5 上的操作，頂部的**進度條**（Android 和 iOS 也有）顯示每一步。
-- **Save Editor** 頁面：Grand Theft Auto VI, V, Need for Speed Rivals, Hot Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher 3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4 和 PS5 存檔）。屬性、附 3D 圖片的全部物品、儲物箱、首領、技能，以及快速變更：無敵、無限彈藥、獎盃所需條件。每項變更都會列出，寫入前可以復原。以 [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) 和 [@alfizari](https://github.com/alfizari) 的編輯器為基礎；其餘為我們自製，見 [save-editors](../src-tauri/core/data/save-editors/README.md)。
+- **Save Editor** 頁面：Grand Theft Auto VI, V, Need for Speed Rivals, Hot Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher 3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 + remake), 5, 6, 7, Village, Requiem（PS4 和 PS5 存檔）。屬性、附 3D 圖片的全部物品、儲物箱、首領、技能，以及快速變更：無敵、無限彈藥、獎盃所需條件。每項變更都會列出，寫入前可以復原。以 [@sekhnat](https://github.com/sekhnat), [@Noxde](https://github.com/Noxde), [@NotHGM](https://github.com/NotHGM) 和 [@alfizari](https://github.com/alfizari) 的編輯器為基礎；其餘為我們自製，見 [save-editors](../src-tauri/core/data/save-editors/README.md)。
   - **GTA VI**：3D 顯示車庫裡的汽車（新增、改裝件、漆面、車牌），以及其他角色的外觀。**戰神**：可編輯屬性的符文。**血源詛咒**：血晶石、Gem Forge、聖杯。
   - **GTA V**：金錢、武器、服裝、809 輛載具（含 GTA 線上模式的載具）的噴漆與改裝件、任務、Strangers and Freaks、導演模式。
   - 收藏庫中的存檔按帳號和存檔位排列，並顯示 PS5 使用者的名稱。
@@ -249,13 +249,7 @@ Windows 安裝版、便攜版 exe 和 AppImage / `.deb` / macOS 會透過啟動�
 你需要讓 PS5 和電腦處於同一區域網，並擁有 GarlicSaves 帳號或用於本地 Oracle
 的已越獄 PS5。
 
-> **GarlicSaves 免費佇列：每位使用者每天 50 個任務（自 2026 年 12 月 15 日起）。**
-> GarlicSaves 於 12 月 12 日關閉了免費佇列，並於 12 月 15 日以每日上限的方式
-> 重新開放。佇列滿時會暫時關閉，之後自動重新開放：下載、上傳和說明頁面會即時
-> 顯示其狀態（關閉、開放或已滿，以及何時重新開放）。一天內超過 50 個任務時，
-> 應用會立即提示。付費的[優先佇列](https://garlicsaves.com/donate/priority)
-> 可跳過免費佇列及其上限，已越獄的 PS5 也可以改為生成金鑰（**設定 → Oracle →
-> 設定已越獄的 PS5…**）。
+> **GarlicSaves**: 免費佇列最多容納 500 個等待中的任務，由所有人共享。排滿後會關閉一段時間，然後自動重新開放。優先任務使用獨立佇列。配對和傳輸使用 PPR 金鑰：目前每 12 小時有 15 個免費。剩餘數量見 GarlicSaves 的 Account 頁面。雲空間包含在自動續訂的月度方案以及 65 天、4 個月和 1 年方案中。 [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## 快速開始
 

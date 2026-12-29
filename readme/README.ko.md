@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -62,7 +62,7 @@ PPR 키는 GarlicSaves 자원봉사 워커나 직접 가진 탈옥 PS5에서 받
 
 ## Enhanced가 더한 것
 
-GarlicTransfer 0.4.32과 비교한 내용입니다. Enhanced 버전은 GarlicTransfer의 번호를
+GarlicTransfer 0.4.35과 비교한 내용입니다. Enhanced 버전은 GarlicTransfer의 번호를
 따르면서 그 최신 버전보다 높게 유지되므로, 첫 버전은 **0.4.30**입니다.
 
 - **초보자를 위한 설계**
@@ -94,13 +94,10 @@ GarlicTransfer 0.4.32과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - 새 버전을 테스트하는 사람을 위한 도움말의 **테스터 모드**
   ([테스터 안내서](../tests/TESTING-COMMUNITY.md) 참고). Chromebook에서는 PS5가 Linux
   앱에 연결할 수 없다는 점을 알려 주고 Android 앱 링크를 보여 줍니다.
-- **GarlicSaves 무료 대기열 실시간 표시**: 다운로드, 업로드, 도움말 페이지의 한
-  줄이 무료 대기열이 닫힘·열림·가득 참 중 어떤 상태인지, 가득 찬 대기열이 언제
-  다시 열리는지 알려 주고, 다시 열리면 카드가 초록색이 됩니다. 닫혀 있는 동안에는
-  전송이 바로 멈추고 명확한 메시지가 나옵니다(Priority Queue 회원은 계속 진행).
-  하루 무료 작업 50개를 넘으면 기다리지 않고 바로 알려 줍니다.
-  **설정 → Oracle → 탈옥 PS5 설정…**은 도우미를 탈옥 PS5로 보내 키와 세이브
-  서비스를 테스트한 뒤 앱이 그쪽을 쓰도록 바꿉니다.
+- **GarlicSaves 무료 대기열 실시간 표시**: 다운로드, 업로드, 도움말 페이지의 한 줄이 무료 대기열이 닫힘·열림·가득 참 중
+  어떤 상태인지, 가득 찬 대기열이 언제 다시 열리는지 알려 주고, 다시 열리면 카드가 초록색이 됩니다. 닫혀 있는 동안에는 전송이 바로
+  멈추고 명확한 메시지가 나옵니다(Priority Queue 회원은 계속 진행). **설정 → Oracle → 탈옥 PS5 설정…**은
+  도우미를 탈옥 PS5로 보내 키와 세이브 서비스를 테스트한 뒤 앱이 그쪽을 쓰도록 바꿉니다.
 - **PS5를 찾을 수 없나요?** 도움말이 다섯 단계(PS5와 같은 네트워크, 방화벽, 빈
   포트, IPv6 링크 로컬, VPN)로 확인하고, 단계마다 초록·주황·빨강과 해당 조치를
   보여 주며, 입력한 주소의 PS5도 확인합니다. Windows에서는 **네트워크 복구**가
@@ -205,7 +202,7 @@ GarlicTransfer 0.4.32과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - **Save Editor** 페이지: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (PS4·PS5 세이브). 능력치, 3D 그림이 있는 모든
@@ -283,14 +280,10 @@ Windows 설치판, 휴대용 exe, AppImage / `.deb` / macOS는 시작할 때 나
 PS5와 PC가 같은 로컬 네트워크에 있어야 하고, GarlicSaves 계정이나 로컬 오라클용
 탈옥 PS5 중 하나가 필요합니다.
 
-> **GarlicSaves 무료 대기열: 사용자당 하루 50개 작업(2026년 12월 15일부터).**
-> GarlicSaves는 12월 12일에 무료 대기열을 닫았다가 12월 15일에 하루 한도를 두고
-> 다시 열었습니다. 가득 차면 잠시 닫혔다가 스스로 다시 열립니다. 다운로드,
-> 업로드, 도움말 페이지에서 그 상태(닫힘, 열림, 가득 참, 다시 열리는 시점)를
-> 실시간으로 보여 줍니다. 하루에 50개를 넘으면 앱이 바로 알려 줍니다. 유료
-> [Priority Queue](https://garlicsaves.com/donate/priority)는 무료 대기열과 그
-> 한도를 건너뛰고, 탈옥 PS5로 키를 만들 수도 있습니다(**설정 → Oracle → 탈옥 PS5
-> 설정…**).
+> **GarlicSaves**: 무료 대기열에는 모두 합쳐 최대 500개의 작업이 대기할 수 있습니다. 가득 차면 잠시 닫혔다가 저절로 다시
+> 열립니다. 우선 작업은 별도의 대기열을 사용합니다. 페어링과 전송에는 PPR 키가 필요합니다. 현재 12시간마다 15개가 무료입니다. 남은
+> 수는 GarlicSaves의 Account 페이지에 나옵니다. 클라우드는 자동 갱신되는 월간 요금제와 65일, 4개월, 1년 요금제에
+> 포함됩니다. [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## 빠른 시작
 

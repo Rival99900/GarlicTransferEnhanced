@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -64,7 +64,7 @@ GarlicSaves sau de la propria dumneavoastră PS5 cu jailbreak.
 
 ## Ce adaugă Enhanced
 
-Comparativ cu GarlicTransfer 0.4.32. Versiunile Enhanced urmează numerotarea
+Comparativ cu GarlicTransfer 0.4.35. Versiunile Enhanced urmează numerotarea
 GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima este
 **0.4.30**.
 
@@ -102,13 +102,12 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
   explică faptul că PS5 nu poate ajunge la aplicațiile Linux și oferă link către
   aplicația Android.
 - **Coada gratuită GarlicSaves în direct**: un rând pe paginile Descărcare,
-  Încărcare și Ajutor arată dacă coada gratuită este închisă, deschisă sau plină
-  și când se redeschide o coadă plină; cardurile devin verzi la redeschidere. Cât
-  timp este închisă, transferurile se opresc imediat cu un mesaj clar (membrii
-  Priority Queue continuă). Peste cele 50 de joburi gratuite pe zi, aplicația
-  spune asta imediat în loc să aștepte. **Setări → Oracle → Configurați un PS5 cu
-  jailbreak…** trimite helperul pe un PS5 cu jailbreak, îi testează cheile și
-  serviciile de salvări, apoi comută aplicația pe el.
+  Încărcare și Ajutor arată dacă coada gratuită este închisă, deschisă sau
+  plină și când se redeschide o coadă plină; cardurile devin verzi la
+  redeschidere. Cât timp este închisă, transferurile se opresc imediat cu un
+  mesaj clar (membrii Priority Queue continuă). **Setări → Oracle →
+  Configurați un PS5 cu jailbreak…** trimite helperul pe un PS5 cu jailbreak,
+  îi testează cheile și serviciile de salvări, apoi comută aplicația pe el.
 - **PS5 nu este găsită?** Ajutorul verifică în cinci pași (aceeași rețea ca PS5,
   firewall, porturi libere, IPv6 link-local, VPN), fiecare verde, portocaliu sau
   roșu cu acțiunea sa, precum și PS5 la adresa ei; în Windows, **Reparați
@@ -236,7 +235,7 @@ GarlicTransfer și rămân peste cea mai nouă versiune a lui, de aceea prima es
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -323,15 +322,13 @@ afișat la pornire sau din **Verificați actualizările** de jos din Setări.
 Aveți nevoie de un PS5 și un PC în aceeași rețea locală și fie de un cont
 GarlicSaves, fie de un PS5 cu jailbreak pentru oracolul local.
 
-> **Coada gratuită GarlicSaves: 50 de joburi pe zi per utilizator (din 15
-> decembrie 2026).** GarlicSaves și-a închis coada gratuită pe 12 decembrie și a
-> redeschis-o pe 15 decembrie cu o limită zilnică. Când este plină, se închide o
-> vreme și se redeschide singură: Descărcare, Încărcare și Ajutor îi arată starea
-> în direct (închisă, deschisă sau plină și când se redeschide). Peste 50 de
-> joburi într-o zi, aplicația spune asta imediat.
-> [Priority Queue](https://garlicsaves.com/donate/priority), cu plată, ocolește
-> coada gratuită și limita ei, iar un PS5 cu jailbreak poate genera cheile în loc
-> (**Setări → Oracle → Configurați un PS5 cu jailbreak…**).
+> **GarlicSaves**: Coada gratuită are loc pentru 500 de sarcini în așteptare,
+> împărțite între toți. Când se umple, se închide o vreme, apoi se redeschide
+> singură. Sarcinile prioritare folosesc o coadă separată. Asocierea și
+> transferurile folosesc chei PPR: deocamdată, 15 sunt gratuite la fiecare 12
+> ore. Pagina Account din GarlicSaves arată ce a rămas. Cloudul este inclus în
+> planul lunar cu reînnoire și în planurile de 65 de zile, 4 luni și 1 an.
+> [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## Pornire rapidă
 

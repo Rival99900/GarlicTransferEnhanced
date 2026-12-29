@@ -142,7 +142,7 @@
     <string name="help_title">Sådan bruger du GarlicTransfer Enhanced</string>
     <string name="help_intro">Kopiér gemte spil mellem din PS5 og denne telefon uden at jailbreake PS5\'en. Første gang følger du trinene i rækkefølge.</string>
     <string name="help_need_title">Det skal du bruge</string>
-    <string name="help_need_body">• Denne telefon og PS5\'en på samme wi-fi.\n• PS5\'en på startskærmen, med brugeren logget på PSN.\n• En GarlicSaves-nøgle: Indstillinger → Forbind GarlicSaves. GarlicSaves laver nøglerne til hver overførsel: 50 gratis jobs om dagen pr. bruger, eller ingen grænse med Priority Queue.\n• Root, kun for at uploade gemte spil til PS5\'en. Download virker uden root.</string>
+    <string name="help_need_body">• Denne telefon og PS5\'en på samme wi-fi.\n• PS5\'en på startskærmen, med brugeren logget på PSN.\n• En GarlicSaves-nøgle: Indstillinger → Forbind GarlicSaves. GarlicSaves laver nøglerne til hver overførsel.\n• Root, kun for at uploade gemte spil til PS5\'en. Download virker uden root.</string>
     <string name="help_find_title">Find din PS5</string>
     <string name="help_find_body">① Tryk på Søg efter konsoller.\n② Ikke fundet? Skriv PS5\'ens IP-adresse (på PS5\'en: Indstillinger → Netværk → Forbindelsesstatus → IPv4-adresse), og tryk på Tilføj.\n③ Tryk på din PS5.</string>
     <string name="help_browse_title">Download gemte spil</string>

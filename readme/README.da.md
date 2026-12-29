@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ eller fra din egen jailbreakede PS5.
 
 ## Det tilføjer Enhanced
 
-Sammenlignet med GarlicTransfer 0.4.32. Enhanced-versioner følger GarlicTransfers
+Sammenlignet med GarlicTransfer 0.4.35. Enhanced-versioner følger GarlicTransfers
 nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
 
 - **Lavet til begyndere**
@@ -106,9 +106,8 @@ nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
   gratiskøen er lukket, åben eller fuld, og hvornår en fuld kø åbner igen;
   kortene bliver grønne, når den åbner igen. Mens den er lukket, stopper
   overførsler med det samme med en klar besked (Priority Queue-medlemmer
-  fortsætter). Efter de 50 gratis jobs om dagen siger appen det med det samme i
-  stedet for at vente. **Indstillinger → Oracle → Opsæt en jailbreaket PS5…**
-  sender hjælperen til en jailbreaket PS5, tester dens nøgler og gemmetjenester og
+  fortsætter). **Indstillinger → Oracle → Opsæt en jailbreaket PS5…** sender
+  hjælperen til en jailbreaket PS5, tester dens nøgler og gemmetjenester og
   skifter derefter appen over til den.
 - **PS5'en bliver ikke fundet?** Hjælp tjekker i fem trin (samme netværk som
   PS5'en, firewall, ledige porte, IPv6 link-local, VPN), hvert grønt, orange eller
@@ -231,7 +230,7 @@ nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -318,15 +317,13 @@ beskeden ved start eller **Søg efter opdateringer** nederst i Indstillinger.
 Du skal bruge en PS5 og en pc på samme lokale netværk og enten en
 GarlicSaves-konto eller en jailbreaket PS5 til det lokale oracle.
 
-> **GarlicSaves' gratiskø: 50 jobs om dagen pr. bruger (siden 15. december
-> 2026).** GarlicSaves lukkede sin gratiskø den 12. december og åbnede den igen
-> den 15. december med en daglig grænse. Når den er fuld, lukker den et stykke
-> tid og åbner igen af sig selv: Hent, Upload og Hjælp viser dens tilstand live
-> (lukket, åben eller fuld, og hvornår den åbner igen). Efter 50 jobs på én dag
-> siger appen det med det samme. Den betalte
-> [Priority Queue](https://garlicsaves.com/donate/priority) springer gratiskøen og
-> dens grænse over, og en jailbreaket PS5 kan lave nøglerne i stedet
-> (**Indstillinger → Oracle → Opsæt en jailbreaket PS5…**).
+> **GarlicSaves**: Den gratis kø rummer op til 500 ventende job, som alle deler.
+> Når den er fuld, lukker den et stykke tid og åbner så af sig selv.
+> Prioriterede job bruger en separat kø. Parring og overførsler bruger
+> PPR-nøgler: indtil videre er 15 gratis hver 12. time. Siden Account hos
+> GarlicSaves viser, hvad der er tilbage. Skyen følger med månedsabonnementet,
+> der fornyes, og med abonnementerne på 65 dage, 4 måneder og 1 år. [Priority
+> Queue](https://garlicsaves.com/donate/priority).
 
 ## Hurtig start
 

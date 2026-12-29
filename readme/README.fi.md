@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -66,7 +66,7 @@ vapaaehtoisilta workereilta tai omalta jailbreakatulta PS5:ltäsi.
 
 ## Mitä Enhanced lisää
 
-Verrattuna GarlicTransfer 0.4.32:aan. Enhancedin versiot noudattavat
+Verrattuna GarlicTransfer 0.4.35:aan. Enhancedin versiot noudattavat
 GarlicTransferin numerointia ja pysyvät sen uusimman version yläpuolella, joten
 ensimmäinen on **0.4.30**.
 
@@ -105,13 +105,13 @@ ensimmäinen on **0.4.30**.
   [testaajan ohje](../tests/TESTING-COMMUNITY.md)); Chromebookilla sovellus kertoo,
   ettei PS5 tavoita Linux-sovelluksia, ja ohjaa Android-sovellukseen.
 - **GarlicSavesin ilmainen jono reaaliajassa**: rivi Lataus-, Lähetys- ja
-  Ohje-sivuilla kertoo, onko ilmainen jono suljettu, auki vai täynnä, ja milloin
-  täysi jono avautuu uudelleen; kortit muuttuvat vihreiksi, kun se avautuu.
-  Kun jono on suljettu, siirrot pysähtyvät heti selkeällä viestillä (Priority
-  Queue -jäsenet jatkavat). Kun päivän 50 ilmaista työtä on käytetty, sovellus
-  kertoo sen heti eikä jää odottamaan. **Asetukset → Oracle → Määritä
-  jailbreakattu PS5…** lähettää apuohjelman jailbreakatulle PS5:lle, testaa sen
-  avaimet ja tallennuspalvelut ja vaihtaa sitten sovelluksen käyttämään sitä.
+  Ohje-sivuilla kertoo, onko ilmainen jono suljettu, auki vai täynnä, ja
+  milloin täysi jono avautuu uudelleen; kortit muuttuvat vihreiksi, kun se
+  avautuu. Kun jono on suljettu, siirrot pysähtyvät heti selkeällä viestillä
+  (Priority Queue -jäsenet jatkavat). **Asetukset → Oracle → Määritä
+  jailbreakattu PS5…** lähettää apuohjelman jailbreakatulle PS5:lle, testaa
+  sen avaimet ja tallennuspalvelut ja vaihtaa sitten sovelluksen käyttämään
+  sitä.
 - **PS5:tä ei löydy?** Ohje tarkistaa viidessä vaiheessa (sama verkko kuin PS5:llä,
   palomuuri, vapaat portit, IPv6 link-local, VPN), kukin vihreänä, oranssina tai
   punaisena omine toimintoineen, sekä PS5:n sen osoitteessa; Windowsissa
@@ -238,7 +238,7 @@ ensimmäinen on **0.4.30**.
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -328,15 +328,13 @@ käynnistyksen yhteydessä näkyvästä kehotteesta tai Asetusten alareunan kohd
 Tarvitset PS5:n ja tietokoneen samassa lähiverkossa sekä joko GarlicSaves-tilin
 tai jailbreakatun PS5:n paikallista oraakkelia varten.
 
-> **GarlicSavesin ilmainen jono: 50 työtä päivässä käyttäjää kohden (15.12.2026
-> alkaen).** GarlicSaves sulki ilmaisen jononsa 12. joulukuuta ja avasi sen
-> uudelleen 15. joulukuuta päivärajalla. Kun jono on täynnä, se sulkeutuu
-> hetkeksi ja avautuu itsestään: Lataus, Lähetys ja Ohje näyttävät sen tilan
-> reaaliajassa (suljettu, auki tai täynnä, ja milloin se avautuu). Kun päivän 50
-> työtä on käytetty, sovellus kertoo sen heti. Maksullinen
-> [Priority Queue](https://garlicsaves.com/donate/priority) ohittaa ilmaisen
-> jonon ja sen rajan, ja jailbreakattu PS5 voi tehdä avaimet sen sijaan
-> (**Asetukset → Oracle → Määritä jailbreakattu PS5…**).
+> **GarlicSaves**: Ilmaiseen jonoon mahtuu enintään 500 odottavaa työtä,
+> yhteisesti kaikille. Kun se täyttyy, se sulkeutuu hetkeksi ja avautuu taas
+> itsestään. Etuoikeutetut työt käyttävät erillistä jonoa. Pariliitos ja siirrot
+> käyttävät PPR-avaimia: toistaiseksi 15 on ilmaisia 12 tunnin välein.
+> GarlicSavesin Account-sivu näyttää, mitä on jäljellä. Pilvi kuuluu uusiutuvaan
+> kuukausitilaukseen sekä 65 päivän, 4 kuukauden ja 1 vuoden tilauksiin.
+> [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## Pika-aloitus
 

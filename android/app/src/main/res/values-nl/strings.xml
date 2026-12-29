@@ -142,7 +142,7 @@
     <string name="help_title">GarlicTransfer Enhanced gebruiken</string>
     <string name="help_intro">Kopieer saves tussen je PS5 en deze telefoon, zonder de PS5 te jailbreaken. Volg de eerste keer de stappen in volgorde.</string>
     <string name="help_need_title">Wat je nodig hebt</string>
-    <string name="help_need_body">• Deze telefoon en de PS5 op dezelfde wifi.\n• De PS5 op het startscherm, met de gebruiker aangemeld bij PSN.\n• Een GarlicSaves-sleutel: Instellingen → GarlicSaves koppelen. GarlicSaves maakt de sleutels van elke overdracht: 50 gratis taken per dag per gebruiker, of geen limiet met de Priority Queue.\n• Root, alleen om saves naar de PS5 te uploaden. Downloaden werkt zonder root.</string>
+    <string name="help_need_body">• Deze telefoon en de PS5 op dezelfde wifi.\n• De PS5 op het startscherm, met de gebruiker aangemeld bij PSN.\n• Een GarlicSaves-sleutel: Instellingen → GarlicSaves koppelen. GarlicSaves maakt de sleutels van elke overdracht.\n• Root, alleen om saves naar de PS5 te uploaden. Downloaden werkt zonder root.</string>
     <string name="help_find_title">Vind je PS5</string>
     <string name="help_find_body">① Tik op Consoles zoeken.\n② Niet gevonden? Typ het IP-adres van de PS5 (op de PS5: Instellingen → Netwerk → Verbindingsstatus → IPv4-adres) en tik op Toevoegen.\n③ Tik op je PS5.</string>
     <string name="help_browse_title">Saves downloaden</string>

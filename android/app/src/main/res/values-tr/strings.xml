@@ -142,7 +142,7 @@
     <string name="help_title">GarlicTransfer Enhanced nasıl kullanılır</string>
     <string name="help_intro">PS5\'inizle bu telefon arasında, PS5\'e jailbreak yapmadan kayıt kopyalayın. İlk seferde adımları sırayla izleyin.</string>
     <string name="help_need_title">Gerekenler</string>
-    <string name="help_need_body">• Bu telefon ve PS5 aynı Wi-Fi\'da.\n• PS5 ana ekranda, kullanıcısı PSN\'de oturum açmış.\n• Bir GarlicSaves anahtarı: Ayarlar → GarlicSaves\'i bağla. GarlicSaves her aktarımın anahtarlarını üretir: kullanıcı başına günde 50 ücretsiz iş veya Priority Queue ile sınırsız.\n• Root, yalnızca PS5\'e kayıt göndermek için. İndirme root olmadan çalışır.</string>
+    <string name="help_need_body">• Bu telefon ve PS5 aynı Wi-Fi\'da.\n• PS5 ana ekranda, kullanıcısı PSN\'de oturum açmış.\n• Bir GarlicSaves anahtarı: Ayarlar → GarlicSaves\'i bağla. GarlicSaves her aktarımın anahtarlarını üretir.\n• Root, yalnızca PS5\'e kayıt göndermek için. İndirme root olmadan çalışır.</string>
     <string name="help_find_title">PS5\'inizi bulun</string>
     <string name="help_find_body">① Konsolları ara\'ya dokunun.\n② Bulunamadı mı? PS5\'in IP adresini yazın (PS5\'te: Ayarlar → Ağ → Bağlantı durumu → IPv4 adresi), sonra Ekle\'ye dokunun.\n③ PS5\'inize dokunun.</string>
     <string name="help_browse_title">Kayıtları indirin</string>

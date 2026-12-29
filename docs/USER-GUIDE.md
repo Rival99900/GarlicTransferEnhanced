@@ -100,7 +100,7 @@ remote oracle is off.
 
 **Settings → GarlicSaves Priority Queue** shows, for the authorized
 installation, whether your GarlicSaves account has priority (priority jobs
-start before the free queue), the plan (monthly or one-time), the days left,
+start before the free queue), the plan (with or without the cloud), the days left,
 the end date, automatic renewal and the next renewal. **Get priority** and
 **Renew priority** open the GarlicSaves priority page, **Manage or cancel**
 opens your GarlicSaves account page, where a monthly plan is cancelled. Both
@@ -284,19 +284,22 @@ records an edited GTA VI story slot sent back to the console, and the save layou
 
 ## Cloud backups
 
-For members of the GarlicSaves Priority Queue, signed in to GarlicSaves in the app. The
+For the GarlicSaves plans that have the cloud (monthly with automatic renewal, 65 days, 4 months
+and 1 year), signed in to GarlicSaves in the app. The 24-hour and 30-day passes give priority
+without the cloud: the card says so. The
 files are kept on GarlicSaves, not on the servers of Sony, and need no PlayStation Plus.
 
-- **Send**: in the **Library**, right-click a game or a save, or open its **Actions**, then
-  **Upload to cloud**. The save goes as it is, encrypted for your PS5 account, and is named
-  after its game (`Astro Bot - PPSA21567`).
-- **Cloud backups**, under the list, shows the space used out of 25 GB and each backup.
+- **Send**: in the **Cloud backups** card, under the **Library**, the games of this PC are listed by
+  account with their size. Tick one or several, then send them. A right-click on a game in the
+  Library (**Upload to cloud**) does the same. A save goes as it is, encrypted for your PS5
+  account, and is named after its game (`Astro Bot - PPSA21567`).
+- **Cloud backups** also shows the space used out of 25 GB and each backup.
   **Restore** checks the game and the account, keeps a copy of the files it replaces, then
   asks whether to send the game to the PS5. **Delete** cannot be undone.
 - **Save as a file** keeps a backup on this PC. It is the only choice for a file you added on
   the website: the app does not know which save it holds.
-- The card is always there. When it is empty, it says why: not signed in, not a member, key
-  refused, another server, no connection.
+- The card is always there. When it is empty, it says why: not signed in, not a member, a plan without
+  the cloud, key refused, another server, no connection.
 - **Android**: the same card is at the top of the **Library**. **iOS**: **Saves** →
   **Cloud backups**; a restored save comes back among the encrypted saves, ready for the
   upload to the PS5.
@@ -308,14 +311,17 @@ VI and V, Need for Speed Rivals and Hot Pursuit Remastered, God of War (2018), R
 with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
 Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Wuchang: Fallen
-Feathers, Hogwarts Legacy, fifteen Assassin's Creed games, 7 Days to Die, The Witcher 3,
+Feathers, Hogwarts Legacy, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise, Onimusha 2,
+Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 and 2, FighterZ, PixelJunk Monsters 2, fifteen Assassin's Creed games, 7 Days to Die, The Witcher 3,
 Devil May Cry 1 to 3 (HD Collection) and 4 Special Edition, GTA: The Trilogy and twelve Resident Evil games.
 Devil May Cry 5, DmC, Need for Speed Payback, Heat and Unbound and the three Assassin's
 Creed Chronicles are listed but locked:
-nobody has published their key yet. Where each editor comes from:
+nobody has published their key yet. So are Dragon Ball: Sparking! ZERO, and The Breakers and
+Gekishin Squadra, whose progress is on their servers. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
-1. Pick a game. The search field also takes a short name (`GTA 5`) or a title ID.
+1. Pick a game. There are twenty on a page: the buttons at the top show one saga, or only the
+   games that can be edited. The search field also takes a short name (`GTA 5`) or a title ID.
 2. **From your Library** lists the saves of that game. **Decrypt and edit**
    decrypts one, as the Decrypt button of the Library does, and opens it.
    **Already decrypted** opens a decrypted file (`userdata0001`, `memory.dat`,
@@ -427,6 +433,26 @@ pages of their authors.
 - **Teleport** moves you to a Floo Flame when the save is loaded. It is not offered
   for a save made inside a dungeon.
 - **Every talent** gives the 48 of them, when the game only gives points for 36.
+
+### Kingdom Come: Deliverance I and II
+
+- Open the folder `playline0`, or one `.whs` file: each save is listed (main saves, autosaves, save on exit).
+- Groschen are counted in tenths: 10 is one groschen.
+- What is worn or held apart can be repaired but not removed, because something else can point at it.
+- The alchemy recipes are not offered: adding them from the save can crash the second game.
+
+### Palworld
+
+- Open the folder `SaveData`: the world, its players, its settings and the map go together.
+- **God mode** sets the rules of the world to 0% of damage, stamina, hunger and wear. They need the
+  file `WorldOption`: change one setting of the world in the game if it is missing.
+- A new weapon or armor needs a free place in the bag.
+
+### Dragon Ball Z: Kakarot
+
+- The game adds its own lock to its saves. Its key is in the PC version: when the page asks for it,
+  choose `AT-Win64-Shipping.exe` (folder `AT\Binaries\Win64`). The key stays on this computer, and
+  the page does not ask again.
 
 ### 7 Days to Die
 

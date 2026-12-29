@@ -142,7 +142,7 @@
     <string name="help_title">Slik bruker du GarlicTransfer Enhanced</string>
     <string name="help_intro">Kopier lagrede spill mellom PS5-en og denne telefonen uten å jailbreake PS5-en. Første gang følger du trinnene i rekkefølge.</string>
     <string name="help_need_title">Dette trenger du</string>
-    <string name="help_need_body">• Denne telefonen og PS5-en på samme Wi-Fi.\n• PS5-en på startskjermen, med brukeren logget på PSN.\n• En GarlicSaves-nøkkel: Innstillinger → Koble til GarlicSaves. GarlicSaves lager nøklene til hver overføring: 50 gratis jobber om dagen per bruker, eller ingen grense med Priority Queue.\n• Root, bare for å laste opp lagrede spill til PS5-en. Nedlasting virker uten root.</string>
+    <string name="help_need_body">• Denne telefonen og PS5-en på samme Wi-Fi.\n• PS5-en på startskjermen, med brukeren logget på PSN.\n• En GarlicSaves-nøkkel: Innstillinger → Koble til GarlicSaves. GarlicSaves lager nøklene til hver overføring.\n• Root, bare for å laste opp lagrede spill til PS5-en. Nedlasting virker uten root.</string>
     <string name="help_find_title">Finn PS5-en din</string>
     <string name="help_find_body">① Trykk på Søk etter konsoller.\n② Ikke funnet? Skriv inn IP-adressen til PS5-en (på PS5-en: Innstillinger → Nettverk → Tilkoblingsstatus → IPv4-adresse), og trykk på Legg til.\n③ Trykk på PS5-en din.</string>
     <string name="help_browse_title">Last ned lagrede spill</string>

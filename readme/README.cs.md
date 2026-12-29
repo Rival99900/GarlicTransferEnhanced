@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicSaves nebo z vaší vlastní PS5 s jailbreakem.
 
 ## Co přidává Enhanced
 
-Ve srovnání s GarlicTransfer 0.4.32. Verze Enhanced sledují číslování
+Ve srovnání s GarlicTransfer 0.4.35. Verze Enhanced sledují číslování
 GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první verze
 **0.4.30**.
 
@@ -99,14 +99,13 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
 - **Režim testera** v Nápovědě pro ty, kdo testují nové verze (viz
   [list testera](../tests/TESTING-COMMUNITY.md)); na Chromebooku aplikace vysvětlí,
   že PS5 se k linuxovým aplikacím nedostane, a odkáže na aplikaci pro Android.
-- **Bezplatná fronta GarlicSaves živě**: řádek na stránkách Stahování, Nahrávání a
-  Nápověda ukazuje, zda je bezplatná fronta zavřená, otevřená nebo plná a kdy se
-  plná fronta znovu otevře; karty zezelenají, když se znovu otevře. Dokud je
-  zavřená, přenosy se hned zastaví s jasnou zprávou (členové Priority Queue
-  pokračují). Po 50 bezplatných úlohách za den to aplikace řekne hned místo
-  čekání. **Nastavení → Oracle → Nastavit PS5 s jailbreakem…** pošle pomocníka do
-  PS5 s jailbreakem, otestuje její klíče a služby uložených her a pak na ni
-  aplikaci přepne.
+- **Bezplatná fronta GarlicSaves živě**: řádek na stránkách Stahování,
+  Nahrávání a Nápověda ukazuje, zda je bezplatná fronta zavřená, otevřená nebo
+  plná a kdy se plná fronta znovu otevře; karty zezelenají, když se znovu
+  otevře. Dokud je zavřená, přenosy se hned zastaví s jasnou zprávou (členové
+  Priority Queue pokračují). **Nastavení → Oracle → Nastavit PS5 s
+  jailbreakem…** pošle pomocníka do PS5 s jailbreakem, otestuje její klíče a
+  služby uložených her a pak na ni aplikaci přepne.
 - **PS5 se nenašla?** Nápověda kontroluje v pěti krocích (stejná síť jako PS5,
   brána firewall, volné porty, IPv6 link-local, VPN), každý zeleně, oranžově nebo
   červeně s příslušnou akcí, a také PS5 na její adrese; ve Windows **Opravit síť**
@@ -231,7 +230,7 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -318,14 +317,13 @@ spuštění nebo přes **Zkontrolovat aktualizace** dole v Nastavení.
 Potřebujete PS5 a počítač ve stejné místní síti a buď účet GarlicSaves, nebo PS5
 s jailbreakem pro místní orákulum.
 
-> **Bezplatná fronta GarlicSaves: 50 úloh denně na uživatele (od 15. prosince
-> 2026).** GarlicSaves 12. prosince bezplatnou frontu zavřelo a 15. prosince ji
-> znovu otevřelo s denním limitem. Když je plná, na chvíli se zavře a sama se
-> znovu otevře: Stahování, Nahrávání a Nápověda ukazují její stav živě (zavřená,
-> otevřená nebo plná a kdy se znovu otevře). Po 50 úlohách za den to aplikace
-> řekne hned. Placená [Priority Queue](https://garlicsaves.com/donate/priority)
-> bezplatnou frontu i její limit přeskočí a klíče může místo toho vytvořit PS5 s
-> jailbreakem (**Nastavení → Oracle → Nastavit PS5 s jailbreakem…**).
+> **GarlicSaves**: Do bezplatné fronty se vejde až 500 čekajících úloh, společně
+> pro všechny. Když se zaplní, na chvíli se zavře a pak se sama otevře.
+> Prioritní úlohy používají samostatnou frontu. Párování a přenosy používají
+> klíče PPR: zatím je 15 zdarma každých 12 hodin. Stránka Account na GarlicSaves
+> ukazuje, kolik zbývá. Cloud patří k měsíčnímu plánu s obnovováním a k plánům
+> na 65 dní, 4 měsíce a 1 rok. [Priority
+> Queue](https://garlicsaves.com/donate/priority).
 
 ## Rychlý start
 

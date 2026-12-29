@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ vrijwillige workers van GarlicSaves of van je eigen gejailbreakte PS5.
 
 ## Wat Enhanced toevoegt
 
-Vergeleken met GarlicTransfer 0.4.32. Versies van Enhanced volgen de nummering
+Vergeleken met GarlicTransfer 0.4.35. Versies van Enhanced volgen de nummering
 van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerste
 **0.4.30**.
 
@@ -103,14 +103,13 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
 - **Testermodus** in Help voor wie nieuwe versies test (zie het
   [testerblad](../tests/TESTING-COMMUNITY.md)); op een Chromebook legt de app uit
   dat de PS5 Linux-apps niet kan bereiken en verwijst naar de Android-app.
-- **Gratis GarlicSaves-wachtrij live**: een regel op Downloaden, Uploaden en Help
-  zegt of de gratis wachtrij gesloten, open of vol is, en wanneer een volle weer
-  opengaat; de kaarten worden groen als hij weer opengaat. Zolang hij gesloten
-  is, stoppen overdrachten meteen met een duidelijke melding (Priority
-  Queue-leden gaan door). Na de 50 gratis jobs per dag zegt de app dat meteen in
-  plaats van te wachten. **Instellingen → Oracle → Een gejailbreakte PS5
-  instellen…** stuurt de helper naar een gejailbreakte PS5, test de sleutels en
-  savediensten en schakelt de app er dan naar over.
+- **Gratis GarlicSaves-wachtrij live**: een regel op Downloaden, Uploaden en
+  Help zegt of de gratis wachtrij gesloten, open of vol is, en wanneer een
+  volle weer opengaat; de kaarten worden groen als hij weer opengaat. Zolang
+  hij gesloten is, stoppen overdrachten meteen met een duidelijke melding
+  (Priority Queue-leden gaan door). **Instellingen → Oracle → Een
+  gejailbreakte PS5 instellen…** stuurt de helper naar een gejailbreakte PS5,
+  test de sleutels en savediensten en schakelt de app er dan naar over.
 - **De PS5 wordt niet gevonden?** Help controleert in vijf stappen (hetzelfde
   netwerk als de PS5, firewall, vrije poorten, IPv6 link-local, VPN), elk groen,
   oranje of rood met de bijbehorende actie, en de PS5 op zijn adres; op Windows
@@ -239,7 +238,7 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -328,15 +327,13 @@ melding bij het starten of **Op updates controleren** onderaan Instellingen.
 Je hebt een PS5 en een pc in hetzelfde lokale netwerk nodig, en een
 GarlicSaves-account of een gejailbreakte PS5 voor het lokale oracle.
 
-> **Gratis GarlicSaves-wachtrij: 50 jobs per dag per gebruiker (sinds 15 december
-> 2026).** GarlicSaves sloot zijn gratis wachtrij op 12 december en opende hem
-> op 15 december weer met een daglimiet. Als hij vol is, sluit hij even en gaat
-> vanzelf weer open: Downloaden, Uploaden en Help tonen live de status (gesloten,
-> open of vol, en wanneer hij weer opengaat). Na 50 jobs op een dag zegt de app
-> dat meteen. De betaalde [Priority Queue](https://garlicsaves.com/donate/priority)
-> slaat de gratis wachtrij en de limiet over, en een gejailbreakte PS5 kan de
-> sleutels in plaats daarvan maken (**Instellingen → Oracle → Een gejailbreakte
-> PS5 instellen…**).
+> **GarlicSaves**: De gratis wachtrij heeft plaats voor 500 wachtende taken,
+> voor iedereen samen. Als ze vol is, sluit ze een tijdje en gaat daarna vanzelf
+> weer open. Taken met voorrang gebruiken een aparte wachtrij. Koppelen en
+> overzetten gebruiken PPR-sleutels: voorlopig zijn er 15 gratis per 12 uur. De
+> pagina Account van GarlicSaves toont wat er over is. De cloud hoort bij het
+> maandplan met verlenging en bij de plannen van 65 dagen, 4 maanden en 1 jaar.
+> [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## Snel aan de slag
 

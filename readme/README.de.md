@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -66,7 +66,7 @@ PS5.
 
 ## Was Enhanced hinzufügt
 
-Im Vergleich zu GarlicTransfer 0.4.32. Enhanced-Versionen folgen der Nummerierung
+Im Vergleich zu GarlicTransfer 0.4.35. Enhanced-Versionen folgen der Nummerierung
 von GarlicTransfer und bleiben über dessen neuester Version, deshalb ist die
 erste **0.4.30**.
 
@@ -108,10 +108,9 @@ erste **0.4.30**.
   Android-App.
 - **Kostenlose GarlicSaves-Warteschlange live**: eine Zeile auf Download,
   Upload und Hilfe zeigt, ob die kostenlose Warteschlange geschlossen, offen
-  oder voll ist und wann eine volle wieder öffnet; die Karten werden grün, wenn
-  sie wieder öffnet. Solange sie geschlossen ist, stoppen Übertragungen sofort
-  mit einer klaren Meldung (Priority-Queue-Mitglieder machen weiter). Nach den
-  50 kostenlosen Jobs pro Tag sagt die App das sofort, statt zu warten.
+  oder voll ist und wann eine volle wieder öffnet; die Karten werden grün,
+  wenn sie wieder öffnet. Solange sie geschlossen ist, stoppen Übertragungen
+  sofort mit einer klaren Meldung (Priority-Queue-Mitglieder machen weiter).
   **Einstellungen → Oracle → Gejailbreakte PS5 einrichten…** sendet den Helper
   an eine gejailbreakte PS5, testet ihre Schlüssel und Spielstanddienste und
   stellt die App dann darauf um.
@@ -249,7 +248,7 @@ erste **0.4.30**.
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -341,17 +340,13 @@ Einstellungen.
 Sie brauchen eine PS5 und einen PC im selben lokalen Netzwerk sowie entweder
 ein GarlicSaves-Konto oder eine gejailbreakte PS5 für das lokale Oracle.
 
-> **Kostenlose GarlicSaves-Warteschlange: 50 Jobs pro Tag und Benutzer (seit
-> 15. Dezember 2026).** GarlicSaves hat seine kostenlose Warteschlange am
-> 12. Dezember geschlossen und am 15. Dezember mit einem Tageslimit wieder
-> geöffnet. Ist sie voll, schließt sie eine Weile und öffnet von selbst wieder:
-> Download, Upload und Hilfe zeigen ihren Zustand live (geschlossen, offen oder
-> voll, und wann sie wieder öffnet). Nach 50 Jobs an einem Tag sagt die App das
-> sofort. Die kostenpflichtige
-> [Priority Queue](https://garlicsaves.com/donate/priority) überspringt die
-> kostenlose Warteschlange und ihr Limit, und eine gejailbreakte PS5 kann die
-> Schlüssel stattdessen erzeugen (**Einstellungen → Oracle → Gejailbreakte PS5
-> einrichten…**).
+> **GarlicSaves**: Die kostenlose Warteschlange fasst bis zu 500 wartende Jobs,
+> für alle zusammen. Ist sie voll, schließt sie eine Weile und öffnet von selbst
+> wieder. Prioritätsjobs nutzen eine eigene Warteschlange. Kopplung und
+> Übertragungen nutzen PPR-Schlüssel: Zurzeit sind 15 alle 12 Stunden kostenlos.
+> Die Seite Account von GarlicSaves zeigt, was übrig ist. Die Cloud gehört zum
+> Monatsabo mit Verlängerung und zu den Angeboten für 65 Tage, 4 Monate und 1
+> Jahr. [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## Schnellstart
 

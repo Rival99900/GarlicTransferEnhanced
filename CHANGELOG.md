@@ -6,6 +6,42 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.7.1 (based on GarlicTransfer 0.4.35)
+
+### Additions
+- Save Editor, eleven more games, 68 in all, each one with a test on a save made from nothing:
+  - Kingdom Come: Deliverance I and II (`kingdom_come.rs`): the container of PS5 and PC saves
+    (their checksum was found in real ones), a tree opened only on the way to what changes, and
+    the bag of the first game, which nobody had described;
+  - Palworld (`palworld.rs`): the world, the player, the rules and the map change together, and
+    nothing is written before all of them open again. `gvas.rs` now reads Unreal Engine 5
+    (places in double numbers, identifiers in maps, properties inside lists of bytes);
+  - Monster Hunter Rise (`monster_hunter_rise.rs`) and Onimusha 2 (`onimusha_2.rs`), on the RE
+    Engine reader;
+  - Dragon Ball Z: Kakarot (`kakarot.rs`): AES-256 with the key of the player's own PC version;
+  - Dragon Ball Xenoverse 1 and 2 (`xenoverse.rs`), FighterZ (`fighterz.rs`);
+  - Immortals Fenyx Rising (`anvil/`, whose blocks can also be packed with Mermaid);
+  - PixelJunk Monsters 2 (`pixeljunk.rs`): a .NET binary save.
+- Dragon Ball: Sparking! ZERO, The Breakers and Gekishin Squadra: listed as locked, with the reason.
+- Home of the Save Editor: twenty games a page, sagas, open or locked. Only the cards of the page
+  are built.
+
+### Modifications
+- Cloud backups (`cloud_backups.ts`): the games of this PC in one list, by account, several at a
+  time. `garlic.rs` says whether a plan has the cloud.
+- Priority Queue card (`priority_queue_view.ts`): the plans of 28 December 2026.
+- Devil May Cry 4: vitality up to 20,000, endless vitality (to try), shop orbs. Devil May Cry 3: shop.
+- Packages: the English texts are kept once for the 25 languages (`scripts/build-ui.mjs`), the
+  names of the games go with the other tables (`core/build.rs`), and the animated guides are
+  encoded again (`tools/guide-pictures`).
+- GarlicTransfer 0.4.33 to 0.4.35: usage limits of GarlicSaves, user registry, console settings.
+
+### Fixes
+- Upload: "Copy Console Settings" stops the transfer (`dt_source.py`, Android, iOS).
+- Save Editor, Library: "Xenoverse 2" is not a save of "Xenoverse".
+- `identity-check.yml`: `android-core` was skipped after a push, because its condition only
+  accepted a manual run.
+
 ## 0.7.0 (based on GarlicTransfer 0.4.32)
 
 ### Additions

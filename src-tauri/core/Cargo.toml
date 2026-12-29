@@ -1,6 +1,6 @@
 [package]
 name = "gte-core"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2021"
 license = "GPL-3.0"
 description = "GarlicTransfer Enhanced: settings, library, transfers and save editors, without any window code"
@@ -40,6 +40,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [build-dependencies]
 brotli = "9"
+flate2 = "1"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

@@ -142,7 +142,7 @@
     <string name="help_title">Cómo usar GarlicTransfer Enhanced</string>
     <string name="help_intro">Copia partidas entre tu PS5 y este teléfono sin hacer jailbreak a la PS5. La primera vez, sigue los pasos en orden.</string>
     <string name="help_need_title">Qué necesitas</string>
-    <string name="help_need_body">• Este teléfono y la PS5 en la misma Wi-Fi.\n• La PS5 en la pantalla de inicio, con su usuario conectado a PSN.\n• Una clave de GarlicSaves: Ajustes → Conectar GarlicSaves. GarlicSaves crea las claves de cada transferencia: 50 trabajos gratis al día por usuario, o sin límite con la Priority Queue.\n• Root, solo para subir partidas a la PS5. Descargar funciona sin root.</string>
+    <string name="help_need_body">• Este teléfono y la PS5 en la misma Wi-Fi.\n• La PS5 en la pantalla de inicio, con su usuario conectado a PSN.\n• Una clave de GarlicSaves: Ajustes → Conectar GarlicSaves. GarlicSaves crea las claves de cada transferencia.\n• Root, solo para subir partidas a la PS5. Descargar funciona sin root.</string>
     <string name="help_find_title">Encuentra tu PS5</string>
     <string name="help_find_body">① Toca Buscar consolas.\n② ¿No aparece? Escribe la dirección IP de la PS5 (en la PS5: Ajustes → Red → Estado de la conexión → Dirección IPv4) y toca Añadir.\n③ Toca tu PS5.</string>
     <string name="help_browse_title">Descarga partidas</string>

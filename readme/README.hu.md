@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -66,7 +66,7 @@ GarlicSaves önkéntes workereitől vagy a saját jailbreakelt PS5-jéről érke
 
 ## Amit az Enhanced hozzáad
 
-A GarlicTransfer 0.4.32-hoz képest. Az Enhanced verziói a GarlicTransfer
+A GarlicTransfer 0.4.35-hoz képest. Az Enhanced verziói a GarlicTransfer
 számozását követik, és mindig a legújabb verziója fölött maradnak, ezért az első a
 **0.4.30**.
 
@@ -104,14 +104,14 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   [tesztelői lapot](../tests/TESTING-COMMUNITY.md)); Chromebookon az alkalmazás
   elmagyarázza, hogy a PS5 nem éri el a Linux-alkalmazásokat, és az Android
   alkalmazásra mutat.
-- **A GarlicSaves ingyenes sora élőben**: egy sor a Letöltés, Feltöltés és Súgó
-  oldalon jelzi, hogy az ingyenes sor zárva, nyitva vagy tele van-e, és mikor nyit
-  újra egy teli sor; a kártyák zöldre váltanak, amikor újra megnyílik. Amíg zárva
-  van, az átvitelek azonnal leállnak egy érthető üzenettel (a Priority Queue tagjai
-  folytatják). A napi 50 ingyenes feladat után az alkalmazás azonnal szól, ahelyett
-  hogy várna. A **Beállítások → Oracle → Jailbreakelt PS5 beállítása…** elküldi a
-  segédprogramot egy jailbreakelt PS5-re, teszteli a kulcsait és mentési
-  szolgáltatásait, majd átállítja rá az alkalmazást.
+- **A GarlicSaves ingyenes sora élőben**: egy sor a Letöltés, Feltöltés és
+  Súgó oldalon jelzi, hogy az ingyenes sor zárva, nyitva vagy tele van-e, és
+  mikor nyit újra egy teli sor; a kártyák zöldre váltanak, amikor újra
+  megnyílik. Amíg zárva van, az átvitelek azonnal leállnak egy érthető
+  üzenettel (a Priority Queue tagjai folytatják). A **Beállítások → Oracle →
+  Jailbreakelt PS5 beállítása…** elküldi a segédprogramot egy jailbreakelt
+  PS5-re, teszteli a kulcsait és mentési szolgáltatásait, majd átállítja rá az
+  alkalmazást.
 - **Nem található a PS5?** A Súgó öt lépésben ellenőriz (ugyanaz a hálózat, mint a
   PS5-é, tűzfal, szabad portok, IPv6 link-local, VPN), mindegyik zöld, narancs vagy
   piros a hozzá tartozó művelettel, és ellenőrzi a PS5-öt a címén; Windowson a
@@ -238,7 +238,7 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -331,15 +331,13 @@ gombbal.
 Szüksége van egy PS5-re és egy számítógépre ugyanazon a helyi hálózaton, valamint
 egy GarlicSaves-fiókra vagy egy jailbreakelt PS5-re a helyi orákulumhoz.
 
-> **A GarlicSaves ingyenes sora: felhasználónként napi 50 feladat (2026. december
-> 15. óta).** A GarlicSaves december 12-én bezárta az ingyenes sorát, és december
-> 15-én napi korláttal újra megnyitotta. Ha megtelik, egy időre bezár, majd magától
-> újra megnyílik: a Letöltés, Feltöltés és Súgó oldal élőben mutatja az állapotát
-> (zárva, nyitva vagy tele, és mikor nyit újra). Napi 50 feladat után az alkalmazás
-> azonnal szól. A fizetős [Priority Queue](https://garlicsaves.com/donate/priority)
-> átugorja az ingyenes sort és a korlátját, egy jailbreakelt PS5 pedig ehelyett
-> előállíthatja a kulcsokat (**Beállítások → Oracle → Jailbreakelt PS5
-> beállítása…**).
+> **GarlicSaves**: Az ingyenes sorban legfeljebb 500 feladat várakozhat,
+> mindenkié közösen. Ha megtelik, egy időre bezár, majd magától újra kinyit. Az
+> elsőbbségi feladatok külön sort használnak. A párosítás és az átvitelek
+> PPR-kulcsokat használnak: egyelőre 12 óránként 15 ingyenes. A GarlicSaves
+> Account oldala mutatja, mennyi maradt. A felhő a megújuló havi csomaghoz,
+> valamint a 65 napos, 4 hónapos és 1 éves csomaghoz jár. [Priority
+> Queue](https://garlicsaves.com/donate/priority).
 
 ## Gyors kezdés
 

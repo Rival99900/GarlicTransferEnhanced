@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -67,7 +67,7 @@ jailbreak.
 
 ## Lo que añade Enhanced
 
-Comparado con GarlicTransfer 0.4.32. Las versiones de Enhanced siguen la
+Comparado con GarlicTransfer 0.4.35. Las versiones de Enhanced siguen la
 numeración de GarlicTransfer y quedan por encima de su última versión, así que la
 primera es la **0.4.30**.
 
@@ -110,11 +110,10 @@ primera es la **0.4.30**.
 - **Cola gratuita de GarlicSaves en directo**: una línea en Descargar, Subir y
   Ayuda indica si la cola gratuita está cerrada, abierta o llena, y cuándo
   vuelve a abrir una cola llena; las tarjetas se ponen verdes cuando reabre.
-  Mientras está cerrada, las transferencias se detienen enseguida con un mensaje
-  claro (los miembros de la Priority Queue siguen). Pasados los 50 trabajos
-  gratuitos al día, la aplicación lo dice enseguida en vez de esperar.
-  **Ajustes → Oracle → Configurar una PS5 con jailbreak…** envía el helper a una
-  PS5 con jailbreak, prueba sus claves y servicios de partidas y luego cambia la
+  Mientras está cerrada, las transferencias se detienen enseguida con un
+  mensaje claro (los miembros de la Priority Queue siguen). **Ajustes → Oracle
+  → Configurar una PS5 con jailbreak…** envía el helper a una PS5 con
+  jailbreak, prueba sus claves y servicios de partidas y luego cambia la
   aplicación a ella.
 - **¿No se encuentra la PS5?** Ayuda comprueba en cinco pasos (misma red que la
   PS5, cortafuegos, puertos libres, IPv6 link-local, VPN), cada uno en verde,
@@ -248,7 +247,7 @@ primera es la **0.4.30**.
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -337,15 +336,13 @@ de Ajustes.
 Necesitas una PS5 y un PC en la misma red local, y una cuenta de GarlicSaves o
 una PS5 con jailbreak para el oráculo local.
 
-> **Cola gratuita de GarlicSaves: 50 trabajos al día por usuario (desde el 15 de
-> diciembre de 2026).** GarlicSaves cerró su cola gratuita el 12 de diciembre y
-> la reabrió el 15 de diciembre con un límite diario. Cuando se llena, cierra un
-> rato y reabre sola: Descargar, Subir y Ayuda muestran su estado en directo
-> (cerrada, abierta o llena, y cuándo reabre). Pasados 50 trabajos en un día, la
-> aplicación lo dice enseguida. La
-> [Priority Queue](https://garlicsaves.com/donate/priority) de pago se salta la
-> cola gratuita y su límite, y una PS5 con jailbreak puede generar las claves en
-> su lugar (**Ajustes → Oracle → Configurar una PS5 con jailbreak…**).
+> **GarlicSaves**: La cola gratuita admite hasta 500 trabajos en espera,
+> compartidos entre todos. Cuando se llena, cierra un rato y vuelve a abrir
+> sola. Los trabajos prioritarios usan una cola aparte. La vinculación y las
+> transferencias usan claves PPR: por ahora, 15 son gratis cada 12 horas. La
+> página Account de GarlicSaves muestra lo que queda. La nube va incluida en el
+> plan mensual que se renueva y en los planes de 65 días, 4 meses y 1 año.
+> [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## Inicio rápido
 

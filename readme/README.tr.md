@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ worker'larından ya da kendi jailbreak'li PS5'inizden gelir.
 
 ## Enhanced'in ekledikleri
 
-GarlicTransfer 0.4.32 ile karşılaştırıldığında. Enhanced sürümleri GarlicTransfer'in
+GarlicTransfer 0.4.35 ile karşılaştırıldığında. Enhanced sürümleri GarlicTransfer'in
 numaralandırmasını izler ve onun en son sürümünün üzerinde kalır; bu yüzden ilk
 sürüm **0.4.30**'dur.
 
@@ -104,13 +104,12 @@ sürüm **0.4.30**'dur.
   uygulama, PS5'in Linux uygulamalarına ulaşamadığını açıklar ve Android
   uygulamasına bağlantı verir.
 - **GarlicSaves ücretsiz kuyruğu canlı**: İndirme, Yükleme ve Yardım
-  sayfalarındaki bir satır, ücretsiz kuyruğun kapalı, açık ya da dolu olduğunu ve
-  dolu bir kuyruğun ne zaman yeniden açılacağını söyler; yeniden açıldığında
-  kartlar yeşile döner. Kapalıyken aktarımlar açık bir mesajla hemen durur
-  (Priority Queue üyeleri devam eder). Günde 50 ücretsiz işi aşınca uygulama
-  beklemek yerine bunu hemen söyler. **Ayarlar → Oracle → Jailbreak'li bir PS5
-  kur…** yardımcıyı jailbreak'li bir PS5'e gönderir, anahtarlarını ve kayıt
-  hizmetlerini test eder, sonra uygulamayı ona geçirir.
+  sayfalarındaki bir satır, ücretsiz kuyruğun kapalı, açık ya da dolu olduğunu
+  ve dolu bir kuyruğun ne zaman yeniden açılacağını söyler; yeniden
+  açıldığında kartlar yeşile döner. Kapalıyken aktarımlar açık bir mesajla
+  hemen durur (Priority Queue üyeleri devam eder). **Ayarlar → Oracle →
+  Jailbreak'li bir PS5 kur…** yardımcıyı jailbreak'li bir PS5'e gönderir,
+  anahtarlarını ve kayıt hizmetlerini test eder, sonra uygulamayı ona geçirir.
 - **PS5 bulunamıyor mu?** Yardım beş adımda kontrol eder (PS5 ile aynı ağ,
   güvenlik duvarı, boş bağlantı noktaları, IPv6 link-local, VPN); her biri
   kendi işlemiyle yeşil, turuncu veya kırmızıdır; ayrıca PS5'i adresinde
@@ -234,7 +233,7 @@ sürüm **0.4.30**'dur.
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -322,14 +321,13 @@ Ayarlar'ın en altındaki **Güncellemeleri denetle** ile kendini günceller.
 Aynı yerel ağda bir PS5 ve bir bilgisayar ile bir GarlicSaves hesabına ya da
 yerel oracle için jailbreak'li bir PS5'e ihtiyacınız var.
 
-> **GarlicSaves ücretsiz kuyruğu: kullanıcı başına günde 50 iş (15 Aralık 2026'dan
-> beri).** GarlicSaves ücretsiz kuyruğunu 12 Aralık'ta kapattı ve 15 Aralık'ta
-> günlük bir sınırla yeniden açtı. Dolduğunda bir süre kapanır ve kendiliğinden
-> yeniden açılır: İndirme, Yükleme ve Yardım durumunu canlı gösterir (kapalı, açık
-> veya dolu ve ne zaman yeniden açılacağı). Bir günde 50 işi aşınca uygulama bunu
-> hemen söyler. Ücretli [Priority Queue](https://garlicsaves.com/donate/priority)
-> ücretsiz kuyruğu ve sınırını atlar; jailbreak'li bir PS5 de anahtarları onun
-> yerine üretebilir (**Ayarlar → Oracle → Jailbreak'li bir PS5 kur…**).
+> **GarlicSaves**: Ücretsiz sıra, herkesin paylaştığı en fazla 500 bekleyen iş
+> alır. Dolunca bir süre kapanır, sonra kendiliğinden açılır. Öncelikli işler
+> ayrı bir sıra kullanır. Eşleştirme ve aktarımlar PPR anahtarı kullanır:
+> şimdilik her 12 saatte 15 tanesi ücretsiz. Kalanı GarlicSaves’in Account
+> sayfası gösterir. Bulut, yenilenen aylık planda ve 65 günlük, 4 aylık ve 1
+> yıllık planlarda vardır. [Priority
+> Queue](https://garlicsaves.com/donate/priority).
 
 ## Hızlı başlangıç
 

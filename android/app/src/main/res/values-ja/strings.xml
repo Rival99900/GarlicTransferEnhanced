@@ -142,7 +142,7 @@
     <string name="help_title">GarlicTransfer Enhanced の使い方</string>
     <string name="help_intro">PS5 を脱獄せずに、PS5 とこのスマホの間でセーブをコピーできます。初回は手順どおりに進めてください。</string>
     <string name="help_need_title">必要なもの</string>
-    <string name="help_need_body">• このスマホと PS5 が同じ Wi-Fi に接続していること。\n• PS5 がホーム画面にあり、ユーザーが PSN にサインインしていること。\n• GarlicSaves のキー：設定 →「GarlicSaves に接続」。GarlicSaves が転送ごとのキーを作ります。無料はユーザーごとに 1 日 50 ジョブ、Priority Queue なら上限なし。\n• root は PS5 へのアップロードにだけ必要です。ダウンロードは root なしで動作します。</string>
+    <string name="help_need_body">• このスマホと PS5 が同じ Wi-Fi に接続していること。\n• PS5 がホーム画面にあり、ユーザーが PSN にサインインしていること。\n• GarlicSaves のキー：設定 →「GarlicSaves に接続」。GarlicSaves が転送ごとのキーを作ります。\n• root は PS5 へのアップロードにだけ必要です。ダウンロードは root なしで動作します。</string>
     <string name="help_find_title">PS5 を見つける</string>
     <string name="help_find_body">①「コンソールを検索」をタップ。\n② 見つからない場合は PS5 の IP アドレスを入力（PS5：設定 → ネットワーク → 接続状況 → IPv4 アドレス）し、「追加」をタップ。\n③ 自分の PS5 をタップ。</string>
     <string name="help_browse_title">セーブをダウンロード</string>

@@ -142,7 +142,7 @@
     <string name="help_title">A GarlicTransfer Enhanced használata</string>
     <string name="help_intro">Másolj mentéseket a PS5 és ez a telefon között, a PS5 jailbreakelése nélkül. Első alkalommal kövesd a lépéseket sorban.</string>
     <string name="help_need_title">Amire szükséged van</string>
-    <string name="help_need_body">• Ez a telefon és a PS5 ugyanazon a Wi-Fin.\n• A PS5 a kezdőképernyőn, a felhasználója bejelentkezve a PSN-be.\n• Egy GarlicSaves-kulcs: Beállítások → GarlicSaves csatlakoztatása. A GarlicSaves készíti el minden átvitel kulcsait: naponta és felhasználónként 50 ingyenes feladat, vagy Priority Queue-val korlát nélkül.\n• Root, csak a mentések PS5-re feltöltéséhez. A letöltés root nélkül is működik.</string>
+    <string name="help_need_body">• Ez a telefon és a PS5 ugyanazon a Wi-Fin.\n• A PS5 a kezdőképernyőn, a felhasználója bejelentkezve a PSN-be.\n• Egy GarlicSaves-kulcs: Beállítások → GarlicSaves csatlakoztatása. A GarlicSaves készíti el minden átvitel kulcsait.\n• Root, csak a mentések PS5-re feltöltéséhez. A letöltés root nélkül is működik.</string>
     <string name="help_find_title">Keresd meg a PS5-öt</string>
     <string name="help_find_body">① Koppints a Konzolok keresése gombra.\n② Nem találja? Írd be a PS5 IP-címét (a PS5-ön: Beállítások → Hálózat → Kapcsolat állapota → IPv4-cím), majd koppints a Hozzáadás gombra.\n③ Koppints a PS5-ödre.</string>
     <string name="help_browse_title">Mentések letöltése</string>

@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicSaves або з вашої власної PS5 з джейлбрейком.
 
 ## Що додає Enhanced
 
-Порівняно з GarlicTransfer 0.4.32. Версії Enhanced ідуть за нумерацією
+Порівняно з GarlicTransfer 0.4.35. Версії Enhanced ідуть за нумерацією
 GarlicTransfer і завжди вищі за його останню версію, тому перша — **0.4.30**.
 
 - **Для початківців**
@@ -104,11 +104,10 @@ GarlicTransfer і завжди вищі за його останню версі�
   Надсилання й Довідка показує, чи безкоштовна черга закрита, відкрита чи
   заповнена, і коли заповнена черга відкриється знову; картки стають зеленими,
   коли вона знову відкривається. Поки вона закрита, перенесення одразу
-  зупиняються зі зрозумілим повідомленням (учасники Priority Queue продовжують).
-  Після 50 безкоштовних завдань на день застосунок одразу про це каже, а не чекає.
-  **Налаштування → Oracle → Налаштувати PS5 з джейлбрейком…** надсилає помічника
-  на PS5 з джейлбрейком, перевіряє її ключі та служби збережень, а потім перемикає
-  застосунок на неї.
+  зупиняються зі зрозумілим повідомленням (учасники Priority Queue
+  продовжують). **Налаштування → Oracle → Налаштувати PS5 з джейлбрейком…**
+  надсилає помічника на PS5 з джейлбрейком, перевіряє її ключі та служби
+  збережень, а потім перемикає застосунок на неї.
 - **PS5 не знаходиться?** Довідка перевіряє за п'ять кроків (та сама мережа, що й
   у PS5, брандмауер, вільні порти, IPv6 link-local, VPN), кожен зеленим,
   помаранчевим або червоним із відповідною дією, а також PS5 за її адресою; у
@@ -235,7 +234,7 @@ GarlicTransfer і завжди вищі за його останню версі�
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -322,15 +321,13 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 Потрібні PS5 і комп'ютер в одній локальній мережі, а також обліковий запис
 GarlicSaves або PS5 з джейлбрейком для локального оракула.
 
-> **Безкоштовна черга GarlicSaves: 50 завдань на день на користувача (з 15 грудня
-> 2026 року).** GarlicSaves закрив безкоштовну чергу 12 грудня і знову відкрив її
-> 15 грудня з денним лімітом. Коли вона заповнена, вона ненадовго закривається й
-> відкривається сама: Завантаження, Надсилання й Довідка показують її стан наживо
-> (закрита, відкрита чи заповнена, і коли відкриється). Після 50 завдань за день
-> застосунок одразу про це повідомляє. Платна
-> [Priority Queue](https://garlicsaves.com/donate/priority) оминає безкоштовну
-> чергу та її ліміт, а PS5 з джейлбрейком може створювати ключі замість неї
-> (**Налаштування → Oracle → Налаштувати PS5 з джейлбрейком…**).
+> **GarlicSaves**: Безкоштовна черга вміщує до 500 завдань в очікуванні,
+> спільних для всіх. Коли вона заповнена, вона ненадовго закривається, а потім
+> відкривається сама. Пріоритетні завдання йдуть в окремій черзі. Сполучення та
+> передавання використовують ключі PPR: поки що 15 безкоштовних кожні 12 годин.
+> Залишок показано на сторінці Account сайту GarlicSaves. Хмара входить до
+> місячного тарифу з продовженням і до тарифів на 65 днів, 4 місяці та 1 рік.
+> [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## Швидкий старт
 

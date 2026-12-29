@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicSaves atau dari PS5 Anda sendiri yang sudah di-jailbreak.
 
 ## Yang ditambahkan Enhanced
 
-Dibandingkan GarlicTransfer 0.4.32. Versi Enhanced mengikuti penomoran
+Dibandingkan GarlicTransfer 0.4.35. Versi Enhanced mengikuti penomoran
 GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
 **0.4.30**.
 
@@ -105,11 +105,10 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   menjelaskan bahwa PS5 tidak bisa menjangkau aplikasi Linux dan menautkan
   aplikasi Android.
 - **Antrean gratis GarlicSaves secara langsung**: satu baris di halaman Unduh,
-  Unggah, dan Bantuan menunjukkan apakah antrean gratis tertutup, terbuka, atau
-  penuh, dan kapan antrean penuh dibuka lagi; kartu berubah hijau saat dibuka
-  kembali. Selama tertutup, transfer langsung berhenti dengan pesan yang jelas
-  (anggota Priority Queue tetap jalan). Setelah melewati 50 job gratis per hari,
-  aplikasi langsung memberi tahu alih-alih menunggu. **Pengaturan → Oracle →
+  Unggah, dan Bantuan menunjukkan apakah antrean gratis tertutup, terbuka,
+  atau penuh, dan kapan antrean penuh dibuka lagi; kartu berubah hijau saat
+  dibuka kembali. Selama tertutup, transfer langsung berhenti dengan pesan
+  yang jelas (anggota Priority Queue tetap jalan). **Pengaturan → Oracle →
   Siapkan PS5 yang di-jailbreak…** mengirim helper ke PS5 yang di-jailbreak,
   menguji kunci dan layanan save-nya, lalu memindahkan aplikasi ke sana.
 - **PS5 tidak ditemukan?** Bantuan memeriksa dalam lima langkah (jaringan yang
@@ -238,7 +237,7 @@ GarlicTransfer dan selalu di atas versi terbarunya, jadi versi pertamanya adalah
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -325,15 +324,13 @@ aplikasi dibuka atau dari **Periksa pembaruan** di bagian bawah Pengaturan.
 Anda membutuhkan PS5 dan PC di jaringan lokal yang sama, serta akun GarlicSaves
 atau PS5 yang di-jailbreak untuk oracle lokal.
 
-> **Antrean gratis GarlicSaves: 50 job per hari per pengguna (sejak 15 Desember
-> 2026).** GarlicSaves menutup antrean gratisnya pada 12 Desember dan membukanya
-> lagi pada 15 Desember dengan batas harian. Saat penuh, antrean ditutup sebentar
-> lalu terbuka sendiri: Unduh, Unggah, dan Bantuan menampilkan statusnya secara
-> langsung (tertutup, terbuka, atau penuh, dan kapan dibuka lagi). Setelah 50 job
-> dalam sehari, aplikasi langsung memberi tahu. [Priority Queue](https://garlicsaves.com/donate/priority)
-> berbayar melewati antrean gratis beserta batasnya, dan PS5 yang di-jailbreak
-> bisa membuat kuncinya sebagai gantinya (**Pengaturan → Oracle → Siapkan PS5 yang
-> di-jailbreak…**).
+> **GarlicSaves**: Antrean gratis menampung hingga 500 tugas menunggu, dipakai
+> bersama. Saat penuh, antrean tutup sebentar lalu buka lagi sendiri. Tugas
+> prioritas memakai antrean terpisah. Pemasangan dan transfer memakai kunci PPR:
+> untuk saat ini 15 gratis setiap 12 jam. Halaman Account GarlicSaves
+> menunjukkan sisanya. Cloud tersedia di paket bulanan yang diperpanjang, dan di
+> paket 65 hari, 4 bulan, dan 1 tahun. [Priority
+> Queue](https://garlicsaves.com/donate/priority).
 
 ## Mulai cepat
 

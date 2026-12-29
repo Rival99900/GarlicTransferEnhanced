@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -66,7 +66,7 @@
 
 ## Τι προσθέτει το Enhanced
 
-Σε σύγκριση με το GarlicTransfer 0.4.32. Οι εκδόσεις του Enhanced ακολουθούν την
+Σε σύγκριση με το GarlicTransfer 0.4.35. Οι εκδόσεις του Enhanced ακολουθούν την
 αρίθμηση του GarlicTransfer και μένουν πάνω από την τελευταία του έκδοση, γι' αυτό
 η πρώτη είναι η **0.4.30**.
 
@@ -108,13 +108,13 @@
   εξηγεί ότι το PS5 δεν μπορεί να φτάσει τις εφαρμογές Linux και δίνει σύνδεσμο
   για την εφαρμογή Android.
 - **Η δωρεάν ουρά του GarlicSaves ζωντανά**: μια γραμμή στις σελίδες Λήψη,
-  Ανέβασμα και Βοήθεια δείχνει αν η δωρεάν ουρά είναι κλειστή, ανοιχτή ή γεμάτη,
-  και πότε ξανανοίγει μια γεμάτη ουρά· οι κάρτες γίνονται πράσινες όταν
-  ξανανοίξει. Όσο είναι κλειστή, οι μεταφορές σταματούν αμέσως με σαφές μήνυμα (τα
-  μέλη του Priority Queue συνεχίζουν). Μετά τις 50 δωρεάν εργασίες την ημέρα, η
-  εφαρμογή το λέει αμέσως αντί να περιμένει. Οι **Ρυθμίσεις → Oracle → Ρύθμιση PS5
-  με jailbreak…** στέλνουν τον βοηθό σε PS5 με jailbreak, δοκιμάζουν τα κλειδιά
-  και τις υπηρεσίες αποθήκευσης και μετά στρέφουν την εφαρμογή σε αυτό.
+  Ανέβασμα και Βοήθεια δείχνει αν η δωρεάν ουρά είναι κλειστή, ανοιχτή ή
+  γεμάτη, και πότε ξανανοίγει μια γεμάτη ουρά· οι κάρτες γίνονται πράσινες
+  όταν ξανανοίξει. Όσο είναι κλειστή, οι μεταφορές σταματούν αμέσως με σαφές
+  μήνυμα (τα μέλη του Priority Queue συνεχίζουν). Οι **Ρυθμίσεις → Oracle →
+  Ρύθμιση PS5 με jailbreak…** στέλνουν τον βοηθό σε PS5 με jailbreak,
+  δοκιμάζουν τα κλειδιά και τις υπηρεσίες αποθήκευσης και μετά στρέφουν την
+  εφαρμογή σε αυτό.
 - **Δεν βρίσκεται το PS5;** Η Βοήθεια ελέγχει σε πέντε βήματα (ίδιο δίκτυο με το
   PS5, τείχος προστασίας, ελεύθερες θύρες, IPv6 link-local, VPN), το καθένα
   πράσινο, πορτοκαλί ή κόκκινο με την ενέργειά του, καθώς και το PS5 στη
@@ -248,7 +248,7 @@
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -341,15 +341,13 @@ https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest/download/al
 Χρειάζεστε ένα PS5 και έναν υπολογιστή στο ίδιο τοπικό δίκτυο, καθώς και
 λογαριασμό GarlicSaves ή PS5 με jailbreak για το τοπικό μαντείο.
 
-> **Δωρεάν ουρά GarlicSaves: 50 εργασίες την ημέρα ανά χρήστη (από τις 15
-> Δεκεμβρίου 2026).** Το GarlicSaves έκλεισε τη δωρεάν ουρά του στις 12 Δεκεμβρίου
-> και την ξανάνοιξε στις 15 Δεκεμβρίου με ημερήσιο όριο. Όταν γεμίσει, κλείνει για
-> λίγο και ξανανοίγει μόνη της: οι σελίδες Λήψη, Ανέβασμα και Βοήθεια δείχνουν την
-> κατάστασή της ζωντανά (κλειστή, ανοιχτή ή γεμάτη, και πότε ξανανοίγει). Μετά από
-> 50 εργασίες σε μία ημέρα, η εφαρμογή το λέει αμέσως. Το επί πληρωμή
-> [Priority Queue](https://garlicsaves.com/donate/priority) παρακάμπτει τη δωρεάν
-> ουρά και το όριό της, και ένα PS5 με jailbreak μπορεί να φτιάξει τα κλειδιά στη
-> θέση του (**Ρυθμίσεις → Oracle → Ρύθμιση PS5 με jailbreak…**).
+> **GarlicSaves**: Η δωρεάν ουρά χωρά έως 500 εργασίες σε αναμονή, κοινές για
+> όλους. Όταν γεμίσει, κλείνει για λίγο και ανοίγει ξανά μόνη της. Οι εργασίες
+> με προτεραιότητα έχουν ξεχωριστή ουρά. Η σύζευξη και οι μεταφορές
+> χρησιμοποιούν κλειδιά PPR: προς το παρόν 15 είναι δωρεάν κάθε 12 ώρες. Η
+> σελίδα Account του GarlicSaves δείχνει πόσα απομένουν. Το cloud περιλαμβάνεται
+> στο μηνιαίο πρόγραμμα με ανανέωση και στα προγράμματα 65 ημερών, 4 μηνών και 1
+> έτους. [Priority Queue](https://garlicsaves.com/donate/priority).
 
 ## Γρήγορη εκκίνηση
 

@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.32-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -79,7 +79,7 @@ from your own jailbroken PS5.
 
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.32. Enhanced versions follow GarlicTransfer's
+Compared with GarlicTransfer 0.4.35. Enhanced versions follow GarlicTransfer's
 numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
@@ -118,7 +118,7 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   whether the free queue is closed, open or full, and when a full queue
   reopens; the cards turn green when it opens again. While it is closed,
   transfers stop at once with a plain message (Priority Queue members go on).
-  Past the 50 free jobs a day, the app says so at once instead of waiting.
+  When a GarlicSaves limit is reached, the app says so at once instead of waiting.
   **Settings → Oracle → Set up a jailbroken PS5…** sends the helper to a
   jailbroken PS5, tests its keys and save services, then switches the app
   to it.
@@ -243,20 +243,24 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   shows the button to press and the menus to open, in your language.
 - A **status strip** on every page: the transfer or the save job that runs, the road of its
   steps, its progress, its speed and the time left. Also on Android and iOS.
-- **Cloud backups**: members of the GarlicSaves Priority Queue keep up to 25 GB of
-  encrypted saves online, without PlayStation Plus, on PC, Android and iOS. **Upload
-  to cloud** in the Library sends a game; the **Cloud backups** card shows the space
+- **Cloud backups**: with the monthly plan of GarlicSaves that renews, or its 65-day,
+  4-month and 1-year plans, keep up to 25 GB of encrypted saves online, without
+  PlayStation Plus, on PC, Android and iOS. Choose one or several games in the list, by account; the **Cloud backups** card shows the space
   used, each backup by game (`Astro Bot - PPSA21567`), and restores it, saves it as a
   file or deletes it. The files go to GarlicSaves, never to Sony. From GarlicTransfer
   0.4.32.
 - **Save Editor** page: Grand Theft Auto VI and V, Need for Speed Rivals and Hot
   Pursuit Remastered, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Hogwarts Legacy, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
+  Phantom Blade Zero, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise,
+  Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Dragon Ball Xenoverse 1 and 2,
+  Dragon Ball FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
   Shadows and Black Flag Resynced), 7 Days to Die (PS4 and PS5), The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
   (HD Collection) and 4 Special Edition, GTA III, Vice City and San Andreas (The Definitive Edition),
   and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 and the
   remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and PS5 saves.
+  - Twenty games a page, by saga (Resident Evil, Grand Theft Auto, Dragon Ball…), with the ones
+    the game keeps locked on the side.
   - Each game says what its editor can change: god mode, items, money, level, trophies…
   - Attributes, every item with a 3D picture (add, replace, upgrade, repair,
     remove), the storage box next to the inventory with drag and drop,
@@ -275,6 +279,13 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
   - **Hogwarts Legacy** (PS4 and PS5): god mode, one-hit spells, every spell and talent, level
     40, Galleons, gear with its stats and trait, 85 Floo Flames to open or to teleport to,
     collections, potions and ingredients, what the trophies count.
+  - **Kingdom Come: Deliverance II**: groschen, attributes and skills, perk points, 1,791 items, combos,
+    recipes, the whole map for the fast travel, 600 of carry weight. The first game has its own editor.
+  - **Palworld**: gold, technologies, items, the rules of the world (damage, hunger, experience…),
+    and every Pal at once: talents, souls, stars, passive skills.
+  - **Dragon Ball**: Kakarot, Xenoverse 1 and 2 (outfits, Super Souls, skills, quests), FighterZ.
+  - **Monster Hunter Rise**, **Onimusha 2**, **Immortals Fenyx Rising**, **PixelJunk Monsters 2**:
+    money, weapons, armor, resources, health when the save keeps it.
   - **7 Days to Die**: health, hunger, level, skills, items, clock and rules of the world. PS4:
     what the trophies count. PS5: god mode, perks, crafting, books, challenges, endless
     ammunition, 760 items to add.
@@ -368,14 +379,14 @@ Settings.
 You need a PS5 and a PC on the same local network, and either a GarlicSaves
 account or a jailbroken PS5 for the local oracle.
 
-> **GarlicSaves free queue: 50 jobs a day per user (since 15 December 2026).**
-> GarlicSaves closed its free queue on 12 December and opened it again on
-> 15 December with a daily limit. When it is full it closes for a while and
-> reopens by itself: Download, Upload and Help show its state live (closed,
-> open or full, and when it reopens). Past 50 jobs in a day, the app says so
-> at once. The paid [Priority Queue](https://garlicsaves.com/donate/priority)
-> skips the free queue and its limit, and a jailbroken PS5 can make the keys
-> instead (**Settings → Oracle → Set up a jailbroken PS5…**).
+> **GarlicSaves, since 28 December 2026.** The free queue holds up to 500
+> waiting save jobs, shared by everyone. When it is full it closes for a while
+> and reopens by itself: Download, Upload and Help show its state live (closed,
+> open or full, and when it reopens). Pairing and transfers use PPR keys: 15
+> are free every 12 hours for now, and the account page of GarlicSaves shows
+> what is left. The paid [Priority Queue](https://garlicsaves.com/donate/priority)
+> skips the free queue, and a jailbroken PS5 can make the keys instead
+> (**Settings → Oracle → Set up a jailbroken PS5…**).
 
 ## Quick start
 
@@ -419,8 +430,8 @@ pairing options, uploads, the local library and troubleshooting notes.
 <summary><b>Settings: GarlicSaves Priority Queue</b></summary>
 <br>
 <p>
-  <img src="docs/images/priority-queue.webp" alt="Priority Queue card: not taken, with the three GarlicSaves plans (24-hour pass, 30 days unlimited, 65-day Supporter)" width="49%">
-  <img src="docs/images/priority-queue-active.webp" alt="Priority Queue card: a 24-hour pass with its API jobs left, plan and end time" width="49%">
+  <img src="docs/images/priority-queue.webp" alt="Priority Queue card: not taken, with the plans of GarlicSaves and which ones have the cloud" width="49%">
+  <img src="docs/images/priority-queue-active.webp" alt="Priority Queue card: a one-year plan, its days left and its cloud space" width="49%">
 </p>
 </details>
 
@@ -552,10 +563,14 @@ Every release lists them too.
 - Wuchang: Fallen Feathers save editor: the names of the items from [give_item_cmd_db](https://github.com/mattdavida/give_item_cmd_db) by [@mattdavida](https://github.com/mattdavida) (MIT).
 - Hogwarts Legacy save editor: how the save holds its database, and the names of its tables, from the work of [@falker47](https://github.com/falker47/HogwartsLegacy-SaveEditor) (MIT), [@topche-katt](https://github.com/topche-katt/hlsavetool) (MIT) and [@kream0](https://github.com/kream0); the list of the field guide pages from [Legilimens](https://github.com/Malin001/Legilimens) by [@Malin001](https://github.com/Malin001) (MIT, copyright (c) 2023 Malin001).
 - 7 Days to Die save editors: the layout of a player from the work of [@Karlovsky120](https://github.com/Karlovsky120), [@gamerpaddy](https://github.com/gamerpaddy) (Unlicense) and [@RussDev7](https://github.com/RussDev7) (GPL-3.0); the names of the items and skills of the Console Edition from the game files collected by [@Insanity404](https://github.com/Insanity404).
+- Kingdom Come: Deliverance save editors: the format of the second game and what its values do on a PS5 from [Savesmith](https://github.com/Juanen47/savesmith) by Juan Enrique López Monteagudo ([@Juanen47](https://github.com/Juanen47), GPL-3.0), the checksum of the PC saves from the editor of [@Mizkii](https://github.com/Mizkii) (MIT), the names of the items from [kcd2-cheat](https://github.com/pryans/kcd2-cheat) by [@pryans](https://github.com/pryans), the start of the first game from the notes of [@tristanjahier](https://github.com/tristanjahier/kcd-save-editor).
+- Palworld save editor: what the lists of a save hold from [palworld-save-tools](https://github.com/cheahjs/palworld-save-tools) by [@cheahjs](https://github.com/cheahjs) (MIT) and [PalStudio](https://github.com/oMaN-Rod/palworld-save-pal) by [@oMaN-Rod](https://github.com/oMaN-Rod) (GPL-3.0), whose tables name the items, the technologies and the Pals. Palworld and its names belong to Pocketpair, Inc.
+- Monster Hunter Rise save editor: the names of the values from [mhrise-save-editor](https://github.com/ChevalGrand/mhrise-save-editor) by [@ChevalGrand](https://github.com/ChevalGrand) (MIT), the numbers of the items from the tables listed by [MHR-Editor](https://github.com/Synthlight/MHR-Editor) by [@Synthlight](https://github.com/Synthlight).
+- Dragon Ball save editors: Xenoverse from [XV2-Tools](https://github.com/LazyBone152/XV2-Tools) by [@LazyBone152](https://github.com/LazyBone152) (MIT) and the encryption published by [@bawsdeep](https://github.com/bawsdeep), Eternity and [@bucanero](https://github.com/bucanero); Kakarot from [dbz-kakarot-save-syncer](https://github.com/deusgladiorum/dbz-kakarot-save-syncer) by [@deusgladiorum](https://github.com/deusgladiorum) (MIT). FighterZ, PixelJunk Monsters 2 and Onimusha 2 were read in real saves.
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.
-- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts, Ubisoft, 505 Games, The Fun Pimps). This project is not affiliated with them.
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts, Ubisoft, 505 Games, The Fun Pimps, Warhorse Studios, Pocketpair, Q-Games). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

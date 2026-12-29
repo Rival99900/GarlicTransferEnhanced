@@ -142,7 +142,7 @@
     <string name="help_title">Jak používat GarlicTransfer Enhanced</string>
     <string name="help_intro">Kopírujte uložené pozice mezi PS5 a tímto telefonem bez jailbreaku PS5. Poprvé postupujte krok za krokem.</string>
     <string name="help_need_title">Co potřebujete</string>
-    <string name="help_need_body">• Tento telefon a PS5 ve stejné síti Wi-Fi.\n• PS5 na domovské obrazovce, s uživatelem přihlášeným k PSN.\n• Klíč GarlicSaves: Nastavení → Připojit GarlicSaves. GarlicSaves vytváří klíče každého přenosu: 50 bezplatných úloh denně na uživatele, nebo bez limitu s Priority Queue.\n• Root, jen pro nahrávání uložených pozic do PS5. Stahování funguje bez rootu.</string>
+    <string name="help_need_body">• Tento telefon a PS5 ve stejné síti Wi-Fi.\n• PS5 na domovské obrazovce, s uživatelem přihlášeným k PSN.\n• Klíč GarlicSaves: Nastavení → Připojit GarlicSaves. GarlicSaves vytváří klíče každého přenosu.\n• Root, jen pro nahrávání uložených pozic do PS5. Stahování funguje bez rootu.</string>
     <string name="help_find_title">Najděte svou PS5</string>
     <string name="help_find_body">① Klepněte na Hledat konzole.\n② Nenalezena? Zadejte IP adresu PS5 (na PS5: Nastavení → Síť → Stav připojení → Adresa IPv4) a klepněte na Přidat.\n③ Klepněte na svou PS5.</string>
     <string name="help_browse_title">Stáhněte uložené pozice</string>

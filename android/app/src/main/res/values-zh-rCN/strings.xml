@@ -142,7 +142,7 @@
     <string name="help_title">如何使用 GarlicTransfer Enhanced</string>
     <string name="help_intro">无需越狱 PS5，即可在 PS5 和这部手机之间复制存档。第一次使用时，请按顺序完成以下步骤。</string>
     <string name="help_need_title">需要准备</string>
-    <string name="help_need_body">• 这部手机和 PS5 连接同一个 Wi-Fi。\n• PS5 停在主屏幕，其用户已登录 PSN。\n• 一个 GarlicSaves 密钥：设置 → 连接 GarlicSaves。GarlicSaves 为每次传输生成密钥：每位用户每天 50 个免费任务，使用 Priority Queue 则无限制。\n• root 仅用于把存档上传到 PS5。下载无需 root。</string>
+    <string name="help_need_body">• 这部手机和 PS5 连接同一个 Wi-Fi。\n• PS5 停在主屏幕，其用户已登录 PSN。\n• 一个 GarlicSaves 密钥：设置 → 连接 GarlicSaves。GarlicSaves 为每次传输生成密钥。\n• root 仅用于把存档上传到 PS5。下载无需 root。</string>
     <string name="help_find_title">找到你的 PS5</string>
     <string name="help_find_body">① 点按“搜索主机”。\n② 没找到？输入 PS5 的 IP 地址（在 PS5 上：设置 → 网络 → 连接状态 → IPv4 地址），然后点按“添加”。\n③ 点按你的 PS5。</string>
     <string name="help_browse_title">下载存档</string>

@@ -142,7 +142,7 @@
     <string name="help_title">GarlicTransfer Enhanced 사용 방법</string>
     <string name="help_intro">PS5를 탈옥하지 않고 PS5와 이 휴대전화 사이에서 세이브를 복사하세요. 처음에는 단계를 순서대로 따라 하세요.</string>
     <string name="help_need_title">필요한 것</string>
-    <string name="help_need_body">• 이 휴대전화와 PS5가 같은 Wi-Fi에 연결.\n• PS5가 홈 화면에 있고 사용자가 PSN에 로그인되어 있을 것.\n• GarlicSaves 키: 설정 → GarlicSaves 연결. GarlicSaves가 전송마다 키를 만듭니다. 무료는 사용자당 하루 50개 작업, Priority Queue는 제한 없음.\n• root는 PS5로 세이브를 업로드할 때만 필요합니다. 다운로드는 root 없이 됩니다.</string>
+    <string name="help_need_body">• 이 휴대전화와 PS5가 같은 Wi-Fi에 연결.\n• PS5가 홈 화면에 있고 사용자가 PSN에 로그인되어 있을 것.\n• GarlicSaves 키.\n• root는 PS5로 세이브를 업로드할 때만 필요합니다. 다운로드는 root 없이 됩니다.</string>
     <string name="help_find_title">PS5 찾기</string>
     <string name="help_find_body">① 콘솔 검색을 누릅니다.\n② 찾지 못했나요? PS5의 IP 주소를 입력하고(PS5: 설정 → 네트워크 → 연결 상태 → IPv4 주소) 추가를 누릅니다.\n③ 내 PS5를 누릅니다.</string>
     <string name="help_browse_title">세이브 다운로드</string>

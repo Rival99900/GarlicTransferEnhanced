@@ -142,7 +142,7 @@
     <string name="help_title">Πώς να χρησιμοποιήσετε το GarlicTransfer Enhanced</string>
     <string name="help_intro">Αντιγράψτε αποθηκεύσεις ανάμεσα στο PS5 και σε αυτό το τηλέφωνο, χωρίς jailbreak στο PS5. Την πρώτη φορά, ακολουθήστε τα βήματα με τη σειρά.</string>
     <string name="help_need_title">Τι χρειάζεστε</string>
-    <string name="help_need_body">• Αυτό το τηλέφωνο και το PS5 στο ίδιο Wi-Fi.\n• Το PS5 στην αρχική οθόνη, με τον χρήστη συνδεδεμένο στο PSN.\n• Ένα κλειδί GarlicSaves: Ρυθμίσεις → Σύνδεση GarlicSaves. Το GarlicSaves φτιάχνει τα κλειδιά κάθε μεταφοράς: 50 δωρεάν εργασίες την ημέρα ανά χρήστη ή χωρίς όριο με την Priority Queue.\n• Root, μόνο για αποστολή αποθηκεύσεων στο PS5. Η λήψη λειτουργεί χωρίς root.</string>
+    <string name="help_need_body">• Αυτό το τηλέφωνο και το PS5 στο ίδιο Wi-Fi.\n• Το PS5 στην αρχική οθόνη, με τον χρήστη συνδεδεμένο στο PSN.\n• Ένα κλειδί GarlicSaves: Ρυθμίσεις → Σύνδεση GarlicSaves. Το GarlicSaves φτιάχνει τα κλειδιά κάθε μεταφοράς.\n• Root, μόνο για αποστολή αποθηκεύσεων στο PS5. Η λήψη λειτουργεί χωρίς root.</string>
     <string name="help_find_title">Βρείτε το PS5</string>
     <string name="help_find_body">① Πατήστε Αναζήτηση κονσολών.\n② Δεν βρέθηκε; Πληκτρολογήστε τη διεύθυνση IP του PS5 (στο PS5: Ρυθμίσεις → Δίκτυο → Κατάσταση σύνδεσης → Διεύθυνση IPv4) και πατήστε Προσθήκη.\n③ Πατήστε το PS5 σας.</string>
     <string name="help_browse_title">Λήψη αποθηκεύσεων</string>
