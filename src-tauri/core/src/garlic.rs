@@ -257,8 +257,6 @@ pub fn membership(account: &Value, now: f64) -> Value {
         "timeFraction": left.filter(|_| span > 0.0 && active).map(|left| (left / span).clamp(0.0, 1.0)),
         "allowance": allowance,
         "usedUp": used_up,
-        // The 25 GB: every plan that renews or lasts longer than a month.
-        "cloud": match plan { "monthly" | "supporter" | "fourMonths" | "annual" => json!(true), "oneTime" | "dayPass" | "singleUse" => json!(false), _ => Value::Null },
         "autoRenew": if one_payment { Value::from(false) } else { account["autoRenew"].clone() },
         "nextRenewal": if active && account["autoRenew"] == true { account["nextRenewal"].clone() } else { Value::Null },
     })
@@ -291,6 +289,15 @@ pub fn read_account(settings: &Value) -> Value {
         Ok(json!({ "state": "ok", "username": account["username"], "membership": membership(&account, now), "checked": files::iso(now) }))
     };
     read().unwrap_or_else(|error| json!({ "state": "unavailable", "error": error.message }))
+}
+
+/// Whether the active account can send cloud backups: `write` of `/api/v1/cloud/list`, as in the Library.
+/// The plan does not tell, since commercial subscriptions are "monthly" too. Null when it is not verified.
+pub fn with_cloud(mut status: Value, list: impl FnOnce() -> Option<Result>) -> Value {
+    if status.key("membership").key("state") == "active" {
+        status["membership"]["cloud"] = list().and_then(Result::ok).and_then(|answer| answer.key("write").as_bool()).into();
+    }
+    status
 }
 
 /// The GarlicSaves page to get or to manage the Priority Queue.
@@ -393,10 +400,17 @@ mod tests {
         assert_eq!((&state["state"], &state["daysLeft"], &state["timeFraction"]), (&json!("active"), &json!(15), &json!(0.5)));
         assert_eq!(membership(&monthly, now + 20.0 * DAY)["state"], "expired");
         let supporter = account(json!({ "subscription_type": "supporter", "supporter_until": files::iso(now + 120.0 * DAY) }));
-        assert_eq!((&membership(&supporter, now)["timeFraction"], &membership(&supporter, now)["cloud"]), (&Value::Null, &json!(true)));
-        // Five dollars once: priority, without the cloud of the monthly plan.
-        let once = account(json!({ "subscription_type": "one_time", "supporter_until": files::iso(now + 16.0 * DAY) }));
-        assert_eq!((&membership(&once, now)["cloud"], &membership(&monthly, now)["cloud"]), (&json!(false), &json!(true)));
+        assert!(membership(&supporter, now)["timeFraction"].is_null());
+        // The cloud comes from GarlicSaves, not from the name of the plan.
+        let status = |now| json!({ "state": "ok", "membership": membership(&monthly, now) });
+        let cloud = |answer: Option<Result>| with_cloud(status(now), || answer)["membership"]["cloud"].clone();
+        assert!(status(now)["membership"]["cloud"].is_null());
+        assert_eq!((cloud(Some(Ok(json!({ "write": true })))), cloud(Some(Ok(json!({ "write": false }))))), (json!(true), json!(false)));
+        for unverified in [None, Some(Err(Error::new("Could not reach GarlicSaves."))), Some(Ok(Value::Null)), Some(Ok(json!({ "write": "yes" })))] {
+            assert!(cloud(unverified).is_null());
+        }
+        let ended = status(now + 20.0 * DAY);
+        assert_eq!(with_cloud(ended.clone(), || panic!("nothing to ask for a plan that ended")), ended);
         assert!(free_ppr_limit("Free PPR limit of 15 derivations per 12 hours reached."));
         assert!(!free_ppr_limit("Priority accounts are limited to 15 jobs per minute."));
         let pack = account(json!({ "subscription_type": "20 jobs", "limits": { "single_use_job_limit": 20, "single_use_jobs_used": 20, "single_use_jobs_remaining": 0 } }));

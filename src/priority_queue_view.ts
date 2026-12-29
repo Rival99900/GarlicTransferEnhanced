@@ -49,7 +49,7 @@
   function benefits(document, t, muted, info?) {
     const list = el(document, 'ul', `priority-benefits${muted ? ' muted' : ''}`);
     const items = [t('Your jobs go through the priority queue, even when the free queue is full or closed'),
-      info?.allowance ? t`Up to ${info.allowance.limit} successful API jobs, PPR included; failed jobs do not count`
+      info?.allowance ? t`Up to ${info.allowance.limit} successful API jobs; PPR requests and failed jobs do not count`
         : t('Unlimited successful API jobs'),
       t('Up to 15 jobs a minute, PPR included, and 2 save jobs at the same time')];
     if (info?.cloud === true) items.push(t('25 GB to keep your saves online, in the Library'));
@@ -86,7 +86,6 @@
       return line;
     };
     other.append(el(document, 'p', 'priority-passes-title', t('Passes paid once')),
-      pass(t('24-hour pass'), '$3', t('Up to 100 successful API jobs'), false),
       pass(t('30-day pass'), '$5', t('Unlimited successful API jobs'), false),
       pass(t('Supporter for 65 days'), '$10', t('Unlimited successful API jobs'), true));
     wrapper.append(plans, other);
@@ -216,7 +215,8 @@
         const value = info.autoRenew === true ? t('On') : info.autoRenew === false ? t('Off') : t('Not verified');
         rows.append(row(document, t('Automatic renewal'), value, info.autoRenew === true ? 'on' : ''));
       }
-      if (typeof info.cloud === 'boolean') rows.append(row(document, t('Cloud backups'), info.cloud ? '25 GB' : t('Off'), info.cloud ? 'on' : ''));
+      // What GarlicSaves answers for this account; the plan does not tell.
+      if (active) rows.append(row(document, t('Cloud backups'), info.cloud === true ? '25 GB' : info.cloud === false ? t('Off') : t('Not verified'), info.cloud === true ? 'on' : ''));
       if (active && info.nextRenewal) rows.append(row(document, t('Next renewal'), dateText(info.nextRenewal, language)));
       summary.append(rows);
       const note = el(document, 'p', 'priority-note');
