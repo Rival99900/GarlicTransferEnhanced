@@ -83,7 +83,7 @@ struct SupporterMembershipCard:View {
                 benefit("Priority queue",symbol:"bolt.fill")
                 benefit("Faster decryption & encryption",symbol:"timer")
                 if let allowance=membership.jobAllowance {
-                    benefit("\(allowance.limit) successful API jobs, including PPR. Failed jobs do not count toward your allowance.",symbol:"ticket.fill")
+                    benefit("\(allowance.limit) successful API jobs. PPR requests and failed jobs do not count toward your allowance.",symbol:"ticket.fill")
                 } else {
                     benefit("Service capacity and limits may vary.",symbol:"infinity")
                 }
@@ -130,7 +130,7 @@ struct SupporterMembershipCard:View {
         if membership.plan == .singleUse {
             if allowanceExhausted {return "Your single-use allowance is exhausted. Get Priority to continue submitting priority jobs."}
             if membership.jobAllowance?.runningLow == true {return "Only a few successful jobs remain. Renew priority before starting more work."}
-            if membership.jobAllowance != nil {return "Jobs count as successful API operations, including PPR, not individual saves."}
+            if membership.jobAllowance != nil {return "Jobs count as successful API operations, not individual saves. PPR requests do not count."}
             return "Check GarlicSaves for your remaining job allowance."
         }
         if membership.plan == .dayPass {return "This 24-hour pass does not renew. Get another pass when it expires."}
