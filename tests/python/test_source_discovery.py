@@ -61,6 +61,35 @@ class DiscoveryReplyTests(unittest.TestCase):
         state.start()
         self.addCleanup(state.stop)
 
+    def test_windows_udp_reset_does_not_stop_discovery(self):
+        peer = ("127.0.0.1", 53000)
+        transport = Mock()
+        reset = ConnectionResetError(10054, "UDP reset")
+        transport.recvfrom.side_effect = [
+            (b"SRCH *", peer), reset, (b"SRCH *", peer),
+            (b"SRCH *", peer), (b"LAUNCH4 *", peer), _PacketsComplete(),
+        ]
+        # Recover once, give up on a twice-reset reply, then handle LAUNCH4.
+        transport.sendto.side_effect = [None, reset, None, reset, reset, None]
+        with patch.object(dt_source.socket, "socket", return_value=transport), \
+             patch.object(dt_source, "local_ipv4_toward", return_value=peer[0]):
+            with self.assertRaises(_PacketsComplete):
+                dt_source.discovery_server(1006)
+        replies = transport.sendto.call_args_list
+        self.assertEqual(len(replies), 6)
+        self.assertEqual(replies[1], replies[2])
+        self.assertEqual(replies[3], replies[4])
+        self.assertIn(b"host-address:", replies[-1].args[0])
+        self.assertEqual(replies[-1].args[1], peer)
+
+    def test_unrelated_socket_failure_still_propagates(self):
+        transport = Mock()
+        transport.recvfrom.side_effect = OSError(9, "closed socket")
+        with patch.object(dt_source.socket, "socket", return_value=transport):
+            with self.assertRaisesRegex(OSError, "closed socket"):
+                dt_source.discovery_server(1006)
+        transport.recvfrom.assert_called_once()
+
     # Function Discovery Replies
     def replies(self, *payloads):
         peer = ("127.0.0.1", 53000)
