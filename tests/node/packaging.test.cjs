@@ -15,7 +15,7 @@ test('the macOS dmg opens without a license to accept', () => {
 test('the workflows use the Rust of rust-toolchain.toml', () => {
   const file = name => fs.readFileSync(path.join(__dirname, '../..', name), 'utf8');
   const [, channel] = /^channel = "([\d.]+)"$/m.exec(file('rust-toolchain.toml'));
-  const used = [...file('.github/workflows/build.yml').matchAll(/dtolnay\/rust-toolchain@(\S+)/g)].map(match => match[1]);
+  const used = [...file('.github/workflows/linux.yml').matchAll(/dtolnay\/rust-toolchain@(\S+)/g)].map(match => match[1]);
   assert.deepEqual([...new Set(used)], [channel]);
 });
 
@@ -23,7 +23,7 @@ test('each platform is published alone, once built and checked', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '../../.github/workflows/build.yml'), 'utf8');
   const needs = Object.fromEntries([...workflow.matchAll(/^  publish-(\w+):\n    needs: \[([^\]]+)\]/gm)].map(match => [match[1], match[2].split(', ')]));
   assert.deepEqual(needs, {
-    windows: ['build-windows', 'smoke-windows'], linux: ['build-linux', 'smoke-linux'],
+    windows: ['build-windows', 'smoke-windows'], linux: ['build-linux'], chromebook: ['build-chromebook'],
     macos: ['build-macos'], android: ['build-android'], ios: ['build-ios'],
   });
 });
@@ -31,7 +31,7 @@ test('each platform is published alone, once built and checked', () => {
 test('one platform can be built and published again without the others', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '../../.github/workflows/build.yml'), 'utf8');
   const only = [...workflow.matchAll(/^  build-(\w+):\n(?:.+\n)*?    if: (.+)$/gm)].map(match => [match[1], /fromJSON\('(.+?)'\)/.exec(match[2])?.[1]]);
-  assert.deepEqual(only.map(([name, list]) => [name, JSON.parse(list)]), ['linux', 'windows', 'macos', 'ios', 'android'].map(name => [name, ['', 'all', name, ...(['macos', 'ios'].includes(name) ? ['apple'] : [])]]));
+  assert.deepEqual(only.map(([name, list]) => [name, JSON.parse(list)]), ['linux', 'chromebook', 'windows', 'macos', 'ios', 'android'].map(name => [name, ['', 'all', name, ...(['macos', 'ios'].includes(name) ? ['apple'] : [])]]));
 });
 
 test('the jobs that got no Mac are asked again, each in its turn', { skip: process.platform === 'win32' }, () => {

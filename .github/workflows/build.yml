@@ -17,7 +17,7 @@ on:
         required: false
         type: choice
         default: all
-        options: [all, linux, windows, macos, android, ios, apple]
+        options: [all, linux, chromebook, windows, macos, android, ios, apple]
 
 env:
   # Tag of the release: the pushed tag, or the release_tag input of a manual run.
@@ -83,88 +83,24 @@ jobs:
           head -n 1 "$notes" | grep -qF "[GarlicTransfer](https://github.com/earthonion/GarlicTransfer) $upstream " || { echo "::error::$notes does not say GarlicTransfer $upstream on its first line"; exit 1; }
           echo "Version $version, Android $name ($code), iOS $ios ($(( expected * 10 ))), based on GarlicTransfer $upstream"
 
+  # Built and opened by linux.yml, once for each kind of processor.
   build-linux:
     needs: check-version
     if: ${{ contains(fromJSON('["", "all", "linux"]'), inputs.platform || '') }}
-    runs-on: ubuntu-latest
-    # An app built on a recent Ubuntu does not start on an older system. Ubuntu
-    # 22.04 covers Debian 12 (Linux on a Chromebook) and everything after it.
-    container: ubuntu:22.04
-    timeout-minutes: 45
-    env:
-      DEBIAN_FRONTEND: noninteractive
-      # The AppImage tools are AppImages themselves: no FUSE in a container.
-      APPIMAGE_EXTRACT_AND_RUN: '1'
-    steps:
-      - name: System packages
-        run: |
-          apt-get update -q
-          apt-get install -y -q --no-install-recommends build-essential ca-certificates curl file git pkg-config xdg-utils \
-            libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev python3 squashfs-tools
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24.15.0'
-      # The version of rust-toolchain.toml.
-      - uses: dtolnay/rust-toolchain@1.100.0
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-          # Only a run on main can be used by the next tags: a tag saves nothing.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: npm ci
-      - run: bash .github/scripts/build-app.sh
-      - run: node scripts/shrink-packages.mjs
-      - run: node scripts/release-files.mjs
-      - uses: actions/upload-artifact@v6
-        if: ${{ github.server_url == 'https://github.com' }}
-        with:
-          name: linux
-          path: dist/release/*
-          if-no-files-found: error
-      - name: Publish Forgejo release assets
-        if: ${{ startsWith(github.ref, 'refs/tags/') && github.server_url != 'https://github.com' }}
-        shell: bash
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash .github/scripts/publish-forgejo.sh dist/release/*
+    uses: ./.github/workflows/linux.yml
+    with:
+      arch: x64
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
 
-  smoke-linux:
-    if: ${{ github.server_url == 'https://github.com' }}
-    needs: build-linux
-    strategy:
-      fail-fast: false
-      matrix:
-        # Debian 12: Linux on a Chromebook.
-        image: ['debian:12', 'ubuntu:24.04']
-    runs-on: ubuntu-latest
-    container: ${{ matrix.image }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: linux
-          path: installer
-      - name: Install the package and open both apps
-        shell: bash
-        env:
-          DEBIAN_FRONTEND: noninteractive
-          APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: |
-          set -euo pipefail
-          apt-get update -q
-          apt-get install -y -q ./installer/*.deb xvfb xauth file > /dev/null
-          # Opens the app for 20 seconds: its log must say that the window came up.
-          opens() {
-            export GTE_DATA="$PWD/data-$1"
-            timeout 20 xvfb-run -a "$2" || true
-            cat "$GTE_DATA"/logs/session-*.log
-            grep -q 'session started' "$GTE_DATA"/logs/session-*.log
-            ! grep -q 'Missing on this PC' "$GTE_DATA"/logs/session-*.log
-          }
-          opens deb GarlicTransferEnhanced
-          chmod +x installer/*.AppImage
-          opens appimage "$(realpath installer/*.AppImage)"
+  # The Linux of the Chromebooks with an ARM processor, and the Raspberry Pi. The
+  # others take the .deb above.
+  build-chromebook:
+    needs: check-version
+    if: ${{ contains(fromJSON('["", "all", "chromebook"]'), inputs.platform || '') }}
+    uses: ./.github/workflows/linux.yml
+    with:
+      arch: arm64
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
 
   build-windows:
     needs: check-version
@@ -351,7 +287,7 @@ jobs:
           done
           exit 1
       - name: Name APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "GarlicTransferEnhanced-${RELEASE_TAG#v}-android.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "GarlicTransferEnhanced-${RELEASE_TAG#v}-Android.apk"
       - uses: actions/upload-artifact@v6
         if: ${{ github.server_url == 'https://github.com' }}
         with:
@@ -456,13 +392,23 @@ jobs:
       release_tag: ${{ inputs.release_tag || github.ref_name }}
 
   publish-linux:
-    needs: [build-linux, smoke-linux]
+    needs: [build-linux]
     if: ${{ github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
     permissions:
       contents: write
     uses: ./.github/workflows/publish.yml
     with:
-      artifacts: 'linux'
+      artifacts: 'linux-x64'
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
+
+  publish-chromebook:
+    needs: [build-chromebook]
+    if: ${{ github.server_url == 'https://github.com' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      artifacts: 'linux-arm64'
       release_tag: ${{ inputs.release_tag || github.ref_name }}
 
   publish-macos:

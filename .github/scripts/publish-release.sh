@@ -27,10 +27,11 @@ waiting() {
   while read -r platform file; do
     grep -qxF "GarlicTransferEnhanced-$version-$file" <<< "$listed" || left+=("$platform")
   done <<'END'
-Windows win-x64.exe
-Linux linux-x86_64.AppImage
-macOS mac-universal.dmg
-Android android.apk
+Windows Windows-Setup-x64.exe
+Linux Linux-x64.AppImage
+Chromebook-ARM Chromebook-RaspberryPi-arm64.deb
+macOS macOS-universal.dmg
+Android Android.apk
 iOS ios-unsigned.ipa
 END
   local IFS=,
@@ -63,7 +64,9 @@ if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
   gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --notes-file "$notes" \
     || again gh release view "$RELEASE_TAG" > /dev/null
 fi
-again gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+# The iPhone app looks for its update under the old name: only the name shown on the
+# page changes. Its next versions know both (ios/Sources/GarlicCore/AppUpdateCheck.swift).
+again gh release upload "$RELEASE_TAG" "${files[@]/%-ios-unsigned.ipa/-ios-unsigned.ipa#GarlicTransferEnhanced-$version-iPhone-iPad.ipa}" --clobber
 
 # SideStore and AltStore read altstore-source.json in the latest release. Until
 # the iOS app is there, they keep the file of the release before.

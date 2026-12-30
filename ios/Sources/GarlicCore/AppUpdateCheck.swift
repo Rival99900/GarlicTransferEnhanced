@@ -191,11 +191,11 @@ public enum AppUpdateCheck {
         var best:AvailableAppBuild?
         for release in try JSONDecoder().decode([Release].self,from:data) where !release.draft && !release.isPrerelease && release.tag_name.hasPrefix("v") {
             guard let version=AppBuildVersion(release:String(release.tag_name.dropFirst())),best.map({$0.version<version}) ?? true else{continue}
-            let name="GarlicTransferEnhanced-\(version.version)-ios-unsigned.ipa"
-            let assets=release.assets.filter{$0.name==name && $0.state=="uploaded" && $0.id>0 && $0.size>0 && $0.size<=128*1024*1024}
+            let names=["ios-unsigned","iPhone-iPad"].map{"GarlicTransferEnhanced-\(version.version)-\($0).ipa"}
+            let assets=release.assets.filter{names.contains($0.name) && $0.state=="uploaded" && $0.id>0 && $0.size>0 && $0.size<=128*1024*1024}
             guard assets.count==1,let asset=assets.first,let digest=asset.digest?.lowercased(),
                   digest.range(of:"^sha256:[0-9a-f]{64}$",options:.regularExpression) != nil else{continue}
-            best=AvailableAppBuild(version:version,runID:asset.id,artifactID:asset.id,digest:digest,size:asset.size,assetName:name,tag:release.tag_name)
+            best=AvailableAppBuild(version:version,runID:asset.id,artifactID:asset.id,digest:digest,size:asset.size,assetName:asset.name,tag:release.tag_name)
         }
         return best
     }

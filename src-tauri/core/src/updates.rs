@@ -439,15 +439,23 @@ mod tests {
 
     #[test]
     fn picks_the_file_of_this_system() {
-        let names = ["GarlicTransferEnhanced-0.6.0-win-x64.exe", "GarlicTransferEnhanced-0.6.0-win-x64-portable.exe",
-            "GarlicTransferEnhanced-0.6.0-mac-universal.dmg", "GarlicTransferEnhanced-0.6.0-linux-x86_64.AppImage",
-            "GarlicTransferEnhanced-0.6.0-linux-amd64.deb", "GarlicTransferEnhanced-0.6.0-android.apk", "latest.yml"];
+        // The names before 0.7.2, then those of now (scripts/release-files.mjs).
+        let old = ["win-x64.exe", "win-x64-portable.exe", "mac-universal.dmg", "linux-x86_64.AppImage", "linux-amd64.deb", "linux-arm64.deb", "android.apk"];
+        let new = ["Windows-Setup-x64.exe", "Windows-Portable-x64.exe", "macOS-universal.dmg", "Linux-x64.AppImage", "Ubuntu-Debian-Chromebook-x64.deb", "Chromebook-RaspberryPi-arm64.deb", "Android.apk"];
+        for ends in [old, new] { picks(&ends.map(|end| format!("GarlicTransferEnhanced-0.6.0-{end}"))); }
+    }
+
+    fn picks(files: &[String; 7]) {
+        let names: Vec<&str> = files.iter().map(String::as_str).chain(["latest.yml"]).collect();
         let pick = |system, kind| describe(&release(&names), "0.5.6", system, "x64", kind).unwrap()["assetName"].clone();
         assert_eq!(pick(System::Windows, "installer"), names[0]);
         assert_eq!(pick(System::Windows, "portable"), names[1]);
         assert_eq!(pick(System::Mac, "app"), names[2]);
         assert_eq!(pick(System::Linux, "deb"), names[4]);
         assert_eq!(pick(System::Linux, "appimage"), names[3]);
+        let arm = |system, kind| describe(&release(&names), "0.5.6", system, "arm64", kind).unwrap();
+        assert_eq!((&arm(System::Linux, "deb")["assetName"], &arm(System::Mac, "app")["assetName"]), (&json!(names[5]), &json!(names[2])));
+        assert!(can_install(&arm(System::Linux, "deb"), "deb"));
         let update = describe(&release(&names), "0.5.6", System::Windows, "x64", "portable").unwrap();
         assert!(can_install(&update, "portable") && !can_install(&update, "installer"));
         assert!(update["checksumUrl"].text().ends_with("/latest.yml"));

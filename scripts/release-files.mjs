@@ -12,6 +12,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const built = resolve(root, process.argv[2] || 'src-tauri/target/release');
 const release = join(root, 'dist', 'release');
+// Anyone can tell which file is theirs. The words "x64", "arm64" and "universal" stay
+// in the names: the copies already installed find their update with them.
 const name = end => `GarlicTransferEnhanced-${version}-${end}`;
 
 const found = (folder, end) => {
@@ -19,7 +21,7 @@ const found = (folder, end) => {
   return existsSync(place) ? readdirSync(place).filter(file => file.endsWith(end) && file.includes(`_${version}_`)).map(file => join(place, file)) : [];
 };
 // Each list, its main file first.
-const LISTS = { 'latest.yml': ['win-x64.exe', 'win-x64-portable.exe'], 'latest-linux.yml': ['linux-x86_64.AppImage', 'linux-amd64.deb'] };
+const LISTS = { 'latest.yml': ['Windows-Setup-x64.exe', 'Windows-Portable-x64.exe'], 'latest-linux.yml': ['Linux-x64.AppImage', 'Ubuntu-Debian-Chromebook-x64.deb'] };
 
 function writeLists(folder) {
   for (const [list, ends] of Object.entries(LISTS)) {
@@ -37,11 +39,12 @@ function writeLists(folder) {
 
 function copyFiles() {
   const files = [
-    [found('nsis', '-setup.exe'), 'win-x64.exe'],
-    [[join(root, 'dist', 'portable.exe')].filter(existsSync), 'win-x64-portable.exe'],
-    [found('appimage', '.AppImage'), 'linux-x86_64.AppImage'],
-    [found('deb', '.deb'), 'linux-amd64.deb'],
-    [found('dmg', '.dmg'), 'mac-universal.dmg'],
+    [found('nsis', '-setup.exe'), 'Windows-Setup-x64.exe'],
+    [[join(root, 'dist', 'portable.exe')].filter(existsSync), 'Windows-Portable-x64.exe'],
+    [found('appimage', '.AppImage'), 'Linux-x64.AppImage'],
+    [found('deb', '_amd64.deb'), 'Ubuntu-Debian-Chromebook-x64.deb'],
+    [found('deb', '_arm64.deb'), 'Chromebook-RaspberryPi-arm64.deb'],
+    [found('dmg', '.dmg'), 'macOS-universal.dmg'],
   ].filter(([from]) => from.length);
   if (!files.length) throw new Error(`Nothing to release in ${built}.`);
   rmSync(release, { recursive: true, force: true });

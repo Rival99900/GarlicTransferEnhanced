@@ -15,6 +15,9 @@ final class AppBuildVersionTests:XCTestCase {
         let latest=try XCTUnwrap(AppUpdateCheck.latestProjectBuild(JSONSerialization.data(withJSONObject:list)))
         XCTAssertEqual(latest.version,AppBuildVersion(version:"0.6.4",build:6040))
         XCTAssertEqual(latest.downloadURL.path,"/Rival99900/GarlicTransferEnhanced/releases/download/v0.6.4/GarlicTransferEnhanced-0.6.4-ios-unsigned.ipa")
+        // The name the releases may take later.
+        let renamed=try JSONSerialization.data(withJSONObject:list+[release("0.7.0","GarlicTransferEnhanced-0.7.0-iPhone-iPad.ipa",digest:digest)])
+        XCTAssertEqual(try AppUpdateCheck.latestProjectBuild(renamed)?.version,AppBuildVersion(version:"0.7.0",build:7000))
         XCTAssertEqual(InstalledReleaseStatus.resolve(installed:AppBuildVersion(version:"0.4.31",build:590),latest:latest),.outdated)
         XCTAssertEqual(InstalledReleaseStatus.resolve(installed:latest.version,latest:latest),.current)
     }
