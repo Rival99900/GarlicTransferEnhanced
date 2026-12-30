@@ -311,13 +311,15 @@ VI and V, Need for Speed Rivals and Hot Pursuit Remastered, God of War (2018), R
 with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
 Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Wuchang: Fallen
-Feathers, Hogwarts Legacy, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise, Onimusha 2,
+Feathers, Hogwarts Legacy, Marvel's Spider-Man 1, 2 and Miles Morales, Silent Hill 2 and f, Forza Horizon 5,
+Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise, Onimusha 2,
 Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 and 2, FighterZ, PixelJunk Monsters 2, fifteen Assassin's Creed games, 7 Days to Die, The Witcher 3,
 Devil May Cry 1 to 3 (HD Collection) and 4 Special Edition, GTA: The Trilogy and twelve Resident Evil games.
 Devil May Cry 5, DmC, Need for Speed Payback, Heat and Unbound and the three Assassin's
 Creed Chronicles are listed but locked:
 nobody has published their key yet. So are Dragon Ball: Sparking! ZERO, and The Breakers and
-Gekishin Squadra, whose progress is on their servers. Where each editor comes from:
+Gekishin Squadra, whose progress is on their servers, like the items of Sword Art Online: Fractured
+Daydream. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
 1. Pick a game. There are twenty on a page: the buttons at the top show one saga, or only the
@@ -447,6 +449,40 @@ pages of their authors.
 - **God mode** sets the rules of the world to 0% of damage, stamina, hunger and wear. They need the
   file `WorldOption`: change one setting of the world in the game if it is missing.
 - A new weapon or armor needs a free place in the bag.
+- **Pals** shows the party, the Palbox, the Pals of the bases and the Dimensional Pal Storage. Click
+  one to change it, or tick several and give them a model: one of the page, or one you keep from a Pal
+  of yours. Copies go to the free places of the Palbox.
+- The storage of each base can be filled and emptied, chest by chest.
+
+### Marvel's Spider-Man
+
+- The three games keep no health in the save: there is no god mode.
+- The game numbers its tokens and gives no name: change one, look in the game, and you know which it is.
+- **Marvel's Spider-Man 2**: "Start from" moves you to one of five places when the save is loaded.
+
+### Silent Hill 2 and Silent Hill f
+
+- Open the folder with the save and `PersistentData.sav` (2) or `SaveSlotSystem.sav` (f): they hold the
+  endings seen and what a new game keeps.
+- In Silent Hill 2, add the object of an ending before the place where the game looks for it.
+- Silent Hill f gives numbers to its objects, not names.
+
+### Forza Horizon 5
+
+- Open the folder that holds `profiledata`. The game checks its players online: a profile with too
+  much money or too many cars can be banned from the online parts. Keep small numbers, or play offline.
+- "Free cars" are given for nothing in the Autoshow: collect them there.
+
+### Solo Leveling: ARISE OVERDRIVE
+
+- The PC save is locked with the SteamID of its player. Put `LocalSave_….db` in a folder that has this
+  number as its name (17 digits), then open that folder.
+- **Copy for the PS5** writes a `SaveData` file next to it. A save made by a PS5 cannot be opened yet.
+
+### Dynasty Warriors 9 Empires
+
+- The save does not say which number is the gold and which one the supplies: both are shown.
+- The skills of a weapon change for all the weapons at once: at their best, or at 99 (to try).
 
 ### Dragon Ball Z: Kakarot
 
@@ -556,7 +592,7 @@ it cannot be reached, the message says so.
 ## iOS port (alpha)
 
 
-A native SwiftUI client for iPhone and iPad is available in [ios/](../ios/README.md). Each GarlicTransfer Enhanced release includes it as an unsigned IPA (`GarlicTransferEnhanced-<version>-ios-unsigned.ipa`): sign and install it with your own tool, such as AltStore or Sideloadly. [@jxzvyy](https://github.com/jxzvyy) started this app; GarlicTransfer Enhanced maintains it.
+A native SwiftUI client for iPhone and iPad is available in [ios/](../ios/README.md). Each GarlicTransfer Enhanced release includes it as an unsigned IPA (`GarlicTransferEnhanced-<version>-iPhone-iPad.ipa`): sign and install it with your own tool, such as AltStore or Sideloadly. [@jxzvyy](https://github.com/jxzvyy) started this app; GarlicTransfer Enhanced maintains it.
 
 ## Title data
 

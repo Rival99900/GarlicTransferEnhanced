@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.37-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -62,7 +62,7 @@ PPR 키는 GarlicSaves 자원봉사 워커나 직접 가진 탈옥 PS5에서 받
 
 ## Enhanced가 더한 것
 
-GarlicTransfer 0.4.35과 비교한 내용입니다. Enhanced 버전은 GarlicTransfer의 번호를
+GarlicTransfer 0.4.37과 비교한 내용입니다. Enhanced 버전은 GarlicTransfer의 번호를
 따르면서 그 최신 버전보다 높게 유지되므로, 첫 버전은 **0.4.30**입니다.
 
 - **초보자를 위한 설계**
@@ -202,7 +202,7 @@ GarlicTransfer 0.4.35과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 - **Save Editor** 페이지: Grand Theft Auto VI, V, Need for Speed Rivals, Hot
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
-  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher
+  Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Marvel's Spider-Man 1 + 2, Miles Morales, Silent Hill 2, f, Forza Horizon 5, Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
   (2005 + remake), 5, 6, 7, Village, Requiem (PS4·PS5 세이브). 능력치, 3D 그림이 있는 모든
@@ -241,11 +241,13 @@ GarlicTransfer 0.4.35과 비교한 내용입니다. Enhanced 버전은 GarlicTra
 
 | 시스템 | 파일 |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe`(설치판) 또는 `GarlicTransferEnhanced-<version>-win-x64-portable.exe`(설치 없이 아무 폴더에서나 실행. 버전마다 처음 실행할 때 한 번 압축을 풀고, 이후에는 바로 실행) |
-| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
-| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` 또는 `.deb` |
-| Android | `GarlicTransferEnhanced-<version>-android.apk`(업로드에는 root 필요) |
-| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa`(알파, ad-hoc 서명: SideStore, AltStore, Sideloadly, iloader로 설치) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-Windows-Setup-x64.exe`(설치판) 또는 `GarlicTransferEnhanced-<version>-Windows-Portable-x64.exe`(설치 없이 아무 폴더에서나 실행. 버전마다 처음 실행할 때 한 번 압축을 풀고, 이후에는 바로 실행) |
+| macOS | `GarlicTransferEnhanced-<version>-macOS-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-Linux-x64.AppImage` |
+| Ubuntu, Debian, Mint, Chromebook (Intel, AMD) | `GarlicTransferEnhanced-<version>-Ubuntu-Debian-Chromebook-x64.deb` |
+| Chromebook (ARM), Raspberry Pi | `GarlicTransferEnhanced-<version>-Chromebook-RaspberryPi-arm64.deb` |
+| Android | `GarlicTransferEnhanced-<version>-Android.apk`(업로드에는 root 필요) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-iPhone-iPad.ipa`(알파, ad-hoc 서명: SideStore, AltStore, Sideloadly, iloader로 설치) |
 
 iOS 앱은 [`ios/`](../ios/README.md)에서 빌드됩니다. [@jxzvyy](https://github.com/jxzvyy)(이전 jxz4y)가 시작했고 2026년 12월에 작업을 중단했습니다. 버전 0.6.4부터 이곳에서 유지 관리합니다([관리자 가이드](../ios/MAINTAINER_GUIDE.md)). 다른 앱과 버전 번호가 같고, 업데이트는 이 저장소의 릴리스에서 찾습니다. Angel Garlic과 Enhanced Garlic은 대체 아이콘으로 선택할 수 있습니다.
 

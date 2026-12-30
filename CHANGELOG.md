@@ -6,8 +6,37 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
-## Unreleased
+## 0.7.2 (based on GarlicTransfer 0.4.37)
 
+### Additions
+- Save Editor, eight more games, 76 in all, each one with a test on a save made from nothing:
+  - Marvel's Spider-Man, Miles Morales and 2 (`spider_man/`): the 1TAD container and its trees of
+    values (`dat1.rs`), read and written byte for byte;
+  - Silent Hill 2 and Silent Hill f (`silent_hill/`). `gvas.rs` reads the tags of Unreal Engine 5.4,
+    and keeps a value of an unknown kind as it is instead of refusing the save;
+  - Forza Horizon 5 (`forza.rs`): the encrypted profile and its SQLite database;
+  - Solo Leveling: ARISE OVERDRIVE (`solo_leveling/`): SQLCipher 4 and Rijndael-256, without a new
+    dependency;
+  - Dynasty Warriors 9 Empires (`dynasty_warriors.rs`): its cipher was found in real saves.
+- Sword Art Online: Fractured Daydream: listed as locked, with the reason.
+- Palworld: `palworld/pals.rs` (one Pal at a time: Palbox, bases, Dimensional Pal Storage, Global Palbox),
+  `palworld/storage.rs` (chests of the bases), and the page of the Pals (`save_editor_pals.ts`).
+- `linux.yml`: the Linux packages, for x64 and arm64 (`.deb` for ARM Chromebooks and Raspberry Pi).
+
+### Modifications
+- Names of the release files (`release-files.mjs`), with the system and the kind in words. The
+  updates find both the old and the new names (`updates.rs`, `AppUpdateCheck.swift`).
+- PixelJunk Monsters 2: stages by difficulty; a stage without a record gets one.
+- Devil May Cry 4: Super costumes, preparation of the Bloody Palace.
+- Monster Hunter Rise: 9,500 of each item instead of 9,999.
+- `tools/item-pictures/drawings.py`: the pictures of the cars and of the photo.
+
+### Fixes
+- Assassin's Creed Shadows (`anvil/stream.rs`, `kraken.rs`): the blocks are packed again. Stored as
+  they are, they made the save twice as big, more than its room on the PS5.
+- Monster Hunter Rise: what the item box cannot hold is no longer offered, and can be taken out.
+- Devil May Cry 4: the "not a number" vitality of 0.7.1 is read as a full bar.
+- GarlicTransfer 0.4.36 and 0.4.37: discovery on Windows goes on after an ICMP error (`dt_source.py`).
 - Priority Queue card: the cloud backups of an active plan come from GarlicSaves (`write` of
   `/api/v1/cloud/list`) and no longer from the name of the plan, since commercial subscriptions are
   "monthly" too. "Not verified" when GarlicSaves does not answer.
@@ -15,7 +44,7 @@ release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
   longer offered. Those who have one still see their jobs left.
 - iOS: the same for the jobs of a pass. Android and iOS: the cloud card names the plans that have the
   cloud, instead of every member of the Priority Queue; the Android help speaks of the free keys.
-- Data Transfer identity checks: the Python test of the list of editors knows the games of 0.7.1.
+- Data Transfer identity checks: the Python test of the list of editors knows the new games.
 
 ## 0.7.1 (based on GarlicTransfer 0.4.35)
 

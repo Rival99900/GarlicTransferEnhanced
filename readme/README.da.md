@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.37-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ eller fra din egen jailbreakede PS5.
 
 ## Det tilføjer Enhanced
 
-Sammenlignet med GarlicTransfer 0.4.35. Enhanced-versioner følger GarlicTransfers
+Sammenlignet med GarlicTransfer 0.4.37. Enhanced-versioner følger GarlicTransfers
 nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
 
 - **Lavet til begyndere**
@@ -230,7 +230,7 @@ nummerering og ligger over dens nyeste version, så den første er **0.4.30**.
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Marvel's Spider-Man 1 + 2, Miles Morales, Silent Hill 2, f, Forza Horizon 5, Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -278,11 +278,13 @@ Hent den nyeste version på [release-siden](https://github.com/Rival99900/Garlic
 
 | System | Fil |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (installation) eller `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (uden installation, kør den fra enhver mappe; første start af en version pakker den ud én gang, senere starter er øjeblikkelige) |
-| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
-| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` eller `.deb` |
-| Android | `GarlicTransferEnhanced-<version>-android.apk` (upload kræver root) |
-| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc-signeret: installér med SideStore, AltStore, Sideloadly eller iloader) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-Windows-Setup-x64.exe` (installation) eller `GarlicTransferEnhanced-<version>-Windows-Portable-x64.exe` (uden installation, kør den fra enhver mappe; første start af en version pakker den ud én gang, senere starter er øjeblikkelige) |
+| macOS | `GarlicTransferEnhanced-<version>-macOS-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-Linux-x64.AppImage` |
+| Ubuntu, Debian, Mint, Chromebook (Intel, AMD) | `GarlicTransferEnhanced-<version>-Ubuntu-Debian-Chromebook-x64.deb` |
+| Chromebook (ARM), Raspberry Pi | `GarlicTransferEnhanced-<version>-Chromebook-RaspberryPi-arm64.deb` |
+| Android | `GarlicTransferEnhanced-<version>-Android.apk` (upload kræver root) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-iPhone-iPad.ipa` (alfa, ad hoc-signeret: installér med SideStore, AltStore, Sideloadly eller iloader) |
 
 iOS-appen bygges fra [`ios/`](../ios/README.md). [@jxzvyy](https://github.com/jxzvyy) (tidligere jxz4y) startede den og stoppede arbejdet i december 2026: den vedligeholdes her siden version 0.6.4 ([vedligeholderguide](../ios/MAINTAINER_GUIDE.md)). Den har samme versionsnummer som de andre apps og finder sine opdateringer i dette repositorys udgivelser. Angel Garlic og Enhanced Garlic findes som alternative ikoner.
 

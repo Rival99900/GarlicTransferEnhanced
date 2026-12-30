@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.37-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ vrijwillige workers van GarlicSaves of van je eigen gejailbreakte PS5.
 
 ## Wat Enhanced toevoegt
 
-Vergeleken met GarlicTransfer 0.4.35. Versies van Enhanced volgen de nummering
+Vergeleken met GarlicTransfer 0.4.37. Versies van Enhanced volgen de nummering
 van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerste
 **0.4.30**.
 
@@ -238,7 +238,7 @@ van GarlicTransfer en blijven boven de nieuwste versie ervan, daarom is de eerst
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Marvel's Spider-Man 1 + 2, Miles Morales, Silent Hill 2, f, Forza Horizon 5, Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -287,11 +287,13 @@ Haal de nieuwste versie op de [releasepagina](https://github.com/Rival99900/Garl
 
 | Systeem | Bestand |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (setup) of `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (zonder installatie, vanuit elke map te starten; de eerste start van een versie pakt die één keer uit, latere starts zijn direct) |
-| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
-| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` of `.deb` |
-| Android | `GarlicTransferEnhanced-<version>-android.apk` (uploaden vereist root) |
-| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad-hoc ondertekend: installeer met SideStore, AltStore, Sideloadly of iloader) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-Windows-Setup-x64.exe` (setup) of `GarlicTransferEnhanced-<version>-Windows-Portable-x64.exe` (zonder installatie, vanuit elke map te starten; de eerste start van een versie pakt die één keer uit, latere starts zijn direct) |
+| macOS | `GarlicTransferEnhanced-<version>-macOS-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-Linux-x64.AppImage` |
+| Ubuntu, Debian, Mint, Chromebook (Intel, AMD) | `GarlicTransferEnhanced-<version>-Ubuntu-Debian-Chromebook-x64.deb` |
+| Chromebook (ARM), Raspberry Pi | `GarlicTransferEnhanced-<version>-Chromebook-RaspberryPi-arm64.deb` |
+| Android | `GarlicTransferEnhanced-<version>-Android.apk` (uploaden vereist root) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-iPhone-iPad.ipa` (alfa, ad-hoc ondertekend: installeer met SideStore, AltStore, Sideloadly of iloader) |
 
 De iOS-app wordt gebouwd vanuit [`ios/`](../ios/README.md). [@jxzvyy](https://github.com/jxzvyy) (voorheen jxz4y) is ermee begonnen en stopte er in december 2026 mee: sinds versie 0.6.4 wordt de app hier onderhouden ([gids voor beheerders](../ios/MAINTAINER_GUIDE.md)). De app heeft hetzelfde versienummer als de andere apps en vindt updates in de releases van deze repository. Angel Garlic en Enhanced Garlic zijn beschikbaar als alternatieve pictogrammen.
 

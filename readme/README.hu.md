@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.37-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -66,7 +66,7 @@ GarlicSaves önkéntes workereitől vagy a saját jailbreakelt PS5-jéről érke
 
 ## Amit az Enhanced hozzáad
 
-A GarlicTransfer 0.4.35-hoz képest. Az Enhanced verziói a GarlicTransfer
+A GarlicTransfer 0.4.37-hoz képest. Az Enhanced verziói a GarlicTransfer
 számozását követik, és mindig a legújabb verziója fölött maradnak, ezért az első a
 **0.4.30**.
 
@@ -238,7 +238,7 @@ számozását követik, és mindig a legújabb verziója fölött maradnak, ezé
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Marvel's Spider-Man 1 + 2, Miles Morales, Silent Hill 2, f, Forza Horizon 5, Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -289,11 +289,13 @@ A legújabb verziót a [kiadások oldalán](https://github.com/Rival99900/Garlic
 
 | Rendszer | Fájl |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (telepítő) vagy `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (telepítés nélkül, bármely mappából futtatható; egy verzió első indítása egyszer kicsomagolja, a későbbiek azonnaliak) |
-| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
-| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` vagy `.deb` |
-| Android | `GarlicTransferEnhanced-<version>-android.apk` (a feltöltéshez root kell) |
-| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, ad hoc aláírással: telepítse SideStore, AltStore, Sideloadly vagy iloader segítségével) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-Windows-Setup-x64.exe` (telepítő) vagy `GarlicTransferEnhanced-<version>-Windows-Portable-x64.exe` (telepítés nélkül, bármely mappából futtatható; egy verzió első indítása egyszer kicsomagolja, a későbbiek azonnaliak) |
+| macOS | `GarlicTransferEnhanced-<version>-macOS-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-Linux-x64.AppImage` |
+| Ubuntu, Debian, Mint, Chromebook (Intel, AMD) | `GarlicTransferEnhanced-<version>-Ubuntu-Debian-Chromebook-x64.deb` |
+| Chromebook (ARM), Raspberry Pi | `GarlicTransferEnhanced-<version>-Chromebook-RaspberryPi-arm64.deb` |
+| Android | `GarlicTransferEnhanced-<version>-Android.apk` (a feltöltéshez root kell) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-iPhone-iPad.ipa` (alfa, ad hoc aláírással: telepítse SideStore, AltStore, Sideloadly vagy iloader segítségével) |
 
 Az iOS-alkalmazás a(z) [`ios/`](../ios/README.md) mappából készül. [@jxzvyy](https://github.com/jxzvyy) (korábban jxz4y) kezdte el, és 2026 decemberében hagyta abba: a 0.6.4-es verzió óta itt tartjuk karban ([karbantartói útmutató](../ios/MAINTAINER_GUIDE.md)). Ugyanaz a verziószáma, mint a többi alkalmazásnak, és ennek a tárolónak a kiadásaiban keresi a frissítéseit. Az Angel Garlic és az Enhanced Garlic alternatív ikonként választható.
 

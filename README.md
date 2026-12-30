@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.37-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -73,13 +73,17 @@ from your own jailbroken PS5.
   <img src="docs/images/save-editor-hogwarts.webp" alt="Save Editor: the quick changes of a Hogwarts Legacy save" width="49%">
 </p>
 <p align="center">
+  <img src="docs/images/save-editor-pals.webp" alt="Save Editor: the Pals of a Palworld save, a model given to the 36 Pals of a base" width="49%">
+  <img src="docs/images/save-editor-spider-man.webp" alt="Save Editor: the quick changes of a Marvel's Spider-Man 2 save" width="49%">
+</p>
+<p align="center">
   <img src="docs/images/download-choose.webp" alt="Download page: the saves of a game as they arrive, to keep, skip or stop at" width="49%">
   <img src="docs/images/upload-guide.webp" alt="Animated guide: the menus to open on the PS5 to receive a save" width="49%">
 </p>
 
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.35. Enhanced versions follow GarlicTransfer's
+Compared with GarlicTransfer 0.4.37. Enhanced versions follow GarlicTransfer's
 numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
@@ -252,7 +256,8 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Save Editor** page: Grand Theft Auto VI and V, Need for Speed Rivals and Hot
   Pursuit Remastered, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise,
+  Phantom Blade Zero, Marvel's Spider-Man 1, 2 and Miles Morales, Silent Hill 2 and f, Forza Horizon 5,
+  Solo Leveling: ARISE OVERDRIVE (PC), Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise,
   Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Dragon Ball Xenoverse 1 and 2,
   Dragon Ball FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
   Shadows and Black Flag Resynced), 7 Days to Die (PS4 and PS5), The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
@@ -281,8 +286,18 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     collections, potions and ingredients, what the trophies count.
   - **Kingdom Come: Deliverance II**: groschen, attributes and skills, perk points, 1,791 items, combos,
     recipes, the whole map for the fast travel, 600 of carry weight. The first game has its own editor.
-  - **Palworld**: gold, technologies, items, the rules of the world (damage, hunger, experience…),
-    and every Pal at once: talents, souls, stars, passive skills.
+  - **Palworld**: gold, technologies, items, the rules of the world (damage, hunger, experience…).
+    A page of its own for the **Pals**: party, Palbox, bases and Dimensional Pal Storage as cards,
+    with species, level, talents, souls, stars, passive and active skills, work, copies, and models
+    to give to several at once. The chests of the bases can be edited too.
+  - **Marvel's Spider-Man 1, 2 and Miles Morales**: every suit, skill, suit power and mod, tokens,
+    gadgets. The second game also has its level, its meters, New Game+ and places to start from.
+  - **Silent Hill 2**: health, supplies, weapons, the photos, notes and maps, the objects of each
+    ending, position. **Silent Hill f**: Faith, meters, bag, omamori, letters, journal, endings.
+  - **Forza Horizon 5**: credits, skill points, 585 cars for free in the Autoshow.
+    **Dynasty Warriors 9 Empires**: gold, supplies, the skills of every weapon.
+    **Solo Leveling: ARISE OVERDRIVE** (PC saves, and a copy for the PS5): gold, attributes,
+    weapons, outfits, shadows, hunters, skills, artifacts.
   - **Dragon Ball**: Kakarot, Xenoverse 1 and 2 (outfits, Super Souls, skills, quests), FighterZ.
   - **Monster Hunter Rise**, **Onimusha 2**, **Immortals Fenyx Rising**, **PixelJunk Monsters 2**:
     money, weapons, armor, resources, health when the save keeps it.
@@ -331,11 +346,13 @@ Get the latest build from the [releases page](https://github.com/Rival99900/Garl
 
 | System | File |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (setup) or `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (no install, run it from any folder; the first start of a version unpacks it once, later starts are immediate) |
-| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
-| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` or `.deb` |
-| Android | `GarlicTransferEnhanced-<version>-android.apk` (upload needs root) |
-| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alpha, ad-hoc signed: install it with SideStore, AltStore, Sideloadly or iloader) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-Windows-Setup-x64.exe` (setup) or `GarlicTransferEnhanced-<version>-Windows-Portable-x64.exe` (no install, run it from any folder; the first start of a version unpacks it once, later starts are immediate) |
+| macOS | `GarlicTransferEnhanced-<version>-macOS-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-Linux-x64.AppImage` |
+| Ubuntu, Debian, Mint, Chromebook (Intel, AMD) | `GarlicTransferEnhanced-<version>-Ubuntu-Debian-Chromebook-x64.deb` |
+| Chromebook (ARM), Raspberry Pi | `GarlicTransferEnhanced-<version>-Chromebook-RaspberryPi-arm64.deb` |
+| Android | `GarlicTransferEnhanced-<version>-Android.apk` (upload needs root) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-iPhone-iPad.ipa` (alpha, ad-hoc signed: install it with SideStore, AltStore, Sideloadly or iloader) |
 
 The iOS app is built from [`ios/`](ios/README.md). [@jxzvyy](https://github.com/jxzvyy)
 (formerly jxz4y) started it and stopped working on it in December 2026: it is
@@ -565,12 +582,16 @@ Every release lists them too.
 - 7 Days to Die save editors: the layout of a player from the work of [@Karlovsky120](https://github.com/Karlovsky120), [@gamerpaddy](https://github.com/gamerpaddy) (Unlicense) and [@RussDev7](https://github.com/RussDev7) (GPL-3.0); the names of the items and skills of the Console Edition from the game files collected by [@Insanity404](https://github.com/Insanity404).
 - Kingdom Come: Deliverance save editors: the format of the second game and what its values do on a PS5 from [Savesmith](https://github.com/Juanen47/savesmith) by Juan Enrique López Monteagudo ([@Juanen47](https://github.com/Juanen47), GPL-3.0), the checksum of the PC saves from the editor of [@Mizkii](https://github.com/Mizkii) (MIT), the names of the items from [kcd2-cheat](https://github.com/pryans/kcd2-cheat) by [@pryans](https://github.com/pryans), the start of the first game from the notes of [@tristanjahier](https://github.com/tristanjahier/kcd-save-editor).
 - Palworld save editor: what the lists of a save hold from [palworld-save-tools](https://github.com/cheahjs/palworld-save-tools) by [@cheahjs](https://github.com/cheahjs) (MIT) and [PalStudio](https://github.com/oMaN-Rod/palworld-save-pal) by [@oMaN-Rod](https://github.com/oMaN-Rod) (GPL-3.0), whose tables name the items, the technologies and the Pals. Palworld and its names belong to Pocketpair, Inc.
+- Marvel's Spider-Man save editors: the container of the saves from [Overstrike](https://github.com/Tkachov/Overstrike) by [@Tkachov](https://github.com/Tkachov) (GPL-3.0). What the saves hold was found here.
+- Forza Horizon 5 save editor: how the profile is encrypted from [Forza-Crypto-Tool](https://github.com/DVS-code/Forza-Crypto-Tool) by [@DVS-code](https://github.com/DVS-code) (GPL-3.0), the names of the cars from [forza-motorsport-car-track-ordinal](https://github.com/bluemanos/forza-motorsport-car-track-ordinal) by [@bluemanos](https://github.com/bluemanos) (MIT).
+- Solo Leveling: ARISE OVERDRIVE save editor: the tables and the names from [Solark](https://github.com/GlitchedAdi/Solo-Leveling-Arise-Editor) by [@GlitchedAdi](https://github.com/GlitchedAdi) (GPL-3.0), how the password is made from the work of [@alfizari](https://github.com/alfizari).
+- Silent Hill 2, Silent Hill f and Dynasty Warriors 9 Empires were read in real saves.
 - Monster Hunter Rise save editor: the names of the values from [mhrise-save-editor](https://github.com/ChevalGrand/mhrise-save-editor) by [@ChevalGrand](https://github.com/ChevalGrand) (MIT), the numbers of the items from the tables listed by [MHR-Editor](https://github.com/Synthlight/MHR-Editor) by [@Synthlight](https://github.com/Synthlight).
 - Dragon Ball save editors: Xenoverse from [XV2-Tools](https://github.com/LazyBone152/XV2-Tools) by [@LazyBone152](https://github.com/LazyBone152) (MIT) and the encryption published by [@bawsdeep](https://github.com/bawsdeep), Eternity and [@bucanero](https://github.com/bucanero); Kakarot from [dbz-kakarot-save-syncer](https://github.com/deusgladiorum/dbz-kakarot-save-syncer) by [@deusgladiorum](https://github.com/deusgladiorum) (MIT). FighterZ, PixelJunk Monsters 2 and Onimusha 2 were read in real saves.
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.
-- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts, Ubisoft, 505 Games, The Fun Pimps, Warhorse Studios, Pocketpair, Q-Games). This project is not affiliated with them.
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts, Ubisoft, 505 Games, The Fun Pimps, Warhorse Studios, Pocketpair, Q-Games, Insomniac Games, Marvel, Konami, Xbox Game Studios, Netmarble, Koei Tecmo). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

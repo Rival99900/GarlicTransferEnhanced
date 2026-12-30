@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.37-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -65,7 +65,7 @@ GarlicSaves nebo z vaší vlastní PS5 s jailbreakem.
 
 ## Co přidává Enhanced
 
-Ve srovnání s GarlicTransfer 0.4.35. Verze Enhanced sledují číslování
+Ve srovnání s GarlicTransfer 0.4.37. Verze Enhanced sledují číslování
 GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první verze
 **0.4.30**.
 
@@ -230,7 +230,7 @@ GarlicTransfer a zůstávají nad jeho nejnovější verzí, proto je první ver
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Marvel's Spider-Man 1 + 2, Miles Morales, Silent Hill 2, f, Forza Horizon 5, Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -278,11 +278,13 @@ Nejnovější verzi najdete na [stránce vydání](https://github.com/Rival99900
 
 | Systém | Soubor |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (instalátor) nebo `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (bez instalace, spustitelný z libovolné složky; první spuštění verze ji jednou rozbalí, další jsou okamžitá) |
-| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
-| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` nebo `.deb` |
-| Android | `GarlicTransferEnhanced-<version>-android.apk` (nahrávání vyžaduje root) |
-| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (alfa, podepsáno ad hoc: nainstalujte přes SideStore, AltStore, Sideloadly nebo iloader) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-Windows-Setup-x64.exe` (instalátor) nebo `GarlicTransferEnhanced-<version>-Windows-Portable-x64.exe` (bez instalace, spustitelný z libovolné složky; první spuštění verze ji jednou rozbalí, další jsou okamžitá) |
+| macOS | `GarlicTransferEnhanced-<version>-macOS-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-Linux-x64.AppImage` |
+| Ubuntu, Debian, Mint, Chromebook (Intel, AMD) | `GarlicTransferEnhanced-<version>-Ubuntu-Debian-Chromebook-x64.deb` |
+| Chromebook (ARM), Raspberry Pi | `GarlicTransferEnhanced-<version>-Chromebook-RaspberryPi-arm64.deb` |
+| Android | `GarlicTransferEnhanced-<version>-Android.apk` (nahrávání vyžaduje root) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-iPhone-iPad.ipa` (alfa, podepsáno ad hoc: nainstalujte přes SideStore, AltStore, Sideloadly nebo iloader) |
 
 Aplikace pro iOS se sestavuje z [`ios/`](../ios/README.md). Začal ji [@jxzvyy](https://github.com/jxzvyy) (dříve jxz4y), který s prací na ní v prosinci 2026 skončil: od verze 0.6.4 se udržuje zde ([průvodce správce](../ios/MAINTAINER_GUIDE.md)). Má stejné číslo verze jako ostatní aplikace a aktualizace hledá ve vydáních tohoto repozitáře. Angel Garlic a Enhanced Garlic jsou k dispozici jako alternativní ikony.
 

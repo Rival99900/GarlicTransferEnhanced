@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](../LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.35-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.37-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -66,7 +66,7 @@ PS5.
 
 ## Was Enhanced hinzufügt
 
-Im Vergleich zu GarlicTransfer 0.4.35. Enhanced-Versionen folgen der Nummerierung
+Im Vergleich zu GarlicTransfer 0.4.37. Enhanced-Versionen folgen der Nummerierung
 von GarlicTransfer und bleiben über dessen neuester Version, deshalb ist die
 erste **0.4.30**.
 
@@ -248,7 +248,7 @@ erste **0.4.30**.
   Pursuit Remastered, God of War (2018), Ragnarök + Valhalla, III Remastered,
   Bloodborne, Sekiro, Demon's Souls (2020), Dark Souls I, II, III, Elden Ring,
   Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero,
-  Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
+  Marvel's Spider-Man 1 + 2, Miles Morales, Silent Hill 2, f, Forza Horizon 5, Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I + II, Palworld, Monster Hunter Rise, Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 + 2, FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, Assassin's Creed (II – Shadows, Black Flag
   Resynced), 7 Days to Die, The Witcher
   3, Devil May Cry 1, 2, 3 HD, 4 Special Edition, GTA: The Trilogy (III, Vice
   City, San Andreas), Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4
@@ -298,11 +298,13 @@ Die neueste Version gibt es auf der [Release-Seite](https://github.com/Rival9990
 
 | System | Datei |
 | --- | --- |
-| Windows 10/11 | `GarlicTransferEnhanced-<version>-win-x64.exe` (Setup) oder `GarlicTransferEnhanced-<version>-win-x64-portable.exe` (ohne Installation, aus jedem Ordner startbar; der erste Start einer Version entpackt sie einmal, spätere Starts sind sofort da) |
-| macOS | `GarlicTransferEnhanced-<version>-mac-universal.dmg` |
-| Linux | `GarlicTransferEnhanced-<version>-linux-x86_64.AppImage` oder `.deb` |
-| Android | `GarlicTransferEnhanced-<version>-android.apk` (Upload braucht Root) |
-| iPhone / iPad | `GarlicTransferEnhanced-<version>-ios-unsigned.ipa` (Alpha, ad hoc signiert: mit SideStore, AltStore, Sideloadly oder iloader installieren) |
+| Windows 10/11 | `GarlicTransferEnhanced-<version>-Windows-Setup-x64.exe` (Setup) oder `GarlicTransferEnhanced-<version>-Windows-Portable-x64.exe` (ohne Installation, aus jedem Ordner startbar; der erste Start einer Version entpackt sie einmal, spätere Starts sind sofort da) |
+| macOS | `GarlicTransferEnhanced-<version>-macOS-universal.dmg` |
+| Linux | `GarlicTransferEnhanced-<version>-Linux-x64.AppImage` |
+| Ubuntu, Debian, Mint, Chromebook (Intel, AMD) | `GarlicTransferEnhanced-<version>-Ubuntu-Debian-Chromebook-x64.deb` |
+| Chromebook (ARM), Raspberry Pi | `GarlicTransferEnhanced-<version>-Chromebook-RaspberryPi-arm64.deb` |
+| Android | `GarlicTransferEnhanced-<version>-Android.apk` (Upload braucht Root) |
+| iPhone / iPad | `GarlicTransferEnhanced-<version>-iPhone-iPad.ipa` (Alpha, ad hoc signiert: mit SideStore, AltStore, Sideloadly oder iloader installieren) |
 
 Die iOS-App wird aus [`ios/`](../ios/README.md) gebaut. [@jxzvyy](https://github.com/jxzvyy) (früher jxz4y) hat sie begonnen und im Dezember 2026 aufgehört: Seit Version 0.6.4 wird sie hier gepflegt ([Leitfaden für Maintainer](../ios/MAINTAINER_GUIDE.md)). Sie hat dieselbe Versionsnummer wie die anderen Apps und findet ihre Updates in den Releases dieses Repositorys. Angel Garlic und Enhanced Garlic gibt es als alternative Symbole.
 

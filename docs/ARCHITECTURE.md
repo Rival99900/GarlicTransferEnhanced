@@ -225,7 +225,7 @@ interface tests and Clippy once, on Linux, the Rust and Python tests on Linux,
 Windows and macOS. It also starts `build.yml`, which builds every package (Windows installer and
 portable exe, macOS dmg, Linux AppImage and deb, Android apk, ad-hoc signed
 iOS IPA and its AltStore/SideStore source), installs and opens the
-builds on Windows, macOS, Debian 12 and Ubuntu. `publish.yml` adds the files of
+builds on Windows, macOS, Debian 12 and Ubuntu. `linux.yml` holds the Linux part: x64 and arm64. `publish.yml` adds the files of
 each platform to the release as soon as they are ready, without waiting for the
 others, with `.github/release-notes/<tag>.md` (it must have a `### In short`
 section) and a line that names the platforms still being built.
@@ -253,7 +253,8 @@ What keeps them quick:
 | Windows setup | `tauri build` (NSIS), `build/windows/installer.nsh` removes the version made with Electron | yes |
 | Windows portable exe | `scripts/build-portable.mjs` | yes |
 | macOS dmg (Intel and Apple silicon) | `tauri build --target universal-apple-darwin`, signed ad hoc | yes, once in Applications |
-| Linux AppImage, `.deb` | `tauri build`, on Ubuntu 22.04 so that older systems can run it | yes (`.deb`: asks for the password) |
+| Linux AppImage, `.deb` (x64) | `tauri build`, on Ubuntu 22.04 so that older systems can run it | yes (`.deb`: asks for the password) |
+| Linux `.deb` (arm64: ARM Chromebooks, Raspberry Pi) | the same, on an arm64 runner | yes (asks for the password) |
 
 Keeping them small:
 
