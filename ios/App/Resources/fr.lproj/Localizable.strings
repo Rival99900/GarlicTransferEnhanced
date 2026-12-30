@@ -1711,7 +1711,8 @@
 
 "Server key could not be verified. The existing key was kept." = "Impossible de vérifier la clé du serveur. La clé existante a été conservée.";
 "$1 · Single use" = "1 $ · Usage unique";
-"50 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "50 tâches API réussies, dont PPR. Les échecs ne réduisent pas votre quota.";
+"50 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "50 tâches API réussies. Les demandes PPR et les échecs ne réduisent pas votre quota.";
+"100 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "100 tâches API réussies. Les demandes PPR et les échecs ne réduisent pas votre quota.";
 "$5 · 30 days" = "5 $ · 30 jours";
 "Unlimited successful API jobs. Process two save jobs at once." = "Tâches API réussies illimitées. Traitez deux tâches de sauvegarde à la fois.";
 "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves." = "15 tâches API par minute, dont PPR. Les tâches comptent comme des opérations, pas comme des sauvegardes individuelles.";
@@ -1733,7 +1734,7 @@
 "Refresh allowance" = "Actualiser le quota";
 "Your single-use allowance is exhausted. Get Priority to continue submitting priority jobs." = "Votre quota à usage unique est épuisé. Obtenez la priorité pour continuer à envoyer des tâches prioritaires.";
 "Only a few successful jobs remain. Renew priority before starting more work." = "Il ne reste que quelques tâches réussies. Renouvelez la priorité avant de lancer d’autres tâches.";
-"Jobs count as successful API operations, including PPR, not individual saves." = "Le quota compte les opérations API réussies, dont PPR, et non les sauvegardes individuelles.";
+"Jobs count as successful API operations, not individual saves. PPR requests do not count." = "Le quota compte les opérations API réussies, et non les sauvegardes individuelles. Les demandes PPR ne comptent pas.";
 
 "Single-use · 50 jobs" = "Usage unique · 50 tâches";
 "Preview the allowance in Settings and the queue status bar." = "Aperçu du quota dans les réglages et la barre d’état de la file.";

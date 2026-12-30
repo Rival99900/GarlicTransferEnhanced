@@ -1756,12 +1756,81 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
 
 .priority-card .priority-offer {
   display: grid;
-  gap: 8px;
+  gap: 12px;
 }
 
-.priority-card .priority-offer .card-hint {
+.priority-card .priority-chip {
+  align-self: flex-start;
+  justify-self: start;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.priority-card .priority-chip.on {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success);
+}
+
+.priority-card .priority-passes {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-input);
+  overflow: hidden;
+}
+
+.priority-card .priority-passes-title {
   margin: 0;
+  padding: 9px 13px 7px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-2);
+}
+
+.priority-card .priority-pass {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 13px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.priority-card .priority-pass-price {
+  min-width: 34px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.priority-card .priority-pass-name {
+  min-width: 130px;
+  font-weight: 600;
+}
+
+.priority-card .priority-pass-detail {
+  flex: 1 1 180px;
+  color: var(--text-2);
+}
+
+.priority-card .priority-pass .priority-chip {
+  align-self: center;
+}
+
+.priority-card .priority-more > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.priority-card .priority-more[open] > summary {
+  margin-bottom: 10px;
 }
 
 .priority-card .priority-plans {
@@ -1774,8 +1843,8 @@ body[data-layout="cmp"] .classic-library-tree.cmp-tree { display: none; }
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 13px 13px;
+  gap: 7px;
+  padding: 14px 15px 15px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--bg-input);

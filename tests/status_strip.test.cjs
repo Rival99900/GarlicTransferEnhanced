@@ -99,3 +99,24 @@ test('sizes and durations are short', () => {
   assert.deepEqual([size(0), size(1536), size(3 * 1024 ** 3)], ['0 B', '1.5 KB', '3.00 GB']);
   assert.deepEqual([duration(5), duration(65), duration(3700)], ['5 s', '1 min 5 s', '1 h 1 min']);
 });
+
+test('a status line of the page that ends is not called running', t => {
+  const s = strip(t);
+  s.page('Looking for consoles…');
+  assert.deepEqual(s.read().slice(0, 2), ['active', 'Working']);
+  s.transfer({ type: 'status', message: 'Transfer stopped.' });
+  assert.deepEqual(s.read().slice(0, 3), ['canceled', 'Ready', 'Transfer stopped.']);
+});
+
+test('the steps of an operation follow it, with the ring and the bar', t => {
+  const s = strip(t);
+  const road = () => [...s.box.querySelectorAll('.status-strip-road li')].map(item => `${item.textContent}:${item.dataset.step}`);
+  assert.deepEqual(road(), [], 'nothing runs');
+  s.transfer({ type: 'log', message: '[data] GFP5 id=7 type=2 path=/user/home/1/sdimg_SAVE size=1000' });
+  s.transfer({ type: 'log', message: '[data] GFP5 chunk id=7 offset=250 bytes=250' });
+  assert.deepEqual(road(), ['Preparing:over', 'PS5 menu:over', 'Sending:now', 'PS5 check:next']);
+  assert.equal(s.box.querySelector('.status-strip-ring').style.strokeDasharray, '25 100');
+  assert.equal(s.box.querySelector('.status-strip-fill').style.width, '25%');
+  s.transfer({ type: 'done', message: 'Save upload completed.' });
+  assert.deepEqual(road().map(item => item.split(':')[1]), ['over', 'over', 'over', 'over']);
+});

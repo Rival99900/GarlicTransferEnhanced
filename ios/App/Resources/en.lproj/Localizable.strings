@@ -1711,7 +1711,8 @@
 
 "Server key could not be verified. The existing key was kept." = "Server key could not be verified. The existing key was kept.";
 "$1 · Single use" = "$1 · Single use";
-"50 successful API jobs, including PPR. Failed jobs do not count toward your allowance." = "50 successful API jobs, including PPR. Failed jobs do not count toward your allowance.";
+"50 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "50 successful API jobs. PPR requests and failed jobs do not count toward your allowance.";
+"100 successful API jobs. PPR requests and failed jobs do not count toward your allowance." = "100 successful API jobs. PPR requests and failed jobs do not count toward your allowance.";
 "$5 · 30 days" = "$5 · 30 days";
 "Unlimited successful API jobs. Process two save jobs at once." = "Unlimited successful API jobs. Process two save jobs at once.";
 "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves." = "15 API jobs per minute, including PPR. Jobs count as operations, not individual saves.";
@@ -1733,7 +1734,7 @@
 "Refresh allowance" = "Refresh allowance";
 "Your single-use allowance is exhausted. Get Priority to continue submitting priority jobs." = "Your single-use allowance is exhausted. Get Priority to continue submitting priority jobs.";
 "Only a few successful jobs remain. Renew priority before starting more work." = "Only a few successful jobs remain. Renew priority before starting more work.";
-"Jobs count as successful API operations, including PPR, not individual saves." = "Jobs count as successful API operations, including PPR, not individual saves.";
+"Jobs count as successful API operations, not individual saves. PPR requests do not count." = "Jobs count as successful API operations, not individual saves. PPR requests do not count.";
 
 "Single-use · 50 jobs" = "Single-use · 50 jobs";
 "Preview the allowance in Settings and the queue status bar." = "Preview the allowance in Settings and the queue status bar.";
