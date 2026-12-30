@@ -28,8 +28,13 @@ const NOTHING: i64 = 0x0400_0000;
 /// The name on the guild card.
 const NAME: u32 = 0x02bb_0110;
 const RICH: i64 = 99_999_999;
+/// The most of an item, and what the buttons leave: the hunter can still pick some up.
 const EVERY: i64 = 9_999;
+const FULL: i64 = 9_500;
 const LINES: &str = "Items";
+/// What the item box never holds: the creatures of the maps, the ammunition of the forts, the
+/// supplies and the items of the account. The game stops at its start when one is there.
+const FOREIGN: &str = "Not for the box";
 const WEAPONS: [&str; 14] = ["Great Swords", "Sword and Shields", "Hammers", "Lances", "Long Swords", "Switch Axes", "Gunlances", "Dual Blades", "Hunting Horns", "Insect Glaives", "Charge Blades", "Light Bowguns", "Heavy Bowguns", "Bows"];
 const ARMORS: [&str; 5] = ["Head armor", "Chest armor", "Arm armor", "Waist armor", "Leg armor"];
 
@@ -79,11 +84,16 @@ fn sheet(save: &Save, file: &str, place: i64) -> Sheet {
             sheet.fields.push(noted(labeled(field(key, value, "Ranks", 1.min(value), high.max(value)), label), "The game brings it back down while the urgent quests before it are not done."));
         }
     }
-    let table = names();
+    let (table, mut foreign) = (names(), Vec::new());
     if let Some(items) = save.find(ITEMS) {
         for (at, item) in items.classes(BOX_ITEMS).enumerate() {
             let Some((id, quantity)) = line(item).filter(|(id, quantity)| *id != NOTHING && *quantity > 0) else { continue };
-            sheet.items.push(stack(format!("item:{at}"), id, &name_in(table, LINES, id).unwrap_or_else(|| format!("Item {:x}", id)), LINES, quantity, EVERY));
+            if let Some(name) = name_in(table, FOREIGN, id) {
+                foreign.push(format!("item:{at}"));
+                sheet.items.push(stack(format!("item:{at}"), id, &format!("{name} (not for the box)"), LINES, quantity, quantity));
+            } else {
+                sheet.items.push(stack(format!("item:{at}"), id, &name_in(table, LINES, id).unwrap_or_else(|| format!("Item {id:x}")), LINES, quantity, EVERY));
+            }
         }
     }
     if let Some(equipment) = save.find(EQUIPMENT) {
@@ -99,17 +109,21 @@ fn sheet(save: &Save, file: &str, place: i64) -> Sheet {
     }
     let rich = sheet.below(&[("zenny", RICH), ("points", RICH)]);
     sheet.button("money", "Zenny and points", "coin", "99,999,999 Zenny and Kamura Points.", json!({ "fields": rich }));
-    let full = sheet.stacks();
-    sheet.button("stacks", "Fill every stack", "bag", "9,999 of each item in the box.", json!({ "quantities": full }));
+    if !foreign.is_empty() {
+        sheet.warnings.push(format!("{} things in the item box are not made for it: the game stops at its start. Use \"Repair the item box\".", foreign.len()));
+        sheet.button("repair", "Repair the item box", "shield", "Takes out the creatures, the fort ammunition, the supplies and the account items that the box cannot hold.", json!({ "remove": foreign.clone() }));
+    }
+    let full: serde_json::Map<String, Value> = sheet.items.iter().filter(|item| item["editable"] == true && item["max"] == EVERY && item["quantity"].as_i64() < Some(FULL)).map(|item| (item["ref"].string(), FULL.into())).collect();
+    sheet.button("stacks", "Fill every stack", "bag", "9,500 of each item in the box: there is still room for what you pick up.", json!({ "quantities": full.clone() }));
     let owned: Vec<i64> = sheet.items.iter().filter(|item| item["category"] == LINES).filter_map(|item| item["id"].as_i64()).collect();
     let rows = crate::js::list(&table.0[LINES]);
     let missing = |wanted: &dyn Fn(&str) -> bool| -> Vec<Value> {
-        rows.iter().filter(|row| wanted(row[1].text()) && !owned.contains(&row[0].as_i64().unwrap_or(0))).map(|row| json!({ "id": row[0], "name": row[1], "category": LINES, "quantity": EVERY, "copies": 1 })).collect()
+        rows.iter().filter(|row| wanted(row[1].text()) && !owned.contains(&row[0].as_i64().unwrap_or(0))).map(|row| json!({ "id": row[0], "name": row[1], "category": LINES, "quantity": FULL, "copies": 1 })).collect()
     };
     let hunt = missing(&|name| HUNT.contains(&name));
-    sheet.button("god", "Never run out in a hunt", "shield", "9,999 of the best healing, stamina, attack and defense items, traps and bombs. The game has no health in the save: this is the closest to a god mode.", json!({ "add": hunt }));
+    sheet.button("god", "Never run out in a hunt", "shield", "9,500 of the best healing, stamina, attack and defense items, traps and bombs. The game has no health in the save: this is the closest to a god mode.", json!({ "add": hunt }));
     let all = missing(&|_| true);
-    sheet.button("items", "Every item and material", "ore", "9,999 of everything the box can hold: each weapon and armor can then be made. Some are for events.", json!({ "add": all }));
+    sheet.button("items", "Every item and material", "ore", "9,500 of everything the box can hold, what you own included: each weapon and armor can then be made. Some are for events.", json!({ "add": all, "quantities": full }));
     sheet
 }
 
@@ -164,7 +178,7 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
         let items = save.find_mut(ITEMS).ok_or_else(|| Error::new("This hunter has no item box."))?;
         for (at, value) in &quantities {
             let Some(item) = at.strip_prefix("item:").and_then(|at| at.parse().ok()).and_then(|at| items.classes_mut(BOX_ITEMS).nth(at)).and_then(|item| item.class_mut("_ItemCount")) else { return gone() };
-            let name = name_in(table, LINES, item.int("_Id")).unwrap_or_else(|| "Item".into());
+            let name = name_in(table, LINES, item.int("_Id")).or_else(|| name_in(table, FOREIGN, item.int("_Id"))).unwrap_or_else(|| "Item".into());
             let value = clamp(value, 0, EVERY.max(item.int("_Num")), "Quantity")?;
             item.set("_Num", value);
             if value == 0 { item.set("_Id", NOTHING) }
@@ -233,5 +247,17 @@ mod tests {
         assert!(change(json!({ "add": [{ "id": bow["id"], "category": "Bows" }] })).is_err(), "the box is full");
         change(json!({ "remove": ["item:0"] })).unwrap();
         assert_eq!(crate::js::list(&inspect(&folder).unwrap()["characters"][0]["inventory"]).len(), 3);
+        // A creature of the maps in the box stops the game: it is refused, shown, and taken out.
+        assert!(change(json!({ "add": [{ "id": 0x0420_0000, "category": "Items" }] })).is_err());
+        let mut save = read(&folder.join("data002Slot.bin")).unwrap();
+        save.find_mut(ITEMS).unwrap().classes_mut(BOX_ITEMS).nth(2).unwrap().class_mut("_ItemCount").unwrap().set("_Id", 0x0420_0000);
+        save.find_mut(ITEMS).unwrap().classes_mut(BOX_ITEMS).nth(2).unwrap().class_mut("_ItemCount").unwrap().set("_Num", 9_999);
+        std::fs::write(folder.join("data002Slot.bin"), save.write().unwrap()).unwrap();
+        let shown = inspect(&folder).unwrap()["characters"][0].clone();
+        let button = |id: &str| crate::js::list(&shown["presets"]).iter().find(|preset| preset["id"] == id).unwrap()["changes"].clone();
+        assert_eq!((button("repair")["remove"].clone(), button("items")["quantities"].clone()), (json!(["item:2"]), json!({ "item:1": FULL })));
+        assert!(crate::js::list(&button("items")["add"]).iter().all(|item| item["id"].as_i64().unwrap() >> 16 == 0x410 && item["quantity"] == FULL));
+        change(button("repair")).unwrap();
+        assert!(crate::js::list(&inspect(&folder).unwrap()["characters"][0]["presets"]).iter().all(|preset| preset["id"] != "repair"));
     }
 }

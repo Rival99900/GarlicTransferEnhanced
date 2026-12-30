@@ -303,9 +303,9 @@ fn presets(save: &Save, sheet: &mut Sheet) -> Result<()> {
             .map(|(category, row)| json!({ "id": row[0], "name": row[1], "category": category, "quantity": quantity, "copies": 1 })).collect()
     };
     let add = missing(&["Capsules", "Mix Items"], EVERY);
-    sheet.button("capsules", "Every capsule and mix item", "flask", "99 of each one you do not have yet.", json!({ "add": add }));
+    sheet.button("capsules", "Every capsule and mix item", "potion", "99 of each one you do not have yet.", json!({ "add": add }));
     let add = missing(&CLOTHES, 1);
-    sheet.button("clothes", "Every outfit, accessory and Super Soul", "helmet", "One of each piece of clothing the save can hold.", json!({ "add": add }));
+    sheet.button("clothes", "Every outfit, accessory and Super Soul", "head", "One of each piece of clothing the save can hold.", json!({ "add": add }));
     let balls: Vec<Value> = missing(&["Important Items"], 1).into_iter().filter(|item| BALLS.contains(&item["name"].text())).collect();
     sheet.button("balls", "The seven Dragon Balls", "star", "Bring them to the pedestal, and call Shenron.", json!({ "add": balls }));
     if save.game == Game::Two {

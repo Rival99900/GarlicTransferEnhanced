@@ -63,6 +63,8 @@
     clock: ['!M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z', 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 7.5V12l3.2 2'],
     star: ['!M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z', 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z'],
     level: ['!M12 4l7 7.5h-3.5V20h-7v-8.5H5z', 'M12 4l7 7.5h-3.5V20h-7v-8.5H5z'],
+    coin: ['!M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z', 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12 9.500v5'],
+    book: ['!M4 5.500c3-1 6-.5 8 1 2-1.500 5-2 8-1v13c-3-1-6-.5-8 1-2-1.500-5-2-8-1z', 'M4 5.500c3-1 6-.5 8 1 2-1.500 5-2 8-1v13c-3-1-6-.5-8 1-2-1.500-5-2-8-1zM12 6.500v13'],
     misc: ['!M12 3.5l8 4.5v8l-8 4.5L4 16V8z', 'M12 3.5l8 4.5v8l-8 4.5L4 16V8zM4 8l8 4.5L20 8M12 12.5v8'],
     // The games.
     'demons-souls': ['!M12 2.5c1 4 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-6 .3 1.5 1 2.3 1.7 2.6C10 7.5 10.7 5 12 2.5z', 'M12 2.5c1 4 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-6 .3 1.5 1 2.3 1.7 2.6C10 7.5 10.7 5 12 2.5zM9.8 15.5h.01M14.2 15.5h.01M12 17v1M3.5 21.5h17'],
@@ -94,6 +96,11 @@
     'kingdom-come': ['!M6 12c0-4.500 2.500-8 6-8s6 3.500 6 8v3H6z', 'M6 12c0-4.500 2.500-8 6-8s6 3.500 6 8v3H6zM12 4v17M8.500 11.500h7M9.500 21h5M12 4V2.500'],
     palworld: ['!M4 12a8 8 0 0 1 16 0z', 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM4 12h5M15 12h5M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 1.500V4M18 3.500 16.500 5.500M6 3.500l1.500 2'],
     'seven-days': ['!M6 3.500h12v17H6z', 'M6 3.500h12v17H6zM3.500 8l17-2M3.500 13.500l17 1.500M3.500 19l17-2M15 11h.01'],
+    // A web, a radio in the fog, a gate, a banner on a halberd.
+    'spider-man': ['!M12 6l5.2 3v6L12 18l-5.2-3V9z', 'M12 2.5v19M3.800 7.200l16.400 9.600M20.200 7.200 3.800 16.800M12 9l2.600 1.500v3L12 15l-2.600-1.500v-3zM12 5.500l5.600 3.200v6.600L12 18.500l-5.600-3.200V8.700z'],
+    'silent-hill': ['!M4 8.500h16v11H4z', 'M4 8.500h16v11H4zM7 8.500 17 3.500M8.500 11.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM13.500 12h4M13.500 14h4M13.500 16h4M7 19.500V21M17 19.500V21'],
+    'solo-leveling': ['!M12 3c4 2 6 5.500 6 9s-2 7-6 9c-4-2-6-5.500-6-9s2-7 6-9z', 'M12 3c4 2 6 5.500 6 9s-2 7-6 9c-4-2-6-5.500-6-9s2-7 6-9zM12 7c-1.800 1.500-2.500 3-2.500 5s.7 3.500 2.500 5c1.800-1.500 2.500-3 2.500-5S13.800 8.500 12 7zM3 8.500 1.500 7.500M3 15.500l-1.500 1M21 8.500l1.500-1M21 15.500l1.500 1'],
+    'dynasty-warriors': ['!M8 5h11l-2.500 4L19 13H8z', 'M8 5h11l-2.500 4L19 13H8zM7 7v14M7 2.500l1.500 2.500L7 7.500 5.500 5zM5 21.500h4'],
     'resident-evil': ['!M12 13.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z', 'M12 9.8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM8.7 9.5a4.2 4.2 0 1 1 6.6 0M7.6 8.6C4.6 9.3 3 12 3.7 14.8M16.4 8.6c3 .7 4.6 3.4 3.9 6.2M9 13.6a4.3 4.3 0 1 0 2.6 5.4M15 13.6a4.3 4.3 0 1 1-2.6 5.4M10 4.6C8.6 5.3 7.8 6.8 7.9 8.6M14 4.6c1.4.7 2.2 2.2 2.1 4'],
   };
 
@@ -133,6 +140,8 @@
     [/^(great swords|sword and shields|dual blades)$/i, 'sword'], [/^long swords$/i, 'curved'], [/^(hammers|hunting horns)$/i, 'hammer'], [/^(lances|gunlances)$/i, 'spear'], [/^(switch axes|charge blades)$/i, 'axe'], [/^insect glaives$/i, 'polearm'], [/bowguns$/i, 'crossbow'],
     [/^head armor$/i, 'head'], [/^chest armor$/i, 'body'], [/^arm armor$/i, 'arms'], [/^(waist|leg) armor$/i, 'legs'], [/^(super souls|skills: )/i, 'star'], [/^(capsules|mix items)$/i, 'potion'], [/^important items$/i, 'key'],
     [/^techniques$/i, 'star'], [/^gifts$/i, 'gem'], [/^films$/i, 'spell'], [/^healing$/i, 'potion'],
+    // Silent Hill, Forza and Solo Leveling.
+    [/^supplies$/i, 'med'], [/^notes and letters$/i, 'book'], [/^strange photos$/i, 'map'], [/^endings$/i, 'trophy'], [/^keys and puzzles$/i, 'key'], [/^weapons and tools$/i, 'hammer'], [/^(free cars|garage)$/i, 'car'], [/^emotes$/i, 'gesture'], [/^profile$/i, 'amulet'], [/^titles$/i, 'star'],
     // The Witcher 3.
     [/^crossbows$/i, 'crossbow'], [/^horse gear$/i, 'chest'], [/^(potions|oils|decoctions)$/i, 'potion'], [/^bombs$/i, 'bomb'], [/^repair kits$/i, 'hammer'], [/^runes and glyphs$/i, 'gem'], [/^mutagens$/i, 'soul'], [/^dyes$/i, 'star'], [/^letters/i, 'spell'], [/^trophies$/i, 'trophy'], [/^gwent/i, 'relic'],
     [/^(headgear)$/i, 'head'], [/^armour$/i, 'body'], [/^bracers$/i, 'arms'], [/^leg armour$/i, 'legs'], [/^(gourds|drinks|medicines|soaks)$/i, 'potion'], [/^curios$|^accessories$|^vessels$/i, 'amulet'], [/^spirits$/i, 'soul'], [/^(ingredients|seeds)$/i, 'herb'], [/^phantom edges$/i, 'sword'], [/^(quest items|books and records)$/i, 'map'],
@@ -181,7 +190,7 @@
   // The colour of a kind of item, in degrees.
   const HUES: Record<string, number> = { sword: 212, dagger: 200, thrust: 206, curved: 218, axe: 18, hammer: 28, fist: 12, polearm: 188, spear: 194, bow: 96, crossbow: 104,
     arrow: 100, bolt: 108, catalyst: 268, spell: 262, shield: 226, head: 36, body: 34, arms: 38, legs: 32, ring: 48, amulet: 46, potion: 350, herb: 130, bomb: 14,
-    ore: 174, soul: 178, key: 52, gem: 300, relic: 286, ash: 10, bell: 58, pistol: 212, rifle: 204, ammo: 44, heart: 352, trophy: 46, med: 140, map: 32, check: 140, clock: 200, star: 46, level: 130, gesture: 158, gear: 40, meat: 6, misc: 215 };
+    ore: 174, soul: 178, key: 52, coin: 44, book: 28, gem: 300, relic: 286, ash: 10, bell: 58, pistol: 212, rifle: 204, ammo: 44, heart: 352, trophy: 46, med: 140, map: 32, check: 140, clock: 200, star: 46, level: 130, gesture: 158, gear: 40, meat: 6, misc: 215 };
 
   function hueOf(name) { return HUES[name] ?? HUES.misc; }
 
@@ -210,6 +219,8 @@
     'dragon-ball-kakarot': ['dragon-ball', '#e8692c'], xenoverse: ['dragon-ball', '#d9542f'], 'xenoverse-2': ['dragon-ball', '#4a86d8'], 'dragon-ball-fighterz': ['dragon-ball', '#e0892f'], 'dragon-ball-the-breakers': ['dragon-ball', '#d8743a'],
     'dragon-ball-sparking-zero': ['dragon-ball', '#8a5fd0'], 'dragon-ball-gekishin-squadra': ['dragon-ball', '#d8457a'],
     'kingdom-come-deliverance': ['kingdom-come', '#d8a02c'], 'kingdom-come-deliverance-2': ['kingdom-come', '#8f9a5c'], palworld: ['palworld', '#4fa8d0'],
+    'spider-man': ['spider-man', '#e0393e'], 'spider-man-miles-morales': ['spider-man', '#d8a13c'], 'spider-man-2': ['spider-man', '#4a7fd8'], 'silent-hill-2': ['silent-hill', '#a8a48e'], 'silent-hill-f': ['silent-hill', '#d0545c'],
+    'forza-horizon-5': ['car', '#e85a9a'], 'solo-leveling-arise-overdrive': ['solo-leveling', '#7a6ff0'], 'dynasty-warriors-9-empires': ['dynasty-warriors', '#4fa86a'], 'sao-fractured-daydream': ['sword', '#4fb0e0'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
     'resident-evil-0': ['resident-evil', '#6fa3a8'], 'resident-evil-hd': ['resident-evil', '#c9a45c'], 'resident-evil-code-veronica': ['resident-evil', '#4f86c9'], 'resident-evil-4-2005': ['resident-evil', '#a88a5c'], 'resident-evil-5': ['resident-evil', '#e0762f'], 'resident-evil-6': ['resident-evil', '#7a7fe0'],
     'resident-evil-7': ['resident-evil', '#8fae5a'], 'resident-evil-village': ['resident-evil', '#b79a6a'], 'resident-evil-requiem': ['resident-evil', '#d2563f'],

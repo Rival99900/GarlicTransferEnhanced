@@ -395,11 +395,38 @@
     return first(FINDS, name) || usual;
   }
 
+  // Silent Hill, Forza Horizon and Solo Leveling (0.7.2): the word of the name,
+  // then the kind.
+  const LATEST = /^(silent-hill|forza|solo-leveling)/;
+  const KIND_FINDS: Record<string, [Rule[], string]> = {
+    supplies: [[[/health drink/, 'm_jug_green'], [/syringe/, 'm_syringe'], [/handgun/, 'ammo_handgun'], [/shotgun/, 'ammo_shotgun'], [/rifle/, 'ammo_rifle']], 'm_medkit'],
+    'weapons and tools': [[[/chainsaw/, 'm_saw'], [/radio/, 'm_remote'], [/flashlight/, 'm_torch'], [/pipe/, 'pipe'], [/handgun/, 'm_pistol'], [/shotgun/, 'm_shotgun'], [/rifle/, 'm_rifle'], [/plank/, 'm_club']], 'm_crowbar'],
+    endings: [[[/key/, 'key_rust'], [/book/, 'm_book'], [/stone/, 'm_crystal_blue'], [/note/, 'm_scroll'], [/chrism/, 'm_jar'], [/goblet/, 'chalice']], 'm_pendant'],
+    'strange photos': [[], 'm_photo'],
+    maps: [[], 'map'],
+    'notes and letters': [[[/diary|book/, 'm_book']], 'm_scroll'],
+    'keys and puzzles': [[[/photo|x-ray/, 'm_photo'], [/coin/, 'm_coin_old'], [/lighter|matchbox/, 'm_lighter'], [/note/, 'm_scroll'], [/map/, 'map']], 'key_rust'],
+    materials: [[[/shell/, 'm_shell'], [/water|blood|venom|liquid/, 'm_vial'], [/leather|hide|cloth|fur/, 'm_hide'], [/leg|claw|talon/, 'm_claw'], [/fang|tooth|teeth/, 'm_fang'], [/horn/, 'm_horn'], [/bone|skull/, 'm_bone'], [/scale/, 'm_scale'], [/branch|bud|wood/, 'm_root'], [/feather/, 'm_feather'], [/armor|plate/, 'm_part_frame'], [/heart|core|eye/, 'm_orb_red'], [/crystal|glow|gem/, 'm_crystal_purple'], [/ingot|metal|steel|iron/, 'm_ingots']], 'm_chunk'],
+    weapons: [[...HELD], 'm_dagger'],
+    outfits: [[], 'm_jacket'],
+    emotes: [[], 'm_gesture'],
+    profile: [[], 'm_medal'],
+    titles: [[], 'm_star_gold'],
+  };
+  // A car has no picture of its own: one of five colours, always the same for it.
+  const PAINTS = ['red', 'blue', 'yellow', 'white', 'green'];
+  function latestOf(item) {
+    if (/^(free cars|garage)$/i.test(item.category)) return `m_car_${PAINTS[[...String(item.name || '')].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % PAINTS.length]}`;
+    const [rules, usual] = KIND_FINDS[String(item.category || '').toLowerCase()] || [[], 'm_sack'];
+    return first(rules, String(item.name || '').toLowerCase()) || usual;
+  }
+
   // Function = Model Of
   // The picture of an item: a name that always exists among our models.
   function modelOf(item, game = '') {
     if (ADVENTURE.test(game)) return adventureOf(item);
     if (GEARED.test(game)) return findOf(item);
+    if (LATEST.test(game)) return latestOf(item);
     if (game === 'hogwarts-legacy') return first(WIZARD, String(item.name || '').toLowerCase()) || 'm_sack';
     if (game === 'gta-6') return cityOf(item);
     if (game === 'gta-5') return first(LOS_SANTOS, String(item.name || '').toLowerCase()) || LOS_SANTOS_KINDS[item.category] || 'm_sack';

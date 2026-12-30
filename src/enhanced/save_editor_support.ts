@@ -30,6 +30,9 @@
   // They have no donation page: their work is on GitHub, where a star helps.
   // [the games, [the people]], in the order of the list of games.
   const THANKS: [string, string[]][] = [
+    ["Marvel's Spider-Man 1, Miles Morales, 2", ['Tkachov']],
+    ['Forza Horizon 5', ['DVS-code', 'bluemanos']],
+    ['Solo Leveling: ARISE OVERDRIVE', ['GlitchedAdi', 'alfizari']],
     ['Kingdom Come: Deliverance I, II', ['Juanen47', 'Mizkii', 'pryans', 'tristanjahier']],
     ['Palworld', ['cheahjs', 'oMaN-Rod']],
     ['Monster Hunter Rise', ['ChevalGrand', 'Synthlight']],

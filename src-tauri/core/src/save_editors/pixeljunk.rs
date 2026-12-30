@@ -23,7 +23,11 @@ const LENGTH: usize = 12;
 const PACKED: &[u8] = b"H4sI";
 const BIGGEST: u64 = 16 << 20;
 const MEDALS: i64 = 9_999;
-const LEVELS: [&str; 3] = ["Fun", "Tricky", "Insane"];
+/// The difficulties, and the panel of each one.
+const LEVELS: [(&str, &str); 3] = [("fun", "Fun"), ("tricky", "Tricky"), ("mayhem", "Mayhem")];
+const STATES: [&str; 3] = ["Not finished", "Finished", "Perfect"];
+/// The score of a stage added by the editor, when the save has none for it.
+const SCORE: i64 = 20_000;
 
 /// The other games with a memory.dat do not have this start.
 pub fn owns(data: &[u8]) -> bool { data.get(HEAD..HEAD + PACKED.len()) == Some(PACKED) }
@@ -41,7 +45,14 @@ type Shape = Vec<(u8, u8)>;
 
 /// The objects of a save; a number is known by its place.
 #[derive(Default)]
-struct Graph { objects: HashMap<i32, Object>, classes: HashMap<i32, (Vec<String>, Shape)> }
+struct Graph {
+    objects: HashMap<i32, Object>,
+    classes: HashMap<i32, (Vec<String>, Shape)>,
+    /// The class of each object, and where its members start.
+    kinds: HashMap<i32, (i32, usize)>,
+    /// The lists of objects: where their length is written, and where they end.
+    lists: HashMap<i32, (usize, usize)>,
+}
 
 struct Reader<'a> { data: &'a [u8], at: usize, graph: Graph }
 
@@ -89,6 +100,7 @@ impl Reader<'_> {
 
     fn members(&mut self, id: i32, class: i32) -> Result<Item> {
         let (names, shape) = self.graph.classes.get(&class).cloned().ok_or_else(odd)?;
+        self.graph.kinds.insert(id, (class, self.at));
         let mut items = Vec::new();
         for (kind, number) in shape { items.push(if kind == 0 { self.number(number)? } else { self.record()?.unwrap_or(Item::None) }) }
         self.graph.objects.insert(id, Object { names, items });
@@ -128,12 +140,17 @@ impl Reader<'_> {
                 let id = self.int()?;
                 let shape = self.byte()?;
                 let ranks = self.count()?;
+                let length = self.at;
                 let mut count = 1;
                 for _ in 0..ranks { count *= self.count()?; }
                 if shape > 2 { for _ in 0..ranks { self.int()?; } }
                 let kind = self.byte()?;
                 let number = self.more(kind)?;
-                if kind == 0 { self.numbers(id, count, number)? } else { self.list(id, count)? }
+                if kind == 0 { self.numbers(id, count, number)? } else {
+                    let list = self.list(id, count)?;
+                    if shape == 0 && ranks == 1 { self.graph.lists.insert(id, (length, self.at)); }
+                    list
+                }
             }
             8 => { let kind = self.byte()?; self.number(kind)? }
             9 => Item::Object(self.int()?),
@@ -169,6 +186,22 @@ impl Graph {
         match self.get(object, name) { Item::Object(id) => Some(*id), _ => None }
     }
 
+    /// The text of an item, written there or somewhere else in the save.
+    fn text(&self, item: &Item) -> String {
+        match item {
+            Item::Text(text) => text.clone(),
+            Item::Object(id) => match self.objects.get(id).and_then(|object| object.items.first()) { Some(Item::Text(text)) => text.clone(), _ => String::new() },
+            _ => String::new(),
+        }
+    }
+
+    fn texts(&self, data: &[u8], name: &str) -> Vec<String> {
+        let Some(list) = self.inner(ROOT, name) else { return Vec::new() };
+        let size = whole(data, self.get(list, "_size")).unwrap_or(0) as usize;
+        let items = self.inner(list, "_items").and_then(|items| self.objects.get(&items)).map_or(&[][..], |object| &object.items);
+        items.iter().take(size).map(|item| self.text(item)).collect()
+    }
+
     /// The things of a List<T>: only the first ones are used.
     fn things(&self, data: &[u8], name: &str) -> Vec<i32> {
         let Some(list) = self.inner(ROOT, name) else { return Vec::new() };
@@ -187,6 +220,76 @@ fn whole(data: &[u8], item: &Item) -> Option<i64> {
 
 fn put(data: &mut [u8], item: &Item, value: i64) -> Result<()> {
     match item { Item::Number(at, 8) => data.put32(*at, value), Item::Number(at, 1 | 2) => data.set(*at, &[value as u8]), _ => Err(odd()) }
+}
+
+// ---- The stages ----
+
+struct Stage { name: String, level: i64, object: i32, perfect: bool }
+
+fn stages(data: &[u8], graph: &Graph) -> Vec<Stage> {
+    graph.things(data, RECORDS).into_iter().map(|object| Stage {
+        name: name_of(graph, object, "stageName"),
+        level: graph.inner(object, "difficulty").and_then(|level| whole(data, graph.get(level, "value__"))).unwrap_or(-1),
+        object,
+        perfect: whole(data, graph.get(object, "perfect")) == Some(1),
+    }).collect()
+}
+
+const RECORDS: &str = "loadedRecords";
+
+/// "3d_stage_004" is the stage 4. The stages of the Encore Pack have other names.
+fn stage_label(name: &str) -> String {
+    match name.strip_prefix("3d_stage_").and_then(|number| number.parse::<u32>().ok()) { Some(number) => format!("Stage {number}"), None => name.replace('_', " ") }
+}
+
+/// A stage that was never finished gets its line: in the first empty place of the list, or in one
+/// more place at its end. The places of everything after it move, so the save is read again.
+fn finish_stage(save: &mut Vec<u8>, name: &str, level: usize, perfect: bool) -> Result<()> {
+    let graph = Graph::read(save)?;
+    let known = stages(save, &graph);
+    let Some(model) = known.first() else { bail!("Finish one stage in the game first: the save has no list of stages yet.") };
+    let score = known.iter().find(|stage| stage.name == name).and_then(|stage| whole(save, graph.get(stage.object, "bestScore"))).unwrap_or(SCORE);
+    let list = graph.inner(ROOT, RECORDS).ok_or_else(odd)?;
+    let places = graph.inner(list, "_items").ok_or_else(odd)?;
+    let (class, _) = *graph.kinds.get(&model.object).ok_or_else(odd)?;
+    let difficulty = graph.inner(model.object, "difficulty").and_then(|level| graph.kinds.get(&level)).ok_or_else(odd)?.0;
+    if graph.classes.get(&class).map(|class| class.0.join(",")).as_deref() != Some("stageName,difficulty,bestScore,perfect") { return Err(odd()) }
+    let free = graph.objects.keys().max().copied().unwrap_or(0) + 1;
+    let mut text = vec![6];
+    text.extend(free.to_le_bytes());
+    text.push(name.len() as u8);
+    text.extend(name.as_bytes());
+    if name.len() > 127 { return Err(odd()) }
+    put(save, graph.get(list, "_size"), known.len() as i64 + 1)?;
+    match graph.objects[&places].items.get(known.len()) {
+        Some(Item::Object(empty)) => {
+            let start = graph.kinds.get(empty).ok_or_else(odd)?.1;
+            // An empty place has no name.
+            if save.byte(start)? != 10 { return Err(odd()) }
+            let inner = graph.inner(*empty, "difficulty").ok_or_else(odd)?;
+            put(save, graph.get(inner, "value__"), level as i64)?;
+            put(save, graph.get(*empty, "bestScore"), score)?;
+            put(save, graph.get(*empty, "perfect"), perfect.into())?;
+            save.splice(start..=start, text);
+        }
+        Some(_) => return Err(odd()),
+        None => {
+            let (length, end) = *graph.lists.get(&places).ok_or_else(odd)?;
+            let mut line = vec![1];
+            line.extend((free + 1).to_le_bytes());
+            line.extend(class.to_le_bytes());
+            line.extend(text);
+            line.push(1);
+            line.extend((free + 2).to_le_bytes());
+            line.extend(difficulty.to_le_bytes());
+            line.extend((level as i32).to_le_bytes());
+            line.extend((score as i32).to_le_bytes());
+            line.push(perfect.into());
+            save.put32(length, known.len() as i64 + 1)?;
+            save.splice(end..end, line);
+        }
+    }
+    Ok(())
 }
 
 // ---- The file ----
@@ -227,7 +330,7 @@ fn closed(opened: &Opened) -> Result<Vec<u8>> {
 
 /// (name in the save, label, group, highest)
 const NUMBERS: [(&str, &str, &str, i64); 2] = [("medalsInTheBank", "Medals in the bank", "Medals", MEDALS), ("randomRainbowAmount", "Rainbows of the random stages", "Medals", MEDALS)];
-const FLAGS: [(&str, &str); 3] = [("hasUnlockedHard", "Insane difficulty"), ("hasSeenFirstGameClear", "Game finished once"), ("hasSeenPerfectClear", "Every stage perfect")];
+const FLAGS: [(&str, &str); 3] = [("hasUnlockedHard", "Mayhem difficulty"), ("hasSeenFirstGameClear", "Game finished once"), ("hasSeenPerfectClear", "Every stage perfect")];
 
 /// "tl_costume_name_02_08" is the eighth shell.
 fn clothing(name: &str) -> Option<(&'static str, String)> {
@@ -237,7 +340,7 @@ fn clothing(name: &str) -> Option<(&'static str, String)> {
 }
 
 fn name_of(graph: &Graph, object: i32, field: &str) -> String {
-    match graph.get(object, field) { Item::Text(text) => text.clone(), Item::Object(id) => match graph.objects.get(id).and_then(|object| object.items.first()) { Some(Item::Text(text)) => text.clone(), _ => String::new() }, _ => String::new() }
+    graph.text(graph.get(object, field))
 }
 
 pub fn inspect(path: &Path) -> Result {
@@ -259,20 +362,34 @@ pub fn inspect(path: &Path) -> Result {
         let lines: Vec<Value> = wear.iter().filter(|one| one.1 == kind).map(|one| one.2.clone()).collect();
         if !lines.is_empty() { sheet.panels.push(panel(kind, title, lines, "In the order of the shop. A ticked one is yours.")) }
     }
-    let mut stages = Vec::new();
-    for (level, label) in LEVELS.iter().enumerate() {
-        let done: Vec<bool> = graph.things(&save, "loadedRecords").into_iter().filter(|stage| graph.inner(*stage, "difficulty").and_then(|level| whole(&save, graph.get(level, "value__"))) == Some(level as i64)).map(|stage| whole(&save, graph.get(stage, "perfect")) == Some(1)).collect();
-        if !done.is_empty() { stages.push(noted(toggle(level, &format!("Perfect on every stage played in {label}"), done.iter().all(|done| *done)), &format!("{} of {}.", done.iter().filter(|done| **done).count(), done.len()))) }
+    let done = stages(&save, &graph);
+    let mut open: Vec<String> = graph.texts(&save, "unlockedStages").into_iter().chain(done.iter().map(|stage| stage.name.clone())).filter(|name| !name.is_empty()).collect();
+    open.sort();
+    open.dedup();
+    let mut every = serde_json::Map::new();
+    for (level, (id, label)) in LEVELS.iter().enumerate().filter(|_| !done.is_empty()) {
+        let mut left = serde_json::Map::new();
+        let lines: Vec<Value> = open.iter().map(|name| {
+            let state = done.iter().find(|stage| stage.name == *name && stage.level == level as i64).map_or(0, |stage| 1 + usize::from(stage.perfect));
+            if state < 2 { left.insert(name.clone(), 2.into()); }
+            choice(name, &stage_label(name), Some(state), &STATES)
+        }).collect();
+        let perfect = lines.iter().filter(|line| line["value"] == 2).count();
+        sheet.panels.push(panel(id, &format!("Stages in {label}"), lines, &format!("Perfect: no baby was lost. {perfect} of {} are perfect. A stage you finished cannot go back to \"Not finished\".", open.len())));
+        if !left.is_empty() {
+            sheet.button(id, &format!("Every stage perfect in {label}"), "star", "The stages open in your game, in this difficulty only. The others stay as they are.", json!({ "panels": { *id: left.clone() } }));
+            every.insert(id.to_string(), left.into());
+        }
     }
-    if !stages.is_empty() { sheet.panels.push(panel("stages", "Stages", stages, "Perfect: no baby was lost. Only the stages you already finished.")) }
     let flags: Vec<Value> = FLAGS.iter().filter_map(|(key, label)| Some(toggle(key, label, whole(&save, graph.get(ROOT, key))? == 1))).collect();
     if !flags.is_empty() { sheet.panels.push(panel("unlocks", "Unlocks", flags, "")) }
     let rich = sheet.below(&NUMBERS.map(|number| (number.0, number.3)));
     sheet.button("money", "Medals and rainbows", "coin", "9,999 of each, for the shop and the random stages.", json!({ "fields": rich }));
     let wear = sheet.unticked(&["masks", "shells"]);
-    sheet.button("outfits", "Every mask and shell", "helmet", "All those the shop shows you are yours.", json!({ "panels": wear }));
-    let all = sheet.unticked(&["stages", "unlocks"]);
-    sheet.button("trophies", "Trophies: perfect stages and difficulties", "trophy", "Every stage you finished becomes perfect, and the last difficulty is open. Finish one more stage for the trophies to come.", json!({ "panels": all }));
+    sheet.button("outfits", "Every mask and shell", "head", "All those the shop shows you are yours.", json!({ "panels": wear }));
+    let mut all = sheet.unticked(&["unlocks"]);
+    all.extend(every);
+    sheet.button("trophies", "Trophies: every stage in Fun, Tricky and Mayhem", "trophy", "Every stage open in your game becomes perfect in the three difficulties. Finish one more stage for the trophies to come.", json!({ "panels": all }));
     sheet.warnings.push("Not tried in the game yet: keep the backup the editor makes. This game has no health in its save, so there is no god mode.".into());
     Ok(json!({ "editor": "pixeljunk-monsters-2", "characters": [sheet.json()] }))
 }
@@ -298,18 +415,30 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
         wear.push(format!("{label}: {}", if on(value) { "yours" } else { "back in the shop" }));
     }
     counted(&mut done, "Masks and shells", wear);
-    for (level, _) in each(panels, "stages").filter(|(_, value)| on(value)) {
-        let level = level.parse::<usize>().ok().filter(|level| *level < LEVELS.len()).ok_or_else(|| Error::new("Unknown difficulty."))?;
-        for stage in graph.things(save, "loadedRecords") {
-            if graph.inner(stage, "difficulty").and_then(|at| whole(save, graph.get(at, "value__"))) == Some(level as i64) { put(save, graph.get(stage, "perfect"), 1)?; }
-        }
-        done.push(format!("Every stage played in {} is perfect", LEVELS[level]));
-    }
     for (key, value) in each(panels, "unlocks") {
         let Some((_, label)) = FLAGS.iter().find(|flag| flag.0 == key) else { bail!("Unknown value {key}.") };
         put(save, graph.get(ROOT, key), i64::from(on(value)))?;
         done.push(format!("{label}: {}", yes(on(value))));
     }
+    // Last: a new line moves what follows it.
+    let shown: Vec<String> = graph.texts(save, "unlockedStages").into_iter().chain(stages(save, graph).into_iter().map(|stage| stage.name)).collect();
+    for (level, (id, label)) in LEVELS.iter().enumerate() {
+        let mut changed = Vec::new();
+        for (name, value) in each(panels, id) {
+            if !shown.iter().any(|other| other == name) { bail!("Unknown stage {name}."); }
+            let state = clamp(value, 0, 2, "Stage")?;
+            let graph = Graph::read(save)?;
+            match stages(save, &graph).iter().find(|stage| stage.name == name && stage.level == level as i64) {
+                Some(_) if state == 0 => bail!("{} is already finished in {label}: the save keeps it.", stage_label(name)),
+                Some(stage) => put(save, graph.get(stage.object, "perfect"), (state == 2).into())?,
+                None if state == 0 => continue,
+                None => finish_stage(save, name, level, state == 2)?,
+            }
+            changed.push(format!("{} in {label}: {}", stage_label(name), STATES[state as usize].to_lowercase()));
+        }
+        counted(&mut done, &format!("Stages in {label}"), changed);
+    }
+    opened.graph = Graph::read(&opened.save)?;
     let data = closed(&opened)?;
     let written = keep(&opened.file, &data, |data| if open(opened.file.clone(), data.to_vec())?.save == opened.save { Ok(()) } else { bail!("different") })?;
     Ok(json!({ "written": written, "changes": done }))
@@ -339,11 +468,10 @@ mod tests {
         out.push(12);
         out.extend(2i32.to_le_bytes());
         text(&mut out, "Assembly-CSharp");
-        class(&mut out, 1, "Q4.SaveData+DataBlob", &[("medalsInTheBank", 0, 8), ("hasUnlockedHard", 0, 1), ("clothingUnlocks", 2, 0)]);
+        class(&mut out, 1, "Q4.SaveData+DataBlob", &[("medalsInTheBank", 0, 8), ("hasUnlockedHard", 0, 1), ("clothingUnlocks", 2, 0), ("loadedRecords", 2, 0), ("unlockedStages", 2, 0)]);
         out.extend(12i32.to_le_bytes());
         out.push(0);
-        out.push(9);
-        out.extend(3i32.to_le_bytes());
+        for list in [3i32, 20, 30] { out.push(9); out.extend(list.to_le_bytes()); }
         class(&mut out, 3, "List", &[("_items", 2, 0), ("_size", 0, 8)]);
         out.push(9);
         out.extend(4i32.to_le_bytes());
@@ -363,7 +491,46 @@ mod tests {
         out.extend(8i32.to_le_bytes());
         text(&mut out, "tl_costume_name_01_01");
         out.push(0);
-        out.extend([13, 2, 11]);
+        out.extend([13, 2]);
+        // One stage finished in Fun, and one empty place after it.
+        let number = |out: &mut Vec<u8>, value: i32| out.extend(value.to_le_bytes());
+        class(&mut out, 20, "Records", &[("_items", 2, 0), ("_size", 0, 8)]);
+        out.push(9);
+        number(&mut out, 21);
+        number(&mut out, 1);
+        out.push(7);
+        number(&mut out, 21);
+        out.push(0);
+        number(&mut out, 1);
+        number(&mut out, 2);
+        out.push(4);
+        text(&mut out, "Q4.SaveData+StageRecord");
+        number(&mut out, 2);
+        class(&mut out, 22, "Q4.SaveData+StageRecord", &[("stageName", 1, 0), ("difficulty", 2, 0), ("bestScore", 0, 8), ("perfect", 0, 1)]);
+        out.push(6);
+        number(&mut out, 23);
+        text(&mut out, "3d_stage_001");
+        class(&mut out, 24, "Difficulty", &[("value__", 0, 8)]);
+        number(&mut out, 0);
+        number(&mut out, 777);
+        out.push(0);
+        out.push(1);
+        for value in [25, 22] { number(&mut out, value) }
+        out.extend([10, 1]);
+        for value in [26, 24, 0, 0] { number(&mut out, value) }
+        out.push(0);
+        class(&mut out, 30, "Names", &[("_items", 2, 0), ("_size", 0, 8)]);
+        out.push(9);
+        number(&mut out, 31);
+        number(&mut out, 2);
+        out.push(17);
+        for value in [31, 2] { number(&mut out, value) }
+        out.push(9);
+        number(&mut out, 23);
+        out.push(6);
+        number(&mut out, 32);
+        text(&mut out, "3d_stage_002");
+        out.push(11);
         let graph = Graph::read(&out).unwrap();
         let mut data = vec![0; 4096];
         data[0] = 1;
@@ -382,7 +549,22 @@ mod tests {
         apply(&folder, &json!({ "fields": { "medalsInTheBank": 500 }, "panels": { "masks": { "tl_costume_name_01_01": 1 }, "unlocks": { "hasUnlockedHard": 1 } } })).unwrap();
         let sheet = inspect(&folder).unwrap()["characters"][0].clone();
         assert_eq!(sheet["fields"][0]["value"], 500);
-        assert!(crate::js::list(&sheet["panels"]).iter().flat_map(|panel| crate::js::list(&panel["entries"])).all(|entry| entry["value"] == 1));
+        assert!(crate::js::list(&sheet["panels"]).iter().filter(|panel| ["masks", "unlocks"].contains(&panel["id"].as_str().unwrap())).flat_map(|panel| crate::js::list(&panel["entries"])).all(|entry| entry["value"] == 1));
         assert_eq!(files::read(folder.join("memory.dat")).unwrap().len(), made.len());
+        // Stage by stage, and one difficulty at a time: into the empty place, then into new ones.
+        let states = || -> Vec<Vec<i64>> {
+            let sheet = inspect(&folder).unwrap()["characters"][0].clone();
+            LEVELS.iter().map(|level| crate::js::list(&crate::js::list(&sheet["panels"]).iter().find(|panel| panel["id"] == level.0).unwrap()["entries"]).iter().map(|entry| entry["value"].as_i64().unwrap()).collect()).collect()
+        };
+        assert_eq!(states(), [[1, 0], [0, 0], [0, 0]]);
+        apply(&folder, &json!({ "panels": { "mayhem": { "3d_stage_002": 2 } } })).unwrap();
+        assert_eq!(states(), [[1, 0], [0, 0], [0, 2]]);
+        apply(&folder, &json!({ "panels": { "fun": { "3d_stage_001": 2 }, "tricky": { "3d_stage_002": 1, "3d_stage_001": 0 }, "mayhem": { "3d_stage_001": 1 } } })).unwrap();
+        assert_eq!(states(), [[2, 0], [0, 1], [1, 2]]);
+        assert!(apply(&folder, &json!({ "panels": { "fun": { "3d_stage_001": 0 } } })).is_err());
+        assert!(apply(&folder, &json!({ "panels": { "fun": { "3d_stage_009": 1 } } })).is_err());
+        let opened = read(&folder).unwrap();
+        let score = stages(&opened.save, &opened.graph).iter().find(|stage| stage.level == 2 && stage.name == "3d_stage_001").and_then(|stage| whole(&opened.save, opened.graph.get(stage.object, "bestScore")));
+        assert_eq!((score, whole(&opened.save, opened.graph.get(ROOT, "medalsInTheBank"))), (Some(777), Some(500)));
     }
 }

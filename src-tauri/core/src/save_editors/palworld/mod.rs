@@ -16,12 +16,15 @@ use super::gvas::{Data, Extra, Props, Save};
 use super::simple::*;
 use crate::error::{Error, Result};
 use crate::js::Js;
-use crate::{bail, files};
+use crate::{bail, files, kraken};
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+
+mod pals;
+mod storage;
 
 type Guid = [u8; 16];
 
@@ -52,15 +55,22 @@ fn unpack(file: &[u8]) -> Result<Vec<u8>> {
     Ok(data)
 }
 
-/// Always with zlib: the game writes its own settings that way, and reads both.
-fn pack(data: &[u8]) -> Result<Vec<u8>> {
-    let mut packer = flate2::write::ZlibEncoder::new(vec![0; HEAD], flate2::Compression::default());
-    packer.write_all(data)?;
-    let mut file = packer.finish()?;
+/// Packed like the file was: with Oodle, or zlib for the settings of the world. A save never
+/// grows more than what was added to it.
+fn pack(data: &[u8], like: &[u8]) -> Result<Vec<u8>> {
+    let kind = if like.get(8..HEAD) == Some(ZLIB) { ZLIB } else { OODLE };
+    let mut file = vec![0; HEAD];
+    if kind == ZLIB {
+        let mut packer = flate2::write::ZlibEncoder::new(file, flate2::Compression::default());
+        packer.write_all(data)?;
+        file = packer.finish()?;
+    } else {
+        for block in kraken::blocks(data) { file.extend(block) }
+    }
     let size = file.len() - HEAD;
     file.set(0, &(data.len() as u32).to_le_bytes())?;
     file.set(4, &(size as u32).to_le_bytes())?;
-    file.set(8, ZLIB)?;
+    file.set(8, kind)?;
     Ok(file)
 }
 
@@ -74,8 +84,10 @@ fn is_number(text: &str) -> bool { text.len() == 32 && text.bytes().all(|one| on
 fn part(name: &str) -> Option<(&str, &str)> {
     let (world, rest) = (name.get(..32)?, name.get(32..)?);
     let known = ["Level", "LevelMeta", "LocalData", "WorldOption"];
-    (is_number(world) && (rest.strip_prefix('.').is_some_and(|rest| known.iter().any(|one| one.eq_ignore_ascii_case(rest))) || rest.strip_prefix('-').is_some_and(is_number))).then(|| (world, &rest[1..]))
+    (is_number(world) && (rest.strip_prefix('.').is_some_and(|rest| known.iter().any(|one| one.eq_ignore_ascii_case(rest))) || rest.strip_prefix('-').is_some_and(|rest| is_number(rest) || pals::is_dimension(rest)))).then(|| (world, &rest[1..]))
 }
+
+fn belongs(name: &str) -> bool { part(name).is_some() || pals::is_global(name) }
 
 /// The world opens the folder.
 pub fn is_save(name: &str) -> bool { part(name).is_some_and(|(_, part)| part.eq_ignore_ascii_case("Level")) }
@@ -86,7 +98,7 @@ fn folder_of(path: &Path) -> Result<PathBuf> {
 }
 
 pub fn files_of(path: &Path) -> Result<Vec<PathBuf>> {
-    Ok(files::entries(&folder_of(path)?)?.into_iter().filter(|entry| entry.file && part(&entry.name).is_some()).map(|entry| entry.path).collect())
+    Ok(files::entries(&folder_of(path)?)?.into_iter().filter(|entry| entry.file && belongs(&entry.name)).map(|entry| entry.path).collect())
 }
 
 // ---- Names ----
@@ -393,7 +405,7 @@ struct Folder { path: PathBuf, names: Vec<String> }
 impl Folder {
     fn read(path: &Path) -> Result<Self> {
         let path = folder_of(path)?;
-        let names = files::entries(&path)?.into_iter().filter(|entry| entry.file && part(&entry.name).is_some()).map(|entry| entry.name).collect();
+        let names = files::entries(&path)?.into_iter().filter(|entry| entry.file && belongs(&entry.name)).map(|entry| entry.name).collect();
         Ok(Self { path, names })
     }
 
@@ -419,7 +431,7 @@ fn sheet(name: &str, player: &Save, level: &Save, world: &World) -> Result<Sheet
     sheet.name = "Player".into();
     sheet.add = items().categories();
     // The player, then the Pals.
-    let (mut todo, mut party, mut pals) = ([0usize; RAISE.len()], Vec::new(), 0);
+    let (mut todo, mut pals) = ([0usize; RAISE.len()], 0);
     for (key, value) in people(level)? {
         let Some(someone) = Someone::read(value) else { continue };
         let values = someone.values()?;
@@ -440,9 +452,6 @@ fn sheet(name: &str, player: &Save, level: &Save, world: &World) -> Result<Sheet
         } else if number(values, "OwnerPlayerUId") == Some(uid) {
             pals += 1;
             for (at, (line, ..)) in RAISE.iter().enumerate() { todo[at] += usize::from(self::left(values, line, &boxes)) }
-            if let (Some((box_number, slot)), Some(id)) = (kept_in(values), key_number(key, "InstanceId")) {
-                if Some(box_number) == boxes.party { party.push((slot, pal_panel(id, values))) }
-            }
         }
     }
     for (key, label) in [("TechnologyPoint", "Technology points"), ("bossTechnologyPoint", "Ancient technology points")] {
@@ -454,8 +463,6 @@ fn sheet(name: &str, player: &Save, level: &Save, world: &World) -> Result<Sheet
     // The panels.
     let lines = RAISE.iter().zip(todo).map(|((line, label, note), left)| noted(toggle(line, label, left == 0), &format!("{note} {left} of {pals} to change."))).collect();
     sheet.panels.push(panel("pals", "Every Pal you own", lines, ""));
-    party.sort_by_key(|(slot, _)| *slot);
-    sheet.panels.extend(party.into_iter().map(|(_, panel)| panel));
     sheet.panels.push(panel("world", "Map and technologies", world_lines(player, data, world), ""));
     sheet.about = vec![json!(["Pals", pals.to_string()])];
     presets(&mut sheet);
@@ -466,28 +473,32 @@ const STATUS_LISTS: [(&str, &str); 2] = [("GotStatusPointList", "Status points")
 
 fn level_field(now: i64) -> Value { labeled(field("level", now, "Player", 1, HIGHEST.max(now)), "Level") }
 
-fn pal_panel(id: Guid, pal: &Props) -> Value {
-    let name = match pal.text("NickName") { "" => pal_name(pal.text("CharacterID")), nick => format!("{nick}, {}", pal_name(pal.text("CharacterID"))) };
-    let mut lines = vec![entry("Level", "Level", whole(pal, "Level").max(1), 1, HIGHEST), entry("Rank", "Stars", (whole(pal, "Rank") - 1).max(0), 0, STARS)];
-    lines.extend(TALENTS.iter().map(|(key, label)| entry(key, label, whole(pal, key), 0, TALENT_MOST)));
-    lines.extend(SOULS.iter().map(|(key, label)| entry(key, label, whole(pal, key), 0, SOUL_MOST)));
-    lines.push(entry("FriendshipPoint", "Trust", whole(pal, "FriendshipPoint").max(0), 0, TRUST));
-    panel(&format!("pal:{}", hex::encode(id)), &format!("{name} (party)"), lines, "")
+/// A bag, a chest: where it is, its name, and what it accepts.
+pub struct Kept { pub place: Option<usize>, pub label: String, pub takes: bool, pub keys: bool }
+
+fn carried(player: &Save, level: &Save) -> Result<Vec<Kept>> {
+    Ok(bags_of(player, level)?.into_iter().zip(BAGS).enumerate().map(|(at, (place, (_, label)))| Kept { place, label: label.into(), takes: at == 0, keys: at == 1 }).collect())
+}
+
+/// Lists what the bags hold; the gold of the player is a number of its own.
+fn show_items(sheet: &mut Sheet, kept: &[Kept], level: &Save, chests: bool) -> Result<Option<i64>> {
+    let mut money = None;
+    for (bag, one) in kept.iter().enumerate() {
+        let Some(place) = one.place else { continue };
+        for slot in bag_at(level, place)?.structs("Slots").filter_map(raw).filter_map(Slot::read).filter(Slot::full) {
+            if slot.name == MONEY && !chests { *money.get_or_insert(0) += slot.count; continue }
+            let (category, name, most) = match row_of(&slot.name) { Some((category, row)) => (category, row[1].string(), row[2].as_i64().unwrap_or(1)), None => (OTHER, slot.name.clone(), slot.count) };
+            let at = format!("{bag}:{}", slot.place);
+            let name = if bag > 1 && !chests { format!("{name} ({})", one.label.to_lowercase()) } else { name };
+            let item = if APART.contains(&category) || slot.record() != Guid::default() { single(at, slot.name, &name, category) } else { stack(at, slot.name, &name, category, slot.count, most) };
+            sheet.items.push(if chests { noted(item, &one.label) } else { item });
+        }
+    }
+    Ok(money)
 }
 
 fn bags(sheet: &mut Sheet, player: &Save, level: &Save) -> Result<()> {
-    let mut money = None;
-    for (bag, place) in bags_of(player, level)?.into_iter().enumerate() {
-        let Some(place) = place else { continue };
-        for slot in bag_at(level, place)?.structs("Slots").filter_map(raw).filter_map(Slot::read).filter(Slot::full) {
-            if slot.name == MONEY { *money.get_or_insert(0) += slot.count; continue }
-            let (category, name, most) = match row_of(&slot.name) { Some((category, row)) => (category, row[1].string(), row[2].as_i64().unwrap_or(1)), None => (OTHER, slot.name.clone(), slot.count) };
-            let at = format!("{bag}:{}", slot.place);
-            let name = if bag > 1 { format!("{name} ({})", BAGS[bag].1.to_lowercase()) } else { name };
-            sheet.items.push(if APART.contains(&category) || slot.record() != Guid::default() { single(at, slot.name, &name, category) } else { stack(at, slot.name, &name, category, slot.count, most) });
-        }
-    }
-    let money = money.unwrap_or(0);
+    let money = show_items(sheet, &carried(player, level)?, level, false)?.unwrap_or(0);
     sheet.fields.insert(0, labeled(field("money", money, "Player", 0, MONEY_MOST.max(money)), "Gold coins"));
     Ok(())
 }
@@ -561,24 +572,30 @@ pub fn inspect(path: &Path) -> Result {
         let title = folder.named(world, "LevelMeta").and_then(|file| open(&file).ok()).and_then(|meta| Some(meta.props.props("SaveData")?.text("WorldName").to_string())).filter(|name| !name.is_empty());
         let hidden = folder.named(world, "LocalData").and_then(|file| open(&file).ok()).and_then(|mut local| { let fog = fog(&mut local); (!fog.is_empty()).then(|| fog.iter().map(|mask| mask.iter().filter(|byte| **byte != 0).count()).sum()) });
         let shared = World { name: title.unwrap_or_else(|| "World".into()), options: folder.named(world, "WorldOption").and_then(|file| open(&file).ok()), hidden };
+        let first = characters.len();
         for name in folder.players(world) {
-            match open(&folder.path.join(name)).and_then(|player| sheet(name, &player, &level, &shared)) {
-                Ok(sheet) => characters.push(sheet.json()),
+            let read = |player: Save| Ok(crate::js::merge(&sheet(name, &player, &level, &shared)?.json(), json!({ "creatures": pals::page(&folder, name, &player, &level)?, "tabName": "Player" })));
+            match open(&folder.path.join(name)).and_then(read) {
+                Ok(sheet) => characters.push(sheet),
                 Err(error) => { failed.get_or_insert(error); }
             }
+        }
+        // Once for the world: its bases, and the chest of the guild.
+        if let Some(name) = characters.get(first).map(|one: &Value| one["file"].string()) {
+            for storage in storage::storages(&level)? { characters.push(crate::js::merge(&storage::sheet(&name, &storage, &shared, &level)?.json(), json!({ "tabName": "Storage" }))) }
         }
     }
     match failed {
         Some(error) if characters.is_empty() => Err(error),
         _ if characters.is_empty() => bail!("No player next to this world: the file with two long numbers in its name is missing."),
-        _ => Ok(json!({ "editor": "palworld", "characters": characters })),
+        _ => Ok(json!({ "editor": "palworld", "characters": characters, "creatures": pals::lists() })),
     }
 }
 
 // ---- Changes ----
 
-fn change_items(player: &Save, level: &mut Save, changes: &Value, money: Option<i64>, done: &mut Vec<String>) -> Result<()> {
-    let places = bags_of(player, level)?;
+fn change_items(kept: &[Kept], level: &mut Save, changes: &Value, money: Option<i64>, done: &mut Vec<String>) -> Result<()> {
+    let places: Vec<Option<usize>> = kept.iter().map(|one| one.place).collect();
     let mut bags: Vec<Vec<Slot>> = places.iter().map(|place| Ok(match place { Some(place) => bag_at(level, *place)?.structs("Slots").map(|slot| raw(slot).and_then(Slot::read).ok_or_else(odd)).collect::<Result<_>>()?, None => Vec::new() })).collect::<Result<_>>()?;
     let name_of = |id: &str| row_of(id).map_or_else(|| id.to_string(), |(_, row)| row[1].string());
     fn at<'a>(bags: &'a mut [Vec<Slot>], key: &str) -> Result<&'a mut Slot> {
@@ -603,8 +620,14 @@ fn change_items(player: &Save, level: &mut Save, changes: &Value, money: Option<
     // What is new: (bag, slot), and the records of what wears out.
     let mut records = Vec::new();
     let rooms: Vec<i64> = places.iter().map(|place| place.map_or(Ok(0), |place| bag_at(level, place).map(|bag| whole(bag, "SlotNum")))).collect::<Result<_>>()?;
-    let put = |bags: &mut Vec<Vec<Slot>>, bag: usize, name: &str, count: i64, rest: Vec<u8>| -> Result<()> {
-        let Some(place) = (0..rooms[bag]).find(|place| !bags[bag].iter().any(|slot| slot.place == *place)) else { bail!("{}: no free slot left for {}. Drop something in the game first.", BAGS[bag].1, name_of(name)) };
+    // The first bag of the kind that has room.
+    let suits = |bag: usize, keys: bool| if keys && kept.iter().any(|one| one.keys) { kept[bag].keys } else { kept[bag].takes };
+    let put = |bags: &mut Vec<Vec<Slot>>, keys: bool, name: &str, count: i64, rest: Vec<u8>| -> Result<()> {
+        let free = (0..bags.len()).filter(|bag| suits(*bag, keys)).find_map(|bag| (0..rooms[bag]).find(|place| !bags[bag].iter().any(|slot| slot.place == *place)).map(|place| (bag, place)));
+        let Some((bag, place)) = free else {
+            let label = (0..kept.len()).find(|bag| suits(*bag, keys)).map_or("Storage", |bag| kept[bag].label.as_str());
+            bail!("{label}: no free slot left for {}. Drop something in the game first.", name_of(name))
+        };
         bags[bag].push(Slot { place, count, name: name.into(), rest });
         Ok(())
     };
@@ -616,10 +639,10 @@ fn change_items(player: &Save, level: &mut Save, changes: &Value, money: Option<
         let apart = kind != 0 || APART.contains(category);
         let copies = if apart { clamp_or(one.key("copies"), 1, 1, COPIES_MAX, "Copies")? } else { 1 };
         let count = if apart { 1 } else { clamp_or(one.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")?.min(most) };
-        let bag = usize::from(*category == KEYS);
+        let keys = *category == KEYS;
         news.push(added(row[1].text(), (!apart).then_some(count), copies));
         if !apart {
-            if let Some(slot) = bags[bag].iter_mut().find(|slot| slot.name == id) { slot.count = slot.count.max((slot.count + count).min(most)); continue }
+            if let Some(slot) = bags.iter_mut().enumerate().filter(|(bag, _)| suits(*bag, keys)).flat_map(|(_, bag)| bag).find(|slot| slot.name == id) { slot.count = slot.count.max((slot.count + count).min(most)); continue }
         }
         for _ in 0..copies {
             let mut rest = vec![0; EMPTY];
@@ -631,14 +654,14 @@ fn change_items(player: &Save, level: &mut Save, changes: &Value, money: Option<
                 record.extend([0; 4]);
                 records.push((kind, record));
             }
-            put(&mut bags, bag, id, count, rest)?;
+            put(&mut bags, keys, id, count, rest)?;
         }
     }
     if let Some(money) = money {
         let mut purses: Vec<&mut Slot> = bags.iter_mut().flatten().filter(|slot| slot.name == MONEY).collect();
         match purses.split_first_mut() {
             Some((first, rest)) => { first.count = money; rest.iter_mut().for_each(|slot| slot.count = 0) }
-            None if money > 0 => put(&mut bags, 0, MONEY, money, vec![0; EMPTY])?,
+            None if money > 0 => put(&mut bags, false, MONEY, money, vec![0; EMPTY])?,
             None => {}
         }
         bags.iter_mut().for_each(|bag| bag.retain(|slot| slot.name != MONEY || slot.count > 0));
@@ -721,11 +744,10 @@ fn change_player(level: &mut Save, uid: Guid, changes: &Value, done: &mut Vec<St
 fn change_pals(level: &mut Save, player: &Save, uid: Guid, changes: &Value, done: &mut Vec<String>) -> Result<()> {
     let panels = changes.key("panels");
     let lines: Vec<&str> = RAISE.iter().map(|one| one.0).filter(|line| each(panels, "pals").any(|(key, value)| key == *line && on(value))).collect();
-    let single: HashMap<&str, &Value> = panels.as_object().into_iter().flatten().filter_map(|(key, value)| Some((key.strip_prefix("pal:")?, value))).collect();
-    if lines.is_empty() && single.is_empty() { return Ok(()) }
+    if lines.is_empty() { return Ok(()) }
     let boxes = Boxes::of(player)?;
     let mut counts = vec![0; lines.len()];
-    for (key, value) in people_mut(level)? {
+    for (_, value) in people_mut(level)? {
         let Some(mut someone) = Someone::read(value) else { continue };
         let pal = someone.values_mut()?;
         if is_player(pal) || number(pal, "OwnerPlayerUId") != Some(uid) { continue }
@@ -733,20 +755,6 @@ fn change_pals(level: &mut Save, player: &Save, uid: Guid, changes: &Value, done
         for (at, line) in lines.iter().enumerate().filter(|(_, line)| left(pal, line, &boxes)).collect::<Vec<_>>() {
             raise(pal, line);
             counts[at] += 1;
-            changed = true;
-        }
-        if let Some(wanted) = key_number(key, "InstanceId").and_then(|id| single.get(hex::encode(id).as_str())) {
-            for (key, value) in wanted.as_object().into_iter().flatten() {
-                match key.as_str() {
-                    "Level" => { let level = clamp(value, 1, HIGHEST, "Level")?; set_level(pal, level, "palExperience") }
-                    "Rank" => put_byte(pal, key, clamp(value, 0, STARS, "Stars")? + 1),
-                    "FriendshipPoint" => put_int(pal, key, clamp(value, 0, TRUST, "Trust")?),
-                    _ if TALENTS.iter().any(|one| one.0 == key) => put_byte(pal, key, clamp(value, 0, TALENT_MOST, "Talent")?),
-                    _ if SOULS.iter().any(|one| one.0 == key) => put_byte(pal, key, clamp(value, 0, SOUL_MOST, "Souls")?),
-                    _ => bail!("Unknown value {key}."),
-                }
-            }
-            done.push(format!("{} changed", pal_name(pal.text("CharacterID"))));
             changed = true;
         }
         if changed { someone.write(value)? }
@@ -757,7 +765,7 @@ fn change_pals(level: &mut Save, player: &Save, uid: Guid, changes: &Value, done
 
 pub fn apply(path: &Path, changes: &Value) -> Result {
     let folder = Folder::read(path)?;
-    let name = changes.key("character").text();
+    let (name, chests) = changes.key("character").text().split_once('|').map_or((changes.key("character").text(), None), |(name, storage)| (name, Some(storage)));
     let Some(world) = folder.names.iter().find(|one| *one == name).and_then(|name| part(name)).filter(|(_, part)| is_number(part)).map(|(world, _)| world) else { bail!("This player is not in the folder any more.") };
     let level_file = folder.named(world, "Level").ok_or_else(odd)?;
     let (mut player, mut level) = (open(&folder.path.join(name))?, open(&level_file)?);
@@ -765,11 +773,23 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
     let mut done = Vec::new();
     // (file, save): only the ones that change.
     let mut new: Vec<(PathBuf, Vec<u8>)> = Vec::new();
+    if let Some(id) = chests {
+        let Some(storage) = storage::storages(&level)?.into_iter().find(|one| one.id == id) else { bail!("This storage is no longer in the save.") };
+        change_items(&storage.kept, &mut level, changes, None, &mut done)?;
+        return finish(vec![(level_file, level.write())], done);
+    }
     let before = level.write();
     change_player(&mut level, uid, changes, &mut done)?;
     let money = each(changes, "fields").find(|(key, _)| *key == "money").map(|(_, value)| clamp(value, 0, MONEY_MOST, "Gold coins")).transpose()?;
-    if money.is_some() || touches(changes, &["quantities", "remove", "add"]) { change_items(&player, &mut level, changes, money, &mut done)? }
+    if money.is_some() || touches(changes, &["quantities", "remove", "add"]) { change_items(&carried(&player, &level)?, &mut level, changes, money, &mut done)? }
     change_pals(&mut level, &player, uid, changes, &mut done)?;
+    if touches(changes, &["creatures", "copies", "release"]) {
+        let mut files = pals::Files::open(&folder, name, level);
+        pals::apply(&mut files, &player, uid, changes, &mut done)?;
+        let changed;
+        (level, changed) = files.into_changed();
+        new.extend(changed);
+    }
     let after = level.write();
     if after != before { new.push((level_file, after)) }
     let ticked = |id: &str| each(changes.key("panels"), "world").any(|(key, value)| key == id && on(value));
@@ -820,9 +840,13 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
         new.push((file, local.write()));
         done.push("The whole map in sight".into());
     }
-    // Everything opens again before anything is written.
+    finish(new, done)
+}
+
+/// Everything opens again before anything is written.
+fn finish(new: Vec<(PathBuf, Vec<u8>)>, done: Vec<String>) -> Result {
     let ready = new.into_iter().map(|(file, data)| {
-        let packed = pack(&data)?;
+        let packed = pack(&data, &files::read(&file)?)?;
         if unpack(&packed)? != data || Save::read(&data)?.write() != data { bail!("The edited save could not be checked: nothing was written."); }
         Ok((file, packed))
     }).collect::<Result<Vec<_>>>()?;
@@ -871,12 +895,24 @@ mod tests {
         vec![(id("PlayerUId", 1), someone(player)), pal(20, 7), pal(21, 8), pal(22, 9)]
     }
 
-    fn folder() -> PathBuf {
-        let folder = tests_folder("palworld");
-        let keep = |name: &str, props: Props| std::fs::write(folder.join(name), pack(&made::save(&props)).unwrap()).unwrap();
+    fn folder(name: &str) -> PathBuf {
+        let folder = tests_folder(name);
+        let keep = |name: &str, props: Props| std::fs::write(folder.join(name), pack(&made::save(&props), if name.ends_with("WorldOption") { &[0, 0, 0, 0, 0, 0, 0, 0, b'P', b'l', b'Z', b'1'] } else { &[] }).unwrap()).unwrap();
         let record = |name: &str, number: u8, size: usize| made::props(&[made::bytes("RawData", [vec![0; 16], vec![number; 16], text(name), vec![0; size]].concat())]);
         let bags = vec![(id("ID", 2), bag(vec![slot(0, MONEY, 5, 0), slot(1, "Wood", 10, 0), slot(2, "Head001", 1, 5)])), (id("ID", 3), bag(Vec::new()))];
-        let world = made::props(&[made::map("CharacterSaveParameterMap", people()), made::map("ItemContainerSaveData", bags), made::list("DynamicItemSaveData", "PalDynamicItemSaveData", vec![record("Head001", 5, ARMOR_SIZE), record("Handgun_NPC", 6, WEAPON_SIZE)])]);
+        let shelf = |number: u8, pals: &[u8]| {
+            let slots = pals.iter().enumerate().map(|(at, pal)| { let mut one = made::props(&[made::bytes("RawData", [[1; 16], [*pal; 16]].concat())]); put_int(&mut one, "SlotIndex", at as i64); one }).collect();
+            let mut shelf = made::props(&[made::list("Slots", "PalCharacterSlotSaveData", slots)]);
+            put_int(&mut shelf, "SlotNum", 3);
+            (id("ID", number), shelf)
+        };
+        let guild = made::props(&[made::bytes("RawData", [&[4; 16][..], &text("Us"), &1u32.to_le_bytes(), &[1; 16], &[21; 16], &[9; 5]].concat())]);
+        // A base with a chest that has room for two things, and one worker.
+        let base = made::props(&[made::object("WorkerDirector", "Any", made::props(&[made::bytes("RawData", [vec![0; 98], vec![9; 16]].concat())]))]);
+        let chest = made::props(&[made::text("MapObjectId", "ItemChest"), made::object("Model", "Any", made::props(&[made::bytes("RawData", [vec![0; 32], vec![40; 16]].concat())])), made::object("ConcreteModel", "Any", made::props(&[made::any_map("ModuleMap", vec![(Data::Text("EPalMapObjectConcreteModelModuleType::ItemContainer".into()), Data::Props(made::props(&[made::bytes("RawData", vec![6; 16])])))])]))]);
+        let bags = bags.into_iter().chain([(id("ID", 6), bag(vec![slot(0, "Stone", 3, 0)]))]).collect();
+        let world = made::props(&[made::map("CharacterSaveParameterMap", people()), made::map("CharacterContainerSaveData", vec![shelf(7, &[20]), shelf(8, &[21]), shelf(9, &[22])]), made::any_map("GroupSaveDataMap", vec![(Data::Bytes(vec![4; 16]), Data::Props(guild))]),
+            made::any_map("BaseCampSaveData", vec![(Data::Bytes(vec![40; 16]), Data::Props(base))]), made::list("MapObjectSaveData", "PalMapObjectSaveData", vec![chest]), made::map("ItemContainerSaveData", bags), made::list("DynamicItemSaveData", "PalDynamicItemSaveData", vec![record("Head001", 5, ARMOR_SIZE), record("Handgun_NPC", 6, WEAPON_SIZE)])]);
         keep(&format!("{WORLD}.Level"), made::props(&[made::object("worldSaveData", "PalWorldSaveData", world)]));
         let held = made::props(&[made::object("CommonContainerId", "PalContainerId", id("ID", 2)), made::object("EssentialContainerId", "PalContainerId", id("ID", 3))]);
         let mut data = made::props(&[made::value("PlayerUId", "Guid", vec![1; 16]), made::object("InventoryInfo", "PalPlayerDataInventoryInfo", held), made::object("OtomoCharacterContainerId", "PalContainerId", id("ID", 7)), made::object("PalStorageContainerId", "PalContainerId", id("ID", 8)), made::object("RecordData", "PalLoggedinPlayerSaveDataRecordData", Props::default())]);
@@ -889,7 +925,7 @@ mod tests {
 
     #[test]
     fn a_player_their_pals_and_their_world_change_together() {
-        let folder = folder();
+        let folder = folder("palworld");
         let before = inspect(&folder).unwrap()["characters"][0].clone();
         assert_eq!((before["name"].text(), before["fields"][0]["value"].as_i64()), ("Lamball", Some(5)));
         let mut changes = json!({ "character": before["id"], "remove": ["0:2"], "add": [{ "id": "PalSphere", "quantity": 20 }, { "id": "AssaultRifle_Default1", "copies": 2 }, { "id": "Stone", "quantity": 7 }] });
@@ -909,11 +945,42 @@ mod tests {
         assert!(apply(&folder, &json!({ "character": after["id"], "add": [{ "id": "Fiber", "quantity": 1 }] })).unwrap_err().message.contains("no free slot"));
         let level = open(&folder.join(format!("{WORLD}.Level"))).unwrap();
         assert_eq!(world_of(&level).unwrap().structs("DynamicItemSaveData").count(), 3);
-        // One Pal alone.
-        let panel = crate::js::list(&after["panels"]).iter().find(|panel| panel["id"].text().starts_with("pal:")).unwrap();
-        apply(&folder, &json!({ "character": after["id"], "panels": { panel["id"].text(): { "Talent_HP": 12, "Rank": 1 } } })).unwrap();
-        let again = inspect(&folder).unwrap();
-        let lines = crate::js::list(&again["characters"][0]["panels"]).iter().find(|one| one["id"] == panel["id"]).unwrap()["entries"].clone();
-        assert_eq!((lines[1]["value"].as_i64(), lines[2]["value"].as_i64()), (Some(1), Some(12)));
+    }
+
+    /// Everything about one Pal, copies in both storages, a release, and a chest of a base.
+    #[test]
+    fn each_pal_and_each_chest_change_alone() {
+        let folder = folder("palworld-pals");
+        let empty = || { let mut pal = made::props(&[made::text("CharacterID", "None"), made::object("SlotId", "PalCharacterSlotId", made::props(&[made::object("ContainerId", "PalContainerId", id("ID", 0))]))]); put_int(&mut pal, "Level", 1); pal };
+        let shelf = made::props(&[made::list("SaveParameterArray", "PalGlobalPalStorageSaveParameter", (0..2).map(|_| made::props(&[made::object("SaveParameter", "PalIndividualCharacterSaveParameter", empty()), made::object("InstanceId", "PalInstanceID", id("InstanceId", 0))])).collect())]);
+        std::fs::write(folder.join("GlobalPalStorage"), pack(&made::save(&shelf), &[]).unwrap()).unwrap();
+        let read = || inspect(&folder).unwrap()["characters"].clone();
+        let before = read();
+        assert_eq!(crate::js::list(&before).iter().map(|one| one["name"].string()).collect::<Vec<_>>(), ["Lamball", "Base 1"]);
+        let pals = crate::js::list(&before[0]["creatures"]["list"]);
+        let at = |pals: &[Value]| pals.iter().map(|pal| format!("{}{}", pal["box"].text(), pal["slot"])).collect::<Vec<_>>();
+        assert_eq!(at(pals), ["party0", "palbox0", "base10"]);
+        let wanted = json!({ "nick": "Woolly", "kind": "Anubis", "level": 50, "lucky": 1, "awake": 1, "gender": 2, "stars": 4, "talents": [100, 90, 80], "souls": [20, 0, 1, 2], "trust": 1000, "skills": ["HyperBeam", "FireBall"], "passives": ["Legend", "Rare"], "work": [0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 0], "heal": 1 });
+        let changes = json!({ "character": before[0]["id"], "creatures": { pals[1]["id"].text(): wanted }, "copies": [{ "from": pals[1]["id"], "to": "palbox", "count": 2, "changes": { "nick": "Again" } }, { "from": pals[1]["id"], "to": "global" }], "release": [pals[2]["id"]] });
+        let done = apply(&folder, &changes).unwrap();
+        assert_eq!(crate::js::list(&done["written"]).len(), 2);
+        let after = read();
+        let list = crate::js::list(&after[0]["creatures"]["list"]);
+        assert_eq!(at(list), ["party0", "palbox0", "palbox1", "palbox2", "global0"]);
+        for (key, value) in wanted.as_object().unwrap().iter().filter(|(key, _)| *key != "heal") { for pal in [&list[1], &list[4]] { assert_eq!(&pal[key], value, "{key}"); } }
+        assert_eq!((list[1]["alpha"].as_i64(), list[1]["health"].as_i64(), list[1]["learned"].clone(), list[1]["ill"].clone()), (Some(1), Some(11_468), json!(["HyperBeam", "FireBall"]), json!(false)));
+        assert_eq!((list[2]["nick"].text(), list[3]["work"][4].as_i64()), ("Again", Some(3)));
+        // The guild knows the two new ones, and what follows its list is still there.
+        let level = open(&folder.join(format!("{WORLD}.Level"))).unwrap();
+        let Some(Data::Map(groups)) = world_of(&level).unwrap().get("GroupSaveDataMap") else { panic!() };
+        let Data::Props(guild) = &groups[0].1 else { panic!() };
+        assert_eq!((raw(guild).unwrap().u32(23), raw(guild).unwrap().len()), (Ok(3), 27 + 96 + 5));
+        // One place was left: the box is full now.
+        assert!(apply(&folder, &json!({ "character": before[0]["id"], "copies": [{ "from": list[1]["id"], "to": "palbox" }] })).unwrap_err().message.contains("full"));
+        for wrong in [json!({ "passives": ["Nothing"] }), json!({ "kind": "Nobody" }), json!({ "level": 900 })] { assert!(apply(&folder, &json!({ "character": before[0]["id"], "creatures": { list[1]["id"].text(): wrong } })).is_err()); }
+        // The chest of the base.
+        apply(&folder, &json!({ "character": before[1]["id"], "quantities": { "0:0": 90 }, "add": [{ "id": "Wood", "quantity": 40 }] })).unwrap();
+        let chest = read()[1]["inventory"].clone();
+        assert_eq!(crate::js::list(&chest).iter().map(|item| (item["id"].string(), item["quantity"].as_i64().unwrap(), item["note"].string())).collect::<Vec<_>>(), [("Stone".to_string(), 90, "Wooden Chest 1".to_string()), ("Wood".to_string(), 40, "Wooden Chest 1".to_string())]);
     }
 }

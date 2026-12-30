@@ -79,6 +79,168 @@
       ]
     },
     {
+      "id": "spider-man",
+      "name": "Marvel's Spider-Man",
+      "editors": [
+        {
+          "id": "spider-man-2",
+          "name": "Marvel's Spider-Man 2",
+          "short": "Spider-Man 2",
+          "platforms": ["PS5"],
+          "can": ["money", "level", "skills", "outfits", "teleport", "trophies"],
+          "titleIds": ["PPSA03016", "PPSA08338", "PPSA08339", "PPSA08340", "PPSA18582", "PPSA27524", "PPSA27525", "PPSA28234"],
+          "titleName": "Marvel's Spider-Man 2",
+          "files": "game.save",
+          "upstream": "https://github.com/Tkachov/Overstrike",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "spider-man-miles-morales",
+          "name": "Marvel's Spider-Man: Miles Morales",
+          "short": "Miles Morales",
+          "platforms": ["PS4", "PS5"],
+          "can": ["money", "skills", "outfits", "ammo"],
+          "titleIds": ["CUSA17722", "CUSA17776", "CUSA17839", "CUSA18748", "CUSA20176", "CUSA20177", "PPSA01411", "PPSA01417", "PPSA01418", "PPSA01419", "PPSA01460", "PPSA01461"],
+          "titleName": "Marvel's Spider-Man: Miles Morales",
+          "files": "i31-s.save",
+          "upstream": "https://github.com/Tkachov/Overstrike",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "spider-man",
+          "name": "Marvel's Spider-Man",
+          "short": "Spider-Man",
+          "platforms": ["PS4", "PS5"],
+          "can": ["money", "skills", "outfits", "ammo"],
+          "titleIds": ["CUSA02299", "CUSA09751", "CUSA09893", "CUSA09894", "CUSA11993", "CUSA11994", "CUSA11995", "PPSA01467", "PPSA01468", "PPSA01469", "PPSA01470", "PPSA01471", "PPSA01472"],
+          "titleName": "Marvel's Spider-Man",
+          "files": "i20-s.save",
+          "upstream": "https://github.com/Tkachov/Overstrike",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "silent-hill",
+      "name": "Silent Hill",
+      "editors": [
+        {
+          "id": "silent-hill-f",
+          "name": "Silent Hill f",
+          "short": "Silent Hill f",
+          "platforms": ["PS5"],
+          "can": ["god", "money", "items", "level", "unlocks", "story", "trophies"],
+          "titleIds": ["PPSA21159"],
+          "titleName": "Silent Hill f",
+          "files": "SaveSlot1.sav",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "silent-hill-2",
+          "name": "Silent Hill 2",
+          "short": "Silent Hill 2",
+          "platforms": ["PS5"],
+          "can": ["god", "items", "weapons", "ammo", "teleport", "story", "trophies"],
+          "titleIds": ["PPSA08708", "PPSA08709", "PPSA08710", "PPSA10644"],
+          "titleName": "Silent Hill 2",
+          "files": "SaveGameData_1.sav",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "forza",
+      "name": "Forza Horizon",
+      "editors": [
+        {
+          "id": "forza-horizon-5",
+          "name": "Forza Horizon 5",
+          "short": "Forza Horizon 5",
+          "platforms": ["PS5"],
+          "can": ["money", "level", "vehicles"],
+          "titleIds": ["PPSA22327"],
+          "titleName": "Forza Horizon 5",
+          "files": "profiledata",
+          "upstream": "https://github.com/DVS-code/Forza-Crypto-Tool",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "solo-leveling",
+      "name": "Solo Leveling",
+      "editors": [
+        {
+          "id": "solo-leveling-arise-overdrive",
+          "name": "Solo Leveling: ARISE OVERDRIVE",
+          "short": "Solo Leveling",
+          "platforms": ["PS5"],
+          "can": ["money", "items", "weapons", "stats", "level", "skills", "outfits"],
+          "titleIds": ["PPSA35790"],
+          "titleName": "Solo Leveling: ARISE OVERDRIVE",
+          "files": "LocalSave.db",
+          "upstream": "https://github.com/GlitchedAdi/Solo-Leveling-Arise-Editor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "dynasty-warriors",
+      "name": "Dynasty Warriors",
+      "editors": [
+        {
+          "id": "dynasty-warriors-9-empires",
+          "name": "Dynasty Warriors 9 Empires",
+          "short": "Dynasty Warriors 9 Empires",
+          "platforms": ["PS4", "PS5"],
+          "can": ["money", "weapons"],
+          "titleIds": ["CUSA24459", "CUSA24460", "CUSA24461", "CUSA24462", "CUSA24463", "CUSA24464", "CUSA26210", "CUSA26211", "CUSA26212", "CUSA26213", "PPSA01822", "PPSA01839", "PPSA01840", "PPSA02673"],
+          "titleName": "Dynasty Warriors 9 Empires",
+          "files": "SLOT0000.dat",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "sword-art-online",
+      "name": "Sword Art Online",
+      "editors": [
+        {
+          "id": "sao-fractured-daydream",
+          "name": "Sword Art Online: Fractured Daydream",
+          "short": "SAO Fractured Daydream",
+          "platforms": ["PS5"],
+          "titleIds": ["PPSA06568", "PPSA06569"],
+          "titleName": "Sword Art Online: Fractured Daydream",
+          "files": "ue4savegame.dpx.sav",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked",
+          "why": "online"
+        }
+      ]
+    },
+    {
       "id": "kingdom-come",
       "name": "Kingdom Come: Deliverance",
       "editors": [
@@ -121,7 +283,7 @@
           "name": "Palworld",
           "short": "Palworld",
           "platforms": ["PS5"],
-          "can": ["god", "items", "money", "level", "stats", "weapons", "map", "unlocks", "world"],
+          "can": ["god", "items", "storage", "money", "level", "stats", "weapons", "map", "unlocks", "world"],
           "titleIds": ["PPSA23126"],
           "titleName": "Palworld",
           "files": "Level",

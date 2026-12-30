@@ -88,7 +88,7 @@ fn sheet(slot: usize, game: &Class, header: &Class, file: &str) -> Sheet {
     sheet.button("stacks", "Fill every stack", "bag", "127 bullets and arrows, 99 of everything else you carry.", json!({ "quantities": full }));
     for (id, name, icon, note, categories) in [
         ("weapons", "Every weapon and technique", "sword", "The four elemental weapons, the guns, the bows, and every technique book.", &["Weapons", "Techniques"][..]),
-        ("equipment", "Every armor and accessory", "helmet", "The armors at their highest level, the necklaces, the bracelets, and the hat and sunglasses.", &["Equipment"]),
+        ("equipment", "Every armor and accessory", "head", "The armors at their highest level, the necklaces, the bracelets, and the hat and sunglasses.", &["Equipment"]),
         ("gifts", "Every gift", "bag", "One of each gift, to please Ekei, Magoichi, Kotaro and Oyu.", &["Gifts"]),
         ("films", "Every film", "trophy", "The twenty films of the gallery.", &["Films"]),
     ] {

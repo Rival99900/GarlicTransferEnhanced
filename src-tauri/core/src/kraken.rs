@@ -7,7 +7,7 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-/// The most one call takes: a quantum of Kraken.
+/// The bytes of a chunk, with its own codes. A block has one or two of them.
 pub const CHUNK: usize = 0x2_0000;
 
 const LONGEST_CODE: usize = 11;
@@ -228,11 +228,11 @@ impl<'a> Finder<'a> {
     }
 }
 
-/// Cuts the data in literals and matches. The first 8 bytes stand alone.
-fn steps(data: &[u8]) -> (Vec<Step>, usize) {
+/// Cuts the data in literals and matches, from a place. What is before it can be repeated.
+fn steps(data: &[u8], start: usize) -> (Vec<Step>, usize) {
     let mut finder = Finder::new(data);
-    let (mut steps, mut recent, mut from, mut at) = (Vec::new(), [NEAREST; 3], NEAREST, NEAREST);
-    for place in 0..NEAREST { finder.add(place); }
+    let (mut steps, mut recent, mut from, mut at) = (Vec::new(), [NEAREST; 3], start, start);
+    for place in 0..start { finder.add(place); }
     while at + 4 < finder.end {
         let Some(mut found) = finder.best(at, &recent) else {
             finder.add(at);
@@ -281,13 +281,26 @@ fn put_long(bits: &mut HighBits, value: u32) {
     bits.put(value + 64, 2 * size - 7);
 }
 
-fn quantum(data: &[u8]) -> Vec<u8> {
-    let (steps, rest) = steps(data);
+/// A chunk with its header: the data after `start`, which follows what is before it.
+fn chunk(data: &[u8], start: usize) -> Vec<u8> {
+    let whole = &data[start..];
+    // The first 8 bytes of a block stand alone.
+    let alone = if start == 0 { NEAREST } else { 0 };
+    let packed = if whole.len() < 128 { Vec::new() } else { matched(data, start + alone, &whole[..alone]) };
+    let (mode, body) = if packed.is_empty() || packed[1..].len() >= whole.len() { (0, whole) } else { (u32::from(packed[0]), &packed[1..]) };
+    let mut out = (0x80_0000 | mode << 19 | body.len() as u32).to_be_bytes()[1..].to_vec();
+    out.extend(body);
+    out
+}
+
+/// The mode of a chunk, then its body.
+fn matched(data: &[u8], start: usize, alone: &[u8]) -> Vec<u8> {
+    let (steps, rest) = steps(data, start);
     let (mut raw, mut turned) = (Vec::new(), Vec::new());
     let (mut commands, mut near, mut short, mut long) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let (mut forward, mut backward) = (HighBits::default(), HighBits::default());
     let mut recent = [NEAREST; 3];
-    let mut at = NEAREST;
+    let mut at = start;
     let mut literals = |from: usize, to: usize, offset: usize| {
         raw.extend(&data[from..to]);
         turned.extend((from..to).map(|place| data[place].wrapping_sub(data[place - offset])));
@@ -324,22 +337,34 @@ fn quantum(data: &[u8]) -> Vec<u8> {
         out
     };
     let (raw, turned) = (pack(&raw), pack(&turned));
-    let (mode, text) = if turned.len() < raw.len() { (0, turned) } else { (1u32, raw) };
-    let mut body = data[..NEAREST].to_vec();
+    let (mode, text) = if turned.len() < raw.len() { (0, turned) } else { (1, raw) };
+    let mut body = vec![mode];
+    body.extend(alone);
     body.extend(text);
     for stream in [&commands, &near, &short] { put_bytes(&mut body, stream); }
     body.extend(forward.end());
     body.extend(backward.end().iter().rev());
-    let mut out = (0x80_0000 | mode << 19 | body.len() as u32).to_be_bytes()[1..].to_vec();
-    out.extend(body);
-    out
+    body
 }
 
-/// Packs up to 128 KB.
+/// A whole file: its blocks follow each other. They are made at the same time, a big save would take seconds.
+pub fn blocks(data: &[u8]) -> Vec<Vec<u8>> {
+    let parts: Vec<&[u8]> = data.chunks(2 * CHUNK).collect();
+    let workers = std::thread::available_parallelism().map_or(1, usize::from).min(parts.len()).max(1);
+    let mut packed: Vec<Vec<u8>> = Vec::with_capacity(parts.len());
+    std::thread::scope(|scope| {
+        let running: Vec<_> = parts.chunks(parts.len().div_ceil(workers).max(1)).map(|some| scope.spawn(move || some.iter().map(|part| pack(part)).collect::<Vec<_>>())).collect();
+        for one in running { packed.extend(one.join().expect("packing does not fail")) }
+    });
+    packed
+}
+
+/// Packs up to 256 KB: a block of Kraken.
 pub fn pack(data: &[u8]) -> Vec<u8> {
-    debug_assert!(data.len() <= CHUNK);
+    debug_assert!(data.len() <= 2 * CHUNK);
     if data.len() >= 128 {
-        let body = quantum(data);
+        let mut body = chunk(&data[..data.len().min(CHUNK)], 0);
+        if data.len() > CHUNK { body.extend(chunk(data, CHUNK)); }
         if body.len() + 3 < data.len() {
             let mut out = vec![0x8c, 0x06];
             out.extend(&(body.len() as u32 - 1).to_be_bytes()[1..]);
@@ -373,7 +398,7 @@ mod tests {
     fn what_is_packed_is_read_back() {
         let mut next = chance(7);
         let words: Vec<Vec<u8>> = (0..200).map(|_| (0..next() % 14 + 2).map(|_| b'a' + (next() % 26) as u8).collect()).collect();
-        for size in [1, 8, 127, 128, 129, 1000, 4096, 40_000, CHUNK - 1, CHUNK] {
+        for size in [1, 8, 127, 128, 129, 1000, 4096, 40_000, CHUNK - 1, CHUNK, CHUNK + 1, CHUNK + 60, CHUNK + 5000, 2 * CHUNK - 1, 2 * CHUNK] {
             let text: Vec<u8> = std::iter::repeat_with(|| words[(next() % 200) as usize].clone()).flatten().take(size).collect();
             assert!(size < 4096 || check(&text) < size * 2 / 3);
             check(&text);
@@ -385,5 +410,11 @@ mod tests {
             check(&(0..size).map(|_| next().leading_zeros() as u8).collect::<Vec<_>>());
         }
         assert!(check(&[0; CHUNK]) < 64);
+        // A chunk repeats what is in the one before it, and one that is all chance is kept as it is.
+        let mut twice: Vec<u8> = (0..CHUNK).map(|_| next() as u8).collect();
+        twice.extend(vec![0; CHUNK]);
+        assert!(check(&twice) < CHUNK + 64);
+        twice.copy_within(..CHUNK, CHUNK);
+        assert!(check(&twice) < CHUNK + 64);
     }
 }

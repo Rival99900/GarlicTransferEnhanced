@@ -80,7 +80,7 @@ const STACKS: [(&str, &[&str]); 6] = [
     ("lies-of-p", &["Consumables"]),
 ];
 /// One is all the game knows for these, or their number means something else.
-const ONE_ONLY: [&str; 21] = ["monad", "flask", "estus", "darksign", "orb", "separation crystal", "binoculars", "bottomless box", "repairbox", "lordvessel", "ember", "finger", "sign", "carving", "pulse cell", "grinder", "effigy bowl", "covenant", "soapstone", "unknown item", "tablet"];
+const ONE_ONLY: [&str; 21] = ["monad", "potion", "estus", "darksign", "orb", "separation crystal", "binoculars", "bottomless box", "repairbox", "lordvessel", "ember", "finger", "sign", "carving", "pulse cell", "grinder", "effigy bowl", "covenant", "soapstone", "unknown item", "tablet"];
 
 fn stacks(editor: &str, character: &Value) -> Option<Value> {
     let categories = STACKS.iter().find(|(id, _)| *id == editor)?.1;

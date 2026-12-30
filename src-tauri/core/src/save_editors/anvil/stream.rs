@@ -235,8 +235,9 @@ impl Container {
     }
 
     /// The same container with other bytes. A block that did not change stays
-    /// packed as the game left it. Kraken is not written: the game also reads
-    /// blocks stored as they are.
+    /// packed as the game left it. The others are packed too, as the game does: stored as
+    /// they are, a save became twice as big, more than its room on the PS5, and Shadows
+    /// called it corrupted. Only a block that packing makes longer is stored.
     fn close(&self, raw: &[u8], old: &[(&[u8], &[u8])]) -> Vec<u8> {
         let mut out = SIGNATURE.to_vec();
         out.extend(self.version.to_le_bytes());
@@ -247,13 +248,14 @@ impl Container {
                 out.extend(*block);
                 continue;
             }
-            if OODLE.contains(&self.codec) {
+            // An Oodle block says itself that it is Kraken: a game that writes Mermaid reads it too.
+            let packed = if OODLE.contains(&self.codec) { crate::kraken::pack(part) } else { pack(part) };
+            if OODLE.contains(&self.codec) && packed.len() >= part.len() {
                 out.push(0);
                 out.extend((part.len() as u32).to_le_bytes());
                 out.extend(part);
                 continue;
             }
-            let packed = pack(part);
             out.push(1);
             for number in [packed.len() as u32, part.len() as u32, block_sum(&packed)] { out.extend(number.to_le_bytes()); }
             out.extend(packed);
@@ -446,6 +448,8 @@ pub mod tests {
             let new = rebuilt(&data, &found[0], &[(1, vec![3; 90_000])]).unwrap();
             let again = games(&new).unwrap();
             assert_eq!((again[0].containers[0].open(&new).unwrap(), again[0].containers[1].open(&new).unwrap()), (vec![1; 50], vec![3; 90_000]));
+            // Packed like the game does, never bigger than it has to be.
+            assert!(new.len() < 3_000, "{version}: {}", new.len());
             let mut bad = new.clone();
             bad[60] ^= 1;
             assert!(games(&bad).is_err());

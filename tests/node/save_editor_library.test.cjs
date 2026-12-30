@@ -18,6 +18,9 @@ test('the files of each game have the name of their slot', () => {
   assert.deepEqual(names('god-of-war-ragnarok', 'GOWRSAVE0', 'sdimg_GOWRSAVE12', 'GOWRSAVE70'), ['Autosave 1', 'Slot 3', 'Valhalla, the shore']);
   assert.deepEqual(names('demons-souls', 'sdimg_SAVEDATA0PlayerProfile0', 'sdimg_sce_bu_SAVEDATA0PlayerProfile0'), ['Slot 1', 'Slot 1 (backup of the PS5)']);
   assert.deepEqual(names('phantom-blade-zero', 'sdimg_PBZSaveGame', 'sdimg_PBZSaveGame 2'), ['Save 1', 'Save 2']);
+  assert.deepEqual(names('spider-man', 'i20slot0-s-manual-1', 'i20slot1-s-autosave'), ['Slot 1 - Save 2', 'Slot 2 - Autosave']);
+  assert.deepEqual(names('spider-man-2', 'sdimg_i30-slot1-game-manual-3', 'sdimg_i30-slot2-game-snapshot-3139'), ['Slot 1 - Save 3', 'Slot 2 - Checkpoint']);
+  assert.equal(library.nameOf('spider-man-2', 'sdimg_i30-null-prefs').other, true);
   assert.match(names('god-of-war-3', 'SD-240930192301')[0], /^Save of .*2024/);
   assert.deepEqual(names('elden-ring', 'sdimg_sce_sdmemory', 'sdimg_UNKNOWN7'), ['All slots', 'UNKNOWN7']);
 });

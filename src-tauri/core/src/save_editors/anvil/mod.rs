@@ -357,8 +357,9 @@ fn presets(save: &Save, hero: &Hero, numbers: &[Number], unlocks: &[Unlock], cha
     fields("money", "All the money", "soul", "99,999,999 of it, and of what else buys things.", low(&|number| (number.group == "Money").then_some(99_999_999)));
     fields("supplies", "Full pockets", "bag", "999 of each weapon, bomb and material you can count.", low(&|number| (number.group == "Supplies").then_some(999)));
     fields("points", "Skill points", "star", "999 points to spend.", low(&|number| (number.group == "Points").then_some(999)));
-    // Without a name, only what is clearly a material: a weapon in 9,999 copies would fill the bag.
-    let most = |item: &Value| match (item["category"].text(), item["quantity"].as_i64().unwrap_or(0)) { ("Resources", _) => 999_999, (items::NAMELESS, 50..) => 9_999, _ => 0 };
+    // Without a name, only what is clearly a material: a weapon in 9,999 copies would fill the bag,
+    // and the game stops some things at 99.
+    let most = |item: &Value| match (item["category"].text(), item["quantity"].as_i64().unwrap_or(0)) { ("Resources", _) => 999_999, (items::NAMELESS, 50..=98 | 100..) => 9_999, _ => 0 };
     let stacks: Map<String, Value> = inventory.iter().filter(|item| item["editable"] == true && item["quantity"].as_i64() < Some(most(item))).map(|item| (item["ref"].string(), most(item).into())).collect();
     if !stacks.is_empty() {
         found.push(preset("stacks", "Fill every resource", "bag", "999,999 of the money and the materials you have, and 9,999 of the others you carry by dozens.", json!({ "quantities": stacks })));

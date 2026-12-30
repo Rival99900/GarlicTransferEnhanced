@@ -332,7 +332,7 @@ fn sheet(path: &Path, save: &Save) -> Result<Value> {
     if !trophies.is_empty() { presets.push(preset("gwent", "Trophy: Collect 'em All", "trophy", "Every Gwent card. The game gives the trophy the next time you win or buy a card.", json!({ "panels": { "gwent": trophies } }))) }
     let brews: Vec<Value> = known().iter().enumerate().filter(|(_, item)| matches!(item.kind, "c" | "d") && (item.kind == "d" || item.name.ends_with(" 3")) && !lines.iter().any(|line| line.name == item.name))
         .map(|(index, item)| json!({ "id": index, "name": shown(item.name), "category": item.category, "quantity": 1 })).collect();
-    if !brews.is_empty() { presets.push(preset("brews", "Every superior potion, oil and bomb", "flask", "Adds the ones you do not have, decoctions included.", json!({ "add": brews }))) }
+    if !brews.is_empty() { presets.push(preset("brews", "Every superior potion, oil and bomb", "potion", "Adds the ones you do not have, decoctions included.", json!({ "add": brews }))) }
     let recipes: Vec<Value> = known().iter().enumerate().filter(|(_, item)| item.name.starts_with("Recipe for") && !lines.iter().any(|line| line.name == item.name))
         .map(|(index, item)| json!({ "id": index, "name": shown(item.name), "category": item.category, "quantity": 1 })).collect();
     if !recipes.is_empty() { presets.push(preset("recipes", "Every alchemy recipe", "book", "Adds the ones you do not have in the bag. Read them in the game.", json!({ "add": recipes }))) }

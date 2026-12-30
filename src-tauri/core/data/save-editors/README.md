@@ -120,7 +120,7 @@ Three sets, all in `src/enhanced/items/`:
 
 - Resident Evil: the 3D pictures of distrix11 (MIT), original models made for Resident Evil 4;
 - Bloodborne: the pictures of Bloodborne Save Editor Enhanced (`bloodborne/`);
-- every other game, and what distrix11 did not draw: our own 3D pictures (`m_*.webp`, GPL-3.0 like the app). Each one is a small model described in `tools/item-pictures/models.cpp` and drawn by our own renderer (`python3 tools/item-pictures/make.py`). They show what an object is: a katana, a gourd, a ring with a red stone. They are not the pictures of the games, which belong to their publishers, and one picture can stand for several objects. `src/enhanced/save_editor_models.ts` picks the picture from the name.
+- every other game, and what distrix11 did not draw: our own 3D pictures (`m_*.webp`, GPL-3.0 like the app). Each one is a small model described in `tools/item-pictures/models.cpp` and drawn by our own renderer (`python3 tools/item-pictures/make.py`). They show what an object is: a katana, a gourd, a ring with a red stone. They are not the pictures of the games, which belong to their publishers, and one picture can stand for several objects. The cars and the photo are drawn by `tools/item-pictures/drawings.py`. `src/enhanced/save_editor_models.ts` picks the picture from the name.
 
 Anyone can add their own ("Add pictures…" on the page of a game): images named after the items are made smaller, converted to WebP and kept in `<app data>/save-editor/pictures/<editor>/`.
 
@@ -221,6 +221,28 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **PixelJunk Monsters 2** (`memory.dat`): .NET binary format, gzip, base64.
 - **Sparking! ZERO**, **The Breakers**, **Gekishin Squadra**: status `locked`. The first one is encrypted
   with an unknown key, the two others keep the progress on their servers.
+
+## Marvel's Spider-Man, Silent Hill and the others (0.7.2)
+
+- **Marvel's Spider-Man** (`i20-s.save`, `i31-s.save`, `game.save`): the 1TAD container described by
+  [Overstrike](https://github.com/Tkachov/Overstrike) (GPL-3.0), with trees of named values. The saves
+  only hold the hashes of the names: `spider-man.json` has the ones we found again (suits, skills, colors).
+- **Silent Hill 2** (`SaveGameData_N.sav`, `PersistentData.sav`): Unreal Engine 5 parts between native
+  ones, packed with zlib. **Silent Hill f** (`SaveSlot1.sav`, `SaveSlotSystem.sav`): Unreal Engine 5.4,
+  whose tags `gvas.rs` now reads. A value of an unknown kind stays as it is, byte for byte.
+- **Forza Horizon 5** (`profiledata`): a SQLite database in an encrypted container, from
+  [Forza-Crypto-Tool](https://github.com/DVS-code/Forza-Crypto-Tool) (GPL-3.0). The names of the cars are
+  the list of [bluemanos](https://github.com/bluemanos/forza-motorsport-car-track-ordinal) (MIT).
+- **Solo Leveling: ARISE OVERDRIVE** (`LocalSave_….db`): a SQLCipher 4 database, whose password is made
+  from the SteamID with Rijndael-256. Tables and names of
+  [Solark](https://github.com/GlitchedAdi/Solo-Leveling-Arise-Editor) (GPL-3.0). What is sold is not offered.
+- **Dynasty Warriors 9 Empires** (`SLOT0000.dat`): a stream made by a linear generator and a sum, both found
+  here in real saves.
+- **Sword Art Online: Fractured Daydream**: status `locked`. The file is encrypted, and the items are kept
+  by the servers.
+- **Palworld**: `palworld/pals.rs` and `palworld/storage.rs` read and write one Pal or one chest at a time.
+  `palworld-pals.json` holds the species, skills and passives of
+  [PalStudio](https://github.com/oMaN-Rod/palworld-save-pal) (GPL-3.0).
 
 ## Running an editor by hand
 

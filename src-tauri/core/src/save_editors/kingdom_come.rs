@@ -622,7 +622,7 @@ fn presets(sheet: &mut Sheet, game: Game) {
     let stacks = sheet.stacks();
     sheet.button("stacks", "Fill every stack", "bag", "999 of each arrow, potion, herb, food and material you carry. They weigh as much as in the game.", json!({ "quantities": stacks }));
     let repair = sheet.unticked(&["world"]);
-    sheet.button("world", if game == Game::Two { "Repair everything, the whole map, carry 600" } else { "Repair everything" }, "helmet", "Weapons, armor and clothes as new and clean.", json!({ "panels": repair }));
+    sheet.button("world", if game == Game::Two { "Repair everything, the whole map, carry 600" } else { "Repair everything" }, "head", "Weapons, armor and clothes as new and clean.", json!({ "panels": repair }));
     let learn = sheet.unticked(&["learn"]);
     sheet.button("learn", "Every combo and blacksmithing recipe", "sword", "The combos of every weapon, and what you can forge.", json!({ "panels": learn }));
     let trophies = sheet.unticked(&["trophies"]);

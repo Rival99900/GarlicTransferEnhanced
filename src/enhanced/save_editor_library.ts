@@ -46,6 +46,17 @@
   // The wraps and the banners of the last Need for Speed games are not a save.
   const wraps: [RegExp, (found: RegExpMatchArray) => any][] = [[/^(?:wraps|banners)$/i, () => ({ other: true })]];
 
+  // Marvel's Spider-Man: a slot holds several saves, and the game counts them
+  // from 0 in the first two games: i20slot0-s-manual-1, i30-slot1-game-autosave.
+  const spider = (game, from): [RegExp, (found: RegExpMatchArray) => any][] => [
+    [new RegExp(`^${game}-?slot(\\d+)-(?:s|game)-(autosave|manual|snapshot)-?(\\d*)$`, 'i'), found => {
+      const [number, kind] = [Number(found[1]) + from, found[2].toLowerCase()];
+      const save = kind === 'manual' ? t`Save ${Number(found[3] || 0) + from}` : kind === 'autosave' ? t('Autosave') : t('Checkpoint');
+      return { name: `${t`Slot ${number}`} - ${save}`, order: number * 1e6 + (kind === 'manual' ? 100 : kind === 'autosave' ? 0 : 1000) + Number(found[3] || 0) };
+    }],
+    [new RegExp(`^${game}-.*prefs$`, 'i'), () => ({ other: true })],
+  ];
+
   // Each game names its folders its own way: [pattern, what it is]. The numbers
   // are the ones the game shows, and the ones of the editor.
   const NAMES: Record<string, [RegExp, (found: RegExpMatchArray) => any][]> = {
@@ -120,6 +131,12 @@
       [/^SystemSave/i, () => ({ other: true })],
     ],
     'immortals-fenyx-rising': manual,
+    'spider-man': spider('i20', 1),
+    'spider-man-miles-morales': spider('i31', 1),
+    'spider-man-2': spider('i30', 0),
+    'silent-hill-2': [[/^SaveGameData_?(\d+)$/i, found => slot(Number(found[1]))], [/^PersistentData$/i, () => ({ name: t('Records of the game'), order: SYSTEM })]],
+    'silent-hill-f': [[/^SaveSlot(\d+)$/i, found => slot(Number(found[1]))], [/^SaveSlotSystem$/i, () => ({ name: t('Records of the game'), order: SYSTEM })]],
+    'forza-horizon-5': [[/^PS5SaveDirectory(\d+)$/i, found => ({ name: t`Save ${Number(found[1]) + 1}`, order: Number(found[1]) + 1 })]],
     xenoverse: everySlot(/^CUSA\d+0$/i),
     'xenoverse-2': everySlot(/^CUSA\d+0$/i),
     'dragon-ball-fighterz': [[/^SYSTEM$/i, () => ({ name: t('Records of the game'), order: 0 })]],

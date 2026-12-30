@@ -122,7 +122,7 @@ fn sheet(data: &[u8], index: usize, at: usize, name: (String, String), file: &st
     sheet.button("levels", "Every fighter at level 100", "star", "Level 100, and the health that goes with it.", json!({ "fields": levels }));
     // After the levels, whose health is lower.
     sheet.button("god", "God mode for the story", "shield", "999,999 of health for the eighteen fighters, about twenty times a full bar. The fights of the other modes do not change.", json!({ "fields": god }));
-    sheet.button("party", "The whole party", "helmet", "The eighteen fighters can be chosen in the story.", json!({ "panels": { "party": everyone } }));
+    sheet.button("party", "The whole party", "head", "The eighteen fighters can be chosen in the story.", json!({ "panels": { "party": everyone } }));
     if index == 0 {
         let skills = skills(data, at);
         if !skills.is_empty() {

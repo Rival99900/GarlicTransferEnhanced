@@ -26,6 +26,7 @@
   const views = root?.GarlicSaveEditorViews || require('./save_editor_views.js');
   const vice = root?.GarlicSaveEditorVice || require('./save_editor_vice.js');
   const five = root?.GarlicSaveEditorFive || require('./save_editor_five.js');
+  const pals = root?.GarlicSaveEditorPals || require('./save_editor_pals.js');
   const libraryList = root?.GarlicSaveEditorLibrary || require('./save_editor_library.js');
   const support = root?.GarlicSaveEditorSupport || require('./save_editor_support.js');
   const { el, button } = items;
@@ -120,6 +121,7 @@
     if (garage) changes.garage = garage;
     const parking = character.parking && five.collectParking(data, character, form);
     if (parking) changes.parking = parking;
+    if (character.creatures) Object.assign(changes, pals.collectPals(character, form));
     if (form.look) changes.look = { id: form.look.id, parts: form.look.parts };
     if (form.add?.length) changes.add = form.add.map(({ icon, ...item }) => item);
     return changes;
@@ -142,6 +144,8 @@
     if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card', 'FILENAME.DAT', 'SDATA000.DAT'].includes(editor.files)) return editor.files;
     if (editor.id === 'witcher-3') return 'Manual….sav';
     if (editor.id === 'palworld') return '….Level';
+    if (editor.id === 'solo-leveling-arise-overdrive') return 'LocalSave_….db';
+    if (editor.id === 'forza-horizon-5' || /\.save$/.test(editor.files || '')) return editor.files;
     if (/\.whs$/.test(editor.files || '')) return 'save….whs';
     if (/\.bin$/.test(editor.files || '')) return 'data….bin';
     if (editor.files?.startsWith('ue4savegame')) return 'ue4savegame';
@@ -201,7 +205,7 @@
         lines.push({ text: `${panel.title}: ${entry.label} → ${entry.toggle ? (value ? 'on' : 'off') : entry.time ? items.hours(value) : entry.options ? entry.options[value] : value}`, icon: 'gear', undo: now => { delete now.panels[id][key]; } });
       }
     }
-    return [...lines, ...vice.listVice(data, form), ...(character.parking ? five.listParking(data, character, form) : [])];
+    return [...lines, ...vice.listVice(data, form), ...(character.parking ? five.listParking(data, character, form) : []), ...(character.creatures ? pals.listPals(data, character, form) : [])];
   }
 
   // Function = Create Page
@@ -661,6 +665,7 @@
     // ── Editor (English, like the original editors) ──
     function tabs(character) {
       const list = [{ id: 'character', name: character.tabName || 'Character', icon: 'head' }];
+      if (character.creatures) list.push({ id: 'pals', name: 'Pals', icon: 'palworld', count: character.creatures.list.length } as any);
       if (character.inventory.length) list.push({ id: 'items', name: 'Items', icon: 'bag', count: character.inventory.length } as any);
       if (character.canAdd?.length) list.push({ id: 'add', name: 'Add items', icon: 'chest' });
       if (state.data.garage) list.push({ id: 'garage', name: 'Garage', icon: 'car', count: state.data.garage.cars.length } as any);
@@ -715,7 +720,7 @@
     }
 
     function drawBody() {
-      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, parking: five.parkingView, look: vice.lookView }[state.tab];
+      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, parking: five.parkingView, look: vice.lookView, pals: pals.palsView }[state.tab];
       parts.content = build(document, context());
       parts.body.replaceChildren(parts.content);
       parts.wrap.dataset.tab = state.tab;
