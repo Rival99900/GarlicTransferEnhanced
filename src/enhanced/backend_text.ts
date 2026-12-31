@@ -13,6 +13,7 @@
 
   // Backend and main-process texts shown as they are.
   const KEYS = Object.freeze([
+    'The connection of this PC did not come back within 3 minutes, so the transfer has stopped. The PS5 shows an error, then restarts by itself: this is normal. Start the transfer again once both are connected.',
     'Upload stopped. Uncheck Copy Console Settings on the PS5 and start a new transfer.',
     'You have reached a GarlicSaves usage limit. Check your account for details.',
     // cloud.rs: the backups on GarlicSaves

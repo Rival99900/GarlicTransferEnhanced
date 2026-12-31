@@ -62,7 +62,7 @@ class CatalogueTests(unittest.TestCase):
                        "dragon-ball-fighterz", "dragon-ball-sparking-zero", "dragon-ball-the-breakers", "dragon-ball-gekishin-squadra",
                        "spider-man", "spider-man-miles-morales", "spider-man-2", "silent-hill-2", "silent-hill-f", "forza-horizon-5",
                        "solo-leveling-arise-overdrive", "dynasty-warriors-9-empires", "sao-fractured-daydream"})
-        self.assertEqual({editor["id"] for editor in editors if editor["status"] == "locked"}, {"dmc-definitive-edition", "devil-may-cry-5", "nfs-payback", "nfs-heat", "nfs-unbound",
+        self.assertEqual({editor["id"] for editor in editors if editor["status"] == "locked"}, {"dmc-definitive-edition", "nfs-payback", "nfs-heat", "nfs-unbound",
                           "assassins-creed-chronicles-china", "assassins-creed-chronicles-india", "assassins-creed-chronicles-russia",
                           "dragon-ball-sparking-zero", "dragon-ball-the-breakers", "dragon-ball-gekishin-squadra", "sao-fractured-daydream"})
         for editor in editors:

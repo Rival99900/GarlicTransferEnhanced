@@ -6617,3 +6617,48 @@ details > .ps5-guide .ps5-guide-step {
     animation: none;
   }
 }
+
+/* Connection lost during a transfer (connection_watch.ts) */
+.connection-banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+  padding: 12px 24px;
+  border-left: 4px solid var(--danger, #d64545);
+  background: color-mix(in srgb, var(--danger, #d64545) 16%, var(--bg-card));
+}
+.connection-banner[hidden] {
+  display: none;
+}
+.connection-banner > div {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.connection-banner strong {
+  font-size: 14.5px;
+}
+.connection-banner span {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.connection-banner time {
+  flex-shrink: 0;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.connection-banner time:empty {
+  display: none;
+}
+.connection-banner[data-state="quiet"] {
+  border-left-color: #d9932b;
+  background: color-mix(in srgb, #d9932b 14%, var(--bg-card));
+}
+.connection-banner[data-state="back"] {
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, var(--bg-card));
+}

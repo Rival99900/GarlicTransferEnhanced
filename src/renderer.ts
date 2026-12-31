@@ -2885,6 +2885,8 @@ function showPs5Error(error) {
   window.GarlicActivityLog?.appendStep?.(controls.log, { raw: window.GarlicPs5Errors.text(error).split('\n')[0], text: `PS5 error ${error.code}: ${error.title}`, level: 'error' });
   void window.GarlicPs5Errors.show(error);
 }
+// enhanced/connection_watch.js: what to do when this PC loses its network.
+const connectionWatch = window.GarlicConnectionWatch?.create() || null;
 function logSection(kind) {
   ps5Errors?.start(kind);
   if (LOG_SECTIONS[kind]) window.GarlicActivityLog?.section?.(controls.log, { raw: LOG_SECTION_RAW[kind], text: LOG_SECTIONS[kind]() });
@@ -2931,6 +2933,10 @@ function logTransferStep(event) {
       if (message === DOWNLOAD_CLOSED) log.setContext({ closing: 'download' });
       step(message, transferStatus(event), 'success');
       break;
+    case 'connection':
+      if (event.state === 'lost') step('The connection of this PC was lost. Waiting for it to come back.', uiText('Connection lost: put the Wi-Fi or the cable back within 3 minutes, the transfer goes on by itself.'), 'warning');
+      else step('The connection of this PC is back.', uiText('Connected again: the transfer goes on.'), 'success');
+      break;
     case 'error':
       log.setContext({ closing: '' });
       break;
@@ -2940,6 +2946,7 @@ function logTransferStep(event) {
 
 window.saveTransfer.onEvent((event) => {
   logTransferStep(event);
+  connectionWatch?.event(event);
   if (event.type === 'done' || event.type === 'error' || (event.type === 'status' && event.message === 'Transfer stopped.')) {
     refreshConsolePresenceSoon({ report: event.type === 'error' });
   }

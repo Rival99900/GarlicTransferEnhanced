@@ -7,6 +7,7 @@ use crate::host::Pick;
 use crate::i18n::t;
 use crate::js::{list, merge, Js};
 use crate::layout::{self, console_manifest, metadata_path};
+use crate::link::{self, Change, Link};
 use crate::oracle::{Options, Relay};
 use crate::settings::Settings;
 use crate::watch::{upload_stop, Silence, Verdict, STOPPED};
@@ -54,6 +55,7 @@ struct Upload {
 const STALLED: &str = "The PS5 has not answered for a minute. If it asks you to confirm the copy, confirm on the PS5. If it shows an error, or this save is already on the PS5, click Cancel.";
 const SILENT: &str = "The PS5 stopped answering before any save data was sent.";
 const CLOSED_AFTER_POWER: &str = "The PS5 ended Data Transfer right after the power button step, before asking for any save (connection closed after 0/24 bytes).";
+const NEVER_BACK: &str = "The connection of this PC did not come back within 3 minutes, so the transfer has stopped. The PS5 shows an error, then restarts by itself: this is normal. Start the transfer again once both are connected.";
 const CLOSED_EARLY: &str = "The console closed the connection before any save data was sent. Please retry Data Transfer.";
 
 impl Session {
@@ -152,6 +154,26 @@ impl App {
         self.transfer_available()?;
         *self.active.lock().unwrap() = Some(session.clone());
         Ok(())
+    }
+
+    /// Tells when this PC loses its network during a transfer, and stops the transfer when
+    /// it does not come back. A transfer that keeps its network never sees any of it.
+    fn watch_link(&self, session: &Arc<Session>, options: &Value) {
+        let Some(mut link) = Link::to(options.key("clientHost").text()) else { return };
+        let (app, session) = (self.arc(), session.clone());
+        std::thread::spawn(move || while app.is_active(&session) {
+            std::thread::sleep(Duration::from_secs(2));
+            if !app.is_active(&session) { break }
+            match link.check() {
+                Change::Lost => {
+                    app.send("connection", json!({ "state": "lost", "seconds": link::PATIENCE.as_secs() }));
+                    app.host.notify(&t("Connection lost"), &t("Put the Wi-Fi or the cable back within 3 minutes: the transfer goes on by itself."));
+                }
+                Change::Back => app.send("connection", json!({ "state": "back" })),
+                Change::Over => app.finish(&session, Some(Error::new(NEVER_BACK))),
+                Change::None => {}
+            }
+        });
     }
 
     pub fn stop_transfer(&self) {
@@ -346,6 +368,7 @@ impl App {
         let session = Session::new(Kind::Download, options.key("output").text(), None);
         self.start(&session)?;
         self.watch.begin("download", &json!({ "consoleName": options.key("historyConsole") }));
+        self.watch_link(&session, &options);
         let app = self.arc();
         std::thread::spawn(move || {
             let mut refused = false;
@@ -491,6 +514,7 @@ impl App {
         self.watch.begin("upload", &json!({ "names": names, "count": list(entries).len().max(1), "consoleName": options.key("historyConsole"),
             "userName": options.key("userName"), "entryIds": if options.key("uploadKind") == "save" { entries.clone() } else { json!([]) },
             "storage": *options.key("storage") == Value::Bool(true), "queue": options.key("historyQueue") }));
+        self.watch_link(&session, options);
         let (app, options) = (self.arc(), options.clone());
         std::thread::spawn(move || {
             let result = app.run_upload(&session, options);

@@ -16,7 +16,7 @@ from poc.dt_download import ACCOUNT_REGISTRY
 from poc.dt_metadata import sync_other_metadata, sync_upload_metadata, validate_payload
 from poc.dt_pair import save_prefix
 from poc.dt_ppr_client import derive_with_oracle
-from poc.dt_psk_client import derive_keys, recv_exact, recv_record, send_record
+from poc.dt_psk_client import derive_keys, hold_connection, recv_exact, recv_record, send_record
 
 
 class Tee:
@@ -558,7 +558,7 @@ def data_server(listener, oracle_host, oracle_port, session=None):
 
 
 def serve_data(client, oracle_host, oracle_port):
-    client.settimeout(None)
+    hold_connection(client).settimeout(None)
     client_value = recv_exact(client, 64)[:16]
     server_value = os.urandom(16)
     client.sendall(server_value + bytes(48))
@@ -728,7 +728,7 @@ def main():
             continue
         print(f"[tcp] connection from {address}", flush=True)
         with client:
-            client.settimeout(None)
+            hold_connection(client).settimeout(None)
             try:
                 with session.connection(client):
                     serve_command(client, args.oracle_host, args.oracle_port, prepare_ipv6)

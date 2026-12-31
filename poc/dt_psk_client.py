@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 import argparse
+import contextlib
 import os
 import socket
 import struct
+import sys
 
 from cryptography.hazmat.primitives import cmac
 from cryptography.hazmat.primitives.ciphers import algorithms
@@ -25,6 +27,23 @@ INV_SBOX = bytearray(256)
 for _index, _value in enumerate(SBOX):
     INV_SBOX[_value] = _index
 INV_SBOX = bytes(INV_SBOX)
+
+
+# How long a connection survives a cut of the network, in seconds.
+CONNECTION_PATIENCE = 200
+TCP_MAXRT = 5
+
+
+def hold_connection(sock):
+    """Keep a connection through a short cut of the network.
+
+    Windows gives up after about ten seconds without an answer; the other
+    systems already wait for minutes. Nothing changes while the network works.
+    """
+    if sys.platform == "win32":
+        with contextlib.suppress(OSError):
+            sock.setsockopt(socket.IPPROTO_TCP, TCP_MAXRT, CONNECTION_PATIENCE)
+    return sock
 
 
 def gf_mul(a, b):
