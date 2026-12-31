@@ -61,10 +61,12 @@ class CatalogueTests(unittest.TestCase):
                        "immortals-fenyx-rising", "pixeljunk-monsters-2", "dragon-ball-kakarot", "xenoverse", "xenoverse-2",
                        "dragon-ball-fighterz", "dragon-ball-sparking-zero", "dragon-ball-the-breakers", "dragon-ball-gekishin-squadra",
                        "spider-man", "spider-man-miles-morales", "spider-man-2", "silent-hill-2", "silent-hill-f", "forza-horizon-5",
-                       "solo-leveling-arise-overdrive", "dynasty-warriors-9-empires", "sao-fractured-daydream"})
+                       "solo-leveling-arise-overdrive", "dynasty-warriors-9-empires", "sao-fractured-daydream",
+                       "captain-tsubasa", "clair-obscur", "ghost-of-tsushima", "ghost-of-yotei", "dying-light", "dying-light-enhanced", "dying-light-2", "dying-light-the-beast",
+                       "captain-tsubasa-2", "midnight-suns", "satisfactory"})
         self.assertEqual({editor["id"] for editor in editors if editor["status"] == "locked"}, {"dmc-definitive-edition", "nfs-payback", "nfs-heat", "nfs-unbound",
                           "assassins-creed-chronicles-china", "assassins-creed-chronicles-india", "assassins-creed-chronicles-russia",
-                          "dragon-ball-sparking-zero", "dragon-ball-the-breakers", "dragon-ball-gekishin-squadra", "sao-fractured-daydream"})
+                          "dragon-ball-sparking-zero", "dragon-ball-the-breakers", "dragon-ball-gekishin-squadra", "sao-fractured-daydream", "captain-tsubasa"})
         for editor in editors:
             folder = DATA / ("gta-trilogy" if editor["id"] in ("gta-3", "gta-vice-city", "gta-san-andreas") else editor["id"])
             if editor["author"] != "Rival99900":  # ours is under the license of the app
@@ -86,7 +88,9 @@ class CatalogueTests(unittest.TestCase):
                        "hogwarts-legacy", "kingdom-come-deliverance", "kingdom-come-deliverance-2", "palworld", "monster-hunter-rise", "onimusha-2",
                        "immortals-fenyx-rising", "pixeljunk-monsters-2", "dragon-ball-kakarot", "xenoverse", "xenoverse-2", "dragon-ball-fighterz",
                        "spider-man", "spider-man-miles-morales", "spider-man-2", "silent-hill-2", "silent-hill-f", "forza-horizon-5",
-                       "solo-leveling-arise-overdrive", "dynasty-warriors-9-empires"):
+                       "solo-leveling-arise-overdrive", "dynasty-warriors-9-empires", "devil-may-cry-5",
+                       "clair-obscur", "ghost-of-tsushima", "ghost-of-yotei", "dying-light", "dying-light-enhanced", "dying-light-2", "dying-light-the-beast",
+                       "captain-tsubasa-2", "midnight-suns", "satisfactory"):
             code, answer = run("catalog", editor)
             self.assertEqual(code, 0, answer)
             for category, items in answer["result"].items():

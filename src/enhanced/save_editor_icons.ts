@@ -101,6 +101,13 @@
     'silent-hill': ['!M4 8.500h16v11H4z', 'M4 8.500h16v11H4zM7 8.500 17 3.500M8.500 11.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM13.500 12h4M13.500 14h4M13.500 16h4M7 19.500V21M17 19.500V21'],
     'solo-leveling': ['!M12 3c4 2 6 5.500 6 9s-2 7-6 9c-4-2-6-5.500-6-9s2-7 6-9z', 'M12 3c4 2 6 5.500 6 9s-2 7-6 9c-4-2-6-5.500-6-9s2-7 6-9zM12 7c-1.800 1.500-2.500 3-2.500 5s.7 3.500 2.500 5c1.800-1.500 2.500-3 2.500-5S13.800 8.500 12 7zM3 8.500 1.500 7.500M3 15.500l-1.500 1M21 8.500l1.500-1M21 15.500l1.500 1'],
     'dynasty-warriors': ['!M8 5h11l-2.500 4L19 13H8z', 'M8 5h11l-2.500 4L19 13H8zM7 7v14M7 2.500l1.500 2.500L7 7.500 5.500 5zM5 21.500h4'],
+    // A clock that stops at 33, a horned mask, a sun half gone, a ball, a sun with a moon, a factory.
+    'clair-obscur': ['!M12 3.500a8.500 8.500 0 0 1 0 17z', 'M12 3.500a8.500 8.500 0 1 1 0 17 8.500 8.500 0 0 1 0-17zM12 3.500v17M12 12l4.500-3.500M12 12l2.500 4M7.500 8.500l1 1M7.500 15.500l1-1'],
+    ghost: ['!M6.500 9.500h11l-1.500 8L12 21l-4-3.500z', 'M6.500 9.500h11l-1.500 8L12 21l-4-3.500zM6.500 9.500C4.500 8 3.500 5.500 4 2.500c1 2.500 3 4 5.500 4.500M17.500 9.500c2-1.500 3-4 2.500-7-1 2.500-3 4-5.500 4.500M9 12.500l2 1M15 12.500l-2 1M10 17h4'],
+    'dying-light': ['!M4.500 15a7.500 7.500 0 0 1 15 0z', 'M4.500 15a7.500 7.500 0 0 1 15 0M2 15h20M6 18.500h12M9.500 21.500h5M12 2.500v2.500M4 6.500l1.800 1.800M20 6.500l-1.800 1.800'],
+    football: ['!M12 8.500l3.500 2.500-1.300 4H9.800l-1.300-4z', 'M12 3.500a8.500 8.500 0 1 1 0 17 8.500 8.500 0 0 1 0-17zM12 8.500l3.500 2.500-1.300 4H9.800l-1.300-4zM12 3.500v5M15.500 11l4.800-1.500M14.200 15l3 3.800M9.800 15l-3 3.800M8.500 11 3.700 9.500'],
+    'midnight-suns': ['!M13.500 8a4.500 4.500 0 1 0 2.500 6.500A4 4 0 0 1 13.500 8z', 'M13.500 8a4.500 4.500 0 1 0 2.500 6.500A4 4 0 0 1 13.500 8zM12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M19.400 4.600l-2.100 2.100M6.700 17.300l-2.100 2.100'],
+    satisfactory: ['!M3.500 20.500V11l5 3.500V11l5 3.500V11l3-7h2.500l1.500 16.500z', 'M3.500 20.500V11l5 3.500V11l5 3.500V11l3-7h2.500l1.500 16.500zM7 17.500h2M12 17.500h2M17 17.500h1'],
     'resident-evil': ['!M12 13.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z', 'M12 9.8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM8.7 9.5a4.2 4.2 0 1 1 6.6 0M7.6 8.6C4.6 9.3 3 12 3.7 14.8M16.4 8.6c3 .7 4.6 3.4 3.9 6.2M9 13.6a4.3 4.3 0 1 0 2.6 5.4M15 13.6a4.3 4.3 0 1 1-2.6 5.4M10 4.6C8.6 5.3 7.8 6.8 7.9 8.6M14 4.6c1.4.7 2.2 2.2 2.1 4'],
   };
 
@@ -142,6 +149,9 @@
     [/^techniques$/i, 'star'], [/^gifts$/i, 'gem'], [/^films$/i, 'spell'], [/^healing$/i, 'potion'],
     // Silent Hill, Forza and Solo Leveling.
     [/^supplies$/i, 'med'], [/^notes and letters$/i, 'book'], [/^strange photos$/i, 'map'], [/^endings$/i, 'trophy'], [/^keys and puzzles$/i, 'key'], [/^weapons and tools$/i, 'hammer'], [/^(free cars|garage)$/i, 'car'], [/^emotes$/i, 'gesture'], [/^profile$/i, 'amulet'], [/^titles$/i, 'star'],
+    // Expedition 33, Ghost, Dying Light, Captain Tsubasa, Midnight Suns and Satisfactory.
+    [/^(pictos|luminas)/i, 'gem'], [/^weapons(: | not in)/i, 'sword'], [/^tints$/i, 'potion'], [/^skills to unlock$/i, 'star'], [/^journals$/i, 'book'], [/^music records$/i, 'bell'], [/^(firearms|firearms and bows|bows and firearms)$/i, 'rifle'], [/^bows and crossbows$/i, 'bow'], [/^throwables/i, 'bomb'], [/^(medicine and potions|potions and medkits|tools, medicine and boosters)$/i, 'med'], [/^weapon mods and charms$|^weapon upgrades$/i, 'gem'], [/^paragliders and gear$|^gear and special$/i, 'bag'], [/^valuables$|^currencies and blueprints$|^tokens$/i, 'coin'], [/^buggy parts$/i, 'car'], [/^easter eggs/i, 'star'],
+    [/^celebrations$/i, 'gesture'], [/^boots$/i, 'legs'], [/^moves$/i, 'level'], [/^special moves$/i, 'star'], [/^kits and backgrounds$/i, 'body'], [/^music$/i, 'bell'], [/^reagents$|^food and creatures$/i, 'herb'], [/^weapons of the heroes$/i, 'sword'], [/^colors$/i, 'heart'], [/^photo booth$/i, 'map'], [/^ores and raw materials$/i, 'ore'], [/^project parts$/i, 'relic'], [/^power slugs/i, 'soul'], [/^radioactive$/i, 'ash'], [/^ficsmas$/i, 'star'],
     // The Witcher 3.
     [/^crossbows$/i, 'crossbow'], [/^horse gear$/i, 'chest'], [/^(potions|oils|decoctions)$/i, 'potion'], [/^bombs$/i, 'bomb'], [/^repair kits$/i, 'hammer'], [/^runes and glyphs$/i, 'gem'], [/^mutagens$/i, 'soul'], [/^dyes$/i, 'star'], [/^letters/i, 'spell'], [/^trophies$/i, 'trophy'], [/^gwent/i, 'relic'],
     [/^(headgear)$/i, 'head'], [/^armour$/i, 'body'], [/^bracers$/i, 'arms'], [/^leg armour$/i, 'legs'], [/^(gourds|drinks|medicines|soaks)$/i, 'potion'], [/^curios$|^accessories$|^vessels$/i, 'amulet'], [/^spirits$/i, 'soul'], [/^(ingredients|seeds)$/i, 'herb'], [/^phantom edges$/i, 'sword'], [/^(quest items|books and records)$/i, 'map'],
@@ -220,6 +230,8 @@
     'dragon-ball-sparking-zero': ['dragon-ball', '#8a5fd0'], 'dragon-ball-gekishin-squadra': ['dragon-ball', '#d8457a'],
     'kingdom-come-deliverance': ['kingdom-come', '#d8a02c'], 'kingdom-come-deliverance-2': ['kingdom-come', '#8f9a5c'], palworld: ['palworld', '#4fa8d0'],
     'spider-man': ['spider-man', '#e0393e'], 'spider-man-miles-morales': ['spider-man', '#d8a13c'], 'spider-man-2': ['spider-man', '#4a7fd8'], 'silent-hill-2': ['silent-hill', '#a8a48e'], 'silent-hill-f': ['silent-hill', '#d0545c'],
+    'clair-obscur': ['clair-obscur', '#c9a86a'], 'ghost-of-tsushima': ['ghost', '#c8473c'], 'ghost-of-yotei': ['ghost', '#d9a13c'], 'dying-light': ['dying-light', '#d98f3a'], 'dying-light-enhanced': ['dying-light', '#e0702e'], 'dying-light-2': ['dying-light', '#d6b34a'], 'dying-light-the-beast': ['dying-light', '#8fbf4a'],
+    'captain-tsubasa': ['football', '#4f9fe0'], 'captain-tsubasa-2': ['football', '#e8584a'], 'midnight-suns': ['midnight-suns', '#e8b23a'], satisfactory: ['satisfactory', '#f08a3a'],
     'forza-horizon-5': ['car', '#e85a9a'], 'solo-leveling-arise-overdrive': ['solo-leveling', '#7a6ff0'], 'dynasty-warriors-9-empires': ['dynasty-warriors', '#4fa86a'], 'sao-fractured-daydream': ['sword', '#4fb0e0'],
     'resident-evil-2': ['resident-evil', '#d0484a'], 'resident-evil-3': ['resident-evil', '#5c8fd6'], 'resident-evil-4': ['resident-evil', '#c9853e'],
     'resident-evil-0': ['resident-evil', '#6fa3a8'], 'resident-evil-hd': ['resident-evil', '#c9a45c'], 'resident-evil-code-veronica': ['resident-evil', '#4f86c9'], 'resident-evil-4-2005': ['resident-evil', '#a88a5c'], 'resident-evil-5': ['resident-evil', '#e0762f'], 'resident-evil-6': ['resident-evil', '#7a7fe0'],

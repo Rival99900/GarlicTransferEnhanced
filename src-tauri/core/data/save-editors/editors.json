@@ -79,6 +79,204 @@
       ]
     },
     {
+      "id": "clair-obscur",
+      "name": "Clair Obscur",
+      "editors": [
+        {
+          "id": "clair-obscur",
+          "name": "Clair Obscur: Expedition 33",
+          "short": "Expedition 33",
+          "platforms": ["PS5"],
+          "can": ["god", "money", "items", "weapons", "skills", "outfits", "level", "map", "teleport", "trophies"],
+          "titleIds": ["PPSA17599"],
+          "titleName": "Clair Obscur: Expedition 33",
+          "files": "ue4savegame.dpx.sav",
+          "where": "sdimg_EXPEDITION0",
+          "upstream": "https://github.com/Infarctus/CO-E33_Save_editor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "ghost",
+      "name": "Ghost",
+      "editors": [
+        {
+          "id": "ghost-of-yotei",
+          "name": "Ghost of Yōtei",
+          "short": "Ghost of Yōtei",
+          "platforms": ["PS5"],
+          "can": ["god", "money", "ammo", "skills", "outfits", "items"],
+          "titleIds": ["PPSA26344"],
+          "titleName": "Ghost of Yōtei",
+          "files": "dis.dat",
+          "where": "sdimg_suckerpunchUser0",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "ghost-of-tsushima",
+          "name": "Ghost of Tsushima",
+          "short": "Ghost of Tsushima",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "money", "ammo", "skills", "outfits", "items"],
+          "titleIds": ["CUSA13323", "CUSA11456", "CUSA16972", "CUSA16981", "PPSA02225", "PPSA03208", "PPSA03209", "PPSA03210", "PPSA05030", "PPSA05031", "PPSA05032", "PPSA05033", "PPSA20180", "PPSA22239"],
+          "titleName": "Ghost of Tsushima",
+          "files": "dis.dat",
+          "where": "suckerpunchUser0",
+          "upstream": "https://github.com/KOVRlN/ghostoftsushima-save-converter",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "dying-light",
+      "name": "Dying Light",
+      "editors": [
+        {
+          "id": "dying-light-the-beast",
+          "name": "Dying Light: The Beast",
+          "short": "The Beast",
+          "platforms": ["PS5"],
+          "can": ["money", "items", "weapons", "ammo", "skills", "outfits", "level"],
+          "titleIds": ["PPSA24003", "PPSA24002", "PPSA24202", "PPSA24206"],
+          "titleName": "Dying Light: The Beast",
+          "files": "save_ft_0.sav",
+          "upstream": "https://github.com/Skeltx/DyingLight-Save-Editors",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "dying-light-2",
+          "name": "Dying Light 2 Stay Human",
+          "short": "Dying Light 2",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "money", "items", "weapons", "ammo", "skills", "outfits", "level", "trophies"],
+          "titleIds": ["CUSA12584", "CUSA12555", "CUSA28617", "CUSA28743", "PPSA02261", "PPSA02262", "PPSA04124", "PPSA04197"],
+          "titleName": "Dying Light 2: Stay Human",
+          "files": "save_main_0.sav",
+          "upstream": "https://github.com/Skeltx/DyingLight-Save-Editors",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "dying-light-enhanced",
+          "name": "Dying Light: Enhanced Edition",
+          "short": "Dying Light Enhanced",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "money", "items", "weapons", "ammo", "skills", "level", "storage"],
+          "titleIds": ["CUSA03991", "CUSA03946", "CUSA03977"],
+          "titleName": "Dying Light: The Following – Enhanced Edition",
+          "files": "save_coop_0.sav",
+          "where": "GAMESAVESaveCoop0/DATA",
+          "upstream": "https://github.com/Lucasifium/universal-save-editor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "dying-light",
+          "name": "Dying Light",
+          "short": "Dying Light",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "money", "items", "weapons", "ammo", "skills", "level", "storage"],
+          "titleIds": ["CUSA00050", "CUSA00078", "CUSA01090", "CUSA01466", "CUSA01473", "CUSA02010", "CUSA04298", "CUSA04610"],
+          "titleName": "Dying Light",
+          "files": "save_coop_0.sav",
+          "where": "GAMESAVESaveCoop0/DATA",
+          "upstream": "https://github.com/Lucasifium/universal-save-editor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "captain-tsubasa",
+      "name": "Captain Tsubasa",
+      "editors": [
+        {
+          "id": "captain-tsubasa-2",
+          "name": "Captain Tsubasa II: World Fighters",
+          "short": "Captain Tsubasa II",
+          "platforms": ["PS5"],
+          "can": ["money", "items", "skills", "outfits", "unlocks", "story", "trophies"],
+          "titleIds": ["PPSA22728"],
+          "titleName": "CAPTAIN TSUBASA 2: WORLD FIGHTERS",
+          "files": "ue4savegame.dpx.sav",
+          "where": "sdimg_GameSaveData",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "captain-tsubasa",
+          "name": "Captain Tsubasa: Rise of New Champions",
+          "short": "Captain Tsubasa",
+          "platforms": ["PS4"],
+          "can": ["money", "stats"],
+          "titleIds": ["CUSA14896", "CUSA14889"],
+          "titleName": "CAPTAIN TSUBASA: RISE OF NEW CHAMPIONS",
+          "files": "savedata",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked",
+          "why": "numbers"
+        }
+      ]
+    },
+    {
+      "id": "midnight-suns",
+      "name": "Marvel's Midnight Suns",
+      "editors": [
+        {
+          "id": "midnight-suns",
+          "name": "Marvel's Midnight Suns",
+          "short": "Midnight Suns",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "money", "items", "level", "stats", "skills", "outfits"],
+          "titleIds": ["PPSA03603", "PPSA02621", "CUSA29441", "CUSA26174"],
+          "titleName": "Marvel's Midnight Suns",
+          "files": "ue4savegame.dpx.sav",
+          "where": "sdimg_ManualSave0Day2",
+          "upstream": "https://github.com/k0pernikus/save-game-editor-for-marvel-midnight-suns",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "satisfactory",
+      "name": "Satisfactory",
+      "editors": [
+        {
+          "id": "satisfactory",
+          "name": "Satisfactory",
+          "short": "Satisfactory",
+          "platforms": ["PS5"],
+          "can": ["god", "money", "items", "unlocks", "storage", "map", "teleport", "world"],
+          "titleIds": ["PPSA16634"],
+          "titleName": "Satisfactory",
+          "files": "ue4savegame.dpx.sav",
+          "upstream": "https://github.com/etothepii4/satisfactory-file-parser",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "spider-man",
       "name": "Marvel's Spider-Man",
       "editors": [
@@ -173,6 +371,7 @@
           "titleIds": ["PPSA22327"],
           "titleName": "Forza Horizon 5",
           "files": "profiledata",
+          "where": "sdimg_PS5SaveDirectory0",
           "upstream": "https://github.com/DVS-code/Forza-Crypto-Tool",
           "author": "Rival99900",
           "license": "GPL-3.0",

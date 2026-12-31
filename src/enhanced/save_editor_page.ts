@@ -137,6 +137,8 @@
   function fileKind(editor) {
     if (editor.id === 'gta-6') return 'SARC0000';
     if (editor.id === 'gta-5') return 'SGTA50000';
+    if (/^dying-light/.test(editor.id)) return editor.files;
+    if (editor.id.startsWith('ghost-of')) return 'dis.dat';
     if (editor.id === 'nfs-rivals') return 'DATA';
     if (editor.id === 'nfs-hot-pursuit') return 'MUD64…NFS11Save';
     if (editor.id === 'god-of-war-3') return 'SAVEDATA';
@@ -423,9 +425,10 @@
       if (isLocked(editor)) {
         const why = el(document, 'section', 'card se-source');
         why.append(el(document, 'h4', '', t('Locked by the game for now')),
-          el(document, 'p', '', editor.why === 'online' ? t('This game keeps your progress on its own servers: the save on the console has nothing to edit. You can still download it, re-sign it and send it to your PS5.')
+          el(document, 'p', '', editor.why === 'numbers' ? t('This save only holds numbers, and nothing says what each one is. Two saves would show it: one before you spend points in the game, and one right after. Send them with the exact numbers you see on the screen.')
+            : editor.why === 'online' ? t('This game keeps your progress on its own servers: the save on the console has nothing to edit. You can still download it, re-sign it and send it to your PS5.')
             : t('This game locks its saves with a key of its own, on top of the encryption of the console. Nobody has published that key yet, so no tool can edit them.')),
-          el(document, 'p', 'card-hint', editor.why === 'online' ? ''
+          el(document, 'p', 'card-hint', editor.why ? ''
             : t('Everything else works: you can download these saves, re-sign them for another account and send them to your PS5. The editor will come here when the key is known.')));
         return [...nodes, why];
       }
@@ -509,7 +512,7 @@
         title.dataset.i18nSkip = '';
         title.dataset.youtubePrivate = '';
         text.append(title);
-        if (!line.error && index === 0 && good.length > 1) text.append(' ', el(document, 'span', 'se-choice-badge', t('Most recent')));
+        if (!line.error && index === 0 && good.length > 1 && line.time > good[1].time) text.append(' ', el(document, 'span', 'se-choice-badge', t('Most recent')));
         const place = el(document, 'span', 'se-choice-path', line.target.split(/[\\/]/).slice(-3).join(' / '));
         place.dataset.i18nSkip = '';
         place.dataset.youtubePrivate = '';

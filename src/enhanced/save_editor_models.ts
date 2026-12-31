@@ -421,12 +421,42 @@
     return first(rules, String(item.name || '').toLowerCase()) || usual;
   }
 
+  // The games of 0.7.3: the word of the name where it says something, then the kind.
+  const NEWEST = /^(clair-obscur|ghost-of|dying-light|captain-tsubasa|midnight-suns|satisfactory)/;
+  const NEWEST_FINDS: Rule[] = [
+    [/ingot|^(rare )?metal$|^iron$|^steel$|^gold$/, name => (/copper/.test(name) ? 'm_ingots_copper' : /caterium|gold/.test(name) ? 'm_ingots_gold' : /steel|rare/.test(name) ? 'm_ingots_dark' : 'm_ingots')],
+    [/\bore\b|bauxite|sulfur/, name => (/copper|bauxite/.test(name) ? 'm_chunk_red' : /caterium|sulfur/.test(name) ? 'm_chunk_gold' : 'm_chunk')], [/coal|coke/, 'm_coal'], [/powder$|silica/, name => (/gun|black|smokeless/.test(name) ? 'gunpowder' : 'm_powder')],
+    [/wood$|bamboo|timber/, 'm_timber'], [/mycelia|agaric/, 'm_mushroom_brown'], [/flowers/, name => (/ghost/.test(name) ? 'm_flower_blue' : 'm_flower_red')], [/^leaves$|biomass|^plants$/, 'm_leaf'], [/remains/, 'm_bone'], [/protein|^(uncommon )?food$/, 'm_meat'], [/cloth|linen|silk/, 'm_cloth'], [/leather|hides?$/, 'm_hide'],
+    [/shard|slug|sphere|somersloop|crystal|quartz|diamond|color of lumina|chroma|resplendent/, 'm_crystal_purple'], [/screw|gear|rotor|motor|frame|turbo|engine|brake|suspension|assembly|system/, 'm_gears'], [/plate|sheet|beam|casing|metal|scrap/, 'm_slab'], [/wire|cable|quickwire|string|rope/, 'm_spool'], [/rod\b|pipe|tube/, 'm_bar'],
+    [/battery|batteries|power cell/, 'm_battery'], [/computer|circuit|electronic|processor|limiter|radio|oscillator|chip|server/, 'm_chip'], [/plastic|rubber|resin|fabric|rags|duct tape|gauze/, 'm_cloth'], [/concrete|cement|limestone|brick/, 'm_stone'], [/canister|fuel|packaged|tank|alcohol|bleach|turpentine/, 'm_barrel'],
+    [/slug|mushroom|trumpet|shroom|algae|lichen|cordyceps/, 'm_mushroom'], [/knife|knives|shuriken/, 'm_knives'], [/medkit|health pack|bandage|energy bar/, 'm_medkit'], [/flashlight/, 'm_torch'], [/cigar|cigarettes|tobacco/, 'm_cigarettes'], [/coffee|wine|beer|drink/, 'm_mead'], [/jewel|earring|necklace|ring\b/, 'm_jewel'], [/watch\b/, 'm_wristwatch'],
+    [/credits|gloss|money|token/, 'm_coin'], [/essence/, 'm_orbs_blue'], [/blueprint/, 'recipe'], [/^book/, 'm_book'], [/^comic/, 'm_cards'], [/candle/, 'm_candle'], [/snack|jelly|food|leaves/, 'm_cake'],
+  ];
+  const BLADES: Rule[] = [[/cleaver|machete|khopesh/, 'm_curved'], [/katana/, 'm_katana'], [/sword/, 'm_sword'], [/knuckle|brass/, 'm_knuckles'], [/pickaxe/, 'm_pommel_axe'], [/crowbar/, 'm_crowbar'], [/baton|police/, 'm_baton'], [/bat\b/, 'm_bat'], ...HELD];
+  const NEWEST_USUAL: Record<string, [Rule[], string]> = {
+    'melee weapons': [BLADES, 'm_club'], weapons: [BLADES, 'm_sword'], 'weapons of the heroes': [HELD, 'm_shield'], 'bows and crossbows': [HELD, 'm_bow'], firearms: [HELD, 'm_rifle'], 'firearms and bows': [HELD, 'm_pistol'], 'bows and firearms': [HELD, 'm_rifle'],
+    equipment: [HELD, 'm_part_frame'], ammunition: [[[/arrow/, ARROW], [/bolt/, 'm_bolt'], [/dart|kunai/, 'm_knives'], [/smoke|bomb/, 'm_bomb'], [/powder/, 'gunpowder'], [/shotgun/, 'ammo_shotgun'], [/rifle/, 'ammo_rifle'], [/pistol|revolver|smg/, 'ammo_handgun'], [/nobelisk|grenade/, 'm_grenade']], 'm_ammo'],
+    'throwables and tools': [[[/flare/, 'm_torch'], [/knife|axe|shuriken/, 'm_knives'], [/mine\b/, 'm_sticky'], [/molotov/, 'm_firebomb']], 'm_grenade'], 'throwables and shields': [[[/shield/, 'm_shield'], [/knife|axe|shuriken/, 'm_knives'], [/molotov/, 'm_firebomb']], 'm_grenade'],
+    'medicine and potions': [[[/medkit/, 'm_medkit'], [/mushroom/, 'm_mushroom']], 'm_syringe'], 'potions and medkits': [[[/health|medkit/, 'm_medkit']], 'm_potion_green'], 'tools, medicine and boosters': [[[/medkit/, 'm_medkit'], [/flare/, 'm_torch'], [/knife/, 'm_knives'], [/explosive/, 'm_bomb']], 'm_med_bottle'],
+    outfits: [[[/mask|head|hat|glasses|visor|face/, 'm_mask'], [/glove|bracer|hand/, 'm_glove'], [/shoe|boot/, 'm_boots'], [/legs|pants|trouser/, 'm_trousers']], 'm_jacket'], 'weapon mods and charms': [[[/charm/, 'm_pendant'], [/shock/, 'm_lightning'], [/heat|fire/, 'm_fire'], [/toxic/, 'm_vial_green'], [/freeze/, 'm_shard_blue'], [/bleed/, 'm_tear_red']], 'm_chip'], 'weapon upgrades': [[], 'm_part_gold'],
+    valuables: [NEWEST_FINDS, 'm_jewel'], tokens: [[], 'm_coin_old'], 'paragliders and gear': [[[/parachute|paraglider/, 'm_mantle'], [/hook/, 'm_hooks'], [/flashlight/, 'm_torch'], [/binocular/, 'm_lens']], 'm_part_frame'], 'gear and special': [NEWEST_FINDS, 'm_hooks'], 'easter eggs and special': [NEWEST_FINDS, 'm_teddy'], 'buggy parts': [NEWEST_FINDS, 'm_gears'],
+    'crafting parts': [NEWEST_FINDS, 'm_chunk'], 'crafting and valuables': [NEWEST_FINDS, 'm_chunk'], parts: [NEWEST_FINDS, 'm_part_frame'], 'ores and raw materials': [NEWEST_FINDS, 'm_chunk'], 'project parts': [[], 'm_part_gold'], radioactive: [[], 'm_crystal_green'], 'power slugs and alien objects': [NEWEST_FINDS, 'm_orb_dark'], 'food and creatures': [NEWEST_FINDS, 'm_berries'], ficsmas: [[], 'm_star_gold'],
+    hairstyles: [[], 'm_cap'], haircuts: [[], 'm_cap'], glasses: [[], 'm_shades'], boots: [[], 'm_sneaker'], celebrations: [[], 'm_gesture'], moves: [[], 'm_lightning'], 'special moves': [[], 'm_fire'], 'kits and backgrounds': [[], 'm_tee'], music: [[], 'm_record'],
+    'currencies and blueprints': [NEWEST_FINDS, 'm_coin'], reagents: [NEWEST_FINDS, 'm_leaf'], gifts: [NEWEST_FINDS, 'm_jewel'], 'recipes of combat items': [[], 'recipe'], colors: [[], 'm_powder'], 'photo booth': [[], 'm_photo'],
+    pictos: [[], 'm_runestone_gold'], luminas: [[], 'm_runestone_blue'], materials: [NEWEST_FINDS, 'm_crystal_blue'], tints: [[], 'm_potion_red'], 'skills to unlock': [[], 'm_star'], journals: [[], 'm_book'], 'music records': [[], 'm_record'], 'key items': [[], 'key_brass'],
+  };
+  function newestOf(item) {
+    const [rules, usual] = NEWEST_USUAL[String(item.category || '').toLowerCase().replace(/: .*$| not in the game$/, '')] || [NEWEST_FINDS, 'm_sack'];
+    return first(rules, String(item.name || '').toLowerCase()) || usual;
+  }
+
   // Function = Model Of
   // The picture of an item: a name that always exists among our models.
   function modelOf(item, game = '') {
     if (ADVENTURE.test(game)) return adventureOf(item);
     if (GEARED.test(game)) return findOf(item);
     if (LATEST.test(game)) return latestOf(item);
+    if (NEWEST.test(game)) return newestOf(item);
     if (game === 'hogwarts-legacy') return first(WIZARD, String(item.name || '').toLowerCase()) || 'm_sack';
     if (game === 'gta-6') return cityOf(item);
     if (game === 'gta-5') return first(LOS_SANTOS, String(item.name || '').toLowerCase()) || LOS_SANTOS_KINDS[item.category] || 'm_sack';

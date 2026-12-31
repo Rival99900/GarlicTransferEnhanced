@@ -6,6 +6,8 @@
 //! jailbroken PS5 writes in a decrypted workspace), and never use the network.
 mod anvil;
 mod bloodborne;
+mod captain_tsubasa;
+mod clair_obscur;
 mod common;
 mod des;
 mod devil_may_cry;
@@ -14,6 +16,7 @@ mod devil_may_cry_5;
 mod ds1;
 mod ds2;
 mod ds3;
+mod dying_light;
 mod dynasty_warriors;
 mod er;
 mod fighterz;
@@ -27,6 +30,7 @@ mod hogwarts;
 mod kakarot;
 mod kingdom_come;
 mod lop;
+mod midnight_suns;
 mod monster_hunter_rise;
 mod need_for_speed;
 mod nr;
@@ -40,6 +44,7 @@ mod proto;
 mod resident_evil;
 mod resident_evil_classics;
 mod sekiro;
+mod satisfactory;
 mod seven_days;
 mod seven_days_ps5;
 mod silent_hill;
@@ -47,6 +52,7 @@ mod simple;
 mod solo_leveling;
 mod spider_man;
 mod witcher;
+mod sucker_punch;
 mod wuchang;
 mod wukong;
 mod xenoverse;
@@ -85,7 +91,7 @@ macro_rules! assassins_creed {
     };
 }
 
-static EDITORS: [Editor; 80] = [
+static EDITORS: [Editor; 90] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -114,6 +120,16 @@ static EDITORS: [Editor; 80] = [
     Editor { id: "spider-man", inspect: spider_man::one::inspect, apply: spider_man::one::apply, catalog: spider_man::catalog },
     Editor { id: "spider-man-miles-morales", inspect: spider_man::miles::inspect, apply: spider_man::miles::apply, catalog: spider_man::catalog },
     Editor { id: "spider-man-2", inspect: spider_man::two::inspect, apply: spider_man::two::apply, catalog: spider_man::catalog },
+    Editor { id: "captain-tsubasa-2", inspect: captain_tsubasa::inspect, apply: captain_tsubasa::apply, catalog: captain_tsubasa::catalog },
+    Editor { id: "clair-obscur", inspect: clair_obscur::inspect, apply: clair_obscur::apply, catalog: clair_obscur::catalog },
+    Editor { id: "dying-light", inspect: dying_light::one::inspect, apply: dying_light::one::apply, catalog: dying_light::one::catalog },
+    Editor { id: "dying-light-enhanced", inspect: dying_light::one::inspect, apply: dying_light::one::apply, catalog: dying_light::one::catalog },
+    Editor { id: "dying-light-2", inspect: dying_light::two::two::inspect, apply: dying_light::two::two::apply, catalog: dying_light::two::two::catalog },
+    Editor { id: "dying-light-the-beast", inspect: dying_light::two::beast::inspect, apply: dying_light::two::beast::apply, catalog: dying_light::two::beast::catalog },
+    Editor { id: "midnight-suns", inspect: midnight_suns::inspect, apply: midnight_suns::apply, catalog: midnight_suns::catalog },
+    Editor { id: "satisfactory", inspect: satisfactory::inspect, apply: satisfactory::apply, catalog: satisfactory::catalog },
+    Editor { id: "ghost-of-tsushima", inspect: sucker_punch::tsushima::inspect, apply: sucker_punch::tsushima::apply, catalog: sucker_punch::catalog },
+    Editor { id: "ghost-of-yotei", inspect: sucker_punch::yotei::inspect, apply: sucker_punch::yotei::apply, catalog: sucker_punch::catalog },
     Editor { id: "silent-hill-2", inspect: silent_hill::two::inspect, apply: silent_hill::two::apply, catalog: silent_hill::two::catalog },
     Editor { id: "silent-hill-f", inspect: silent_hill::f::inspect, apply: silent_hill::f::apply, catalog: silent_hill::f::catalog },
     Editor { id: "forza-horizon-5", inspect: forza::inspect, apply: forza::apply, catalog: forza::catalog },
@@ -182,7 +198,7 @@ pub fn inspect(id: &str, target: &Path) -> Result {
     let editor = editor(id)?;
     let mut read = presets::with_presets(id, (editor.inspect)(target)?, editor.catalog);
     // The games whose bag keeps two stacks of the same thing apart: several can be added at once.
-    if id.starts_with("resident-evil") || id.starts_with("seven-days") || id == "palworld" {
+    if id.starts_with("resident-evil") || id.starts_with("seven-days") || ["palworld", "satisfactory"].contains(&id) {
         for character in read["characters"].as_array_mut().into_iter().flatten() { character["splits"] = true.into(); }
     }
     if let Some(tips) = tips().get(id) { read["tips"] = tips.clone(); }
@@ -217,7 +233,7 @@ pub fn catalog(id: &str) -> Result {
 /// DevilMayCry4.DAT), Wuchang (maingame0.sav), GTA: The Trilogy (GTA3sf1.sav).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || xenoverse::is_save(&name) || kingdom_come::is_save(&name) || palworld::is_save(&name) || silent_hill::is_save(&name) || spider_man::is_save(&name) || forza::is_save(&name) || solo_leveling::is_save(&name) || dynasty_warriors::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || xenoverse::is_save(&name) || kingdom_come::is_save(&name) || palworld::is_save(&name) || sucker_punch::is_save(&name) || dying_light::is_save(&name) || name.starts_with("expedition_") && name.ends_with(".sav") || silent_hill::is_save(&name) || spider_man::is_save(&name) || forza::is_save(&name) || solo_leveling::is_save(&name) || dynasty_warriors::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {
@@ -228,6 +244,12 @@ fn picture_kind(name: &str) -> Option<&'static str> {
     let name = name.to_lowercase();
     [("webp", ".webp"), ("png", ".png"), ("jpeg", ".jpg"), ("jpeg", ".jpeg")].into_iter().find(|(_, end)| name.ends_with(end)).map(|(kind, _)| kind)
 }
+
+/// The editors that open one file, a few folders down: they never open two slots together.
+const ONE_FILE: [&str; 13] = [
+    "xenoverse", "xenoverse-2", "dragon-ball-fighterz", "dragon-ball-kakarot", "pixeljunk-monsters-2", "clair-obscur", "captain-tsubasa-2",
+    "midnight-suns", "satisfactory", "dying-light", "dying-light-enhanced", "dying-light-2", "dying-light-the-beast",
+];
 
 /// The files an edit may write. A userdata file opens its whole folder, so the
 /// files around it count too; a renamed file is alone.
@@ -261,8 +283,7 @@ fn files_of(id: &str, target: &Path) -> Result<Vec<PathBuf>> {
     if id == "palworld" {
         return palworld::files_of(target);
     }
-    // One file, a few folders down.
-    if ["xenoverse", "xenoverse-2", "dragon-ball-fighterz", "dragon-ball-kakarot", "pixeljunk-monsters-2"].contains(&id) {
+    if ONE_FILE.contains(&id) {
         return common::saves_under(target, &save_file, "No save of the game here.");
     }
     if files::is_file(target) && common::userdata_number(&files::name_of(target)).is_none() {
@@ -323,7 +344,7 @@ fn choices(id: &str, chosen: &[PathBuf]) -> Vec<Value> {
         }
         let folders = save_folders(path);
         // The slots of some games are one folder each, and open together.
-        let together = folders.len() > 1 && files_of(id, path).is_ok_and(|files| files.iter().filter_map(|file| file.parent()).collect::<std::collections::HashSet<_>>().len() > 1);
+        let together = folders.len() > 1 && !ONE_FILE.contains(&id) && files_of(id, path).is_ok_and(|files| files.iter().filter_map(|file| file.parent()).collect::<std::collections::HashSet<_>>().len() > 1);
         if folders.len() < 2 || together { add(find_save_folder(path).unwrap_or_else(|| path.clone())) } else { folders.into_iter().for_each(&mut add) }
     }
     targets.truncate(MOST_CHOICES);
@@ -337,7 +358,8 @@ fn choices(id: &str, chosen: &[PathBuf]) -> Vec<Value> {
             near.unwrap_or_else(|| json!({ "chosen": files::text(target), "target": files::text(target), "error": error.message }))
         }
     }).collect();
-    lines.sort_by_key(|line| (line.key("error").truthy(), std::cmp::Reverse(line.key("time").as_i64().unwrap_or(0))));
+    // The most recent first; of two copies of the same time, the backup of the game comes after.
+    lines.sort_by_key(|line| (line.key("error").truthy(), std::cmp::Reverse(line.key("time").as_i64().unwrap_or(0)), line.key("target").text().to_lowercase().contains("backup")));
     lines
 }
 

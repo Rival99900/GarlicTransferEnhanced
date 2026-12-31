@@ -419,5 +419,309 @@
     ]
    ]
   }
+ ],
+ "clair-obscur": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "Open sdimg_EXPEDITION0 (or 1, 2). SavesContainer only holds the list of the games, and the copies are named BackupEXPEDITION."
+    ],
+    [
+     "Things that cannot be obtained",
+     "The button adds them to the bag only. Equip them one at a time, and keep the backup: a weapon the game never finished can have no picture."
+    ],
+    [
+     "God mode",
+     "Each hero has a page of its own: 999 in every attribute, then rest once at a flag so that the health follows."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ],
+    [
+     "Journals and records",
+     "\"Add an item\" has them all. Read or play one in the camp after loading the save."
+    ]
+   ]
+  }
+ ],
+ "ghost-of-tsushima": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "dis.dat of suckerpunchUser0, 1, 2… Each folder is one slot. memory.dat of sce_sdmemory is the automatic save."
+    ],
+    [
+     "God mode",
+     "The game counts your health from the hot springs and your resolve from the bamboo strikes: the button gives you far more than there are."
+    ],
+    [
+     "The counters of the map",
+     "Open the collection of the game once after loading: it counts again what you have."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "ghost-of-yotei": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "dis.dat of suckerpunchUser0, 1, 2… Each folder is one slot. memory.dat of sce_sdmemory is the automatic save."
+    ],
+    [
+     "God mode",
+     "The game counts your health from the hot springs and your resolve from the bamboo strikes: the button gives you far more than there are."
+    ],
+    [
+     "The counters of the map",
+     "Open the collection of the game once after loading: it counts again what you have."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "dying-light": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "save_coop_0.sav is the story. save_btz_0.sav is Be the Zombie."
+    ],
+    [
+     "Too many weapons",
+     "Put them in the stash rather than in the backpack: the backpack is slow to open with hundreds of weapons."
+    ],
+    [
+     "Modded weapons",
+     "\"Modded weapons\" puts four modded upgrades on each weapon."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ],
+    [
+     "Levels",
+     "Power 24, Agility 24 and Survivor 25 are the limits of the game. The legend levels go up to 250."
+    ]
+   ]
+  }
+ ],
+ "dying-light-enhanced": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "save_coop_0.sav is the story. save_btz_0.sav is Be the Zombie."
+    ],
+    [
+     "Too many weapons",
+     "Put them in the stash rather than in the backpack: the backpack is slow to open with hundreds of weapons."
+    ],
+    [
+     "Modded weapons",
+     "\"Modded weapons\" puts four modded upgrades on each weapon."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ],
+    [
+     "Levels",
+     "Power 24, Agility 24 and Survivor 25 are the limits of the game. The legend levels go up to 250."
+    ]
+   ]
+  }
+ ],
+ "dying-light-2": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "save_main_0.sav. The game keeps one for each slot."
+    ],
+    [
+     "Super speed and super jumps",
+     "They are strong in a building: put the values back to 1 on the page of the skills when you play the story."
+    ],
+    [
+     "Weapons that no longer exist",
+     "Add them to the stash, a few at a time. One that your version does not know can stay invisible: remove it here."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ],
+    [
+     "Collectables",
+     "\"Every blueprint and collectable\" adds the notes and the tapes testers had. Pick one up yourself afterwards."
+    ]
+   ]
+  }
+ ],
+ "dying-light-the-beast": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "save_ft_0.sav."
+    ],
+    [
+     "One-hit weapons",
+     "The bonuses of a weapon are what makes it strong here. \"Bonuses at 10,000\" raises the ones each weapon already has: a weapon without any bonus stays as it is."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "captain-tsubasa-2": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "The player you create",
+     "The shop is for this player: haircuts, boots, kits, shots and dribbles. After \"Every move and special move of the shop\", choose them in the editor of the player."
+    ],
+    [
+     "Every team",
+     "The teams open for the matches. The story gives its own scenes, so it is worth playing."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Counters",
+     "Shots, dribbles, tackles and perfect saves are counted at the end of a match: play one after the change."
+    ],
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "midnight-suns": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "The folder says it: ManualSave0Day2 is the first slot, on day 2."
+    ],
+    [
+     "Friendship",
+     "The points fill the bar. The level itself comes from the next hangout or gift, with its rewards."
+    ],
+    [
+     "Reagents",
+     "Some quests ask you to find a reagent. Take them after the quest if you want to see it."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Gifts",
+     "The right gift gives more friendship. With 999 of each one, give one every evening at the Abbey."
+    ],
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "satisfactory": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which file to open",
+     "The worlds have names made of letters and numbers. When there are several, the date tells the last one. CurrentSettingsSaveName only holds the settings."
+    ],
+    [
+     "Advanced Game Settings",
+     "These are the ones of the game: free buildings, no power, flight and god mode. Once they are on, the menu of the game has them too."
+    ],
+    [
+     "More than a stack",
+     "99,999 of an item in one pocket is far beyond a stack of the game: use it to build, and leave it in its pocket."
+    ],
+    [
+     "No pocket left",
+     "Raise \"Pockets of each player\" on the World page first, then add the items on the page of the player."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "On a copy",
+     "Use a copy of your world for the advanced settings, and keep the normal one for the trophies."
+    ],
+    [
+     "Keep one thing for yourself",
+     "A trophy comes when the game counts something. Leave one shot, one item or one level to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
  ]
 }

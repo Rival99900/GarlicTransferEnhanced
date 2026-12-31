@@ -12,7 +12,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
-  const t = (text, ...values) => (root.uiText ? root.uiText(text, ...values) : typeof text === 'string' ? text : String.raw({ raw: text }, ...values));
+  const t = (text, ...values) => (root.GarlicI18n?.t ? root.GarlicI18n.t(text, ...values) : typeof text === 'string' ? text : String.raw({ raw: text }, ...values));
   const QUIET_MS = 45_000;
   const BACK_MS = 8_000;
   const SENDING = /^\[data\] GFP5 chunk /;

@@ -73,3 +73,13 @@ test('pairing never shows it, and the end of a transfer closes it', () => {
   pass(200_000);
   assert.equal(box.hidden, true);
 });
+
+test('the banner speaks the language of the app', () => {
+  const { window } = new JSDOM('<div id="connectionBanner" hidden><strong></strong><span></span><time></time></div>', { runScripts: 'outside-only' });
+  window.GarlicI18n = { t: text => `FR ${text}` };
+  window.eval(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../dist/ui/enhanced/connection_watch.js'), 'utf8'));
+  const watch = window.GarlicConnectionWatch.create();
+  watch.event({ type: 'connection', state: 'lost', seconds: 180 });
+  assert.equal(window.document.querySelector('strong').textContent, 'FR Connection lost');
+  watch.close();
+});

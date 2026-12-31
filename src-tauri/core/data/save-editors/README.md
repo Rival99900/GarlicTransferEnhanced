@@ -171,7 +171,7 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **The Witcher 3** (`Manual.….sav`, `AutoSave.0.sav`): every edition, on PS4, PS5 and PC, writes the same save, with or without the expansions. `witcher/engine` reads it (from another-life-w3, MIT or Apache-2.0). `items.json` holds item names met in real saves only: a name the game does not know would be an empty line in the bag. The level stops at the last line of the level table of the save itself.
 - **Devil May Cry HD Collection** (`FILENAME.DAT`): the three games use the same name, and the size of the file says which one it is (24,420, 10,504 and 18,992 bytes). The first game keeps the sum of its bytes, the second has no checksum, the third has one for each summary, each slot and the header, in an order that matters.
 - **GTA: The Trilogy** (`ue4savegame.ps4.sav`, `GTA3sf1.sav`, `GTAVCsf1.sav`, `GTASAsf1.sav`): an MD5 of the file, inverted in GTA III. The script variables are found by their names, which the game keeps in the save. The missions of the story are counted and never changed: a mission skipped that way can leave the story without its next call.
-- **DmC Definitive Edition** and **Devil May Cry 5** encrypt their saves with a key of their own that nobody has published. Their status is `locked`: the page explains it, and there is no editor behind it.
+- **DmC Definitive Edition** encrypts its saves with a key of its own that nobody has published. Its status is `locked`: the page explains it, and there is no editor behind it. Devil May Cry 5 opens since 0.7.3.
 
 ## GTA V, Need for Speed, Devil May Cry 4 and the cheats of The Witcher 3 (0.6.5)
 
@@ -243,6 +243,31 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **Palworld**: `palworld/pals.rs` and `palworld/storage.rs` read and write one Pal or one chest at a time.
   `palworld-pals.json` holds the species, skills and passives of
   [PalStudio](https://github.com/oMaN-Rod/palworld-save-pal) (GPL-3.0).
+
+## Clair Obscur, Ghost of, Dying Light and the others (0.7.3)
+
+- **Clair Obscur: Expedition 33** (`ue4savegame.dpx.sav`, `EXPEDITION_0.sav`): an Unreal Engine 5.4 save.
+  What it holds comes from [universal-save-editor](https://github.com/Lucasifium/universal-save-editor) and
+  [CO-E33_Save_editor](https://github.com/Infarctus/CO-E33_Save_editor) (GPL-3.0), the skills from
+  [E33-Randomizer](https://github.com/IhorChornyi314/E33-Randomizer) (MIT).
+- **Ghost of Tsushima** (`dis.dat`, `memory.dat`) and **Ghost of Yōtei** (`memory.dat`): a header, then lists of
+  names and values. The checksum of Tsushima comes from
+  [ghostoftsushima-save-converter](https://github.com/KOVRlN/ghostoftsushima-save-converter) (MIT); Yōtei was read here.
+- **Dying Light** (`save_coop_N.sav`), **Dying Light 2** (`save_main_N.sav`), **The Beast** (`save_ft_N.sav`): compressed
+  on PC, not on the consoles. Names of [DyingLight-Save-Editors](https://github.com/Skeltx/DyingLight-Save-Editors)
+  and [DL2_Save_Editor](https://github.com/Marcel-TO/DL2_Save_Editor) (MIT).
+- **Marvel's Midnight Suns** (`ue4savegame.dpx.sav`): Unreal Engine 4 parts packed with Oodle, and the history of
+  every object packed with zlib. How heroes and resources are kept comes from
+  [save-game-editor-for-marvel-midnight-suns](https://github.com/k0pernikus/save-game-editor-for-marvel-midnight-suns) (MIT).
+- **Satisfactory** (`ue4savegame.dpx.sav`): the format of
+  [satisfactory-file-parser](https://github.com/etothepii4/satisfactory-file-parser) (MIT) and
+  [sat_sav_parse](https://github.com/GreyHak/sat_sav_parse) (GPL-3.0). The developers ask editors to leave the checksum
+  of the header as it is, so that the game knows the world was changed: this one does.
+- **Captain Tsubasa II** (`ue4savegame.dpx.sav`): each thing of the shop is a name with 0 or 1, read in a real save.
+  **Rise of New Champions** (`savedata`): numbers without a name. Status `locked`, reason `numbers`.
+- **Devil May Cry 5** (`data000.bin`): the RE Engine reader, with one key for the PS4 and one for the PS5, both found by
+  Rival99900 in his own copy. Names of [RE_RSZ](https://github.com/alphazolam/RE_RSZ) (MIT).
+- `tips.json`: the Tips tab, written for this app.
 
 ## Running an editor by hand
 

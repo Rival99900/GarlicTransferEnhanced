@@ -30,12 +30,17 @@
   // They have no donation page: their work is on GitHub, where a star helps.
   // [the games, [the people]], in the order of the list of games.
   const THANKS: [string, string[]][] = [
+    ['Clair Obscur: Expedition 33', ['Infarctus', 'Lucasifium']],
+    ['Ghost of Tsushima, Ghost of Yōtei', ['KOVRlN', 'Lucasifium']],
+    ['Dying Light 1, 2, The Beast', ['Skeltx', 'Marcel-TO', 'Lucasifium']],
+    ["Marvel's Midnight Suns", ['k0pernikus', 'Lucasifium']],
+    ['Satisfactory', ['etothepii4', 'GreyHak', 'Lucasifium']],
     ["Marvel's Spider-Man 1, Miles Morales, 2", ['Tkachov']],
     ['Forza Horizon 5', ['DVS-code', 'bluemanos']],
     ['Solo Leveling: ARISE OVERDRIVE', ['GlitchedAdi', 'alfizari']],
     ['Kingdom Come: Deliverance I, II', ['Juanen47', 'Mizkii', 'pryans', 'tristanjahier']],
     ['Palworld', ['cheahjs', 'oMaN-Rod']],
-    ['Monster Hunter Rise', ['ChevalGrand', 'Synthlight']],
+    ['Monster Hunter Rise', ['ChevalGrand', 'Synthlight', 'NoswalDev', 'wwylele', 'alphazolam']],
     ['Dragon Ball Z: Kakarot', ['DeusGladiorum']],
     ['Dragon Ball Xenoverse 1, 2', ['LazyBone152', 'bawsdeep', 'bucanero']],
     ['Immortals Fenyx Rising', ['comradesean']],

@@ -560,6 +560,12 @@ pub mod made {
         prop(name, "MapProperty", Extra::Two(kind.into(), "StructProperty".into()), Data::Map(all))
     }
 
+    /// A map of names to whole numbers, ticks or structs.
+    pub fn pairs(name: &str, all: Vec<(Data, Data)>) -> Prop {
+        let value = match all.first() { Some((_, Data::Bool(_))) => "BoolProperty", Some((_, Data::Props(_))) => "StructProperty", _ => "IntProperty" };
+        prop(name, "MapProperty", Extra::Two("NameProperty".into(), value.into()), Data::Map(all))
+    }
+
     /// The type of a value as Unreal Engine 5.4 writes it: "Kind", or "Kind(Inner)" for one inside.
     fn kind(name: &str, inner: &[&str]) -> Vec<u8> {
         let (count, rest) = match inner { [] => (0i32, Vec::new()), [one, rest @ ..] => (1, kind(one, rest)) };
@@ -573,14 +579,22 @@ pub mod made {
             prop.data = match prop.data {
                 Data::Structs(head, all) => { inner.push(head.struct_name.value.clone()); Data::List(all.into_iter().map(|one| if let Data::Props(one) = one { Data::Props(whole(&one)) } else { one }).collect()) }
                 Data::Props(one) => Data::Props(whole(&one)),
+                Data::Map(all) => Data::Map(all.into_iter().map(|(key, one)| (key, if let Data::Props(one) = one { Data::Props(whole(&one)) } else { one })).collect()),
                 other => other,
             };
+            if let Extra::Two(key, value) = &prop.extra {
+                let inside: &[&str] = if value.value == "StructProperty" { &["Struct"] } else { &[] };
+                let kind = [&Text::from("MapProperty").raw[..], &2i32.to_le_bytes(), &kind(&key.value, &[]), &kind(&value.value, inside)].concat();
+                prop.whole = Some(Whole { kind, flags: 0, rest: Vec::new() });
+                return prop;
+            }
             let names: Vec<&str> = inner.iter().map(String::as_str).collect();
             prop.whole = Some(Whole { kind: kind(&prop.kind.value, &names), flags: 0, rest: Vec::new() });
             prop
         }).collect())
     }
 
+    pub fn names(name: &str, all: &[&str]) -> Prop { prop(name, "ArrayProperty", Extra::One("NameProperty".into()), Data::List(all.iter().map(|one| Data::Text((*one).into())).collect())) }
     pub fn flags(name: &str, all: &[bool]) -> Prop { prop(name, "ArrayProperty", Extra::One("BoolProperty".into()), Data::List(all.iter().map(|on| Data::Bool(*on)).collect())) }
 
     /// The file of an Unreal Engine 5.4 save.

@@ -4762,7 +4762,27 @@ body[data-ui-page="saveEditor"] .cmp-connection {
 }
 
 .se-cart-item:has(.se-muted) {
-  grid-template-columns: 28px minmax(0, 1fr) 62px 8px 48px 26px;
+  grid-template-columns: 28px minmax(0, 1fr) 8px 52px 26px;
+}
+
+.se-cart-item:has(.se-muted) .se-cart-name {
+  grid-column: 2 / 5;
+}
+
+.se-cart-item:has(.se-muted) .se-close {
+  grid-area: 1 / 5;
+}
+
+.se-cart-item:has(.se-muted) .se-qty {
+  grid-area: 2 / 2;
+}
+
+.se-cart-item:has(.se-muted) .se-muted + .se-qty {
+  grid-area: 2 / 4;
+}
+
+.se-cart-item > .se-muted {
+  grid-area: 2 / 3;
 }
 
 .se-cart-item .se-qty {

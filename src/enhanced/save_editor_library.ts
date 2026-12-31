@@ -57,6 +57,20 @@
     [new RegExp(`^${game}-.*prefs$`, 'i'), () => ({ other: true })],
   ];
 
+  // Ghost of Tsushima and Yōtei: the slots are numbered from 1 in the menu.
+  const ghost: [RegExp, (found: RegExpMatchArray) => any][] = [
+    [/^(?:suckerpunch|infamouss?s)User(\d+)$/i, found => slot(Number(found[1]) + 1)],
+    [/^(?:suckerpunch|infamouss?s)Auto(\d+)$/i, found => autosave(Number(found[1]) + 1)],
+    [/^sce_sdmemory$/i, () => autosave(0)],
+  ];
+
+  // Dying Light: the story, then the game where you are the zombie.
+  const coop: [RegExp, (found: RegExpMatchArray) => any][] = [
+    [/^GAMESAVESaveCoop(\d+)$/i, found => slot(Number(found[1]) + 1)],
+    [/^GAMESAVESaveBtz(\d+)$/i, found => ({ name: t`Be the Zombie ${Number(found[1]) + 1}`, order: 100 + Number(found[1]) })],
+    [/^PROFILE$/i, () => ({ other: true })],
+  ];
+
   // Each game names its folders its own way: [pattern, what it is]. The numbers
   // are the ones the game shows, and the ones of the editor.
   const NAMES: Record<string, [RegExp, (found: RegExpMatchArray) => any][]> = {
@@ -136,6 +150,22 @@
     'spider-man-2': spider('i30', 0),
     'silent-hill-2': [[/^SaveGameData_?(\d+)$/i, found => slot(Number(found[1]))], [/^PersistentData$/i, () => ({ name: t('Records of the game'), order: SYSTEM })]],
     'silent-hill-f': [[/^SaveSlot(\d+)$/i, found => slot(Number(found[1]))], [/^SaveSlotSystem$/i, () => ({ name: t('Records of the game'), order: SYSTEM })]],
+    'clair-obscur': [
+      [/^EXPEDITION(\d+)$/i, found => slot(Number(found[1]) + 1)],
+      [/^BackupEXPEDITION(\d)/i, found => ({ name: t`Copy of slot ${Number(found[1]) + 1}`, order: 1000 + Number(found[1]) })],
+      [/^(SavesContainer|PlatformSaveData|SharedGameUserSettings)$/i, () => ({ other: true })],
+    ],
+    'ghost-of-tsushima': ghost,
+    'ghost-of-yotei': ghost,
+    'dying-light': coop,
+    'dying-light-enhanced': coop,
+    'captain-tsubasa-2': everySlot(/^GameSaveData$/i),
+    'midnight-suns': [
+      [/^ManualSave(\d+)Day(\d+)$/i, found => ({ name: t`Slot ${Number(found[1]) + 1}, day ${Number(found[2])}`, order: Number(found[1]) + 1 })],
+      [/^AutoSave(\d*)/i, found => autosave(Number(found[1] || 0))],
+      [/^(Profile|Settings|GameUserSettings)/i, () => ({ other: true })],
+    ],
+    satisfactory: [[/^[0-9a-f]{28,32}$/i, () => ({ name: t('World'), order: 0 })], [/^CurrentSettings/i, () => ({ other: true })]],
     'forza-horizon-5': [[/^PS5SaveDirectory(\d+)$/i, found => ({ name: t`Save ${Number(found[1]) + 1}`, order: Number(found[1]) + 1 })]],
     xenoverse: everySlot(/^CUSA\d+0$/i),
     'xenoverse-2': everySlot(/^CUSA\d+0$/i),

@@ -138,6 +138,46 @@ test('a whole category is added with one quantity, levels stop at the highest of
   assert.equal('icon' in page.collectChanges({ id: '0', ...ctx.character }, ctx.form).add[2], false);
 });
 
+test('where the game keeps stacks apart, the same item is added several times', async () => {
+  const document = dom();
+  const catalog = { Goods: [{ id: 1, name: 'Soul' }, { id: 2, name: 'Herb' }] };
+  const added = async splits => {
+    const ctx = context(document, { canAdd: ['Goods'], splits, places: BOTH }, catalog);
+    const box = show(document, ctx, items.addView);
+    await settled();
+    type(box.querySelector('[aria-label="Quantity"]'), '99');
+    const stacks = box.querySelector('[aria-label="Stacks"]');
+    assert.equal(Boolean(stacks), Boolean(splits));
+    if (stacks) type(stacks, '4');
+    box.querySelector('.se-catalogue .se-item').click();
+    box.querySelector('.se-catalogue .se-item').click();
+    box.remove();
+    return ctx.form.add.map(item => [item.id, item.quantity, item.copies]);
+  };
+  assert.deepEqual(await added(true), [[1, 99, 8]], 'two clicks of four stacks');
+  assert.deepEqual((await added(false)).map(([id, , copies]) => [id, copies]), [[1, undefined]]);
+});
+
+test('the tips are found by a word of the place or of the answer', () => {
+  const document = dom();
+  const tips = JSON.parse(fs.readFileSync(path.join(DATA, 'tips.json'), 'utf8'));
+  const { groups } = JSON.parse(fs.readFileSync(path.join(DATA, 'editors.json'), 'utf8'));
+  const known = new Set(groups.flatMap(group => group.editors.map(editor => editor.id)));
+  for (const [id, sections] of Object.entries(tips)) {
+    assert.ok(known.has(id), id);
+    for (const { title, lines } of sections) for (const line of lines) assert.ok(title && line.length === 2 && line.every(Boolean), `${id}: ${line}`);
+  }
+  const ctx = context(document, {});
+  ctx.data = { tips: [{ title: 'Safes', lines: [['Bar', 'Left 10'], ['Lab', 'Right 60']] }, { title: 'Trophies', lines: [['Speed', 'Under 4 hours']] }] };
+  const box = show(document, ctx, views.tipsView);
+  const shown = () => [...box.querySelectorAll('dt')].map(node => node.textContent);
+  assert.deepEqual(shown(), ['Bar', 'Lab', 'Speed']);
+  type(box.querySelector('input'), 'right');
+  assert.deepEqual(shown(), ['Lab']);
+  type(box.querySelector('input'), 'zzz');
+  assert.match(box.textContent, /Nothing with these words/);
+});
+
 test('several items are changed, stored and removed at once, a worn item stays', () => {
   const document = dom();
   const ctx = context(document, { id: '0', inventory: LIST, infusions: ['None', 'Fire'], places: BOTH });

@@ -23,3 +23,26 @@ test('the automatic backup is off by default and runs at most once a day', () =>
   assert.equal(auto.due(host, now + auto.RETRY_MS + auto.DAY_MS, storage), true);
   assert.equal(auto.due('', now, storage), false);
 });
+
+// 0.7.3: the copies made before a save is changed can be turned off, from two pages.
+test('one checkbox changes the backup setting, and every other one follows', async () => {
+  const { JSDOM } = require('jsdom');
+  const { document, Event } = new JSDOM('<input type="checkbox" data-keep-backups id="a" checked><input type="checkbox" data-keep-backups id="b" checked>').window;
+  let settings = { keepBackups: false, output: '/saves' };
+  let refuse = false;
+  const api = { getSettings: async () => settings, saveSettings: async next => { if (refuse) throw new Error('no'); settings = next; } };
+  const settled = () => new Promise(resolve => { setImmediate(resolve); });
+  const [a, b] = document.querySelectorAll('input');
+  await auto.wireKeep(document, api);
+  assert.deepEqual([a.checked, b.checked], [false, false]);
+  a.click();
+  await settled();
+  assert.deepEqual([a.checked, b.checked, settings], [true, true, { keepBackups: true, output: '/saves' }]);
+  // Drawn a second time: still one listener, so one click is one change.
+  await auto.wireKeep(document, api);
+  refuse = true;
+  b.checked = false;
+  b.dispatchEvent(new Event('change'));
+  await settled();
+  assert.deepEqual([a.checked, b.checked, settings.keepBackups], [true, true, true], 'a refused change goes back');
+});

@@ -1402,7 +1402,8 @@
     void wireChromeOsNotice();
     root.GarlicGlobalSearch?.wire();
     root.GarlicAutoBackup?.wire();
-    void root.GarlicAutoBackup?.wireKeep?.();
+    // Read when Settings opens: the start does not wait for one more answer.
+    document.querySelector('[data-page="settings"]')?.addEventListener('click', () => { void root.GarlicAutoBackup?.wireKeep?.(); });
     wireZoom().catch(() => {});
     wireHistory();
     wireSaveEditor();
