@@ -208,6 +208,13 @@ saves or after closing Data Transfer, the log says it is normal. Turn on
 **Show technical details** to see the protocol lines. **Copy** copies every raw
 line with its time, for a bug report.
 
+### Connection lost during a transfer
+
+When the Wi-Fi or the cable of this PC goes during a transfer, a banner says it with the time that is
+left, the log keeps it, and a notification is sent. Put the connection back within 3 minutes: the
+transfer goes on by itself. After that it stops, and the PS5 shows an error then restarts by itself,
+which is normal. A PS5 that sends nothing for 45 seconds is mentioned too; nothing is stopped then.
+
 ### PS5 errors
 
 When a transfer fails in a way the PS5 reports with an error code, the log
@@ -311,15 +318,17 @@ VI and V, Need for Speed Rivals and Hot Pursuit Remastered, God of War (2018), R
 with Valhalla and III Remastered, Bloodborne,
 Sekiro, Demon's Souls (2020), Dark Souls: Remastered, Dark Souls II, Dark Souls III, Elden Ring, Elden
 Ring Nightreign, Lies of P, Black Myth: Wukong, Phantom Blade Zero, Wuchang: Fallen
-Feathers, Hogwarts Legacy, Marvel's Spider-Man 1, 2 and Miles Morales, Silent Hill 2 and f, Forza Horizon 5,
+Feathers, Hogwarts Legacy, Clair Obscur: Expedition 33, Ghost of Tsushima, Ghost of Yōtei, Dying Light 1 and 2, The Beast,
+Marvel's Midnight Suns, Satisfactory, Captain Tsubasa II, Marvel's Spider-Man 1, 2 and Miles Morales, Silent Hill 2 and f, Forza Horizon 5,
 Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise, Onimusha 2,
 Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 and 2, FighterZ, PixelJunk Monsters 2, fifteen Assassin's Creed games, 7 Days to Die, The Witcher 3,
-Devil May Cry 1 to 3 (HD Collection) and 4 Special Edition, GTA: The Trilogy and twelve Resident Evil games.
-Devil May Cry 5, DmC, Need for Speed Payback, Heat and Unbound and the three Assassin's
+Devil May Cry 1 to 3 (HD Collection), 4 Special Edition and 5, GTA: The Trilogy and twelve Resident Evil games.
+DmC, Need for Speed Payback, Heat and Unbound and the three Assassin's
 Creed Chronicles are listed but locked:
 nobody has published their key yet. So are Dragon Ball: Sparking! ZERO, and The Breakers and
 Gekishin Squadra, whose progress is on their servers, like the items of Sword Art Online: Fractured
-Daydream. Where each editor comes from:
+Daydream. Captain Tsubasa: Rise of New Champions only holds numbers without a name: two saves, one before
+and one after you spend points, would tell which is which. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
 1. Pick a game. There are twenty on a page: the buttons at the top show one saga, or only the
@@ -327,15 +336,19 @@ Daydream. Where each editor comes from:
 2. **From your Library** lists the saves of that game. **Decrypt and edit**
    decrypts one, as the Decrypt button of the Library does, and opens it.
    **Already decrypted** opens a decrypted file (`userdata0001`, `memory.dat`,
-   `ue4savegame.ps4.sav`, `savedata.bin`) or the folder that holds it.
+   `ue4savegame.ps4.sav`, `savedata.bin`) or the folder that holds it. You can also choose several
+   files, or the folder of all your saves: the app lists what each one holds, the most recent first,
+   and says why the others are not a save of the game. The page of the game names the right file.
 3. Change what you want, then **Save changes** (Ctrl+S):
    - the character: attributes, souls or money, New Game+, play time;
    - **Inventory** and **Storage**: quantity, upgrade, replace, repair, move,
      remove, one by one or several at once;
-   - **Add items**: pick a category, search, set the quantity;
+   - **Add items**: pick a category, search, set the quantity. Where the game keeps stacks apart,
+     **Stacks** adds the same item several times;
    - the world: bonfires, bosses, relics, skills, bells...
    - **Quick changes**: god mode, full stacks, what a trophy asks for. They fill
-     the form, and the list of changes shows each one with its **Undo**.
+     the form, and the list of changes shows each one with its **Undo**;
+   - **Tips** (20 games): codes, puzzles, the file to open, what the trophies need.
 4. **Encrypt it in the Library** takes you back to the Library to encrypt the
    save and send it to the PS5.
 
@@ -348,6 +361,10 @@ and attune them; a larger number of uses lasts until the next bonfire.
 Before each change, the save files are copied to
 `<app data>/save-editor/backups/`. The Save Editor keeps its own log, which
 **Help → Report a problem** adds with the activity log.
+
+**Keep a copy of a save before it is changed** is ticked by default, on the page of each game and in
+**Settings**. Untick it to save space: the old file is then gone as soon as the new one is in place.
+The copy made before the app deletes a save on the PS5 is always kept.
 
 ### The saves of the Library
 
@@ -453,6 +470,41 @@ pages of their authors.
   one to change it, or tick several and give them a model: one of the page, or one you keep from a Pal
   of yours. Copies go to the free places of the Palbox.
 - The storage of each base can be filled and emptied, chest by chest.
+
+### Clair Obscur: Expedition 33
+
+- Open the folder of `sdimg_EXPEDITION0` (slot 1). The `BackupEXPEDITION…` ones are the copies the game makes.
+- The first page is the expedition (chroma, items, bonds, travel), the others are its members.
+- "What nobody can get" adds things the game never gives: keep a copy of the save.
+
+### Ghost of Tsushima and Ghost of Yōtei
+
+- Open `suckerpunchUser0` (slot 1: `dis.dat`), or `sce_sdmemory`, the automatic save (`memory.dat`).
+- The first versions of Tsushima on PS4 have no checksum: they open too.
+- The god mode is a very long health bar: neither game has a switch for it in its save.
+
+### Dying Light
+
+- Dying Light and its Enhanced Edition: `save_coop_N.sav`. `save_btz_N.sav` is **Be the Zombie**.
+- Dying Light 2: `save_main_N.sav`. The Beast: `save_ft_N.sav`.
+- The Beast keeps no health in its save: its strength comes from the bonuses of the weapons and outfits.
+
+### Marvel's Midnight Suns and Captain Tsubasa II
+
+- Midnight Suns: `ManualSaveNDayN`. One page for the team, one for each hero you have met.
+- Captain Tsubasa II: `GameSaveData`. The things of the shop, the moves and the teams are lists to tick.
+
+### Satisfactory
+
+- Worlds have a name made of letters and numbers. `CurrentSettingsSaveName` only holds the settings.
+- God mode, flight and free buildings are on the page of each player, items and pockets too. Storage
+  boxes have a page each.
+- Use a copy of your world: the advanced settings of the game stay marked in it.
+
+### Devil May Cry 5
+
+- Open `data000.bin` as the PS4 or the PS5 made it, once decrypted by the Library. A PS5 file that another
+  tool already opened with the key of the PS4 cannot be repaired.
 
 ### Marvel's Spider-Man
 

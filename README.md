@@ -16,7 +16,7 @@
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/Rival99900/GarlicTransferEnhanced/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.37-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
+[![Based on GarlicTransfer](https://img.shields.io/badge/based%20on-GarlicTransfer%200.4.38-8a5cf6?style=flat-square)](https://github.com/earthonion/GarlicTransfer)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rival960)
 
@@ -77,13 +77,17 @@ from your own jailbroken PS5.
   <img src="docs/images/save-editor-spider-man.webp" alt="Save Editor: the quick changes of a Marvel's Spider-Man 2 save" width="49%">
 </p>
 <p align="center">
+  <img src="docs/images/save-editor-clair-obscur.webp" alt="Save Editor: the expedition of a Clair Obscur: Expedition 33 save and its members" width="49%">
+  <img src="docs/images/save-editor-choices.webp" alt="Save Editor: the saves found in a folder, with what each one holds" width="49%">
+</p>
+<p align="center">
   <img src="docs/images/download-choose.webp" alt="Download page: the saves of a game as they arrive, to keep, skip or stop at" width="49%">
   <img src="docs/images/upload-guide.webp" alt="Animated guide: the menus to open on the PS5 to receive a save" width="49%">
 </p>
 
 ## What Enhanced adds
 
-Compared with GarlicTransfer 0.4.37. Enhanced versions follow GarlicTransfer's
+Compared with GarlicTransfer 0.4.38. Enhanced versions follow GarlicTransfer's
 numbering and stay above its latest release, so the first one is **0.4.30**.
 
 - **Made for beginners**
@@ -110,6 +114,8 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Pairing that waits for the queue**: **Settings → Pairing waits up to** 5 to
   30 minutes, on PC, Android and iOS, so a long GarlicSaves queue no longer
   ends it.
+- **Connection lost during a transfer**: the app says it at once, on the page, in the log and with a
+  notification. Put the Wi-Fi or the cable back within 3 minutes and the transfer goes on by itself.
 - **Send one by one**: each save is its own transfer, one that fails does not
   stop the next ones, and History groups the queue.
 - **Compare with Library** after Browse (only on the PS5, only on this PC, on
@@ -256,12 +262,13 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Save Editor** page: Grand Theft Auto VI and V, Need for Speed Rivals and Hot
   Pursuit Remastered, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Marvel's Spider-Man 1, 2 and Miles Morales, Silent Hill 2 and f, Forza Horizon 5,
+  Phantom Blade Zero, Clair Obscur: Expedition 33, Ghost of Tsushima and Ghost of Yōtei, Dying Light 1 and 2 and
+  The Beast, Marvel's Midnight Suns, Satisfactory, Captain Tsubasa II, Marvel's Spider-Man 1, 2 and Miles Morales, Silent Hill 2 and f, Forza Horizon 5,
   Solo Leveling: ARISE OVERDRIVE (PC), Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise,
   Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Dragon Ball Xenoverse 1 and 2,
   Dragon Ball FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
   Shadows and Black Flag Resynced), 7 Days to Die (PS4 and PS5), The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
-  (HD Collection) and 4 Special Edition, GTA III, Vice City and San Andreas (The Definitive Edition),
+  (HD Collection), 4 Special Edition and 5, GTA III, Vice City and San Andreas (The Definitive Edition),
   and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 and the
   remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and PS5 saves.
   - Twenty games a page, by saga (Resident Evil, Grand Theft Auto, Dragon Ball…), with the ones
@@ -290,6 +297,16 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     A page of its own for the **Pals**: party, Palbox, bases and Dimensional Pal Storage as cards,
     with species, level, talents, souls, stars, passive and active skills, work, copies, and models
     to give to several at once. The chests of the bases can be edited too.
+  - **Clair Obscur: Expedition 33**: chroma, every weapon, picto, Lumina, outfit and material, level
+    99, attributes, skills of each hero, bonds, places to start from.
+  - **Ghost of Tsushima** and **Ghost of Yōtei**: resources, ammunition, points, equipment at its
+    highest level, longer bars, and the outfits, masks and emotes of Legends.
+  - **Dying Light** (Enhanced Edition too), **Dying Light 2** and **The Beast**: money, levels, every
+    skill, bag and stash, weapons that never wear, blueprints, outfits. The first two also have a god
+    mode, the last two super speed and super jumps.
+  - **Marvel's Midnight Suns**: credits, essences, reagents, gifts, outfits, level, friendship and
+    stats of each hero. **Satisfactory**: coupons, items, pockets, god mode and flight, free
+    buildings, every recipe, travel. **Captain Tsubasa II**: money, the whole shop, every team and move.
   - **Marvel's Spider-Man 1, 2 and Miles Morales**: every suit, skill, suit power and mod, tokens,
     gadgets. The second game also has its level, its meters, New Game+ and places to start from.
   - **Silent Hill 2**: health, supplies, weapons, the photos, notes and maps, the objects of each
@@ -319,6 +336,10 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     of the game.
   - **Trophies** have their own card: choose them one by one, or only a part of one (a
     ring, a record, a spell). The game gives the trophy itself when you play on.
+  - A whole folder, or several files at once, can be opened: the app says what each one holds and
+    which ones are not a save of the game.
+  - A **Tips** tab for 20 games: codes of the safes, puzzles, files to open, what the trophies need.
+  - The copies made before each change can be turned off, to save space.
   - The saves of the Library are listed by account, with the name of the PS5 user,
     and by slot, for every game. The one you choose is decrypted for you.
   - Each change is listed, and can be undone, before anything is written.
@@ -572,7 +593,7 @@ Every release lists them too.
   [RE5-Save-Editor](https://github.com/shinneider/RE5-Save-Editor) by [@shinneider](https://github.com/shinneider), [re5-new-game](https://github.com/uhTrance/re5-new-game) by [@uhTrance](https://github.com/uhTrance) and [resident-evil-6-save-editor](https://github.com/lightningdotnet/resident-evil-6-save-editor) by [@lightningdotnet](https://github.com/lightningdotnet) (MIT); PS4 checksums from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) and hzhreal (GPL-3.0).
 - Resident Evil Code: Veronica X save editor: the layout of a save and the rules of the items from [recvx-decomp](https://github.com/AshfordFamily/recvx-decomp) by [@AshfordFamily](https://github.com/AshfordFamily) (MIT), the names of the items from [BioRand](https://github.com/IntelOrca/biorand) by [@IntelOrca](https://github.com/IntelOrca) (MIT).
 - The Witcher 3 save editor: the save format from [another-life-w3](https://github.com/awarebayes/another-life-w3) by [@awarebayes](https://github.com/awarebayes) (MIT or Apache-2.0); the names of the cheats of the game from the scripts of [w3ee-merges](https://github.com/tmentink/w3ee-merges) by [@tmentink](https://github.com/tmentink) and [w3mods](https://github.com/ehguo/w3mods) by [@ehguo](https://github.com/ehguo) (facts only).
-- Devil May Cry save editors: [dmcsaveeditor](https://github.com/joaovitorbf/dmcsaveeditor) by [@joaovitorbf](https://github.com/joaovitorbf), [game-tools-collection](https://github.com/RyudoSynbios/game-tools-collection) by [@RyudoSynbios](https://github.com/RyudoSynbios) and [dmc3-save-converter](https://github.com/xaM9I4uk/dmc3-save-converter) by [@xaM9I4uk](https://github.com/xaM9I4uk) (MIT), [DDMK](https://github.com/serpentiem/ddmk) by [@serpentiem](https://github.com/serpentiem) (zlib), and the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0) (also for Devil May Cry 4 Special Edition).
+- Devil May Cry save editors: [dmcsaveeditor](https://github.com/joaovitorbf/dmcsaveeditor) by [@joaovitorbf](https://github.com/joaovitorbf), [game-tools-collection](https://github.com/RyudoSynbios/game-tools-collection) by [@RyudoSynbios](https://github.com/RyudoSynbios) and [dmc3-save-converter](https://github.com/xaM9I4uk/dmc3-save-converter) by [@xaM9I4uk](https://github.com/xaM9I4uk) (MIT), [DDMK](https://github.com/serpentiem/ddmk) by [@serpentiem](https://github.com/serpentiem) (zlib), and the patches of [@bucanero](https://github.com/bucanero) (GPL-3.0) (also for Devil May Cry 4 Special Edition). Devil May Cry 5: the names of the values from [RE_RSZ](https://github.com/alphazolam/RE_RSZ) by [@alphazolam](https://github.com/alphazolam) (MIT).
 - GTA: The Trilogy save editors: [GTA-Trilogy-Definitive-Edition-SE](https://github.com/clokyyyy/GTA-Trilogy-Definitive-Edition-SE) by [@clokyyyy](https://github.com/clokyyyy) (MIT).
 - Grand Theft Auto V save editor: the places of the save, the vehicles, their parts and the names from [GtaVEditor](https://github.com/nikankad/GtaVEditor) by [@nikankad](https://github.com/nikankad) (Apache-2.0, see its [NOTICE](src-tauri/core/data/save-editors/gta-5/NOTICE)), the container of the PS4 save from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) (GPL-3.0).
 - Need for Speed Rivals save editor: the container of the save from [save-decrypters](https://github.com/bucanero/save-decrypters) by [@bucanero](https://github.com/bucanero) (GPL-3.0).
@@ -585,13 +606,18 @@ Every release lists them too.
 - Marvel's Spider-Man save editors: the container of the saves from [Overstrike](https://github.com/Tkachov/Overstrike) by [@Tkachov](https://github.com/Tkachov) (GPL-3.0). What the saves hold was found here.
 - Forza Horizon 5 save editor: how the profile is encrypted from [Forza-Crypto-Tool](https://github.com/DVS-code/Forza-Crypto-Tool) by [@DVS-code](https://github.com/DVS-code) (GPL-3.0), the names of the cars from [forza-motorsport-car-track-ordinal](https://github.com/bluemanos/forza-motorsport-car-track-ordinal) by [@bluemanos](https://github.com/bluemanos) (MIT).
 - Solo Leveling: ARISE OVERDRIVE save editor: the tables and the names from [Solark](https://github.com/GlitchedAdi/Solo-Leveling-Arise-Editor) by [@GlitchedAdi](https://github.com/GlitchedAdi) (GPL-3.0), how the password is made from the work of [@alfizari](https://github.com/alfizari).
-- Silent Hill 2, Silent Hill f and Dynasty Warriors 9 Empires were read in real saves.
-- Monster Hunter Rise save editor: the names of the values from [mhrise-save-editor](https://github.com/ChevalGrand/mhrise-save-editor) by [@ChevalGrand](https://github.com/ChevalGrand) (MIT), the numbers of the items from the tables listed by [MHR-Editor](https://github.com/Synthlight/MHR-Editor) by [@Synthlight](https://github.com/Synthlight).
+- Clair Obscur: Expedition 33 save editor: what the save holds from [universal-save-editor](https://github.com/Lucasifium/universal-save-editor) by [@Lucasifium](https://github.com/Lucasifium) and [CO-E33_Save_editor](https://github.com/Infarctus/CO-E33_Save_editor) by [@Infarctus](https://github.com/Infarctus) (GPL-3.0), the skills from [E33-Randomizer](https://github.com/IhorChornyi314/E33-Randomizer) by [@IhorChornyi314](https://github.com/IhorChornyi314) (MIT).
+- Ghost of Tsushima save editor: the header and the checksum from [ghostoftsushima-save-converter](https://github.com/KOVRlN/ghostoftsushima-save-converter) by [@KOVRlN](https://github.com/KOVRlN) (MIT), the resources from universal-save-editor (GPL-3.0). Ghost of Yōtei was read in real saves.
+- Dying Light save editors: the names of the items from [DyingLight-Save-Editors](https://github.com/Skeltx/DyingLight-Save-Editors) by [@Skeltx](https://github.com/Skeltx) and [DL2_Save_Editor](https://github.com/Marcel-TO/DL2_Save_Editor) by [@Marcel-TO](https://github.com/Marcel-TO) (MIT), the bag of the first game from universal-save-editor (GPL-3.0).
+- Marvel's Midnight Suns save editor: the layers of the file from universal-save-editor (GPL-3.0), how the heroes and the resources are kept from [save-game-editor-for-marvel-midnight-suns](https://github.com/k0pernikus/save-game-editor-for-marvel-midnight-suns) by [@k0pernikus](https://github.com/k0pernikus) (MIT).
+- Satisfactory save editor: the format from [satisfactory-file-parser](https://github.com/etothepii4/satisfactory-file-parser) by [@etothepii4](https://github.com/etothepii4) (MIT) and [sat_sav_parse](https://github.com/GreyHak/sat_sav_parse) by [@GreyHak](https://github.com/GreyHak) (GPL-3.0), the names of the values from the headers of the [Satisfactory Modding](https://github.com/satisfactorymodding) community.
+- Silent Hill 2, Silent Hill f, Dynasty Warriors 9 Empires and Captain Tsubasa II were read in real saves.
+- Monster Hunter Rise save editor: the names of the values from [mhrise-save-editor](https://github.com/ChevalGrand/mhrise-save-editor) by [@ChevalGrand](https://github.com/ChevalGrand) (MIT), the numbers of the items from the tables listed by [MHR-Editor](https://github.com/Synthlight/MHR-Editor) by [@Synthlight](https://github.com/Synthlight). The rarities, and what each rank allows, from [mhrice](https://github.com/wwylele/mhrice) by [@wwylele](https://github.com/wwylele) (MIT) and [MHRice_Wrangler](https://github.com/NoswalDev/MHRice_Wrangler) by [@NoswalDev](https://github.com/NoswalDev) (MIT).
 - Dragon Ball save editors: Xenoverse from [XV2-Tools](https://github.com/LazyBone152/XV2-Tools) by [@LazyBone152](https://github.com/LazyBone152) (MIT) and the encryption published by [@bawsdeep](https://github.com/bawsdeep), Eternity and [@bucanero](https://github.com/bucanero); Kakarot from [dbz-kakarot-save-syncer](https://github.com/deusgladiorum/dbz-kakarot-save-syncer) by [@deusgladiorum](https://github.com/deusgladiorum) (MIT). FighterZ, PixelJunk Monsters 2 and Onimusha 2 were read in real saves.
 - Black Myth: Wukong save editor: the save format, limits and names from [black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor) by [@ltkien0105](https://github.com/ltkien0105) (MIT), the kinds of items from [wukong-save-editor](https://github.com/CH4M0D/wukong-save-editor) by [@CH4M0D](https://github.com/CH4M0D) (GPL-3.0).
 - Phantom Blade Zero save editor: the save format from [SaveSmith](https://github.com/gundamff/SaveSmith) by [@gundamff](https://github.com/gundamff) and [PBZ-Editor](https://github.com/qry6868/PBZ-Editor) by [@qry6868](https://github.com/qry6868) (MIT).
 - The 3D pictures of the items of the other games are our own models ([tools/item-pictures](tools/item-pictures/README.md)), not the pictures of the games.
-- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts, Ubisoft, 505 Games, The Fun Pimps, Warhorse Studios, Pocketpair, Q-Games, Insomniac Games, Marvel, Konami, Xbox Game Studios, Netmarble, Koei Tecmo). This project is not affiliated with them.
+- The images of the games on the Save Editor page belong to their publishers (Sony Interactive Entertainment, FromSoftware, Bandai Namco, Neowiz, Capcom, Game Science, S-GAME, CD PROJEKT RED, Rockstar Games, Electronic Arts, Ubisoft, 505 Games, The Fun Pimps, Warhorse Studios, Pocketpair, Q-Games, Insomniac Games, Marvel, Konami, Xbox Game Studios, Netmarble, Koei Tecmo, Kepler Interactive, Techland, 2K, Coffee Stain). This project is not affiliated with them.
 - PS4/PS5 title data: [andshrew/PlayStation-Titles](https://github.com/andshrew/PlayStation-Titles) by [@andshrew](https://github.com/andshrew) (MIT).
 
 ## License

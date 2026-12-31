@@ -6,6 +6,46 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.7.3 (based on GarlicTransfer 0.4.38)
+
+### Additions
+- Save Editor, eleven more games, 87 in all, each one with a test on a save made from nothing:
+  - Clair Obscur: Expedition 33 (`clair_obscur.rs`): Unreal Engine 5.4, a page for the expedition and one
+    for each of its members;
+  - Ghost of Tsushima and Ghost of Yōtei (`sucker_punch.rs`): one reader for both, with the checksum
+    each version of the game uses;
+  - Dying Light, its Enhanced Edition, Dying Light 2 and The Beast (`dying_light/`): PC and console
+    files, bag and stash;
+  - Marvel's Midnight Suns (`midnight_suns.rs`): its three layers, and the history of every object;
+  - Satisfactory (`satisfactory.rs`): Update 8 to 1.2, world, players and storage;
+  - Captain Tsubasa II: World Fighters (`captain_tsubasa.rs`);
+  - Devil May Cry 5 (`devil_may_cry_5.rs`): the RE Engine reader, with the keys of the PS4 and the PS5.
+- Captain Tsubasa: Rise of New Champions: listed as locked, with the reason (`numbers`).
+- Grand Theft Auto V: the container of the PS5 saves.
+- Several files or a whole folder at once (`choices` command, `choicesView`): what each one holds, the
+  most recent first, and why the others are not a save of the game.
+- Tips tab (`tips.json`, 20 games). Stacks: the same item several times, where a game keeps them apart.
+- Connection lost during a transfer (`link.rs`, `connection_watch.ts`): the address the transfer talks
+  from is checked every 2 seconds; banner, log and notification; 3 minutes to come back. The TCP
+  connection survives a cut of up to 200 seconds on Windows too (`dt_psk_client.py`).
+- `keepBackups` setting, on by default, in Settings and on the page of each game. The copy made before
+  a save is deleted on the PS5 does not depend on it.
+- 25 texts in 24 languages.
+
+### Modifications
+- Resident Evil Requiem: infinite ammunition through the bonus shop of the game, stacks of 99, one hit
+  for the enemies the save has already placed.
+- Monster Hunter Rise: rank caps and quests, weapons and armor by rarity (`monster-hunter-rise.json`).
+- Palworld: level 255. Forza Horizon 5: level 3,000 and license plates. PixelJunk Monsters 2: stages of
+  the map, towers and fruits.
+- The page of a game follows the Library when a download ends (`garlic-library-changed`).
+
+### Fixes
+- Onimusha 2 and the other RE Engine games: the bytes between two values stay as they were read, and a
+  save that did not change is written back byte for byte. Money and red souls stop at what the game shows.
+- Resident Evil Requiem: stacks of 999, which the game lost at the next load, are no longer offered.
+- GarlicTransfer 0.4.38: an archive sent to GarlicSaves keeps its `.zip` extension (`editor.rs`).
+
 ## 0.7.2 (based on GarlicTransfer 0.4.37)
 
 ### Additions
