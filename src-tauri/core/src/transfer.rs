@@ -919,13 +919,16 @@ impl App {
         if ["pc", "localfolder"].contains(&options.key("localSource").text()) {
             return self.with_storage(id, options.key("storageRoot"), |library| {
                 let selection = self.stored_selection(library, options.key("localSource").text(), &id.string(), name)?;
-                if replace { storage::replace(&self.backups(options.key("localSource").text()), &selection, &other, &|message| self.say(&format!("[storage] {message}"))) }
+                if replace { storage::replace(&self.backups(options.key("localSource").text()), &selection, &other, self.keeps_backups(), &|message| self.say(&format!("[storage] {message}"))) }
                 else { storage::export(&selection, &other) }
             });
         }
         self.python.json("dt_local_saves", &[if replace { "import" } else { "export" }, options.key("assets").text(), &id.string(), name, &files::text(other)],
             "local save operation failed")
     }
+
+    /// Whether the copies made before a change stay on the disk.
+    pub(crate) fn keeps_backups(&self) -> bool { self.load()["keepBackups"] != false }
 
     pub(crate) fn backups(&self, source: &str) -> PathBuf {
         self.places.data.join("local-pc").join(if source == "localfolder" { "local-folder-backups" } else { "backups" })

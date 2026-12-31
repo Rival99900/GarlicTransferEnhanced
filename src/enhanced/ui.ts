@@ -538,6 +538,7 @@
       container: body,
       api: { ...api, openLink: url => root.garlicEnhanced?.openLink?.(url), openSupport: id => root.garlicEnhanced?.openSupport?.(id) },
       actions: root.GarlicUiActions,
+      onDrawn: () => { void root.GarlicAutoBackup?.wireKeep?.(document); },
       onBusy(on, text = '') {
         if (on) busyText.textContent = text;
         else if (text) busyText.textContent = text;
@@ -553,6 +554,8 @@
       loaded = true;
       void page.load();
     });
+    // A save that was just downloaded, deleted or replaced: the page shows it by itself.
+    document.addEventListener('garlic-library-changed', () => { if (loaded) void page.refreshSaves(); });
     return page;
   }
 
@@ -1399,6 +1402,7 @@
     void wireChromeOsNotice();
     root.GarlicGlobalSearch?.wire();
     root.GarlicAutoBackup?.wire();
+    void root.GarlicAutoBackup?.wireKeep?.();
     wireZoom().catch(() => {});
     wireHistory();
     wireSaveEditor();

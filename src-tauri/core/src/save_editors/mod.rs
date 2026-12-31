@@ -65,6 +65,8 @@ use std::sync::OnceLock;
 
 const LOG_LIMIT: u64 = 512 * 1024;
 const FIND_DEPTH: usize = 4;
+/// How many saves of a folder are looked at to let the player choose.
+const MOST_CHOICES: usize = 40;
 /// Pictures of the items the player adds: how many, and how big before they are converted.
 const MOST_PICTURES: usize = 4000;
 const BIGGEST_PICTURE: u64 = 24 * 1024 * 1024;
@@ -178,7 +180,20 @@ pub fn editors() -> &'static Value {
 
 pub fn inspect(id: &str, target: &Path) -> Result {
     let editor = editor(id)?;
-    (editor.inspect)(target).map(|read| presets::with_presets(id, read, editor.catalog))
+    let mut read = presets::with_presets(id, (editor.inspect)(target)?, editor.catalog);
+    // The games whose bag keeps two stacks of the same thing apart: several can be added at once.
+    if id.starts_with("resident-evil") || id.starts_with("seven-days") || id == "palworld" {
+        for character in read["characters"].as_array_mut().into_iter().flatten() { character["splits"] = true.into(); }
+    }
+    if let Some(tips) = tips().get(id) { read["tips"] = tips.clone(); }
+    Ok(read)
+}
+
+/// What helps in the game itself, by editor: the trophies, the codes, the puzzles.
+/// [{ title, lines: [[name, text]...] }]
+fn tips() -> &'static Value {
+    static TIPS: OnceLock<Value> = OnceLock::new();
+    TIPS.get_or_init(|| serde_json::from_str(crate::data::text("save-editors/tips.json")).expect("the tips are valid"))
 }
 
 /// {"written": every file, "putBack": the files that go back to the console
@@ -280,6 +295,61 @@ fn find_save_folder(root: &Path) -> Option<PathBuf> {
     None
 }
 
+/// The folders under `root` that hold saves; each one is a save, or the slots of one.
+fn save_folders(root: &Path) -> Vec<PathBuf> {
+    let (mut level, mut found) = (vec![root.to_path_buf()], Vec::new());
+    for _ in 0..=FIND_DEPTH {
+        let mut next = Vec::new();
+        for folder in level {
+            let Ok(entries) = files::entries(&folder) else { continue };
+            if entries.iter().any(|entry| entry.file && save_file(&entry.name)) { found.push(folder) }
+            next.extend(entries.into_iter().filter(|entry| entry.folder).map(|entry| entry.path));
+        }
+        level = next;
+    }
+    found.truncate(MOST_CHOICES);
+    found
+}
+
+/// What the player chose, as the saves this editor could open: one line for each, with what
+/// it holds, or why it does not open.
+fn choices(id: &str, chosen: &[PathBuf]) -> Vec<Value> {
+    let mut targets: Vec<PathBuf> = Vec::new();
+    let mut add = |path: PathBuf| if !targets.contains(&path) { targets.push(path) };
+    for path in chosen {
+        if files::is_file(path) {
+            add(path.clone());
+            continue;
+        }
+        let folders = save_folders(path);
+        // The slots of some games are one folder each, and open together.
+        let together = folders.len() > 1 && files_of(id, path).is_ok_and(|files| files.iter().filter_map(|file| file.parent()).collect::<std::collections::HashSet<_>>().len() > 1);
+        if folders.len() < 2 || together { add(find_save_folder(path).unwrap_or_else(|| path.clone())) } else { folders.into_iter().for_each(&mut add) }
+    }
+    targets.truncate(MOST_CHOICES);
+    let alone = targets.len() == 1;
+    let mut lines: Vec<Value> = targets.iter().map(|target| match inspect(id, target) {
+        Ok(found) => choice(id, target, target, &found),
+        // Another file of the save was chosen: the right one is often beside it, or under the folder above.
+        Err(error) => {
+            let near = target.ancestors().skip(1).take(if files::is_file(target) && alone { 3 } else { 0 })
+                .find_map(|folder| { let folder = find_save_folder(folder).unwrap_or_else(|| folder.into()); inspect(id, &folder).ok().map(|found| choice(id, target, &folder, &found)) });
+            near.unwrap_or_else(|| json!({ "chosen": files::text(target), "target": files::text(target), "error": error.message }))
+        }
+    }).collect();
+    lines.sort_by_key(|line| (line.key("error").truthy(), std::cmp::Reverse(line.key("time").as_i64().unwrap_or(0))));
+    lines
+}
+
+fn choice(id: &str, chosen: &Path, target: &Path, found: &Value) -> Value {
+    let file = files_of(id, target).ok().and_then(|files| files.into_iter().next()).unwrap_or_else(|| target.into());
+    let stat = files::stat(&file);
+    let time = stat.as_ref().and_then(|stat| stat.modified().ok()).and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |time| time.as_millis() as i64);
+    let characters = list(&found["characters"]);
+    let names: Vec<String> = characters.iter().take(4).map(|one| [one.key("name").text(), one.key("place").text()].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ")).collect();
+    json!({ "chosen": files::text(chosen), "target": files::text(target), "file": files::name_of(&file), "names": names, "count": characters.len(), "size": stat.map_or(0, |stat| stat.len()), "time": time, "needsKeys": found["needsKeys"] == true })
+}
+
 impl App {
     fn editor_log(&self) -> PathBuf {
         self.places.data.join("logs").join("save-editor.log")
@@ -374,13 +444,18 @@ impl App {
             }
             "apply" => {
                 editor(id)?;
-                let backup = files::text(self.back_up(id, &target)?);
+                // Made for every edit; it only stays when the backups are on.
+                let keep = self.keeps_backups();
+                let kept = self.back_up(id, &target)?;
+                let backup = files::text(&kept);
                 let words = |list: &Value, between: &str| crate::js::list(list).iter().map(Js::text).collect::<Vec<_>>().join(between);
                 match apply(id, &target, options.key("changes")) {
                     Ok(result) => {
                         let changes = words(&result["changes"], "; ");
-                        self.editor_note(&format!("[{id}] saved {} (backup in {backup}): {}", words(&result["written"], ", "), if changes.is_empty() { "no change" } else { &changes }));
-                        Ok(merge(&result, json!({ "backup": backup })))
+                        let place = if keep { format!("backup in {backup}") } else { "no backup: they are off".into() };
+                        self.editor_note(&format!("[{id}] saved {} ({place}): {}", words(&result["written"], ", "), if changes.is_empty() { "no change" } else { &changes }));
+                        if !keep { let _ = files::remove_tree(&kept); }
+                        Ok(merge(&result, json!({ "backup": if keep { backup.into() } else { Value::Null } })))
                     }
                     Err(error) => {
                         self.editor_note(&format!("[{id}] could not save: {error}"));
@@ -390,6 +465,7 @@ impl App {
             }
             "keys" if id == "dragon-ball-kakarot" => kakarot::keep_keys(&target, &path_of(options.key("save"))),
             "keys" => gta6::keep_keys(&target),
+            "choices" => Ok(choices(editor(id)?.id, &list(options.key("targets")).iter().map(path_of).collect::<Vec<_>>()).into()),
             "find" => Ok(find_save_folder(&path_of(options)).map_or(Value::Null, |folder| files::text(folder).into())),
             "log" => Ok(self.save_editors_log().into()),
             "note" => {
@@ -428,33 +504,34 @@ impl App {
                 Ok(format!("data:image/{kind};base64,{}", BASE64.encode(files::read(&path)?)).into())
             }
             "save-picture" => self.save_picture(id, options),
-            "choose" => Ok(self.choose_save(options).map_or(Value::Null, |path| files::text(path).into())),
+            "choose" if options.key("several").truthy() => Ok(self.choose_save(options).iter().map(files::text).collect::<Vec<_>>().into()),
+            "choose" => Ok(self.choose_save(options).first().map_or(Value::Null, |path| files::text(path).into())),
             _ => unknown(&format!("save-editors:{name}")),
         }
     }
 
-    fn choose_save(&self, options: &Value) -> Option<PathBuf> {
+    fn choose_save(&self, options: &Value) -> Vec<PathBuf> {
         let kind = options.key("kind").text();
         if options.key("pictures").truthy() {
-            return self.pick(Pick { title: crate::i18n::t("Choose the folder of the pictures"), folder: true, ..Default::default() }).into_iter().next();
+            return self.pick(Pick { title: crate::i18n::t("Choose the folder of the pictures"), folder: true, ..Default::default() });
         }
         if !options.key("file").truthy() {
-            return self.pick(Pick { title: crate::i18n::t("Choose the decrypted save folder"), folder: true, ..Default::default() }).into_iter().next();
+            return self.pick(Pick { title: crate::i18n::t("Choose the decrypted save folder"), folder: true, ..Default::default() });
         }
         if kind.starts_with("gta6") {
             let filters = vec![(crate::i18n::t("Key file"), vec!["py", "json", "txt"]), (crate::i18n::t("All files"), Vec::new())];
-            return self.pick(Pick { title: crate::i18n::t("Choose the key file"), filters, ..Default::default() }).into_iter().next();
+            return self.pick(Pick { title: crate::i18n::t("Choose the key file"), filters, ..Default::default() });
         }
         if kind.starts_with("AT-Win64") {
             let filters = vec![("AT-Win64-Shipping.exe".to_string(), vec!["exe", "txt"]), (crate::i18n::t("All files"), Vec::new())];
-            return self.pick(Pick { title: crate::i18n::t("Choose the program of the game…"), filters, ..Default::default() }).into_iter().next();
+            return self.pick(Pick { title: crate::i18n::t("Choose the program of the game…"), filters, ..Default::default() });
         }
         // userdata files have no extension: every file is shown for them.
         let known = match kind { "memory.dat" => Some("dat"), "ue4savegame" | "savegame00.sav" | "Manual….sav" => Some("sav"), "data….bin" | "savedata.bin" => Some("bin"), "SYSTEM.DAT" | "DATA0.DAT" | "FILENAME.DAT" | "DevilMayCry4.DAT" | "SDATA000.DAT" => Some("dat"), "save….whs" => Some("whs"), "VMC0.card" => Some("card"), _ => None };
         let mut filters: Vec<(String, Vec<&'static str>)> = known.map(|extension| (kind.into(), vec![extension])).into_iter().collect();
         filters.push((crate::i18n::t("All files"), Vec::new()));
         let title = crate::i18n::t("Choose the decrypted {0} file").replace("{0}", if kind.is_empty() { "save" } else { kind });
-        self.pick(Pick { title, filters, ..Default::default() }).into_iter().next()
+        self.pick(Pick { title, filters, multiple: options.key("several").truthy(), ..Default::default() })
     }
 }
 

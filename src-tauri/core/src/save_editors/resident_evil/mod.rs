@@ -254,7 +254,7 @@ fn sheet_json(game: &Game, slot: &Slot, mut sheet: Sheet) -> Value {
     let place = match slot.number { 0 => "Autosave".into(), -1 => "System".into(), number if number < 0 => format!("DLC {}", -number), number => format!("Slot {number}") };
     let about: Vec<Value> = sheet.about.iter().map(|(label, value)| json!([label, value])).collect();
     merge(&json!({ "id": slot.id, "name": sheet.name, "file": files::name_of(Path::new(&slot.id)), "place": place, "fields": sheet.fields, "inventory": sheet.items, "panels": sheet.panels,
-        "presets": sheet.presets, "about": about, "warnings": sheet.warnings, "panelsName": "Records and bonuses", "tabName": if slot.number < 0 && sheet.items.is_empty() { "Overview" } else { "Character" }, "splits": true }), sheet.more)
+        "presets": sheet.presets, "about": about, "warnings": sheet.warnings, "panelsName": "Records and bonuses", "tabName": if slot.number < 0 && sheet.items.is_empty() { "Overview" } else { "Character" } }), sheet.more)
 }
 
 pub fn inspect(game: &Game, target: &Path) -> Result {

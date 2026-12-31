@@ -63,8 +63,26 @@
     return true;
   }
 
+  // Function = Keep Backups
+  // The copies made before a save is edited, encrypted, re-signed or replaced:
+  // one setting (keepBackups, on by default) that several pages show. Every
+  // checkbox with data-keep-backups follows it.
+  async function wireKeep(document = root.document, api = root.saveTransfer) {
+    const boxes = () => [...document.querySelectorAll('input[data-keep-backups]')];
+    const show = value => { for (const box of boxes()) box.checked = value; };
+    for (const box of boxes().filter(one => !one.dataset.wired)) {
+      box.dataset.wired = '1';
+      box.addEventListener('change', async () => {
+        const wanted = box.checked;
+        show(wanted);
+        try { await api.saveSettings({ ...await api.getSettings(), keepBackups: wanted }); } catch { show(!wanted); }
+      });
+    }
+    try { show((await api.getSettings()).keepBackups !== false); } catch { show(true); }
+  }
+
   return {
-    enabled, due, wire, DAY_MS, RETRY_MS,
+    enabled, due, wire, wireKeep, DAY_MS, RETRY_MS,
     started: (hostId, now, storage) => mark(hostId, 'attempt', now, storage),
     succeeded: (hostId, now, storage) => mark(hostId, 'success', now, storage),
   };

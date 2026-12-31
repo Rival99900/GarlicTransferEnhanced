@@ -737,7 +737,7 @@ impl App {
 
     fn import(&self, library: &Library, saves: &[Import], replace: bool, cancel: &Cancel) -> Result<Vec<String>> {
         let warn = |message: String| self.say(&format!("[storage] {message}"));
-        Ok(storage::import(&library.saves, &self.backups("pc"), saves, replace, cancel, &warn)?.iter().map(files::text).collect())
+        Ok(storage::import(&library.saves, &self.backups("pc"), saves, replace, self.keeps_backups(), cancel, &warn)?.iter().map(files::text).collect())
     }
 
     // ---- Exports ----

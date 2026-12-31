@@ -284,4 +284,21 @@ mod tests {
         apply(&folder, &json!({ "fields": { "RedOrbCount": 3 } })).unwrap();
         assert_eq!(files::read(folder.join("data000.bin")).unwrap(), game);
     }
+
+    /// A folder with several saves lists them, the wrong file finds the right one beside it.
+    #[test]
+    fn the_player_chooses_among_the_saves_of_a_folder() {
+        let folder = tests_folder("devil-may-cry-5-choices");
+        for name in ["one", "two", "pictures"] { std::fs::create_dir_all(folder.join(name)).unwrap(); }
+        for name in ["one", "two"] { std::fs::write(folder.join(name).join("data000.bin"), made(DMC5_KEYS[1]).write().unwrap()).unwrap(); }
+        std::fs::write(folder.join("pictures/data001Slot.bin"), "pictures").unwrap();
+        std::fs::write(folder.join("one/manifest.json"), "{}").unwrap();
+        let choices = |chosen: &[&str]| super::super::choices("devil-may-cry-5", &chosen.iter().map(|one| folder.join(one)).collect::<Vec<_>>());
+        let lines = choices(&[""]);
+        assert_eq!(lines.iter().map(|line| line["error"].is_null()).collect::<Vec<_>>(), [true, true, false]);
+        assert_eq!((lines[0]["file"].text(), lines[0]["names"][0].text()), ("data000.bin", "Devil Hunter · One save"));
+        let beside = choices(&["one/manifest.json"]);
+        assert_eq!((beside.len(), beside[0]["target"].string()), (1, files::text(folder.join("one"))));
+        assert_eq!(choices(&["one/data000.bin", "two/data000.bin"]).len(), 2);
+    }
 }

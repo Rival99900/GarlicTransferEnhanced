@@ -639,11 +639,12 @@ fn change_items(kept: &[Kept], level: &mut Save, changes: &Value, money: Option<
         let (kind, most) = (row[3].as_i64().unwrap_or(0), row[2].as_i64().unwrap_or(1).max(1));
         if kind == EGG { bail!("{}: an egg cannot be added.", row[1].text()) }
         let apart = kind != 0 || APART.contains(category);
-        let copies = if apart { clamp_or(one.key("copies"), 1, 1, COPIES_MAX, "Copies")? } else { 1 };
+        let copies = clamp_or(one.key("copies"), 1, 1, COPIES_MAX, "Copies")?;
         let count = if apart { 1 } else { clamp_or(one.key("quantity"), 1, 1, QUANTITY_MAX, "Quantity")?.min(most) };
         let keys = *category == KEYS;
         news.push(added(row[1].text(), (!apart).then_some(count), copies));
-        if !apart {
+        // One stack joins the one of the bag; several stay apart.
+        if !apart && copies == 1 {
             if let Some(slot) = bags.iter_mut().enumerate().filter(|(bag, _)| suits(*bag, keys)).flat_map(|(_, bag)| bag).find(|slot| slot.name == id) { slot.count = slot.count.max((slot.count + count).min(most)); continue }
         }
         for _ in 0..copies {

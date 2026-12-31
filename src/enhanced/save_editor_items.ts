@@ -294,7 +294,7 @@
   // Filters and choices of the lists.
   function viewState() {
     return { filter: '', category: ALL, sort: 'save', layout: '', list: false, selected: new Set(), last: '', shown: {}, scroll: {},
-      addFilter: '', addCategory: '', addQuantity: 1, addCopies: 1, addRarity: 0, addLevel: 0, addInfusion: 0, addTo: 'bag', panel: '', panelFilter: '' };
+      addFilter: '', addCategory: '', addQuantity: 1, addCopies: 1, addStacks: 1, addRarity: 0, addLevel: 0, addInfusion: 0, addTo: 'bag', panel: '', panelFilter: '' };
   }
 
   // Function = Highest Level
@@ -756,7 +756,7 @@
       ctx.act(`Add ${shown.name}`, form => {
         const single = (character.separateCopies || []).includes(shown.category);
         const same = form.add.find(other => other.id === entry.id && other.level === (shown.level || undefined) && other.infusion === (shown.infusion || undefined));
-        if (same && single) same.copies += 1;
+        if (same && (single || (character.splits && same.quantity === shown.quantity))) same.copies = (same.copies || 1) + 1;
         else form.add.push({ id: entry.id, name: entry.name, category: shown.category, ...(entry.icon ? { icon: entry.icon } : {}), ...(entry.picture ? { picture: entry.picture } : {}), ...(single ? { copies: 1 } : { quantity: shown.quantity }),
           ...(shown.level ? { level: shown.level } : {}), ...(shown.infusion ? { infusion: shown.infusion } : {}), ...(shown.place === 'box' && !character.addTo && !character.addNote ? { to: 'box' } : {}) });
       });
@@ -994,6 +994,8 @@
       const item: any = { id: entry.id, name: entry.name, category: entry.category };
       if (entry.icon) item.icon = entry.icon;
       if (single(entry.category)) item.copies = Math.max(1, Number(view.addCopies) || 1); else item.quantity = Math.max(1, Number(view.addQuantity) || 1);
+      // Several stacks of the same thing, where the game keeps them apart.
+      if (character.splits && !single(entry.category) && Number(view.addStacks) > 1) item.copies = Math.min(99, Number(view.addStacks));
       if (entry.infusable && Number(view.addInfusion) && (!entry.infusions || entry.infusions.includes(Number(view.addInfusion)))) item.infusion = Number(view.addInfusion);
       if (entry.levelMax) item.level = Math.min(Number(view.addLevel) || 0, highestLevel(character, entry.levelMax, item.infusion));
       if (view.addTo === 'box' && places.length > 1 && !character.addNote && !character.addTo) item.to = 'box';
@@ -1007,7 +1009,10 @@
           const same = form.add.find(other => other.id === item.id && other.category === item.category && other.level === item.level && other.infusion === item.infusion && other.to === item.to);
           if (!same) form.add.push(item);
           else if (entries.length > 1) Object.assign(same, item);
-          else if (item.copies) same.copies += item.copies;
+          else if (item.quantity === undefined) same.copies += item.copies;
+          // Where stacks stay apart, a second click is a second stack.
+          else if (character.splits && same.quantity === item.quantity) same.copies = (same.copies || 1) + (item.copies || 1);
+          else if (character.splits) form.add.push(item);
           else same.quantity += item.quantity;
         }
       });
@@ -1036,6 +1041,7 @@
         nodes.push(label);
       };
       if (found.some(entry => !single(entry.category))) field('addQuantity', 'Quantity', { min: 1, max: 999999999 });
+      if (character.splits && found.some(entry => !single(entry.category))) field('addStacks', 'Stacks', { min: 1, max: 99 });
       if (found.some(entry => single(entry.category))) field('addCopies', 'Copies', { min: 1, max: 99 });
       if (some('levelMax')) field('addLevel', 'Upgrade', { min: 0, max: Math.max(...found.map(entry => entry.levelMax || 0)) });
       if (some('infusable') && character.infusions?.length) choice('addInfusion', character.infusionLabel || 'Infusion', character.infusions.map((name, index) => [index, name]));
@@ -1072,12 +1078,17 @@
         text.append(el(document, 'span', '', `${item.name}${item.level ? ` +${item.level}` : ''}`));
         const about = [infusionName(character, item), item.to === 'box' ? places[1].name : ''].filter(Boolean).join(' · ');
         if (about) text.append(el(document, 'span', 'se-item-note', about));
-        const key = item.copies === undefined ? 'quantity' : 'copies';
+        const key = item.quantity === undefined ? 'copies' : 'quantity';
         const input = numberInput(document, { value: item[key], min: 1, max: key === 'copies' ? 999 : 999999999, label: `${key === 'copies' ? 'Copies' : 'Quantity'} of ${item.name}` });
         input.addEventListener('input', () => ctx.typed(`add ${item.name}`, form => { form.add[items.indexOf(item)][key] = Math.max(1, Number(input.value) || 1); }));
         const remove = button(document, '×', () => ctx.act(`Take off ${item.name}`, form => { form.add.splice(items.indexOf(item), 1); }), 'se-close');
         remove.setAttribute('aria-label', `Take ${item.name} off the list`);
         row.append(art, text, input, remove);
+        if (character.splits && key === 'quantity') {
+          const stacks = numberInput(document, { value: item.copies || 1, min: 1, max: 99, label: `Stacks of ${item.name}` });
+          stacks.addEventListener('input', () => ctx.typed(`stacks of ${item.name}`, form => { form.add[items.indexOf(item)].copies = Math.max(1, Math.min(99, Number(stacks.value) || 1)); }));
+          remove.before(el(document, 'span', 'se-muted', '×'), Object.assign(stacks, { title: 'How many stacks' }));
+        }
         rows.append(row);
       }
       if (items.length > LIST_LIMIT) rows.append(el(document, 'li', 'se-muted', `and ${items.length - LIST_LIMIT} more`));

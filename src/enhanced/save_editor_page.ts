@@ -197,7 +197,7 @@
       }
       if (what.length) lines.push({ text: `${item.name}: ${what.join(', ')}`, icon: icons.iconOf(now), undo: next => items.forget(next, item.ref) });
     }
-    (form.add || []).forEach((item, index) => lines.push({ text: `Add ${item.name}${item.level ? ` +${item.level}` : ''} × ${item.copies ?? item.quantity}`, icon: icons.iconOf(item), undo: now => { now.add.splice(index, 1); } }));
+    (form.add || []).forEach((item, index) => lines.push({ text: `Add ${item.name}${item.level ? ` +${item.level}` : ''} × ${item.quantity === undefined ? item.copies : item.copies > 1 ? `${item.quantity}, ${item.copies} stacks` : item.quantity}`, icon: icons.iconOf(item), undo: now => { now.add.splice(index, 1); } }));
     for (const [id, values] of Object.entries<any>(changes.panels || {})) {
       const panel = character.panels.find(other => other.id === id);
       for (const [key, value] of Object.entries<any>(values)) {
@@ -209,7 +209,7 @@
   }
 
   // Function = Create Page
-  function createPage({ document, api, actions, container, onBusy = (..._: any[]) => {} }) {
+  function createPage({ document, api, actions, container, onBusy = (..._: any[]) => {}, onDrawn = () => {} }) {
     const state: any = { catalogue: null, group: null, editor: null, target: '', fromLibrary: false, saves: null, counts: null,
       result: null, message: '', characterIndex: 0, sheets: new Map(), catalog: null, view: 'hub', tab: 'character', review: false };
     let parts: any = {}; // the parts of the editor that are drawn again on their own
@@ -218,6 +218,7 @@
       container.replaceChildren(...view());
       // The editor needs the height: the title of the page makes room for it.
       container.closest('.page')?.classList.toggle('se-editing', state.view === 'editor');
+      onDrawn();
     }
 
     function view() {
@@ -370,9 +371,28 @@
 
     // How many saves of each game the Library holds.
     async function countSaves() {
-      const saves = await actions.run('save-editor-library') || [];
+      const saves = await librarySaves();
       state.counts = Object.fromEntries(allEditors().map(editor => [editor.id, matchingSaves(saves, editor, idsOfOthers(editor), names()).filter(save => !libraryList.nameOf(editor, save.file).other).length]));
       if (state.view === 'hub') render();
+    }
+
+    // Asking for the Library can read it again, which says that it changed.
+    let asking = false;
+    async function librarySaves() {
+      asking = true;
+      try { return await actions.run('save-editor-library') || []; } finally { asking = false; }
+    }
+
+    // Function = Refresh Saves
+    // The Library changed (a download ended, a save was removed): the open page follows.
+    async function refreshSaves() {
+      if (asking || !state.catalogue || state.view === 'editor') return;
+      const { editor } = state;
+      if (state.view === 'hub') { await countSaves(); return; }
+      const saves = matchingSaves(await librarySaves(), editor, idsOfOthers(editor), names());
+      if (state.view !== 'source' || state.editor !== editor || JSON.stringify(saves) === JSON.stringify(state.saves)) return;
+      state.saves = saves;
+      render();
     }
 
     // ── Source ──
@@ -381,11 +401,12 @@
       state.view = 'source';
       state.saves = null;
       state.pictureNote = '';
+      state.choices = null;
       forgetProblem();
       onBusy(false); // the message of the last game goes with it
       await loadPictures(editor);
       render();
-      const saves = await actions.run('save-editor-library') || [];
+      const saves = await librarySaves();
       if (state.editor !== editor || state.view !== 'source') return;
       state.saves = matchingSaves(saves, editor, idsOfOthers(editor), names());
       render();
@@ -429,7 +450,11 @@
           ? t('Open the decrypted save folder of the game, or one of its userdata files.')
           : kind === 'data….bin' ? t('Open the folder that holds the decrypted saves of the game (one folder for each slot is fine), or one data….bin file.')
           : t`Open the decrypted ${kind} file of the game, or the folder that holds it.`),
+        whichFile(editor),
+        el(document, 'p', 'card-hint', t('You can also choose the whole folder of your saves, or several files at once: the app shows what each one holds, and you choose.')),
         row);
+      if (state.choices) local.append(choicesView());
+      local.append(keepBackups());
       const credit = el(document, 'p', 'card-hint se-credit');
       const link = el(document, 'a', '', editor.upstream);
       link.href = '#';
@@ -449,6 +474,73 @@
       if (state.sourceError) nodes.push(el(document, 'p', 'se-error', state.sourceError));
       nodes.push(library, local, picturesView(editor), credit);
       return nodes;
+    }
+
+    // Function = Which File
+    // The names of the files to open, as the game writes them, and where they are.
+    function whichFile(editor) {
+      const line = el(document, 'p', 'card-hint se-which');
+      line.append(t('File to choose:'), ' ');
+      const names = (editor.files || '').split(', ').filter(Boolean);
+      names.forEach((name, index) => {
+        const code = el(document, 'code', '', name);
+        code.dataset.i18nSkip = '';
+        line.append(...(index ? [' · '] : []), code);
+      });
+      if (editor.where) {
+        const code = el(document, 'code', '', editor.where);
+        code.dataset.i18nSkip = '';
+        line.append(' — ', t('in the folder'), ' ', code);
+      }
+      return line;
+    }
+
+    // Function = Choices View
+    // Several saves in the folder, or several files: what each one holds.
+    function choicesView() {
+      const box = el(document, 'div', 'se-choices');
+      const good = state.choices.filter(line => !line.error);
+      box.append(el(document, 'h4', '', good.length ? t('Choose the save to open') : t('No save of this game here')));
+      const list = el(document, 'ul');
+      state.choices.forEach((line, index) => {
+        const row = el(document, 'li', line.error ? 'se-choice se-choice-wrong' : 'se-choice');
+        const text = el(document, 'div', 'se-choice-text');
+        const title = el(document, 'strong', '', line.error ? line.chosen.split(/[\\/]/).pop() : (line.names || []).filter(Boolean).join(', ') || line.file);
+        title.dataset.i18nSkip = '';
+        title.dataset.youtubePrivate = '';
+        text.append(title);
+        if (!line.error && index === 0 && good.length > 1) text.append(' ', el(document, 'span', 'se-choice-badge', t('Most recent')));
+        const place = el(document, 'span', 'se-choice-path', line.target.split(/[\\/]/).slice(-3).join(' / '));
+        place.dataset.i18nSkip = '';
+        place.dataset.youtubePrivate = '';
+        text.append(place);
+        const facts = line.error ? [t('Not this one:'), line.error] : [line.time ? new Date(line.time).toLocaleString() : '', line.size ? `${(line.size / 1024 / 1024).toFixed(line.size < 1e7 ? 2 : 0)} MB` : '', line.count > 4 ? t`${line.count} pages` : ''];
+        text.append(el(document, 'small', '', facts.filter(Boolean).join(line.error ? ' ' : ' · ')));
+        row.append(text);
+        if (!line.error) {
+          const open = button(document, t('Open'), async () => {
+            onBusy(true, t('Opening the save…'));
+            try { await openEditor(line.target); } finally { onBusy(false); }
+          }, index ? '' : 'btn-primary');
+          open.dataset.action = 'open-choice';
+          row.append(open);
+        }
+        list.append(row);
+      });
+      box.append(list);
+      return box;
+    }
+
+    // Function = Keep Backups
+    // The same setting as in Settings: a copy of the files before each change.
+    function keepBackups() {
+      const label = el(document, 'label', 'checkbox se-keep');
+      const box = el(document, 'input');
+      box.type = 'checkbox';
+      box.checked = true;
+      box.dataset.keepBackups = '';
+      label.append(box, ' ', t('Keep a copy of a save before it is changed'));
+      return label;
     }
 
     // Function = Keys View
@@ -556,12 +648,26 @@
     }
 
     async function chooseLocal(file) {
-      const target = await api.choose({ file, kind: fileKind(state.editor) });
-      if (!target) return;
+      const { editor } = state;
+      const chosen = await api.choose({ file, several: file, kind: fileKind(editor) });
+      const targets = [chosen].flat().filter(Boolean);
+      if (!targets.length || state.editor !== editor) return;
       state.fromLibrary = false;
-      const found = file ? target : (await api.find(target)) || target;
+      state.choices = null;
       onBusy(true, t('Opening the save…'));
-      try { await openEditor(found); } finally { onBusy(false); }
+      try {
+        const lines = await api.choices({ editor: editor.id, targets });
+        if (state.editor !== editor) return;
+        const good = lines.filter(line => !line.error);
+        if (lines.length > 1) state.choices = lines;
+        if (good.length > 1) {
+          forgetProblem();
+          render();
+          container.querySelector('.se-choices')?.scrollIntoView?.({ block: 'center' });
+          return;
+        }
+        await openEditor((good[0] || lines[0]).target);
+      } finally { onBusy(false); }
     }
 
     // What a save answered belongs to its editor, and to that save: it does not
@@ -672,6 +778,7 @@
       if (character.parking?.length) list.push({ id: 'parking', name: 'Garage', icon: 'car', count: character.parking.filter(place => place.model).length } as any);
       if (character.look) list.push({ id: 'look', name: 'Look', icon: 'head' });
       if (character.panels?.length) list.push({ id: 'world', name: character.panels.length === 1 ? character.panels[0].title : character.panelsName || 'World', icon: 'key' });
+      if (state.data.tips) list.push({ id: 'tips', name: 'Tips', icon: 'book' });
       return list;
     }
 
@@ -702,6 +809,7 @@
       state.sheets = new Map();
       state.view = 'source';
       render();
+      void refreshSaves();
     }
 
     function context() {
@@ -720,7 +828,7 @@
     }
 
     function drawBody() {
-      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, parking: five.parkingView, look: vice.lookView, pals: pals.palsView }[state.tab];
+      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, parking: five.parkingView, look: vice.lookView, pals: pals.palsView, tips: views.tipsView }[state.tab];
       parts.content = build(document, context());
       parts.body.replaceChildren(parts.content);
       parts.wrap.dataset.tab = state.tab;
@@ -901,10 +1009,11 @@
       const changed = changedCharacters();
       if (!changed.length) { state.message = 'Nothing to save: change a value first.'; state.messageError = true; render(); return; }
       onBusy(true, 'Saving…');
-      const done = { changes: [], written: [], putBack: [] };
+      const done = { changes: [], written: [], putBack: [], kept: false };
       try {
         for (const character of changed) {
           const result = await api.apply({ editor: state.editor.id, target: state.target, changes: collectChanges(character, sheetOf(character).form, state.data) });
+          done.kept ||= Boolean(result.backup);
           done.changes.push(...result.changes.map(change => (changed.length > 1 ? `${character.name}: ${change}` : change)));
           for (const key of ['written', 'putBack']) done[key] = [...new Set([...done[key], ...(result[key] || [])])];
           Object.assign(sheetOf(character), { form: items.emptyForm(), past: [], future: [], typing: '' });
@@ -940,14 +1049,14 @@
       head.append(el(document, 'h4', '', `Saved: ${state.result.changes.length} change${state.result.changes.length > 1 ? 's' : ''}`), close);
       const list = el(document, 'ul');
       for (const change of state.result.changes) list.append(el(document, 'li', '', change));
-      box.append(head, list, el(document, 'p', 'card-hint', `Written: ${state.result.written.join(', ')}. The files before this change are kept in the Save Editor backups.`));
+      box.append(head, list, el(document, 'p', 'card-hint', `Written: ${state.result.written.join(', ')}. ${state.result.kept ? 'The files before this change are kept in the Save Editor backups.' : 'No copy of the files before this change: the backups are off in the settings.'}`));
       // From the Library, the whole save is encrypted again: nothing to sort.
       if (!state.fromLibrary && state.result.putBack?.length > 1) box.append(putBackView(state.result.putBack));
       const row = el(document, 'div', 'se-actions');
       if (state.fromLibrary) {
         row.append(button(document, 'Encrypt it in the Library', () => { void actions.run('open-library', { refresh: false }); }, 'btn-primary'));
       }
-      row.append(button(document, 'Open the backups folder', () => { void api.showBackups(); }));
+      if (state.result.kept) row.append(button(document, 'Open the backups folder', () => { void api.showBackups(); }));
       box.append(row);
       return box;
     }
@@ -975,7 +1084,7 @@
       void countSaves();
     }
 
-    return { load, render, state, openEditor, openSource, undo, redo };
+    return { load, render, state, openEditor, openSource, refreshSaves, undo, redo };
   }
 
   return { createPage, collectChanges, hasChanges, listChanges, matchingSaves, fileKind, findable };

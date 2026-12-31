@@ -233,8 +233,16 @@ pub fn export(selection: &Selection, destination: &Path) -> Result {
     Ok(json!({ "destination": files::text(&targets[0]), "files": targets.iter().map(files::text).collect::<Vec<_>>() }))
 }
 
-/// Puts another encrypted file in place of a save, after a backup.
-pub fn replace(backups: &Path, selection: &Selection, source: &Path, warn: Warn) -> Result {
+/// A copy made for the time of a change, when the player does not keep backups.
+fn forget(folder: &Path, warn: Warn) {
+    if let Err(error) = files::remove_tree(folder) {
+        warn(format!("Could not remove {}: {error}", folder.display()));
+    }
+}
+
+/// Puts another encrypted file in place of a save. The old one is copied first, and
+/// the copy stays when the backups are on.
+pub fn replace(backups: &Path, selection: &Selection, source: &Path, keep: bool, warn: Warn) -> Result {
     let source = files::resolve(source);
     let usable = |file: &Path| files::is_file(file) && files::stat(file).is_some_and(|stat| stat.len() > 0);
     if !usable(&source) {
@@ -291,7 +299,8 @@ pub fn replace(backups: &Path, selection: &Selection, source: &Path, warn: Warn)
         let _ = files::remove_tree(file);
     }
     result?;
-    Ok(json!({ "destination": files::text(&selection.selected), "backup": files::text(&kept), "files": targets.iter().map(files::text).collect::<Vec<_>>() }))
+    if !keep { forget(kept.parent().unwrap(), warn) }
+    Ok(json!({ "destination": files::text(&selection.selected), "backup": if keep { files::text(&kept) } else { String::new() }, "files": targets.iter().map(files::text).collect::<Vec<_>>() }))
 }
 
 // ---- Import of resigned saves ----
@@ -362,7 +371,7 @@ fn plan(root: &Path, saves: &[Import], replace: bool) -> Result<Vec<Plan>> {
 }
 
 /// Imports resigned saves, all or none; returns their files.
-pub fn import(root: &Path, backups: &Path, saves: &[Import], replace: bool, cancel: &Cancel, warn: Warn) -> Result<Vec<PathBuf>> {
+pub fn import(root: &Path, backups: &Path, saves: &[Import], replace: bool, keep: bool, cancel: &Cancel, warn: Warn) -> Result<Vec<PathBuf>> {
     cancel.check()?;
     let plans = plan(root, saves, replace)?;
     let temporary = files::temporary_folder(root, ".garlic-import-")?;
@@ -374,7 +383,11 @@ pub fn import(root: &Path, backups: &Path, saves: &[Import], replace: bool, canc
     match result {
         Ok(()) => {
             if let Some(folder) = undo.backup {
-                warn(format!("Replaced {} file(s). The previous files are kept in {}.", undo.replaced.len(), folder.display()));
+                if keep { warn(format!("Replaced {} file(s). The previous files are kept in {}.", undo.replaced.len(), folder.display())) }
+                else {
+                    warn(format!("Replaced {} file(s). No copy is kept: the backups are off in the settings.", undo.replaced.len()));
+                    forget(&folder, warn);
+                }
             }
             Ok(plans.into_iter().map(|plan| plan.target).collect())
         }
@@ -637,7 +650,7 @@ mod tests {
         export(&chosen, &base.join("out")).unwrap();
         assert!(export(&chosen, &base.join("out")).is_err());
         std::fs::write(base.join("new"), "new").unwrap();
-        let result = replace(&base.join("backups"), &chosen, &base.join("new"), &|_| {}).unwrap();
+        let result = replace(&base.join("backups"), &chosen, &base.join("new"), true, &|_| {}).unwrap();
         assert_eq!(files::read_text(&chosen.selected).unwrap(), "new");
         assert_eq!(files::read_text(result["backup"].text()).unwrap(), "old");
         assert_eq!(files::entries(chosen.selected.parent().unwrap()).unwrap().len(), 2);
@@ -651,7 +664,7 @@ mod tests {
         std::fs::write(base.join("k"), "key").unwrap();
         let save = |title: &str, name: &str, key: bool| Import { source: base.join("a"), title: title.into(), account: ACCOUNT.into(), name: name.into(),
             key: key.then(|| (base.join("k"), "SAVE.bin".to_string())) };
-        let run = |saves: &[Import], replace| import(&root, &base.join("backups"), saves, replace, &Cancel::default(), &|_| {});
+        let run = |saves: &[Import], replace| import(&root, &base.join("backups"), saves, replace, true, &Cancel::default(), &|_| {});
         let ps4 = [save("CUSA00207", "sdimg_SAVE", true)];
         assert_eq!(run(&ps4, false).unwrap().len(), 2);
         assert_eq!(run(&ps4, false).unwrap().len(), 2, "the same save again is not an error");
@@ -663,6 +676,11 @@ mod tests {
         let kept = files::entries(base.join("backups")).unwrap();
         assert_eq!(files::read_text(kept[0].path.join("sdimg_SAVE")).unwrap(), "old");
         assert!(files::entries(&root).unwrap().iter().all(|entry| !entry.name.starts_with(".garlic")));
+        // Without backups, the old file is gone once the new one is in place.
+        std::fs::write(base.join("a"), "two").unwrap();
+        import(&root, &base.join("backups"), &[save("PPSA01234", "sdimg_SAVE", false)], true, false, &Cancel::default(), &|_| {}).unwrap();
+        assert_eq!(files::read_text(root.join(ACCOUNT).join("PPSA01234/sdimg_SAVE")).unwrap(), "two");
+        assert_eq!(files::entries(base.join("backups")).unwrap().len(), kept.len());
         let missing = Import { source: base.join("nope"), ..save("PPSA05555", "X", false) };
         assert!(run(&[save("PPSA04444", "X", false), missing], false).is_err());
         assert!(!root.join(ACCOUNT).join("PPSA04444").exists());

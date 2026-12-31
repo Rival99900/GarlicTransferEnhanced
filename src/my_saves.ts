@@ -1165,6 +1165,7 @@ async function refreshMySaves(inventory?) {
   }
   keepLibraryScroll(renderMySaves);
   for (const warning of result.warnings || []) myLog(`Skipped invalid save metadata: ${warning}`);
+  document.dispatchEvent(new CustomEvent('garlic-library-changed'));
   return true;
 }
 

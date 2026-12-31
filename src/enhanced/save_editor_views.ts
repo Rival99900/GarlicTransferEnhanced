@@ -446,5 +446,32 @@
     return Object.assign(box, { redraw: draw });
   }
 
-  return { characterView, worldView, levelOf, levelRing, attributesOf };
+  // Function = Tips View
+  // What helps in the game itself: codes of the safes, puzzles, trophies.
+  function tipsView(document, ctx) {
+    const box = el(document, 'section', 'se-tips');
+    const search = el(document, 'input', 'se-search');
+    search.type = 'search';
+    search.placeholder = 'Search a place, a code, a trophy';
+    search.value = ctx.view.tipsFilter || '';
+    search.setAttribute('aria-label', search.placeholder);
+    const lists = el(document, 'div', 'se-tips-lists');
+    function draw() {
+      const wanted = search.value.trim().toLowerCase();
+      const shown = ctx.data.tips.map(({ title, lines }) => ({ title, lines: lines.filter(line => `${title} ${line.join(' ')}`.toLowerCase().includes(wanted)) })).filter(section => section.lines.length);
+      lists.replaceChildren(...shown.map(({ title, lines }) => {
+        const card = el(document, 'section', 'card');
+        const list = el(document, 'dl');
+        for (const [name, text] of lines) list.append(el(document, 'dt', '', name), el(document, 'dd', '', text));
+        card.append(el(document, 'h4', '', title), list);
+        return card;
+      }), ...(shown.length ? [] : [el(document, 'p', 'se-empty', 'Nothing with these words.')]));
+    }
+    search.addEventListener('input', () => { ctx.view.tipsFilter = search.value; draw(); });
+    box.append(el(document, 'p', 'se-tip', 'These answers give the solutions: look only at what you need.'), search, lists);
+    draw();
+    return box;
+  }
+
+  return { characterView, worldView, tipsView, levelOf, levelRing, attributesOf };
 });

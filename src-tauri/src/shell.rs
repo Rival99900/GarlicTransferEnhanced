@@ -110,7 +110,10 @@ impl Host for Shell {
         if let Some(start) = &pick.start {
             dialog = dialog.set_directory(start);
         }
-        for (name, extensions) in &pick.filters {
+        // "*" becomes "*.*", which hides the files without an extension everywhere but on Windows:
+        // there, every file is shown.
+        let every = pick.filters.iter().any(|(_, extensions)| extensions.is_empty());
+        for (name, extensions) in pick.filters.iter().filter(|_| cfg!(windows) || !every) {
             dialog = dialog.add_filter(name, if extensions.is_empty() { &["*"] } else { extensions });
         }
         let found = match (pick.folder, pick.multiple) {

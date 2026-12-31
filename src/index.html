@@ -698,6 +698,12 @@
           <p id="autoBackupHint" class="card-hint">When the selected, paired PS5 answers on the network and the app is idle, “Back Up All Saves” runs by itself, at most once a day. The copies it replaces are kept in the “Auto backups” folder of your saves folder (the last 3). Off by default; GarlicSaves must be working.</p>
         </div>
 
+        <div class="card" id="keepBackupsCard">
+          <h3>Copies before a change</h3>
+          <label class="checkbox"><input id="keepBackupsToggle" type="checkbox" data-keep-backups checked aria-describedby="keepBackupsHint"> Keep a copy of a save before it is changed</label>
+          <p id="keepBackupsHint" class="card-hint">For the Save Editor, and when a save is encrypted, re-signed or replaced. Turn it off to save space: the old file is then gone as soon as the new one is in place. The copy the app makes before it deletes a save on your PS5 is always kept.</p>
+        </div>
+
         <div class="card" id="settingsBackupCard">
           <h3>Move your settings to another PC</h3>
           <p class="card-hint">Saves the settings, the saved PSN accounts and your interface choices to a file you can import on another PC or after a reinstall. The GarlicSaves key, this PC's authorization and the PS5 pairings stay here: set them up again on the other PC.</p>

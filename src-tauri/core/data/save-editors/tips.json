@@ -1,0 +1,423 @@
+{
+ "resident-evil-requiem": [
+  {
+   "title": "Safes",
+   "lines": [
+    [
+     "Bar and Lounge",
+     "Left 10, Right 80, Left 30. Insanity: Right 20, Left 50, Right 30. Three Antique Coins."
+    ],
+    [
+     "Examination Room",
+     "Right 30, Left 10, Right 50. Insanity: Left 50, Right 30, Left 90. Three Antique Coins."
+    ],
+    [
+     "Basement of Rhodes Hill",
+     "Right 60, Left 40, Right 80. Insanity: Left 70, Right 50, Left 20. Raccoon Roundup map and handgun ammo."
+    ],
+    [
+     "ARK, Sterilization Chamber",
+     "Right 10, Left 90, Right 20. Insanity: Left 80, Right 50, Left 0. Med Injector and Molotov."
+    ],
+    [
+     "ARK, Monitor Control Room",
+     "Left 50, Right 60, Left 80. Insanity: Right 20, Left 0, Right 70. Med Injector and acid."
+    ],
+    [
+     "Waiting Room",
+     "This one is already open: two Antique Coins."
+    ]
+   ]
+  },
+  {
+   "title": "Puzzles",
+   "lines": [
+    [
+     "Chairman's Office box (West Wing, 2F)",
+     "Moon, Sun, Star, Moon. It gives the Moon Quartz."
+    ],
+    [
+     "Lead Researcher's Office box (East Wing, 2F)",
+     "Star, Sun, Moon, Sun. It gives the Sun Quartz."
+    ],
+    [
+     "Security Manager's Office box (East Wing, 1F)",
+     "Come with Emily: she opens it. It gives the Star Quartz."
+    ],
+    [
+     "Organ Transport Box (garage)",
+     "Turn it to its back: HAND, slider in the middle, button 5, button 2, then back to AUTO."
+    ],
+    [
+     "Double helix (VIP suite)",
+     "Turn the wine bottle near the entrance: the helix is inside. Put it in the lectern."
+    ],
+    [
+     "R.P.D. briefcase (S.T.A.R.S. office)",
+     "RRR. It gives the Power Shades charm."
+    ],
+    [
+     "Jojo's locker (West Office)",
+     "Its key is on the television of the Operations Room: climb on the pallets."
+    ],
+    [
+     "The Final Puzzle (after a first ending, 20,000 CP)",
+     "Keep Marie's Doll in Grace's item box. In a new game, once Emily is out of the basement, analyze the Severed Hand again, then bring Emily and the doll to the sun puzzle of the Lead Researcher's Office: Sun Sun Star, Sun Moon Star, Sun Moon Sun, Moon Star Moon."
+    ]
+   ]
+  },
+  {
+   "title": "Infinite ammo and trophies",
+   "lines": [
+    [
+     "Where the infinite ammo is",
+     "It belongs to the whole game, not to one slot. Open the save \"Records of the game\", use \"Infinite ammo and weapons that do not break\", send it to the console, then buy Infinite Ammo in Bonuses, Special Content, and turn it on in the options."
+    ],
+    [
+     "Why a huge magazine does not stay",
+     "The game cuts a magazine down to the size of the weapon when it loads a save. The Requiem holds 5 rounds."
+    ],
+    [
+     "Challenge trophies",
+     "Tick the challenges in the records of the game, load the save, then do one small thing that counts for a challenge."
+    ]
+   ]
+  }
+ ],
+ "resident-evil-2": [
+  {
+   "title": "Medallions of the police station",
+   "lines": [
+    [
+     "Lion statue (main hall)",
+     "First run: Lion, Branch, Bird. Second run: Crown, Torch, Bird."
+    ],
+    [
+     "Unicorn statue (Lounge)",
+     "First run: Fish, Scorpion, Jar. Second run: Twins, Scales, Snake."
+    ],
+    [
+     "Maiden statue (West Storage, 3F)",
+     "First run: Maiden, Bow, Snake. Second run: Ram, Harp, Bird."
+    ]
+   ]
+  },
+  {
+   "title": "Safes, lockers and desks",
+   "lines": [
+    [
+     "West Office safe (1F)",
+     "Left 9, Right 15, Left 7. A Hip Pouch."
+    ],
+    [
+     "Waiting Room safe (2F)",
+     "Left 6, Right 2, Left 11."
+    ],
+    [
+     "Treatment Pool safe (sewers)",
+     "Left 2, Right 12, Left 8."
+    ],
+    [
+     "Leon's desk (West Office)",
+     "NED on the left, MRG on the right."
+    ],
+    [
+     "Shower room locker (2F)",
+     "CAP."
+    ],
+    [
+     "Third floor locker",
+     "DCM."
+    ],
+    [
+     "Control Room locker (sewers)",
+     "SZF."
+    ],
+    [
+     "Safety Deposit Room",
+     "203 is a Hip Pouch. 102 gunpowder, 103 knife, 106 a film, 109 handgun ammo, 208 shells or flame rounds."
+    ],
+    [
+     "Portable safes",
+     "Their order changes in each game: press the buttons until the lights follow the clock."
+    ]
+   ]
+  },
+  {
+   "title": "Puzzles of the sewers and the laboratory",
+   "lines": [
+    [
+     "Chess plugs (Monitor Room)",
+     "First run: Bishop, Rook, Knight on the wall of the door, King, Queen, Pawn on the other. Second run: Queen, Bishop, King, then Knight, Rook, Pawn."
+    ],
+    [
+     "Herbicide",
+     "First run: Red, Green, Blue, Red, Green, Blue, Red, Green. Second run: start with Blue, then Red, Green, Blue, Red, Green, Blue, Red, Green."
+    ],
+    [
+     "Codes of the Greenhouse",
+     "The one of the ladder is on the trapdoor at the end of the room. The other one is under the trophy of the Lounge: turn it in your hands."
+    ]
+   ]
+  }
+ ],
+ "resident-evil-3": [
+  {
+   "title": "Codes",
+   "lines": [
+    [
+     "Downtown safe (across from the pharmacy)",
+     "Left 9, Right 3, Left 7. Without the update of the game: Left 9, Right 1, Left 8."
+    ],
+    [
+     "West Office safe (police station)",
+     "Left 9, Right 15, Left 7. A Hip Pouch."
+    ],
+    [
+     "Hospital safe (Nurses' Station, 2F)",
+     "Right 9, Left 3. Open it before Jill gets the vaccine."
+    ],
+    [
+     "Shower room locker",
+     "CAP."
+    ],
+    [
+     "Third floor locker",
+     "DCM."
+    ]
+   ]
+  },
+  {
+   "title": "Puzzles",
+   "lines": [
+    [
+     "Subway route",
+     "RE 01, FA 02, RA 03, SA 02, FO 01."
+    ],
+    [
+     "Vaccine of NEST 2",
+     "Middle, High, Low, from the left to the right."
+    ],
+    [
+     "Clock of the station",
+     "The three jewels are in fancy boxes: open them from the inventory. The first one gives a grenade, the second a shotgun stock, the third a Hip Pouch."
+    ]
+   ]
+  }
+ ],
+ "resident-evil-4": [
+  {
+   "title": "Puzzles, chapter by chapter",
+   "lines": [
+    [
+     "Chapter 2, cabinet of the chief's manor",
+     "Crops, Pig, Baby. The crystal ball is inside: turn it until the insignia appears."
+    ],
+    [
+     "Chapter 4, hexagon pieces of the lake",
+     "Assisted and Standard: left disc once, top disc once. Hardcore and Professional: right twice, left twice, top once. Save before."
+    ],
+    [
+     "Chapter 4, shrines of the caves",
+     "Press the symbols painted in yellow on the walls of each cave."
+    ],
+    [
+     "Chapter 4, window of the church",
+     "Put the blue dial in, line up the green first, then the red and the blue, right on the insignia."
+    ],
+    [
+     "Chapter 7, swords of the Treasury",
+     "Iron, Golden, Bloodied, Rusted, from the left to the right."
+    ],
+    [
+     "Chapter 8, lithograph stones",
+     "Left: orange helmet on a hexagon. Top: orange shield on a square. Right: blue sword on a square. Bottom: blue armor on a hexagon."
+    ],
+    [
+     "Chapter 9, dining hall",
+     "Ashley on the second chair on the right, Leon on the last one on the left, next to the portraits."
+    ],
+    [
+     "Chapter 9, clocks of the library",
+     "11:04 in Assisted and Standard, 7:00 in Hardcore and Professional."
+    ],
+    [
+     "Chapter 9, lamps of the mausoleum",
+     "Half moon on the left, star on the right, full moon at the top."
+    ]
+   ]
+  },
+  {
+   "title": "Separate Ways",
+   "lines": [
+    [
+     "Lithograph stones of the tower",
+     "North: red square. West: red hexagon. East: blue square. South: blue hexagon."
+    ],
+    [
+     "Shields of the bindery",
+     "Bottom row, first. Top row, fourth. Bottom row, fifth."
+    ],
+    [
+     "Lock with the insects",
+     "Beetle, cow skull, lizard."
+    ],
+    [
+     "Keypads of chapter 6",
+     "148, 237, 430. In Professional: 116, 906, 769."
+    ]
+   ]
+  }
+ ],
+ "resident-evil-hd": [
+  {
+   "title": "Mansion",
+   "lines": [
+    [
+     "Statues with helmets (2F)",
+     "Push the far one on the right, the near one on the left, then the near one on the right, and press the button."
+    ],
+    [
+     "Gallery (1F)",
+     "The picture nearest to the door in orange, the nearest one around the corner in green, the one on its left in purple, then the button under the portrait."
+    ],
+    [
+     "Room of the plant",
+     "Put the herbicide in the pump, then turn the tap to red."
+    ],
+    [
+     "Dining room clock",
+     "Put the gold emblem in it, and turn the big hand twice."
+    ],
+    [
+     "Tiger statue",
+     "The blue gem gives shells, the yellow one an MO Disk."
+    ],
+    [
+     "Bee specimens (2F)",
+     "The real bee among the insects, the lure bee with the hook among the lures, then the button: the Wind Crest."
+    ]
+   ]
+  },
+  {
+   "title": "Outside, residence and laboratory",
+   "lines": [
+    [
+     "Weather vanes",
+     "West for the first, North for the second."
+    ],
+    [
+     "Magnum of the graves",
+     "Wind Crest on the grave on the right, then the Sun, Moon and Star ones on the left."
+    ],
+    [
+     "Panel of the chemical room",
+     "Red 3, Orange 5, Green 6."
+    ],
+    [
+     "V-JOLT (Jill)",
+     "Water and 3, that and 6. Water and 6, both together, then 3."
+    ],
+    [
+     "Red book of room 003",
+     "Swap 1 and 4, 2 and 6, 3 and 7."
+    ],
+    [
+     "Cylinder of the mine",
+     "Buttons 4, 2, 3, 1."
+    ],
+    [
+     "Computer of the laboratory",
+     "John, then Ada. For the level B2: Cell."
+    ],
+    [
+     "Panel of the visual data room",
+     "8462."
+    ]
+   ]
+  }
+ ],
+ "devil-may-cry-5": [
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Trophies of the ranks and the difficulties",
+     "Use \"Every mission with an S rank\", then finish one short mission yourself: the game counts when a mission ends."
+    ],
+    [
+     "Secret missions",
+     "There are twelve. The button unlocks them all, and each one can be played again from the menu."
+    ]
+   ]
+  }
+ ],
+ "monster-hunter-rise": [
+  {
+   "title": "Ranks and trophies",
+   "lines": [
+    [
+     "Why a rank comes back to 1",
+     "The Master Rank and the Anomaly level have a cap that goes up with the urgent quests of Sunbreak. Use \"Every quest done\" with the ranks, or do the urgent quests."
+    ],
+    [
+     "Weapons by rarity",
+     "In Add items, choose a weapon, then a rarity. 1 to 7 are in the base game, 8 to 10 need Sunbreak."
+    ],
+    [
+     "Trophies of the hunts",
+     "The game gives them at the end of a quest: do one after you load the edited save."
+    ]
+   ]
+  }
+ ],
+ "palworld": [
+  {
+   "title": "Good to know",
+   "lines": [
+    [
+     "Levels above 80",
+     "The game itself stops at 80. A Pal or a player above it keeps the level of the save, and does not gain experience."
+    ],
+    [
+     "Two ways to be safe",
+     "Close the world before you send its save, and keep the backup of the first edit."
+    ]
+   ]
+  }
+ ],
+ "forza-horizon-5": [
+  {
+   "title": "Good to know",
+   "lines": [
+    [
+     "Which file",
+     "profiledata, in PS5SaveDirectory1, ps5savedirectory, userprofiledata. The folder of the save works too."
+    ],
+    [
+     "Level 3,000",
+     "It takes about two billion points of experience: use the button, 99,999,999 points only give the level 689."
+    ],
+    [
+     "Free cars",
+     "They come one by one in the garage: each one is announced in the game."
+    ]
+   ]
+  }
+ ],
+ "pixeljunk-monsters-2": [
+  {
+   "title": "Good to know",
+   "lines": [
+    [
+     "Nothing changed in the game?",
+     "Close the game completely before you send the save, and load it before you play: a game that is open writes its own save again."
+    ],
+    [
+     "A new save",
+     "Use \"Every stage open\" and \"Every tower and fruit\" first, then come back for the pages of each difficulty."
+    ]
+   ]
+  }
+ ]
+}

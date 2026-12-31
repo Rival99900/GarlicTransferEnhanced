@@ -8,11 +8,11 @@ use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
 pub const WORKER_KEY_REVISION: f64 = 2.0;
-const FIELDS: [&str; 28] = [
+const FIELDS: [&str; 29] = [
     "useRemoteOracle", "serverUrl", "proxyUrl", "workerKey", "workerKeyRevision", "oracleHost", "oraclePort",
     "interface", "hardware", "output", "metadata", "assets", "userId", "titleId", "entryId", "userName", "sourcePort",
     "dataPort", "discoveryPort", "preferIpv6", "rememberPairing", "uploadDisplayName", "uiLayout", "jbFirmwareLimit",
-    "uiLanguage", "installationId", "authorizedUser", "youtubeMode",
+    "uiLanguage", "installationId", "authorizedUser", "youtubeMode", "keepBackups",
 ];
 
 pub struct Settings {
@@ -100,6 +100,7 @@ impl Settings {
             "installationId": credential("installationId"),
             "authorizedUser": credential("authorizedUser"),
             "youtubeMode": stored.key("youtubeMode").text() == "true",
+            "keepBackups": stored.key("keepBackups").text() != "false",
         }))
     }
 
@@ -130,7 +131,7 @@ impl Settings {
                 "workerKeyRevision" => "2".into(),
                 "preferIpv6" => "auto".into(),
                 "interface" => match settings.key(field) { Value::Null => previous[field].string(), value => value.string() },
-                "rememberPairing" => match settings.key(field) {
+                "rememberPairing" | "keepBackups" => match settings.key(field) {
                     Value::Null => previous[field].string(),
                     value => value.truthy().to_string(),
                 },
@@ -169,7 +170,8 @@ mod tests {
         let settings = Settings::new(folder.join("config.ini"), folder.join("saves"));
         let first = settings.load().unwrap();
         assert_eq!(first["sourcePort"], 1004);
-        assert_eq!(first["useRemoteOracle"], true);
+        assert_eq!((first["useRemoteOracle"].clone(), first["keepBackups"].clone()), (true.into(), true.into()));
+        settings.change(json!({ "keepBackups": false })).unwrap();
         settings.change(json!({ "workerKey": "key", "installationId": "one", "useRemoteOracle": false, "oraclePort": 9100,
             "proxyUrl": "127.0.0.1:7890", "uiLanguage": "fr", "uiLayout": "Not A Skin" })).unwrap();
         let saved = settings.load().unwrap();
@@ -180,6 +182,7 @@ mod tests {
         assert_eq!(saved["proxyUrl"], "http://127.0.0.1:7890");
         assert_eq!(saved["uiLanguage"], "fr");
         assert_eq!(saved["uiLayout"], "classic");
+        assert_eq!(saved["keepBackups"], false, "the other settings leave it as it was");
         assert!(settings.change(json!({ "jbFirmwareLimit": "13" })).is_err());
         assert!(settings.change(json!({ "youtubeMode": "yes" })).is_err());
         files::remove_tree(&folder).unwrap();
