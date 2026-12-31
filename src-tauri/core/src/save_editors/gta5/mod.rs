@@ -40,6 +40,8 @@ const BIGGEST: u64 = 16 << 20;
 const WHO: [&str; 3] = ["Michael", "Franklin", "Trevor"];
 /// The story of the game, under the root of the document.
 const SCRIPT: [u32; 3] = [0x4B04_1FD7, 0x7771_4C97, 0x412D_DFE6];
+/// What its second part is called since the update of August 2024, and on PS5.
+const NEWER: u32 = 0xB08F_5BE3;
 
 pub fn is_save(name: &str) -> bool {
     name.len() == 9 && name.get(..5).is_some_and(|start| start.eq_ignore_ascii_case("SGTA5")) && name.as_bytes()[5..].iter().all(u8::is_ascii_digit)
@@ -106,7 +108,7 @@ impl Save {
         }
         let mut take = |name: &[u8; 4]| found.iter_mut().find(|block| &block.0 == name).map(|block| if name == b"PSIN" { std::mem::take(&mut block.1) } else { block.1.clone() }).ok_or_else(|| Error::new("A part of this save is missing."));
         let pso = Pso::open(take(b"PSIN")?, &take(b"PMAP")?, &take(b"PSCH")?)?;
-        let script = pso.path(&pso.root(), &SCRIPT).ok_or_else(|| Error::new("The story of this save was not found."))?;
+        let script = pso.path(&pso.root(), &SCRIPT).or_else(|| pso.path(&pso.root(), &[SCRIPT[0], NEWER, SCRIPT[2]])).ok_or_else(|| Error::new("The story of this save was not found."))?;
         let [whole, decimal, long] = [("SP0_TOTAL_CASH", 8), ("TOTAL_PROGRESS_MADE", 8), ("SP0_TOTAL_PLAYING_TIME", 12)].map(|(anchor, step)| Stats::find(&pso, anchor, step));
         Ok(Self { head: file[..start].to_vec(), blocks: found, rest: body[at..].to_vec(), sealed: open.is_none(), whole: whole?, decimal: decimal?, long: long?, pso, script })
     }
@@ -233,7 +235,9 @@ mod tests {
 
     /// A document with only what the editor needs: the story, the armour of the
     /// three characters, and the statistics.
-    fn made() -> Vec<u8> {
+    fn made() -> Vec<u8> { made_with(SCRIPT[1]) }
+
+    fn made_with(second: u32) -> Vec<u8> {
         let (mut psin, mut parts) = (vec![0u8; 8], Vec::new());
         let mut part = |kind: u32, data: Vec<u8>| { parts.push((kind, psin.len() + 8, data.len())); psin.extend(data); };
         let armour: Vec<u8> = [10u32, 20, 30].iter().flat_map(|value| value.to_be_bytes()).collect();
@@ -246,7 +250,7 @@ mod tests {
         let mut pmap = vec![0, 0, 0, 1, 0, parts.len() as u8, 0x70, 0x70];
         for (kind, at, size) in parts { for value in [kind, at as u32, 0, size as u32] { pmap.extend(value.to_be_bytes()) } }
         // Three structures in one another, then the one of the characters, which is a list of three numbers.
-        let kinds: [&[(u32, [u8; 4], u32)]; 5] = [&[(SCRIPT[0], [0x0C, 0, 0, 0], 2)], &[(SCRIPT[1], [0x0C, 0, 0, 0], 3)], &[(SCRIPT[2], [0x0C, 0, 0, 0], 4)], &[(0x6228_52C8, [0x0C, 0, 0, 0], 5)], &[(0x100, [5, 0, 0, 0], 0), (0x9CDB_82CB, [0x0D, 1, 0, 0], 3 << 16)]];
+        let kinds: [&[(u32, [u8; 4], u32)]; 5] = [&[(SCRIPT[0], [0x0C, 0, 0, 0], 2)], &[(second, [0x0C, 0, 0, 0], 3)], &[(SCRIPT[2], [0x0C, 0, 0, 0], 4)], &[(0x6228_52C8, [0x0C, 0, 0, 0], 5)], &[(0x100, [5, 0, 0, 0], 0), (0x9CDB_82CB, [0x0D, 1, 0, 0], 3 << 16)]];
         let (mut index, mut body) = (Vec::new(), Vec::new());
         for (number, fields) in kinds.iter().enumerate() {
             index.extend((number as u32 + 1).to_be_bytes());
@@ -290,6 +294,9 @@ mod tests {
         apply(&file, &json!({ "character": "world", "panels": { "file": { "sealed": 0 } } })).unwrap();
         assert_eq!(files::read(&file).unwrap(), after);
         assert!(Save::from(&after[..after.len() - 0x800]).is_err() && Save::from(&[0; 0x2000]).is_err());
+        // The PS5 has another name for one part of the story.
+        std::fs::write(&file, made_with(NEWER)).unwrap();
+        assert_eq!(inspect(&folder).unwrap()["characters"].as_array().unwrap().len(), 4);
         std::fs::remove_dir_all(folder).unwrap();
     }
 

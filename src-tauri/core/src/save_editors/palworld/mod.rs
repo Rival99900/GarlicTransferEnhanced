@@ -145,6 +145,8 @@ fn experience(list: &str, level: i64) -> i64 {
 }
 
 const HIGHEST: i64 = 80;
+/// What the byte of a level holds: modded Pals and players go above the level 80 of the game.
+const LEVEL_MOST: i64 = 255;
 /// The level every version of the PS5 game reaches.
 const SAFE: i64 = 55;
 
@@ -439,7 +441,7 @@ fn sheet(name: &str, player: &Save, level: &Save, world: &World) -> Result<Sheet
             if key_number(key, "PlayerUId") != Some(uid) { continue }
             if !values.text("NickName").is_empty() { sheet.name = values.text("NickName").into() }
             let now = whole(values, "Level").max(1);
-            sheet.fields.push(noted(level_field(now), "Your version of the game has its own highest level: 55 for the oldest ones."));
+            sheet.fields.push(noted(level_field(now), "Your version of the game has its own highest level: 55 for the oldest ones, 80 now. Above it (255 at most) is for modded saves."));
             let left = whole(values, "UnusedStatusPoint");
             sheet.fields.push(labeled(field("unused", left, "Status points", 0, POINTS_MOST.max(left)), "To spend"));
             for (list, group) in STATUS_LISTS {
@@ -471,7 +473,7 @@ fn sheet(name: &str, player: &Save, level: &Save, world: &World) -> Result<Sheet
 
 const STATUS_LISTS: [(&str, &str); 2] = [("GotStatusPointList", "Status points"), ("GotExStatusPointList", "Elixirs")];
 
-fn level_field(now: i64) -> Value { labeled(field("level", now, "Player", 1, HIGHEST.max(now)), "Level") }
+fn level_field(now: i64) -> Value { labeled(field("level", now, "Player", 1, LEVEL_MOST), "Level") }
 
 /// A bag, a chest: where it is, its name, and what it accepts.
 pub struct Kept { pub place: Option<usize>, pub label: String, pub takes: bool, pub keys: bool }
@@ -718,7 +720,7 @@ fn change_player(level: &mut Save, uid: Guid, changes: &Value, done: &mut Vec<St
         for (key, value) in &fields {
             match key.split_once(':') {
                 None if *key == "level" => {
-                    let level = clamp(value, 1, HIGHEST.max(whole(values, "Level")), "Level")?;
+                    let level = clamp(value, 1, LEVEL_MOST, "Level")?;
                     set_level(values, level, "experience");
                     done.push(format!("Level = {level}"));
                 }
@@ -975,6 +977,9 @@ mod tests {
         let Some(Data::Map(groups)) = world_of(&level).unwrap().get("GroupSaveDataMap") else { panic!() };
         let Data::Props(guild) = &groups[0].1 else { panic!() };
         assert_eq!((raw(guild).unwrap().u32(23), raw(guild).unwrap().len()), (Ok(3), 27 + 96 + 5));
+        // A modded level goes up to 255, and is read back as it is.
+        apply(&folder, &json!({ "character": before[0]["id"], "creatures": { list[1]["id"].text(): { "level": 255 } } })).unwrap();
+        assert_eq!(read()[0]["creatures"]["list"][1]["level"], 255);
         // One place was left: the box is full now.
         assert!(apply(&folder, &json!({ "character": before[0]["id"], "copies": [{ "from": list[1]["id"], "to": "palbox" }] })).unwrap_err().message.contains("full"));
         for wrong in [json!({ "passives": ["Nothing"] }), json!({ "kind": "Nobody" }), json!({ "level": 900 })] { assert!(apply(&folder, &json!({ "character": before[0]["id"], "creatures": { list[1]["id"].text(): wrong } })).is_err()); }

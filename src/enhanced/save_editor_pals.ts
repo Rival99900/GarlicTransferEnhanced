@@ -112,6 +112,7 @@
   const builtIn = data => [
     { name: 'Perfect fighter', fixed: true, values: perfect(data) }, { name: 'Perfect worker', fixed: true, values: perfect(data, true) },
     { name: 'Fastest mount', fixed: true, values: { ...perfect(data), passives: ['Legend', 'MoveSpeed_up_3', 'MoveSpeed_up_2', 'Stamina_Up_3'].filter(id => rowOf(data, 'passives', id)) } },
+    { name: `Level ${data.creatures.most} (modded)`, fixed: true, values: { ...perfect(data), level: data.creatures.most } },
   ];
 
   // The models of the player stay on this computer.
@@ -365,7 +366,7 @@
       const line = (label, node, changed) => { const one = el(document, 'div', 'se-field'); one.append(el(document, 'span', 'se-field-label', label), node); one.classList.toggle('se-changed', changed); return one; };
       const gender = select(document, GENDERS, String(now.gender), 'Gender');
       gender.addEventListener('change', () => put('Gender', [pal], { gender: Number(gender.value) }));
-      identity.append(line('Level', stepper(document, { value: now.level, min: 1, max: data.creatures.highest, label: 'Level', onChange: value => typed({ level: Number(value) || 1 }), shortcuts: [['Max', data.creatures.highest]] }), !same(now.level, pal.level)),
+      identity.append(line('Level', stepper(document, { value: now.level, min: 1, max: data.creatures.most, label: 'Level', onChange: value => typed({ level: Number(value) || 1 }), shortcuts: [[`${data.creatures.highest}`, data.creatures.highest], [`${data.creatures.most}`, data.creatures.most]] }), !same(now.level, pal.level)),
         line('Gender', gender, !same(now.gender, pal.gender)));
       if (row) identity.append(line('Species', species.box, !same(now.kind, pal.kind)));
       const flags = el(document, 'div', 'se-pal-toggles');

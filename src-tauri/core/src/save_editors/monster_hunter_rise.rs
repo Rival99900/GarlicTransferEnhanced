@@ -3,7 +3,8 @@
 //! GarlicTransfer Enhanced's own editor, on the RE Engine reader of the app. The
 //! names of the classes come from mhrise-save-editor by ChevalGrand (MIT), and
 //! the numbers of the items, the weapons and the armors from the tables of the
-//! game listed by MHR-Editor (Synthlight).
+//! game listed by MHR-Editor (Synthlight). The rarities come from the game data
+//! of mhrice (wwylele, Apache-2.0), read in MHRice_Wrangler (NoswalDev, MIT).
 use super::common::*;
 use super::resident_evil::engine::{Cipher, Class, Data, Save};
 use super::resident_evil::{data_files, slot_number};
@@ -41,6 +42,16 @@ const ARMORS: [&str; 5] = ["Head armor", "Chest armor", "Arm armor", "Waist armo
 /// (name in the save, label, highest, copy on the guild card)
 const RANKS: [(&str, &str, i64, &str); 3] = [("_HunterRank", "Hunter Rank", 999, "HunterRank"), ("_MasterRank", "Master Rank", 999, "_MasterRank"), ("_MysteryResearchLevel", "Anomaly Research Level", 300, "LaboLv")];
 
+/// The steps of the story: (class, its lists of bits). The caps of the ranks come from there: the
+/// Master Rank stays at 1 while the quests that open Sunbreak are not done.
+const QUESTS: &str = "snow.progress.quest.ProgressQuestSaveData";
+const QUEST_LISTS: [&str; 3] = ["_QuestOpenFlag", "_QuestClearFlag", "_QuestCheckFlag"];
+const EVENTS: &str = "snow.progress.ProgressEventFlagSaveData";
+/// What the guild card says is open.
+const OPENED: [&str; 8] = ["isMRRelease", "isMRDisp", "isServantQuestUnlocked", "isMysteryQuestUnlocked", "isSpecialMysteryUnlocked", "isEndContentsUnlocked", "isCustomWeaponEditUnlocked", "isOtomoSecretUnlocked"];
+/// The names and the ranks on the list of the hunters.
+const LISTED: u32 = 0x3b65_d999;
+
 /// The things a hunter runs out of first, by their names.
 const HUNT: [&str; 22] = ["Mega Potion", "Max Potion", "Ancient Potion", "Mega Nutrients", "Energy Drink", "Dash Juice", "Mega Demondrug", "Mega Armorskin", "Might Seed", "Adamant Seed", "Demon Powder", "Hardshell Powder", "Lifepowder", "Large Barrel Bomb", "Mega Barrel Bomb", "Shock Trap", "Pitfall Trap", "Tranq Bomb", "Farcaster", "Flash Bomb", "Whetfish Fin+", "Honey"];
 
@@ -64,6 +75,24 @@ fn read(file: &Path) -> Result<Save> {
     Ok(save)
 }
 
+/// The bits of the story: every quest, then every scene.
+fn story(save: &mut Save, change: &mut dyn FnMut(&mut Data)) -> bool {
+    let mut found = false;
+    if let Some(quests) = save.find_mut(QUESTS) {
+        for name in QUEST_LISTS {
+            for word in quests.class_mut(name).and_then(|bits| bits.list_mut("_Flag")).into_iter().flatten() { found = true; change(word) }
+        }
+    }
+    for word in save.find_mut(EVENTS).and_then(|events| events.list_mut("_Flag")).into_iter().flatten() { change(word) }
+    found
+}
+
+/// Everything that can be done is done.
+fn finished(save: &Save) -> Option<bool> {
+    let words = save.find(QUESTS)?.class("_QuestClearFlag")?.list("_Flag");
+    (!words.is_empty()).then(|| words.iter().all(|word| word.int() as u32 == u32::MAX))
+}
+
 /// The number and the quantity of a line of the item box.
 fn line(item: &Class) -> Option<(i64, i64)> {
     let count = item.class("_ItemCount")?;
@@ -81,8 +110,11 @@ fn sheet(save: &Save, file: &str, place: i64) -> Sheet {
     if let Some(progress) = save.find(PROGRESS) {
         for (key, label, high, _) in RANKS {
             let value = progress.int(key);
-            sheet.fields.push(noted(labeled(field(key, value, "Ranks", 1.min(value), high.max(value)), label), "The game brings it back down while the urgent quests before it are not done."));
+            sheet.fields.push(noted(labeled(field(key, value, "Ranks", 1.min(value), high.max(value)), label), "The game keeps it at its cap until the urgent quests before it are done: turn on Every quest done in Unlocks too. The Master Rank and the Anomaly levels need the Sunbreak expansion."));
         }
+    }
+    if let Some(done) = finished(save) {
+        sheet.panels.push(panel("story", "Quests and story", vec![toggle("quests", "Every quest done, with the scenes and the urgent quests (it cannot be undone)", done)], "It lifts the caps of the Hunter Rank, the Master Rank and the Anomaly level. New in this version and not tried in the game yet: keep the backup."));
     }
     let (table, mut foreign) = (names(), Vec::new());
     if let Some(items) = save.find(ITEMS) {
@@ -124,6 +156,21 @@ fn sheet(save: &Save, file: &str, place: i64) -> Sheet {
     sheet.button("god", "Never run out in a hunt", "shield", "9,500 of the best healing, stamina, attack and defense items, traps and bombs. The game has no health in the save: this is the closest to a god mode.", json!({ "add": hunt }));
     let all = missing(&|_| true);
     sheet.button("items", "Every item and material", "ore", "9,500 of everything the box can hold, what you own included: each weapon and armor can then be made. Some are for events.", json!({ "add": all, "quantities": full }));
+    let armory = |rarity: i64, categories: &[&str]| -> Vec<Value> {
+        table.rows().filter(|(category, _)| categories.contains(category)).flat_map(|(category, rows)| rows.iter().map(move |row| (category, row)))
+            .filter(|(_, row)| row[2] == rarity).map(|(category, row)| json!({ "id": row[0], "name": row[1], "category": category, "copies": 1 })).collect()
+    };
+    let free = save.find(EQUIPMENT).map_or(0, |equipment| equipment.classes(BOX_EQUIPMENT).filter(|piece| piece.int("_IdType") == 0).count());
+    for (id, name, icon, rarity, categories) in [("weapons", "Every rarity 10 weapon", "sword", 10, &WEAPONS[..]), ("armors", "Every rarity 10 armor", "shield", 10, &ARMORS), ("weapons7", "Every rarity 7 weapon", "sword", 7, &WEAPONS)] {
+        let add = armory(rarity, categories);
+        if add.len() >= free { continue }
+        let expansion = if rarity > 7 { "They need the Sunbreak expansion." } else { "The best ones of the game without Sunbreak." };
+        sheet.button(id, name, icon, &format!("{} pieces in the equipment box, which still has room for {free}. {expansion} For another rarity, use Add items.", add.len()), json!({ "add": add }));
+    }
+    let ranks = sheet.below(&RANKS.map(|(key, _, high, _)| (key, high)));
+    if finished(save) == Some(false) {
+        sheet.button("everything", "Highest ranks and every quest", "trophy", "Hunter Rank 999, Master Rank 999, Anomaly level 300, and every quest done so that the game keeps them. Not tried in the game yet.", json!({ "fields": ranks, "panels": { "story": { "quests": 1 } } }));
+    }
     sheet
 }
 
@@ -168,8 +215,22 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
         let rank = RANKS.iter().find(|rank| rank.0 == key);
         let value = clamp(value, 0, rank.map_or(RICH, |rank| rank.2).max(place.int(name)), label)?;
         place.set(name, value);
-        if let (Some(rank), Some(card)) = (rank, save.find_mut(CARD)) { card.set(rank.3, value) }
+        if let Some(rank) = rank {
+            if let Some(card) = save.find_mut(CARD) {
+                card.set(rank.3, value);
+                if key != "_HunterRank" && value > 1 { for name in &OPENED[..2] { card.set(name, 1) } }
+            }
+            // The same ranks are on the list of the hunters.
+            for root in &mut save.roots {
+                if let Some(shown) = root.data.class_mut().and_then(|root| root.at_mut(LISTED)).and_then(Data::class_mut) { shown.set(name, value) }
+            }
+        }
         done.push(format!("{label} = {value}"));
+    }
+    if each(changes.key("panels"), "story").any(|(_, value)| on(value)) {
+        if !story(&mut save, &mut |word| word.set_int(u32::MAX.into())) { bail!("This hunter has no list of quests.") }
+        if let Some(card) = save.find_mut(CARD) { for name in OPENED { card.set(name, 1) } }
+        done.push("Every quest and scene done".into());
     }
     let removed: Vec<(String, Value)> = list(changes, "remove").iter().map(|at| (at.string(), 0.into())).collect();
     let quantities: Vec<(String, Value)> = each(changes, "quantities").map(|(at, value)| (at.to_string(), value.clone())).chain(removed).collect();
@@ -229,7 +290,9 @@ mod tests {
             ("gear", Data::Class(Class::new(EQUIPMENT, vec![(BOX_EQUIPMENT, classes(vec![piece(1, 0x0810_0000), piece(0, 0)]))]))),
         ]);
         let progress = Class::new(PROGRESS, vec![("_HunterRank", signed(1)), ("_MasterRank", signed(1)), ("_MysteryResearchLevel", signed(1))]);
-        Save::new(Cipher::Plain, vec![Field { name: name("a"), data: Data::Class(Class::new("root", vec![("boxes", Data::Class(boxes))])) }, Field { name: name("b"), data: Data::Class(progress) }]).write().unwrap()
+        let words = |count: usize| Data::List(super::super::resident_evil::engine::List { kind: 8, size: 4, classes: false, hashes: None, items: vec![unsigned(0); count] });
+        let quests = Class::new(QUESTS, QUEST_LISTS.map(|list| (list, Data::Class(Class::new("snow.BitSetFlagNoEnum", vec![("_Flag", words(32))])))).into());
+        Save::new(Cipher::Plain, vec![Field { name: name("a"), data: Data::Class(Class::new("root", vec![("boxes", Data::Class(boxes))])) }, Field { name: name("b"), data: Data::Class(progress) }, Field { name: name("c"), data: Data::Class(quests) }]).write().unwrap()
     }
 
     #[test]
@@ -239,6 +302,7 @@ mod tests {
         let hunter = inspect(&folder).unwrap()["characters"][0].clone();
         assert_eq!((hunter["place"].as_str(), hunter["fields"][0]["value"].as_i64()), (Some("Slot 2"), Some(1500)));
         let bow = catalog()["Bows"][0].clone();
+        assert_eq!(bow["rarity"], 3);
         let change = |changes: Value| apply(&folder, &crate::js::merge(&changes, json!({ "character": "data002Slot.bin" })));
         change(json!({ "fields": { "zenny": RICH, "_HunterRank": 100 }, "quantities": { "item:0": 50 }, "add": [{ "id": 0x0410_0003, "category": "Items", "quantity": 20 }, { "id": bow["id"], "category": "Bows" }] })).unwrap();
         let hunter = inspect(&folder).unwrap()["characters"][0].clone();
@@ -259,5 +323,12 @@ mod tests {
         assert!(crate::js::list(&button("items")["add"]).iter().all(|item| item["id"].as_i64().unwrap() >> 16 == 0x410 && item["quantity"] == FULL));
         change(button("repair")).unwrap();
         assert!(crate::js::list(&inspect(&folder).unwrap()["characters"][0]["presets"]).iter().all(|preset| preset["id"] != "repair"));
+        // The caps of the ranks go away with the quests.
+        let shown = inspect(&folder).unwrap()["characters"][0].clone();
+        assert_eq!(shown["panels"][0]["entries"][0]["value"], 0);
+        let every = crate::js::list(&shown["presets"]).iter().find(|preset| preset["id"] == "everything").unwrap()["changes"].clone();
+        change(every).unwrap();
+        let shown = inspect(&folder).unwrap()["characters"][0].clone();
+        assert_eq!((shown["panels"][0]["entries"][0]["value"].as_i64(), shown["fields"][3]["value"].as_i64()), (Some(1), Some(999)));
     }
 }

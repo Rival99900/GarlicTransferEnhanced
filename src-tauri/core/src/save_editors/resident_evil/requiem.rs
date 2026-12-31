@@ -30,6 +30,15 @@ const NOTHING: i64 = -1;
 /// The melee weapons wear out: their "ammunition" is their durability.
 const WEAR: u32 = 2_408_676_768;
 
+/// The most a stack keeps: 99 coins stay in the item box, 999 of them were gone at the next load.
+const SAFE: i64 = 99;
+const STACK_MAX: i64 = 999;
+/// Enough for the longest game, in stacks the box keeps.
+const RESERVE: i64 = 5;
+/// A bar above this belongs to someone who cannot be hurt.
+const STRONGEST: i64 = 100_000;
+const RANKS: &str = "app.RankManager.SlotSaveObject";
+
 // ── Numbers ──
 
 fn timer(save: &Save, name: &str) -> Option<i64> {
@@ -73,6 +82,32 @@ fn set_health(save: &mut Save, leon: bool, value: i64) {
             }
         }
     }
+}
+
+/// The health bars of the enemies this save has already placed, the bosses included. The people
+/// who cannot be hurt have a million.
+fn enemies(save: &Save) -> impl Iterator<Item = &Class> {
+    save.find(CHARACTERS).into_iter().flat_map(|class| class.classes("_CharacterSaves")).filter(|character| is_enemy(character))
+        .flat_map(|character| character.classes("_StructureDatas")).filter(|part| part.is(POINTS) && alive(part))
+}
+
+fn is_enemy(character: &Class) -> bool {
+    !character.classes("_StructureDatas").any(|part| part.is("app.structure.PlayerAbilityStructureData"))
+}
+
+fn alive(points: &Class) -> bool { (1..STRONGEST).contains(&points.int("_CurrentHP")) }
+
+/// One hit is enough, and the game stops making the next ones stronger.
+fn weaken(save: &mut Save) -> usize {
+    let mut weak = 0;
+    for character in save.find_mut(CHARACTERS).into_iter().flat_map(|class| class.classes_mut("_CharacterSaves")).filter(|character| is_enemy(character)) {
+        for points in character.classes_mut("_StructureDatas").filter(|part| part.is(POINTS) && alive(part)) {
+            points.set("_CurrentHP", 1);
+            weak += 1;
+        }
+    }
+    for rank in save.find_mut(RANKS).into_iter().flat_map(|class| class.classes_mut("_RankProfileSaves")) { rank.set("_RankPoints", 0) }
+    weak
 }
 
 macro_rules! number {
@@ -148,9 +183,9 @@ fn shown_item(at: String, item: &Class, note: &str, place: &str, worn: bool, loo
     let ammo = rounds(item);
     let knife = ammo.is_some_and(|ammo| ammo.int("_ItemIDHash") == i64::from(WEAR));
     let stock = !matches!(category, "Key items" | "Weapon parts and charms" | "Weapons" | "Body armor");
-    json!({ "ref": at, "name": name_of(item), "category": category, "quantity": ammo.map_or_else(|| item.int("_Stock"), |ammo| ammo.int("_Stock")), "max": QUANTITY_MAX, "editable": true,
+    json!({ "ref": at, "name": name_of(item), "category": category, "quantity": ammo.map_or_else(|| item.int("_Stock"), |ammo| ammo.int("_Stock")), "max": if ammo.is_some() { QUANTITY_MAX } else { STACK_MAX.max(item.int("_Stock")) }, "editable": true,
         "removable": !worn && loose, "movable": !worn && loose && place == BAG && note == "Grace", "replaceable": loose, "place": place, "worn": worn, "note": if worn { format!("{note}, equipped") } else { note.into() },
-        "gun": ammo.is_some(), "stack": ammo.is_none() && stock && category != "Special items", "quantityLabel": if knife { "Durability" } else if ammo.is_some() { "Rounds in the magazine" } else { "Quantity" } })
+        "gun": ammo.is_some(), "size": known.as_ref().map_or(0, |known| number(known.row, 3)), "stack": ammo.is_none() && stock && category != "Special items", "quantityLabel": if knife { "Durability" } else if ammo.is_some() { "Rounds in the magazine" } else { "Quantity" } })
 }
 
 fn new_item(category: &str, row: &Value, count: i64, position: Data) -> Class {
@@ -251,8 +286,8 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
         done.push(replaced(&old, &plain(row[1].text())));
     }
     for (at, value) in each(changes, "quantities") {
-        let value = clamp(value, 0, QUANTITY_MAX, "Quantity")?;
         let item = item_at(save, at)?;
+        let value = clamp(value, 0, if rounds(item).is_none() { STACK_MAX.max(item.int("_Stock")) } else { QUANTITY_MAX }, "Quantity")?;
         if rounds(item).is_none() {
             item.set("_Stock", value);
         } else if let Some(ammo) = item.classes_mut("_LoadingItems").next().and_then(|loaded| loaded.class_mut("_AmountSaveData")) {
@@ -306,7 +341,7 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
 type Records = (&'static str, &'static str, &'static str, &'static str, &'static [&'static str], &'static str);
 const RECORDS: [Records; 5] = [
     ("challenges", "Challenges", CHALLENGES, "AchievementSystemData", &["Completed"], "Each one gives Completion Points and is also a trophy, except the new ones. The save only names a few."),
-    ("shop", "Bonus shop", SHOP, "ItemData", &["PurchaseUnlocked", "AcquisitionUnlocked"], "Infinite ammo, bonus weapons and charms: they wait for you in the shop."),
+    ("shop", "Bonus shop", SHOP, "ItemData", &["PurchaseUnlocked", "AcquisitionUnlocked"], "Infinite ammo, weapons that do not break, bonus weapons and charms: they wait for you in the shop."),
     ("artworks", "Concept art", BONUSES, "ArtworksSavedata", &["PurchaseUnlocked", "Purchased"], ""),
     ("figures", "Models", BONUSES, "FigureSavedata", &["PurchaseUnlocked", "Purchased"], ""),
     ("modes", "Special content", BONUSES, "BonusContentsSavedata", &["Completed", "Unlocked"], ""),
@@ -354,6 +389,9 @@ fn change_panels(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Re
         }
         done.push(format!("{title} changed"));
     }
+    if panel_changes(changes, "fight").is_some_and(|panel| on(panel.key("weak"))) {
+        done.push(format!("{} enemies fall at the first hit", weaken(save)));
+    }
     if let (Some(panel), Some(class)) = (panel_changes(changes, "best"), save.find_mut(GAMES)) {
         for (at, value) in panel.as_object().into_iter().flatten() {
             let value = clamp(value, 0, LONGEST, "Best time")?;
@@ -379,6 +417,15 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
         };
         let (bonuses, all) = (left(&["shop", "artworks", "figures", "modes"]), left(&["challenges"]));
         if !bonuses.is_empty() { sheet.presets.push(preset("bonuses", "Unlock every bonus", "chest", "The whole shop with its outfits (FBI attire of Grace, R.P.D. uniform of Leon), the concept art, the models and the special content.", json!({ "panels": bonuses }))) }
+        // The magazines of a slot go back to their size when the game loads them: this is the way the game has.
+        let mut fields = Map::new();
+        for (key, enough) in [("TotalClears", 1), ("CP", 999_999)] {
+            if numbers.iter().find(|number| number.key == key).and_then(|number| (number.read)(save)).is_some_and(|now| now < enough) { fields.insert(key.into(), enough.into()); }
+        }
+        let shop = left(&["shop"]);
+        if !shop.is_empty() || !fields.is_empty() {
+            sheet.presets.push(preset("infinite", "Infinite ammo and weapons that do not break", "ammo", "The one of the game itself, for every gun, the Requiem revolver included. Load the save, then Bonuses, Special Content: buy what is not yours yet with the 999,999 CP, and turn it on in the options.", json!({ "fields": fields, "panels": shop })));
+        }
         if !all.is_empty() { sheet.presets.push(preset("trophies", "Trophies: complete the challenges", "trophy", "Each challenge is a trophy: open the list to choose them one by one.", json!({ "panels": all }))) }
         return Ok(());
     }
@@ -397,9 +444,31 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
     }
     sheet.presets.push(preset("trophies", "Trophies: a perfect run", "trophy", "Three hours and one save.", json!({ "fields": { "PlayTime": 10_800, "Saves": 1 } })));
     sheet.usual_presets(&numbers);
+    // What the game keeps: a full magazine, a knife as new, 99 in a stack.
+    sheet.presets.retain(|preset| !["ammo", "stacks"].contains(&preset["id"].text()));
+    let (mut full, mut stacks) = (Map::new(), Map::new());
+    for item in &sheet.items {
+        let now = item["quantity"].as_i64().unwrap_or(0);
+        if item["gun"] == true {
+            let room = item["size"].as_i64().unwrap_or(0);
+            if now < room { full.insert(item["ref"].string(), room.into()); }
+        } else if item["stack"] == true && now < SAFE { stacks.insert(item["ref"].string(), SAFE.into()); }
+    }
+    if !full.is_empty() { sheet.presets.push(preset("ammo", "Full magazines, knives as new", "ammo", "The game brings a magazine back to its size when it loads. For ammo that never ends, open the save \"Records of the game\" and use \"Infinite ammo and weapons that do not break\".", json!({ "quantities": full }))) }
+    if !stacks.is_empty() { sheet.presets.push(preset("stacks", "Fill every stack", "bag", "99 of each: the game loses a stack of 999.", json!({ "quantities": stacks }))) }
+    if can_store {
+        let add: Vec<Value> = crate::js::list(&table().0["Ammo"]).iter().filter(|row| wide_hash(row[0].text()) != i64::from(WEAR)).map(|row| json!({ "id": row[0], "name": row[1], "category": "Ammo", "quantity": SAFE, "copies": RESERVE })).collect();
+        sheet.presets.push(preset("reserve", "Ammunition for the whole game", "chest", "Five stacks of 99 of each ammunition in Grace's item box, the 12.7x55mm of the Requiem included.", json!({ "add": add })));
+    }
+    let strong = enemies(save).filter(|points| points.int("_CurrentHP") > 1).count();
+    let known = enemies(save).count();
+    if known > 0 {
+        sheet.panels.push(panel("fight", "Enemies", vec![toggle("weak", &format!("One hit is enough for the {known} enemies of this save, the bosses there included"), strong == 0)], "Only the ones the save has already placed: the enemies of an area you have not opened yet come with their own health. Use it again on a later save."));
+    }
+    if strong > 0 { sheet.presets.push(preset("weak", "One hit kills", "sword", "For the enemies this save has already placed. The game also stops making the next ones stronger.", json!({ "panels": { "fight": { "weak": 1 } } }))) }
     let categories = table().categories();
     let can_add: Vec<&str> = if can_store { categories.iter().filter(|category| **category != "Body armor").copied().collect() } else { Vec::new() };
-    sheet.more = json!({ "canAdd": can_add, "separateCopies": ["Weapons", "Key items", PARTS, "Body armor"], "addTo": BOX, "addNote": "New items go in Grace's item box.",
+    sheet.more = json!({ "canAdd": can_add, "separateCopies": ["Weapons", "Key items", PARTS, "Body armor"], "addTo": BOX, "addNote": "New items go in Grace's item box. Keep 99 in a stack and add several stacks: the game can lose a stack of 999.", "quantityHint": SAFE,
         "places": [place(BAG, "Inventories", 0), place(BOX, "Item box", 0)], "groups": GROUPS });
     Ok(())
 }

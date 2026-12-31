@@ -294,7 +294,7 @@
   // Filters and choices of the lists.
   function viewState() {
     return { filter: '', category: ALL, sort: 'save', layout: '', list: false, selected: new Set(), last: '', shown: {}, scroll: {},
-      addFilter: '', addCategory: '', addQuantity: 1, addCopies: 1, addLevel: 0, addInfusion: 0, addTo: 'bag', panel: '', panelFilter: '' };
+      addFilter: '', addCategory: '', addQuantity: 1, addCopies: 1, addRarity: 0, addLevel: 0, addInfusion: 0, addTo: 'bag', panel: '', panelFilter: '' };
   }
 
   // Function = Highest Level
@@ -904,7 +904,9 @@
     search.value = view.addFilter || '';
     search.setAttribute('aria-label', 'Search in every item');
     frame.append(grid);
-    box.append(search, cats, frame);
+    // Some games give a rarity to their weapons and armors: one at a time can be shown.
+    const rarities = el(document, 'div', 'se-rarities');
+    box.append(search, cats, rarities, frame);
 
     const names = () => categories.filter(name => state.catalog[name]?.length);
     const entries = () => (state.category === ALL ? names() : [state.category]).flatMap(name => (state.catalog[name] || []).map(entry => ({ ...entry, category: name })));
@@ -915,7 +917,7 @@
       grid.append(...next.map(entry => {
         // A finish or a part has one entry for each gun, named in its note.
         const held = owned.get(`${entry.category}|${entry.name}${String(entry.id).includes('@') ? `|${entry.note}` : ''}`);
-        const node = tile(document, character, entry, { note: held ? `You have ${shortNumber(held)}` : '' });
+        const node = tile(document, character, entry, { note: [held ? `You have ${shortNumber(held)}` : '', entry.rarity && !view.addRarity ? `Rarity ${entry.rarity}` : ''].filter(Boolean).join(' · ') });
         node.removeAttribute('aria-pressed');
         node.addEventListener('click', () => onPick(entry));
         return node;
@@ -925,7 +927,13 @@
     function draw() {
       cats.replaceChildren(chips(document, [...(names().length > 1 ? [[ALL, undefined, '']] : []), ...names().map(name => [name, state.catalog[name].length, commonIcon(state.catalog[name].slice(0, 400).map(entry => ({ ...entry, category: name })))])],
         state.category, name => { state.category = name; draw(); }, 'Categories to choose from'));
-      const all = entries();
+      const every = entries();
+      const known = [...new Set(every.map(entry => entry.rarity).filter(Boolean))].sort((left: any, right: any) => right - left);
+      if (!known.includes(view.addRarity)) view.addRarity = 0;
+      rarities.hidden = known.length < 2;
+      rarities.replaceChildren(...(known.length < 2 ? [] : [chips(document, [['Any rarity', undefined, ''], ...known.map(rarity => [`Rarity ${rarity}`, every.filter(entry => entry.rarity === rarity).length, ''])],
+        view.addRarity ? `Rarity ${view.addRarity}` : 'Any rarity', name => { view.addRarity = Number(name.replace('Rarity ', '')) || 0; draw(); }, 'Rarities to choose from')]));
+      const all = view.addRarity ? every.filter(entry => entry.rarity === view.addRarity) : every;
       // A search that finds nothing here looks in the other categories too.
       state.found = matching(all, search.value);
       search.placeholder = `Search in ${all.length} items`;
@@ -934,7 +942,7 @@
       more();
       if (!state.found.length) grid.append(el(document, 'p', 'se-empty', state.category === ALL || categories.length < 2 ? 'No item with this name.' : 'No item with this name here: look in All.'));
       frame.scrollTop = 0;
-      onListed(state.found, Boolean(search.value.trim()), state.category);
+      onListed(state.found, Boolean(search.value.trim()), state.category, view.addRarity);
     }
     search.addEventListener('input', () => { view.addFilter = search.value; draw(); });
     frame.addEventListener('scroll', () => { if (state.shown < state.found.length && frame.scrollTop + frame.clientHeight > frame.scrollHeight - 400) more(); });
@@ -979,7 +987,7 @@
     const single = name => (character.separateCopies || []).includes(name);
     const owned = new Map();
     for (const item of character.inventory) for (const key of [`${item.category}|${item.name}`, `${item.category}|${item.name}|${item.note}`]) owned.set(key, (owned.get(key) || 0) + (item.gun ? 1 : item.quantity || 1));
-    let listed = { found: [], searched: false, category: '' };
+    let listed = { found: [], searched: false, category: '', rarity: 0 };
 
     // What the options say for one entry: only what applies to it.
     function wanted(entry) {
@@ -1006,7 +1014,7 @@
     }
 
     const list = catalogue(document, { character, view, categories: character.canAdd, category: view.addCategory || character.canAdd[0], owned, onPick: entry => add([entry]),
-      onListed: (found, searched, category) => { listed = { found, searched, category }; view.addCategory = category; drawOptions(); } });
+      onListed: (found, searched, category, rarity) => { listed = { found, searched, category, rarity }; view.addCategory = category; drawOptions(); } });
 
     const options = el(document, 'div', 'se-options');
     function drawOptions() {
@@ -1032,7 +1040,7 @@
       if (some('levelMax')) field('addLevel', 'Upgrade', { min: 0, max: Math.max(...found.map(entry => entry.levelMax || 0)) });
       if (some('infusable') && character.infusions?.length) choice('addInfusion', character.infusionLabel || 'Infusion', character.infusions.map((name, index) => [index, name]));
       if (places.length > 1 && !character.addTo && !character.addNote) choice('addTo', 'Where', places.map(other => [other.id, other.name]));
-      const all = button(document, listed.searched ? `Add the ${found.length} found` : `Add all of ${listed.category === ALL ? 'the game' : listed.category} (${found.length})`, () => add(found));
+      const all = button(document, listed.searched ? `Add the ${found.length} found` : `Add all of ${listed.category === ALL ? 'the game' : listed.category}${listed.rarity ? `, rarity ${listed.rarity}` : ''} (${found.length})`, () => add(found));
       all.dataset.action = 'add-all';
       all.disabled = !found.length;
       nodes.push(all);

@@ -38,6 +38,8 @@ const RE3_KEY: &[u8] = b"mAz{]jeQ+uxyNH*d<Dt2kC5r=3M9RV6c$TaG[b|}^%&)En4F(Wvp";
 const RE4_KEY: &[u8] = b"wa9Ui_tFKa_6E_D5gVChjM69xMKDX8QxEykYKhzb4cRNLknpCZUra";
 const RE7_KEY: &[u8] = b"hHGb4nS653aRT29jy";
 const RE8_KEY: &[u8] = b"j1lL1AOR31sd4HKJS90fs";
+/// Devil May Cry 5 has one key on the PS4 and another one on the PS5.
+pub const DMC5_KEYS: [&[u8]; 2] = [b"dK7w3CX1y60OJaB4mr2LqsU9tnV58EiG", b"p4cRj0xD9zN7SeMQgH531ufW6k8Tv2Yb"];
 
 /// The encryption of each game, by the name of its editor.
 pub fn cipher(game: &str) -> Cipher {
@@ -390,7 +392,11 @@ fn aligned(at: usize, size: usize) -> usize {
 }
 
 /// Writes at `start` bytes from the start of the file.
-struct Writer { data: Vec<u8> }
+struct Writer {
+    data: Vec<u8>,
+    /// The bytes that hold nothing, between two values.
+    gaps: Vec<std::ops::Range<usize>>,
+}
 
 impl Writer {
     fn u32(&mut self, value: u32) {
@@ -398,7 +404,9 @@ impl Writer {
     }
 
     fn align(&mut self, size: usize) {
-        self.data.resize(aligned(self.data.len(), size), 0);
+        let start = self.data.len();
+        self.data.resize(aligned(start, size), 0);
+        if self.data.len() > start { self.gaps.push(start..self.data.len()) }
     }
 
     fn sized(&mut self, value: &Data) {
@@ -468,6 +476,8 @@ pub struct Save {
     /// Bytes before the data: the header.
     start: usize,
     pub roots: Vec<Field>,
+    /// The file as it was read: some games leave old bytes between the values.
+    before: Vec<u8>,
 }
 
 fn cbc(data: &mut [u8], key: &[u8], encrypt: bool) -> Result<()> {
@@ -492,8 +502,11 @@ impl Save {
     #[cfg(test)]
     pub fn new(cipher: Cipher, roots: Vec<Field>) -> Save {
         let (flags, start) = match cipher { Cipher::Plain => (0, 12), Cipher::Blowfish(_) => (BLOWFISH, 24), Cipher::Mandarin(..) => (MANDARIN, 16) };
-        Save { cipher, flags, open: false, start, roots }
+        Save { cipher, flags, open: false, start, roots, before: Vec::new() }
     }
+
+    #[cfg(test)]
+    pub fn leave_open(&mut self) { self.open = true }
 
     pub fn read(data: &[u8], cipher: Cipher) -> Result<Save> {
         if data.len() < 32 || !data.starts_with(MAGIC) || data[4..8] != 2u32.to_le_bytes() {
@@ -530,11 +543,22 @@ impl Save {
         while reader.at + 12 <= data.len() {
             roots.push(Field { name: reader.u32()?, data: Data::Class(reader.class()?) });
         }
-        Ok(Save { cipher, flags, open, start, roots })
+        Ok(Save { cipher, flags, open, start, roots, before: data })
+    }
+
+    /// The values of a file whose mark is still encrypted, as some tools leave it. It is
+    /// written back encrypted, as the game reads it.
+    pub fn read_half(data: &[u8], key: &'static [u8]) -> Result<Save> {
+        let mut data = data.to_vec();
+        if let Some(mark) = data.get_mut(16..24) { cbc(mark, key, false)?; }
+        let mut save = Save::read(&data, Cipher::Blowfish(key))?;
+        if !save.open { bail!("This save is encrypted with another key.") }
+        save.open = false;
+        Ok(save)
     }
 
     pub fn write(&self) -> Result<Vec<u8>> {
-        let mut writer = Writer { data: vec![0; self.start] };
+        let mut writer = Writer { data: vec![0; self.start], gaps: Vec::new() };
         writer.data[..4].copy_from_slice(MAGIC);
         writer.data[4..8].copy_from_slice(&2u32.to_le_bytes());
         writer.data[8..12].copy_from_slice(&self.flags.to_le_bytes());
@@ -543,6 +567,9 @@ impl Save {
             writer.sized(&root.data);
         }
         let mut data = writer.data;
+        if data.len() == self.before.len() {
+            for gap in writer.gaps { data[gap.clone()].copy_from_slice(&self.before[gap]) }
+        }
         match (self.flags, self.cipher) {
             (BLOWFISH, Cipher::Blowfish(key)) => {
                 data[12..16].copy_from_slice(&3u32.to_le_bytes());
@@ -699,5 +726,24 @@ mod mandarin {
         out.extend(bytes::<RSA>(&BigUint::from_bytes_le(&plain).modpow(&BigUint::from(65537u32), &number(N))));
         out.extend((data.len() as u64).to_le_bytes());
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Some games leave old bytes between the values: a save that did not change is written as it was.
+    #[test]
+    fn the_bytes_between_the_values_stay() {
+        let class = Class::new("root", vec![("small", Data::Number(6, 2, 2)), ("big", Data::Number(8, 4, 7))]);
+        let mut data = Save::new(Cipher::Plain, vec![Field { name: name("root"), data: Data::Class(class) }]).write().unwrap();
+        let end = data.len() - 4;
+        let gap = 12 + 4 + 8 + 12 + 2;
+        assert_eq!(data[gap..gap + 2], [0, 0]);
+        data[gap..gap + 2].fill(0xFF);
+        let sum = murmur3(&data[..end]).to_le_bytes();
+        data[end..].copy_from_slice(&sum);
+        assert_eq!(Save::read(&data, Cipher::Plain).unwrap().write().unwrap(), data);
     }
 }

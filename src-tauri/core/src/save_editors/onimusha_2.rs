@@ -16,7 +16,12 @@ use std::path::{Path, PathBuf};
 
 const GAMES: &str = "Game_work";
 const HEADERS: u32 = 0x4448_06c8;
-const SOULS: u32 = 0xb214_970b;
+/// The red souls to spend; the save counts the ones that were gathered beside them.
+const SOULS: &str = "exp_stock";
+const GATHERED: &str = "exp_accumulater";
+/// The most the game shows: a higher number is not one of its own.
+const RICHEST: i64 = 999_999;
+const MOST_SOULS: i64 = 99_999;
 const PEOPLE: [&str; 5] = ["Jubei", "Ekei", "Magoichi", "Kotaro", "Oyu"];
 /// The game counts in 60ths of a second.
 const TICKS: i64 = 60;
@@ -55,10 +60,10 @@ fn header_mut(root: &mut Class, slot: usize) -> Option<&mut Class> {
 
 fn sheet(slot: usize, game: &Class, header: &Class, file: &str) -> Sheet {
     let mut sheet = Sheet { id: slot.to_string(), file: file.into(), name: "Jubei Yagyu".into(), place: format!("Slot {}", slot + 1), add: ADDED.to_vec(), apart: Vec::new(), ..Sheet::default() };
-    sheet.fields.push(labeled(field("money", game.int("money"), "Money and souls", 0, 9_999_999.max(game.int("money"))), "Money"));
+    sheet.fields.push(labeled(field("money", game.int("money"), "Money and souls", 0, RICHEST.max(game.int("money"))), "Money"));
     let people: Vec<&Class> = game.classes("pl_param").collect();
-    if let Some(souls) = people.first().and_then(|one| one.at(SOULS)).map(Data::int) {
-        sheet.fields.push(labeled(field("souls", souls, "Money and souls", 0, 999_999.max(souls)), "Red souls"));
+    if let Some(souls) = people.first().and_then(|one| one.get(SOULS)).map(Data::int) {
+        sheet.fields.push(labeled(field("souls", souls, "Money and souls", 0, MOST_SOULS.max(souls)), "Red souls"));
     }
     for (at, (one, name)) in people.iter().zip(PEOPLE).enumerate() {
         for (key, label, value) in [("max_life", "Highest health", one.int("max_life")), ("max_magic", "Highest magic", one.int("max_magic"))] {
@@ -82,8 +87,8 @@ fn sheet(slot: usize, game: &Class, header: &Class, file: &str) -> Sheet {
     let bars: Vec<(String, i64)> = (0..people.len().min(PEOPLE.len())).flat_map(|at| [(format!("max_life{at}"), BAR), (format!("max_magic{at}"), BAR)]).collect();
     let bars = sheet.below(&bars.iter().map(|(key, value)| (key.as_str(), *value)).collect::<Vec<_>>());
     sheet.button("god", "God mode", "shield", "Health and magic at 30,000 for the five heroes, about twenty times the bar of the start.", json!({ "fields": bars }));
-    let rich = sheet.below(&[("money", 9_999_999), ("souls", 999_999)]);
-    sheet.button("money", "Money and souls", "coin", "9,999,999 of money and 999,999 red souls for the shops and the weapons.", json!({ "fields": rich }));
+    let rich = sheet.below(&[("money", RICHEST), ("souls", MOST_SOULS)]);
+    sheet.button("money", "Money and souls", "coin", "999,999 of money and 99,999 red souls, the most the game shows, for the shops and the weapons.", json!({ "fields": rich }));
     let full = sheet.stacks();
     sheet.button("stacks", "Fill every stack", "bag", "127 bullets and arrows, 99 of everything else you carry.", json!({ "quantities": full }));
     for (id, name, icon, note, categories) in [
@@ -136,14 +141,16 @@ fn change_field(root: &mut Class, slot: usize, key: &str, value: &Value, done: &
     let game = game_mut(root, slot)?;
     match key {
         "money" => {
-            let value = clamp(value, 0, 9_999_999.max(game.int("money")), "Money")?;
+            let value = clamp(value, 0, RICHEST.max(game.int("money")), "Money")?;
             game.set("money", value);
             done.push(format!("Money = {value}"));
         }
         "souls" => {
-            let souls = game.classes_mut("pl_param").next().and_then(|one| one.at_mut(SOULS)).ok_or_else(|| Error::new("Unknown value souls."))?;
-            let value = clamp(value, 0, 999_999.max(souls.int()), "Red souls")?;
-            souls.set_int(value);
+            let souls = game.classes_mut("pl_param").next().filter(|one| one.get(SOULS).is_some()).ok_or_else(|| Error::new("Unknown value souls."))?;
+            let value = clamp(value, 0, MOST_SOULS.max(souls.int(SOULS)), "Red souls")?;
+            let more = value - souls.int(SOULS);
+            souls.set(SOULS, value);
+            if more > 0 { souls.set(GATHERED, souls.int(GATHERED) + more) }
             done.push(format!("Red souls = {value}"));
         }
         "em_kill_num" | "critical_kill_num" | "chain_critical_max" => {
@@ -218,7 +225,7 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
 
 #[cfg(test)]
 mod tests {
-    use super::super::resident_evil::engine::{list as classes, name, signed, Field};
+    use super::super::resident_evil::engine::{list as classes, murmur3, name, signed, Field};
     use super::*;
     
 
@@ -226,9 +233,7 @@ mod tests {
     fn made() -> Vec<u8> {
         let byte = |value: i64| Data::Number(3, 1, value as u8 as u64);
         let hero = || {
-            let mut hero = Class::new("hero", vec![("life", Data::Number(5, 2, 800)), ("max_life", Data::Number(5, 2, 1600)), ("max_magic", Data::Number(5, 2, 1600))]);
-            hero.fields.push(Field { name: SOULS, data: signed(12) });
-            hero
+            Class::new("hero", vec![("life", Data::Number(5, 2, 800)), ("max_life", Data::Number(5, 2, 1600)), ("max_magic", Data::Number(5, 2, 1600)), (SOULS, signed(12)), (GATHERED, signed(40))])
         };
         let game = Class::new("game", vec![("money", signed(100)), ("em_kill_num", signed(3)), ("pl_param", classes(vec![hero(), hero()])), ("Item_work", classes((0..410).map(|id| Class::new("item", vec![("num", byte(match id { 1 => 5, 192 => 1, _ => 0 }))])).collect()))]);
         let header = Class::new("header", vec![("play_time", signed(3600 * TICKS)), ("max_life", signed(1600)), ("life", signed(900)), ("save_cnt", signed(2))]);
@@ -251,6 +256,10 @@ mod tests {
         let bag: Vec<(&str, i64)> = crate::js::list(&slot["inventory"]).iter().map(|item| (item["name"].as_str().unwrap(), item["quantity"].as_i64().unwrap())).collect();
         assert_eq!(bag, [("Herb", 99), ("Buraitou Lv3", 1)], "a weapon has one level at a time");
         assert_eq!(crate::js::list(&slot["fields"]).iter().find(|field| field["key"] == "max_life0").unwrap()["value"], BAR);
+        // The game refuses a file whose last four bytes are not the checksum of the others.
+        let raw = std::fs::read(&file).unwrap();
+        let (data, sum) = raw.split_at(raw.len() - 4);
+        assert_eq!(murmur3(data).to_le_bytes(), sum);
         assert!(apply(&folder, &json!({ "character": "0", "fields": { "money": -1 } })).is_err());
     }
 }

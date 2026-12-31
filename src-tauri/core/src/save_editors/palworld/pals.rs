@@ -172,7 +172,7 @@ pub fn page(folder: &Folder, name: &str, player: &Save, level: &Save) -> Result<
 }
 
 /// The lists the page chooses from: once for the save, not for each player.
-pub fn lists() -> Value { json!({ "kinds": tables()["kinds"], "passives": tables()["passives"], "skills": tables()["skills"], "highest": HIGHEST, "trust": TRUST }) }
+pub fn lists() -> Value { json!({ "kinds": tables()["kinds"], "passives": tables()["passives"], "skills": tables()["skills"], "highest": HIGHEST, "most": LEVEL_MOST, "trust": TRUST }) }
 
 // ---- Changes ----
 
@@ -221,7 +221,7 @@ fn change(pal: &mut Props, wanted: &Value) -> Result<()> {
                 if pal.get("FilteredNickName").is_some() { pal.put("FilteredNickName", "StrProperty", Extra::None, Data::Text(nick.as_str().into())) }
                 pal.put("NickName", "StrProperty", Extra::None, Data::Text(nick.as_str().into()));
             }
-            "level" => { let level = clamp(value, 1, HIGHEST, "Level")?; set_level(pal, level, "palExperience") }
+            "level" => { let level = clamp(value, 1, LEVEL_MOST, "Level")?; set_level(pal, level, "palExperience") }
             "gender" => { let gender = GENDERS[clamp(value, 0, 2, "Gender")? as usize]; put_enum(pal, "Gender", GENDER, &format!("{GENDER}::{gender}")) }
             "awake" => put_flag(pal, "bIsAwakening", on(value)),
             "stars" => put_byte(pal, "Rank", clamp(value, 0, STARS, "Stars")? + 1),

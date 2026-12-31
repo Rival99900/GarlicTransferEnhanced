@@ -10,6 +10,7 @@ mod common;
 mod des;
 mod devil_may_cry;
 mod devil_may_cry_4;
+mod devil_may_cry_5;
 mod ds1;
 mod ds2;
 mod ds3;
@@ -82,7 +83,7 @@ macro_rules! assassins_creed {
     };
 }
 
-static EDITORS: [Editor; 79] = [
+static EDITORS: [Editor; 80] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -98,6 +99,7 @@ static EDITORS: [Editor; 79] = [
     Editor { id: "devil-may-cry-2", inspect: devil_may_cry::second::inspect, apply: devil_may_cry::second::apply, catalog: devil_may_cry::second::catalog },
     Editor { id: "devil-may-cry-3", inspect: devil_may_cry::third::inspect, apply: devil_may_cry::third::apply, catalog: devil_may_cry::third::catalog },
     Editor { id: "devil-may-cry-4", inspect: devil_may_cry_4::inspect, apply: devil_may_cry_4::apply, catalog: devil_may_cry_4::catalog },
+    Editor { id: "devil-may-cry-5", inspect: devil_may_cry_5::inspect, apply: devil_may_cry_5::apply, catalog: devil_may_cry_5::catalog },
     Editor { id: "monster-hunter-rise", inspect: monster_hunter_rise::inspect, apply: monster_hunter_rise::apply, catalog: monster_hunter_rise::catalog },
     Editor { id: "xenoverse", inspect: xenoverse::one::inspect, apply: xenoverse::one::apply, catalog: xenoverse::one::catalog },
     Editor { id: "xenoverse-2", inspect: xenoverse::two::inspect, apply: xenoverse::two::apply, catalog: xenoverse::two::catalog },

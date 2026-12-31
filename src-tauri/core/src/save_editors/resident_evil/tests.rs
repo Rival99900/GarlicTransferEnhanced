@@ -247,17 +247,19 @@ fn village_adds_an_item_only_where_the_case_has_room() {
 
 // ── Requiem ──
 
-fn requiem() -> Opened {
+fn requiem() -> Opened { Opened::new(&REQUIEM, "data010Slot.bin", requiem_roots()) }
+
+fn requiem_roots() -> Vec<Data> {
     let board = |user: &str, kind: &str| Class::new("app.Inventory.SaveData", vec![("_UserName", text(user)), ("_BoardTypeName", text(kind)), ("_Moneys", signed(100)), ("_PanelItems", list(Vec::new())),
         ("_PanelAttachments", list(Vec::new())), ("_Equips", list(vec![Class::new("app.Inventory.EquipSaveData", vec![("_SlotName", text("Primary")), ("_ItemIndex", signed(-1)), ("_ItemIDName", text(""))])])), ("_Shortcuts", list(Vec::new()))]);
     let wrapped = |data: Data| class("app.SaveServiceManager.WrappedSavedataObject", vec![("_Data", data)]);
     let timer = |name: &str, seconds: i64| Class::new("app.GameClock.OperationTimerBackup", vec![("_TimerTypeName", text(name)), ("_TimeCount", number(10, 8, (seconds * SECOND) as u64))]);
-    Opened::new(&REQUIEM, "data010Slot.bin", vec![
+    vec![
         wrapped(class("app.GameSaveSlotHeader", vec![("_SaveCount", unsigned(2)), ("_ControlCharacterKindIdHash", unsigned(1_993_674_400)), ("_DifficultyHash", unsigned(1_449_966_879))])),
         wrapped(class("app.GameDifficultyManager.GameSavedata", vec![("DifficultyIDNameHash", unsigned(1_449_966_879))])),
         wrapped(class("app.GameClock.SaveData", vec![("_Backups", list(vec![timer("GameElapsedTime", 9000), timer("GameSystemElapsedTime", 2000)]))])),
         wrapped(class("app.InventoryManager.SaveData", vec![("_InventoryData", list(vec![board("User00", "Hand"), board("User00", "ItemBox"), board("User01", "Hand")]))])),
-    ])
+    ]
 }
 
 #[test]
@@ -267,10 +269,35 @@ fn requiem_fills_the_item_box_and_keeps_the_indexes_right() {
     save.change(json!({ "fields": { "Difficulty": 3, "PlayTime": 60, "Money": 7 }, "add": [{ "id": "it00_00_000", "category": "Healing", "quantity": 2 }, { "id": "it10_00_000", "category": "Weapons", "copies": 2 }] })).unwrap();
     let sheet = save.sheet();
     assert_eq!((field_of(&sheet, "Difficulty"), field_of(&sheet, "PlayTime"), field_of(&sheet, "Money")), (3.into(), 60.into(), 7.into()));
+    // The game brings a magazine back to its size: the button does not go over it.
+    save.change(json!({ "quantities": { "box1:1": 1 } })).unwrap();
     save.press("ammo");
+    assert!(item_of(&save.sheet(), "box1:1")["quantity"].as_i64().is_some_and(|rounds| (2..100).contains(&rounds)));
     save.change(json!({ "remove": ["box1:0"] })).unwrap();
     let guns = named(&save.sheet(), "Matilda IMP");
     assert_eq!(guns.iter().map(|gun| gun["ref"].string()).collect::<Vec<_>>(), ["box1:0", "box1:1"]);
+}
+
+#[test]
+fn requiem_stacks_come_apart_and_enemies_fall_at_the_first_hit() {
+    let save = requiem();
+    save.press("reserve");
+    let rounds = named(&save.sheet(), "12.7x55mm Ammo");
+    assert_eq!(rounds.iter().map(|stack| stack["quantity"].as_i64().unwrap()).collect::<Vec<_>>(), [99; 5]);
+    assert!(save.change(json!({ "quantities": { rounds[0]["ref"].text(): 1_000 } })).is_err(), "the game loses a stack like this one");
+    let bar = |life: i64, player: bool| {
+        let mut parts = vec![Class::new("app.structure.CharacterHitPointData", vec![("_CurrentHP", signed(life)), ("_CurrentMaxHP", signed(life))])];
+        if player { parts.push(Class::new("app.structure.PlayerAbilityStructureData", Vec::new())) }
+        Class::new("character", vec![("_StructureDatas", list(parts))])
+    };
+    let mut roots = requiem_roots();
+    roots.push(class("app.CharacterManager.SlotSaveObject", vec![("_CharacterSaves", list(vec![bar(580, false), bar(0, false), bar(1_000_000, false), bar(800, true)]))]));
+    let save = Opened::new(&REQUIEM, "data011Slot.bin", roots);
+    save.press("weak");
+    let sheet = save.sheet();
+    assert!(crate::js::list(&sheet["presets"]).iter().all(|preset| preset["id"] != "weak"));
+    let label = crate::js::list(&sheet["panels"]).iter().find(|panel| panel["id"] == "fight").unwrap()["entries"][0]["label"].string();
+    assert!(label.contains(" 1 enemies"), "{label}");
 }
 
 #[test]

@@ -1230,13 +1230,14 @@
           "name": "Devil May Cry 5",
           "short": "Devil May Cry 5",
           "platforms": ["PS4", "PS5"],
+          "can": ["god", "weapons", "money", "skills", "story", "unlocks"],
           "titleIds": ["CUSA08161", "CUSA08216", "CUSA08222", "PPSA01442", "PPSA01443", "PPSA01444"],
           "titleName": "Devil May Cry 5",
-          "files": "data000.bin, data001Slot.bin, data00-1.bin",
+          "files": "data000.bin",
           "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
           "author": "Rival99900",
           "license": "GPL-3.0",
-          "status": "locked"
+          "status": "ready"
         }
       ]
     },

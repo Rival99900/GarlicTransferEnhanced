@@ -146,7 +146,9 @@ impl Props {
             "DoubleProperty" => raw.u64(0).map_or(0.0, f64::from_bits),
             "UInt32Property" => raw.u32(0).map_or(0.0, f64::from),
             _ => {
-                let filler = if raw.last().is_some_and(|byte| byte & 0x80 != 0) { 0xFF } else { 0 };
+                // A byte has no sign: the level 255 of a modded Pal is not -1.
+                let signed = !matches!(prop.kind.value.as_str(), "ByteProperty" | "UInt16Property" | "UInt64Property");
+                let filler = if signed && raw.last().is_some_and(|byte| byte & 0x80 != 0) { 0xFF } else { 0 };
                 let mut wide = [filler; 8];
                 wide[..raw.len()].copy_from_slice(raw);
                 i64::from_le_bytes(wide) as f64

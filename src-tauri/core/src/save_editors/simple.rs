@@ -78,7 +78,13 @@ pub fn name_in(table: &Table, category: &str, id: i64) -> Option<String> {
 
 /// What "Add an item" offers.
 pub fn offers(table: &Table, categories: &[&str]) -> Value {
-    Value::Object(table.rows().filter(|(category, _)| categories.contains(category)).map(|(category, rows)| (category.to_string(), rows.iter().map(|row| offer(row[0].clone(), row[1].text(), 0, false)).collect())).collect())
+    Value::Object(table.rows().filter(|(category, _)| categories.contains(category)).map(|(category, rows)| (category.to_string(), rows.iter().map(|row| ranked(offer(row[0].clone(), row[1].text(), 0, false), row)).collect())).collect())
+}
+
+/// The rarity of a thing, when its table gives it: the list can then show one rarity at a time.
+fn ranked(mut offer: Value, row: &Value) -> Value {
+    if row[2].is_number() { offer["rarity"] = row[2].clone() }
+    offer
 }
 
 /// The name of an item to add, checked against its table.
