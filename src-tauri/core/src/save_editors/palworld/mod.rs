@@ -24,6 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 mod pals;
+mod bases;
 mod storage;
 
 type Guid = [u8; 16];
@@ -415,6 +416,11 @@ impl Folder {
 
     fn players<'a>(&'a self, world: &'a str) -> impl Iterator<Item = &'a str> { self.names.iter().filter(move |name| part(name).is_some_and(|(of, part)| of == world && is_number(part))).map(String::as_str) }
 
+    /// What the player called a world.
+    fn title(&self, world: &str) -> String {
+        self.named(world, "LevelMeta").and_then(|file| open(&file).ok()).and_then(|meta| Some(meta.props.props("SaveData")?.text("WorldName").to_string())).filter(|name| !name.is_empty()).unwrap_or_else(|| "World".into())
+    }
+
     fn named(&self, world: &str, part: &str) -> Option<PathBuf> {
         let name = format!("{world}.{part}");
         self.names.contains(&name).then(|| self.path.join(name))
@@ -569,14 +575,15 @@ fn fog(local: &mut Save) -> Vec<&mut Vec<u8>> {
 pub fn inspect(path: &Path) -> Result {
     let folder = Folder::read(path)?;
     let (mut characters, mut failed) = (Vec::new(), None);
-    for world in folder.worlds() {
+    let titles: Vec<(&str, String)> = folder.worlds().map(|world| (world, folder.title(world))).collect();
+    for (world, title) in &titles {
         let level = match folder.named(world, "Level").ok_or_else(odd).and_then(|file| open(&file)) { Ok(level) => level, Err(error) => { failed.get_or_insert(error); continue } };
-        let title = folder.named(world, "LevelMeta").and_then(|file| open(&file).ok()).and_then(|meta| Some(meta.props.props("SaveData")?.text("WorldName").to_string())).filter(|name| !name.is_empty());
         let hidden = folder.named(world, "LocalData").and_then(|file| open(&file).ok()).and_then(|mut local| { let fog = fog(&mut local); (!fog.is_empty()).then(|| fog.iter().map(|mask| mask.iter().filter(|byte| **byte != 0).count()).sum()) });
-        let shared = World { name: title.unwrap_or_else(|| "World".into()), options: folder.named(world, "WorldOption").and_then(|file| open(&file).ok()), hidden };
+        let shared = World { name: title.clone(), options: folder.named(world, "WorldOption").and_then(|file| open(&file).ok()), hidden };
+        let others: Vec<&str> = titles.iter().filter(|one| one.0 != *world).map(|one| one.1.as_str()).collect();
         let first = characters.len();
         for name in folder.players(world) {
-            let read = |player: Save| Ok(crate::js::merge(&sheet(name, &player, &level, &shared)?.json(), json!({ "creatures": pals::page(&folder, name, &player, &level)?, "tabName": "Player" })));
+            let read = |player: Save| Ok(crate::js::merge(&sheet(name, &player, &level, &shared)?.json(), json!({ "creatures": pals::page(&folder, name, &player, &level)?, "tabName": "Player", "world": { "id": world, "name": title } })));
             match open(&folder.path.join(name)).and_then(read) {
                 Ok(sheet) => characters.push(sheet),
                 Err(error) => { failed.get_or_insert(error); }
@@ -584,13 +591,13 @@ pub fn inspect(path: &Path) -> Result {
         }
         // Once for the world: its bases, and the chest of the guild.
         if let Some(name) = characters.get(first).map(|one: &Value| one["file"].string()) {
-            for storage in storage::storages(&level)? { characters.push(crate::js::merge(&storage::sheet(&name, &storage, &shared, &level)?.json(), json!({ "tabName": "Storage" }))) }
+            for storage in storage::storages(&level)? { characters.push(crate::js::merge(&storage::sheet(&name, &storage, &shared, &level, &others)?.json(), json!({ "tabName": "Storage", "world": { "id": world, "name": title } }))) }
         }
     }
     match failed {
         Some(error) if characters.is_empty() => Err(error),
         _ if characters.is_empty() => bail!("No player next to this world: the file with two long numbers in its name is missing."),
-        _ => Ok(json!({ "editor": "palworld", "characters": characters, "creatures": pals::lists() })),
+        _ => Ok(json!({ "editor": "palworld", "characters": characters, "creatures": pals::lists(&folder) })),
     }
 }
 
@@ -779,7 +786,31 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
     if let Some(id) = chests {
         let Some(storage) = storage::storages(&level)?.into_iter().find(|one| one.id == id) else { bail!("This storage is no longer in the save.") };
         change_items(&storage.kept, &mut level, changes, None, &mut done)?;
-        return finish(vec![(level_file, level.write())], done);
+        let mut new = Vec::new();
+        if let Some((id, now)) = storage::base_of(&storage.id).and_then(|id| Some((id, bases::place(&level, &id)?))) {
+            let mut to = now;
+            for (key, value) in each(changes, "fields") {
+                let Some(axis) = storage::AXES.iter().position(|one| one.0 == key) else { bail!("Unknown value {key}.") };
+                to[axis] = clamp(value, -bases::FARTHEST, bases::FARTHEST, storage::AXES[axis].1)? as f64;
+            }
+            if to != now {
+                bases::move_to(&mut level, &id, to)?;
+                done.push(format!("{} is now at {:.0}, {:.0}, {:.0}", storage.name, to[0], to[1], to[2]));
+            }
+            let wanted = each(changes.key("panels"), "copy").map(|(_, value)| value.as_i64().unwrap_or(0)).find(|at| *at > 0);
+            if let Some(at) = wanted {
+                let other = folder.worlds().filter(|one| *one != world).nth(at as usize - 1).ok_or_else(|| Error::new("This world is no longer in the folder."))?;
+                let file = folder.named(other, "Level").ok_or_else(odd)?;
+                let name = folder.players(other).next().ok_or_else(|| Error::new("Nobody plays in that world."))?;
+                let player = open(&folder.path.join(name))?.props.props("SaveData").and_then(|data| number(data, "PlayerUId")).ok_or_else(odd)?;
+                let mut target = open(&file)?;
+                let built = bases::copy(&level, &id, &mut target, &player)?;
+                done.push(format!("{} built again in {}: {built} things", storage.name, folder.title(other)));
+                new.push((file, target.write()));
+            }
+        }
+        new.push((level_file, level.write()));
+        return finish(new, done);
     }
     let before = level.write();
     change_player(&mut level, uid, changes, &mut done)?;
@@ -957,13 +988,19 @@ mod tests {
         let empty = || { let mut pal = made::props(&[made::text("CharacterID", "None"), made::object("SlotId", "PalCharacterSlotId", made::props(&[made::object("ContainerId", "PalContainerId", id("ID", 0))]))]); put_int(&mut pal, "Level", 1); pal };
         let shelf = made::props(&[made::list("SaveParameterArray", "PalGlobalPalStorageSaveParameter", (0..2).map(|_| made::props(&[made::object("SaveParameter", "PalIndividualCharacterSaveParameter", empty()), made::object("InstanceId", "PalInstanceID", id("InstanceId", 0))])).collect())]);
         std::fs::write(folder.join("GlobalPalStorage"), pack(&made::save(&shelf), &[]).unwrap()).unwrap();
-        let read = || inspect(&folder).unwrap()["characters"].clone();
+        // As the page does: the Global Palbox comes after the Pals of the player.
+        let read = || {
+            let all = inspect(&folder).unwrap();
+            let mut characters = all["characters"].clone();
+            characters[0]["creatures"]["list"].as_array_mut().unwrap().extend(crate::js::list(&all["creatures"]["global"]["list"]).iter().cloned());
+            characters
+        };
         let before = read();
         assert_eq!(crate::js::list(&before).iter().map(|one| one["name"].string()).collect::<Vec<_>>(), ["Lamball", "Base 1"]);
         let pals = crate::js::list(&before[0]["creatures"]["list"]);
         let at = |pals: &[Value]| pals.iter().map(|pal| format!("{}{}", pal["box"].text(), pal["slot"])).collect::<Vec<_>>();
         assert_eq!(at(pals), ["party0", "palbox0", "base10"]);
-        let wanted = json!({ "nick": "Woolly", "kind": "Anubis", "level": 50, "lucky": 1, "awake": 1, "gender": 2, "stars": 4, "talents": [100, 90, 80], "souls": [20, 0, 1, 2], "trust": 1000, "skills": ["HyperBeam", "FireBall"], "passives": ["Legend", "Rare"], "work": [0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 0], "heal": 1 });
+        let wanted = json!({ "nick": "Woolly", "kind": "Anubis", "level": 50, "lucky": 1, "awake": 1, "gender": 2, "stars": 4, "skin": "JetDragon_Skin001", "talents": [100, 90, 80], "souls": [20, 0, 1, 2], "trust": 1000, "skills": ["HyperBeam", "FireBall"], "passives": ["Legend", "Rare"], "work": [0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 0], "heal": 1 });
         let changes = json!({ "character": before[0]["id"], "creatures": { pals[1]["id"].text(): wanted }, "copies": [{ "from": pals[1]["id"], "to": "palbox", "count": 2, "changes": { "nick": "Again" } }, { "from": pals[1]["id"], "to": "global" }], "release": [pals[2]["id"]] });
         let done = apply(&folder, &changes).unwrap();
         assert_eq!(crate::js::list(&done["written"]).len(), 2);
@@ -981,6 +1018,13 @@ mod tests {
         // A modded level goes up to 255, and is read back as it is.
         apply(&folder, &json!({ "character": before[0]["id"], "creatures": { list[1]["id"].text(): { "level": 255 } } })).unwrap();
         assert_eq!(read()[0]["creatures"]["list"][1]["level"], 255);
+        apply(&folder, &json!({ "character": before[0]["id"], "creatures": { list[1]["id"].text(): { "stars": 254, "skin": "" } } })).unwrap();
+        let changed = read()[0]["creatures"]["list"][1].clone();
+        assert_eq!((changed["stars"].as_i64(), changed["skin"].text()), (Some(254), ""));
+        // A Pal taken from another save comes as it was.
+        apply(&folder, &json!({ "character": before[0]["id"], "release": [list[4]["id"]] })).unwrap();
+        apply(&folder, &json!({ "character": before[0]["id"], "copies": [{ "from": changed["raw"], "to": "global" }] })).unwrap();
+        assert_eq!(read()[0]["creatures"]["list"][4]["nick"], "Woolly");
         // One place was left: the box is full now.
         assert!(apply(&folder, &json!({ "character": before[0]["id"], "copies": [{ "from": list[1]["id"], "to": "palbox" }] })).unwrap_err().message.contains("full"));
         for wrong in [json!({ "passives": ["Nothing"] }), json!({ "kind": "Nobody" }), json!({ "level": 900 })] { assert!(apply(&folder, &json!({ "character": before[0]["id"], "creatures": { list[1]["id"].text(): wrong } })).is_err()); }

@@ -3712,6 +3712,15 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   overflow-x: auto;
 }
 
+.se-characters > select {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  flex: none;
+  width: auto;
+  max-width: 320px;
+}
+
 .se-character {
   display: grid;
   flex: none;

@@ -19,6 +19,8 @@
   const STEP = 60;
   const ALL = 'all';
   const MODELS_KEY = 'gte-pal-models';
+  // The Pals taken from a save, to put them in another one.
+  const BAG_KEY = 'gte-pal-bag';
   const NAME_MOST = 24;
   const [TALENT_MOST, SOUL_MOST, STARS, WORK_MOST, COPIES_MOST] = [100, 20, 4, 9, 100];
   const HEARTS = [6000, 13000, 21000, 30000, 40000, 55000, 80000, 110000, 150000, 200000];
@@ -70,6 +72,18 @@
 
   const heartsOf = trust => HEARTS.filter(points => trust >= points).length;
 
+  // Function = Share Pals
+  // The Global Palbox comes once for the save: every player sees it.
+  function sharePals(data) {
+    const global = data.creatures?.global;
+    for (const { creatures } of global ? data.characters : []) {
+      if (!creatures || creatures.boxes.some(one => one.id === global.box.id)) continue;
+      creatures.boxes.push(global.box);
+      creatures.list = [...creatures.list, ...global.list];
+    }
+    return data;
+  }
+
   // Function = Collect Pals
   // What changed, in the format of the editor; null when nothing did.
   function collectPals(character, form) {
@@ -98,7 +112,7 @@
     const nameOf = id => { const pal = character.creatures.list.find(one => one.id === id); return pal ? palNow(data, pal, form.creatures?.[id]).nick || palNow(data, pal, form.creatures?.[id]).name : 'Pal'; };
     return [
       ...Object.entries<any>(changes.creatures || {}).map(([id, change]) => ({ text: `${nameOf(id)}: ${Object.keys(change).map(key => key === 'level' ? `level ${change.level}` : LABELS[key]).join(', ')}`, icon: 'palworld', undo: now => { delete now.creatures[id]; } })),
-      ...(form.copies || []).map((copy, index) => ({ text: `${nameOf(copy.from)} × ${copy.count} more`, icon: 'palworld', undo: now => { now.copies.splice(index, 1); } })),
+      ...(form.copies || []).map((copy, index) => ({ text: `${copy.name || nameOf(copy.from)} × ${copy.count} more`, icon: 'palworld', undo: now => { now.copies.splice(index, 1); } })),
       ...(changes.release || []).map(id => ({ text: `${nameOf(id)}: released`, icon: 'palworld', undo: now => { delete now.release[id]; } })),
     ];
   }
@@ -121,12 +135,18 @@
   }
   function writeModels(list) { try { root?.localStorage?.setItem(MODELS_KEY, JSON.stringify(list)); } catch { /* kept for this visit only */ } }
 
+  function readBag() {
+    try { const list = JSON.parse(root?.localStorage?.getItem(BAG_KEY) || '[]'); return Array.isArray(list) ? list.filter(one => one && typeof one.raw === 'string') : []; } catch { return []; }
+  }
+  function writeBag(list) { try { root?.localStorage?.setItem(BAG_KEY, JSON.stringify(list)); return true; } catch { return false; } }
+
   // Function = Pals View
   function palsView(document, ctx) {
     const { data, character } = ctx;
     const { boxes, list: all } = character.creatures;
     const view = ctx.view.pals ||= { box: ALL, filter: '', element: '', only: '', sort: 'save', shown: STEP, selected: new Set(all[0] ? [all[0].id] : []), last: '', parts: new Set(['numbers', 'passives', 'work']), model: '0', scroll: 0, side: 0 };
     const mine = view.models ||= readModels();
+    const bag = readBag();
     const page = el(document, 'section', 'se-pals');
     const main = el(document, 'section', 'card se-pals-main');
     const side = el(document, 'aside', 'card se-pals-side');
@@ -216,7 +236,7 @@
       const text = el(document, 'span', 'se-pal-text');
       const title = el(document, 'span', 'se-pal-title');
       title.append(el(document, 'strong', '', now.nick || now.name), dots(now));
-      text.append(title, el(document, 'span', 'se-pal-line', [`Lv. ${now.level}`, SIGNS[now.gender], now.nick ? now.name : '', '★'.repeat(Number(now.stars))].filter(Boolean).join('  ')), badges(now));
+      text.append(title, el(document, 'span', 'se-pal-line', [`Lv. ${now.level}`, SIGNS[now.gender], now.nick ? now.name : '', Number(now.stars) > STARS ? `★ ${now.stars}` : '★'.repeat(Number(now.stars))].filter(Boolean).join('  ')), badges(now));
       const bars = el(document, 'span', 'se-pal-bars');
       now.talents.forEach((value, at) => { const bar = el(document, 'span', 'se-pal-bar'); bar.style.setProperty('--full', `${value}%`); bar.title = `${TALENTS[at]} talent: ${value}`; bars.append(bar); });
       node.append(portrait(now), text, bars);
@@ -253,11 +273,22 @@
       };
       tools.append(search, pick('element', [['', 'Every element'], ...ELEMENTS.map(([name], at) => [String(at), name])], 'Element'),
         pick('only', [['', 'Every Pal'], ['alpha', 'Alpha'], ['lucky', 'Lucky'], ['ill', 'Hurt or sick'], ['changed', 'Changed']], 'Show'), pick('sort', SORTS, 'Sort'));
+      // A whole box somewhere else, in one go.
+      const targets = boxes.filter(one => ['palbox', 'dimension', 'global'].includes(one.id) && one.id !== view.box).map(one => [one.id, one.name]);
+      const whole = el(document, 'div', 'se-toolbar se-pals-whole');
+      if (targets.length && list.length) {
+        if (!targets.some(([id]) => id === view.all)) view.all = (targets.find(([id]) => id === 'dimension') || targets[0])[0];
+        const to = select(document, targets, view.all, 'Where all of them go');
+        to.addEventListener('change', () => { view.all = to.value; });
+        const copy = button(document, list.length > 1 ? `Copy these ${list.length} Pals to` : 'Copy this Pal to', () => ctx.act('Copy a box', form => { for (const { pal } of list) (form.copies ||= []).push({ from: pal.id, to: view.all, count: 1 }); }), 'se-small');
+        copy.dataset.action = 'copy-box';
+        whole.append(copy, to);
+      }
       const grid = el(document, 'div', 'se-scroll se-pals-grid');
       grid.append(...list.slice(0, view.shown).map(one => card(one, list)));
       if (!list.length) grid.append(el(document, 'p', 'se-empty', 'No Pal here.'));
       if (list.length > view.shown) grid.append(button(document, `Show ${Math.min(STEP * 2, list.length - view.shown)} more`, () => { view.shown += STEP * 2; drawMain(); }, 'se-more'));
-      main.replaceChildren(head, shelves, tools, grid);
+      main.replaceChildren(head, shelves, tools, ...(whole.childNodes.length ? [whole] : []), grid);
       grid.scrollTop = kept;
       grid.addEventListener('scroll', () => { view.scroll = grid.scrollTop; });
     }
@@ -381,6 +412,14 @@
         stars.append(one);
       }
       flags.append(stars);
+      // The game stops at four stars, the save does not: the partner skill keeps growing.
+      const more = stepper(document, { value: now.stars, min: 0, max: data.creatures.stars, label: 'Stars of the partner skill', onChange: value => typed({ stars: Number(value) || 0 }), shortcuts: [['4', STARS], [String(data.creatures.stars), data.creatures.stars]] });
+      const skins = [['', 'No skin'], ...data.creatures.skins, ...(now.skin && !rowOf(data, 'skins', now.skin) ? [[now.skin, now.skin]] : [])];
+      const skin = select(document, skins, now.skin || '', 'Skin');
+      skin.addEventListener('change', () => put('Skin', [pal], { skin: skin.value }));
+      const dress = line('Skin', skin, !same(now.skin, pal.skin));
+      dress.append(el(document, 'span', 'se-field-note', 'Any skin on any Pal. The shape of another species may look strange, or not show.'));
+      identity.append(line('Stars of the partner skill', more, !same(now.stars, pal.stars)), dress);
       nodes.push(section('Pal', identity, flags));
 
       nodes.push(section('Talents (IVs)', ...now.talents.map((value, at) => slider(TALENTS[at], value, TALENT_MOST, pal.talents[at], next => typed({ talents: replaced(nowOf(pal).talents, at, next) }), `talent-${at}`))));
@@ -484,6 +523,13 @@
         add.dataset.action = 'copy';
         row.append(count, to, add);
       }
+      const take = button(document, pals.length > 1 ? `Take ${pals.length} Pals to another save` : 'Take to another save', () => {
+        bag.push(...pals.map(pal => ({ name: nowOf(pal).nick || nowOf(pal).name, level: pal.level, raw: pal.raw })));
+        if (!writeBag(bag)) { bag.splice(-pals.length); view.bagFull = true; }
+        drawSide();
+      }, '');
+      take.dataset.action = 'take';
+      row.append(take);
       const out = pals.every(isOut);
       const release = button(document, out ? 'Keep it' : pals.length > 1 ? `Release ${pals.length} Pals` : 'Release', () => ctx.act('Release', form => { form.release ||= {}; for (const pal of pals) if (out) delete form.release[pal.id]; else form.release[pal.id] = true; }), out ? '' : 'se-danger');
       release.dataset.action = 'release';
@@ -492,10 +538,27 @@
       return section('Copies and release', ...nodes);
     }
 
+    // ── The bag: Pals of another save, or of another world ──
+    function bagSection() {
+      const targets = boxes.filter(one => ['palbox', 'dimension', 'global'].includes(one.id)).map(one => [one.id, one.name]);
+      if (!bag.length || !targets.length) return [];
+      if (!targets.some(([id]) => id === view.to)) view.to = targets[0][0];
+      const to = select(document, targets, view.to, 'Where they go');
+      to.addEventListener('change', () => { view.to = to.value; });
+      const add = button(document, `Put ${bag.length === 1 ? 'it' : `the ${bag.length}`} here`, () => ctx.act('Pals from another save', form => { for (const one of bag) (form.copies ||= []).push({ from: one.raw, name: one.name, to: view.to, count: 1 }); }), 'btn-primary');
+      add.dataset.action = 'put-bag';
+      const empty = button(document, 'Empty the bag', () => { bag.splice(0); writeBag(bag); drawSide(); }, 'se-danger');
+      const row = el(document, 'div', 'se-actions');
+      row.append(to, add, empty);
+      const names = el(document, 'p', 'card-hint', `${bag.slice(0, 12).map(one => `${one.name} (Lv. ${one.level})`).join(', ')}${bag.length > 12 ? `, and ${bag.length - 12} more` : ''}. As they were in their save: save your changes there before you take a Pal.`);
+      return [section('Pals from another save', row, names)];
+    }
+
     function drawSide() {
       const kept = side.querySelector('.se-scroll')?.scrollTop ?? view.side;
       const pals = chosen();
       const body = el(document, 'div', 'se-scroll se-pal-body');
+      body.append(...bagSection());
       if (!pals.length) body.append(el(document, 'p', 'se-empty', 'Choose a Pal. Ctrl or Shift + click selects several.'));
       else if (pals.length === 1) body.append(...onePal(pals[0]), modelSection(pals), placesSection(pals));
       else {
@@ -516,5 +579,5 @@
     return Object.assign(page, { redraw: draw });
   }
 
-  return { palsView, collectPals, listPals, palNow, stats, perfect, heartsOf };
+  return { sharePals, palsView, collectPals, listPals, palNow, stats, perfect, heartsOf };
 });

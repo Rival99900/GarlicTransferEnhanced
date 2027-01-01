@@ -701,7 +701,7 @@
         const data = await api.inspect({ editor: editor.id, target });
         // The player went to another game while the save was being read.
         if (state.editor !== editor) return;
-        state.data = data;
+        state.data = pals.sharePals(data);
         if (state.data.target) state.target = state.data.target;
         if (state.data.needsKeys) {
           state.needsKeys = true;
@@ -907,7 +907,19 @@
       const changed = changedCharacters();
       list.setAttribute('role', 'group');
       list.setAttribute('aria-label', 'Characters');
+      // Several worlds in one save: one at a time, with their names on top.
+      const worlds = new Map(state.data.characters.filter(one => one.world).map(one => [one.world.id, one.world.name]));
+      const here = characterNow()?.world?.id;
+      if (worlds.size > 1) {
+        const names = [...worlds].map(([id, name], at) => [id, `World ${at + 1} of ${worlds.size}: ${name}`]);
+        const pick = items.select(document, names, here, 'World');
+        pick.dataset.youtubePrivate = '';
+        pick.dataset.action = 'world';
+        pick.addEventListener('change', () => { state.characterIndex = state.data.characters.findIndex(one => one.world?.id === pick.value); state.slotScroll = 0; state.review = false; render(); });
+        list.append(pick);
+      }
       state.data.characters.forEach((character, index) => {
+        if (worlds.size > 1 && character.world?.id !== here) return;
         const node = button(document, '', () => { if (index === state.characterIndex) return; state.characterIndex = index; state.review = false; render(); }, 'se-character');
         const name = el(document, 'span', '', character.name);
         name.dataset.youtubePrivate = '';
@@ -925,7 +937,7 @@
       list.addEventListener('scroll', () => { state.slotScroll = list.scrollLeft; });
       queueMicrotask(() => {
         list.scrollLeft = state.slotScroll || 0;
-        const open: any = list.children[state.characterIndex];
+        const open: any = list.querySelector('[aria-pressed="true"]');
         if (open && (open.offsetLeft < list.scrollLeft || open.offsetLeft + open.offsetWidth > list.scrollLeft + list.clientWidth)) list.scrollLeft = open.offsetLeft - 40;
       });
       return list;
@@ -1040,7 +1052,7 @@
           state.result = done;
           state.review = false;
           if (state.fromLibrary) await actions.run('save-editor-modified');
-          state.data = { slots: state.data.slots, ...await api.inspect({ editor: state.editor.id, target: state.target }), ...(state.data.slots?.length > 1 ? { slots: state.data.slots } : {}) };
+          state.data = pals.sharePals({ slots: state.data.slots, ...await api.inspect({ editor: state.editor.id, target: state.target }), ...(state.data.slots?.length > 1 ? { slots: state.data.slots } : {}) });
           state.characterIndex = Math.min(state.characterIndex, state.data.characters.length - 1);
         }
       } catch (error) {

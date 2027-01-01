@@ -48,16 +48,30 @@ pub fn storages(level: &Save) -> Result<Vec<Storage>> {
     if let Some(place) = of_guild(level).and_then(|bag| places.get(&bag)) {
         found.push(Storage { id: GUILD.into(), name: "Guild chest".into(), kept: vec![Kept { place: Some(*place), label: "Guild chest".into(), takes: true, keys: false }] });
     }
-    found.retain(|storage| !storage.kept.is_empty());
     Ok(found)
 }
 
-pub fn sheet(player: &str, storage: &Storage, world: &World, level: &Save) -> Result<Sheet> {
+/// The number of a base, when this storage is one.
+pub fn base_of(id: &str) -> Option<Guid> { hex::decode(id).ok()?.try_into().ok() }
+
+pub const AXES: [(&str, &str); 3] = [("baseX", "East and west (X)"), ("baseY", "North and south (Y)"), ("baseZ", "Height (Z)")];
+
+pub fn sheet(player: &str, storage: &Storage, world: &World, level: &Save, others: &[&str]) -> Result<Sheet> {
     let mut sheet = Sheet { id: format!("{player}|{}", storage.id), file: player.into(), name: storage.name.clone(), place: world.name.clone(), apart: APART.to_vec(), ..Sheet::default() };
     sheet.add = items().categories();
     let rooms: i64 = storage.kept.iter().filter_map(|kept| kept.place).map(|place| bag_at(level, place).map(|bag| whole(bag, "SlotNum"))).sum::<Result<i64>>()?;
     show_items(&mut sheet, &storage.kept, level, true)?;
     sheet.about = vec![json!(["Storages", storage.kept.len().to_string()]), json!(["Slots used", format!("{} of {rooms}", sheet.items.len())])];
+    if let Some(place) = base_of(&storage.id).and_then(|id| bases::place(level, &id)) {
+        const GROUP: &str = "Where the base is";
+        for ((key, label), now) in AXES.iter().zip(place) { sheet.fields.push(labeled(field(key, now.round() as i64, GROUP, -bases::FARTHEST, bases::FARTHEST), label)) }
+        sheet.warnings.push("100 is one metre. Everything that was built moves together, and the ground does not follow: add 200 to 500 to the height if a part would be inside a hill.".into());
+        if !others.is_empty() {
+            let choices: Vec<&str> = std::iter::once("Leave it here only").chain(others.iter().copied()).collect();
+            sheet.panels_name = "Copy the base";
+            sheet.panels.push(panel("copy", "Copy this base to another world", vec![choice("to", "Build it again in", Some(0), &choices)], "At the same place of the other world, with everything that was built and what the chests hold. The Pals at work, the eggs and the shops stay here. That world must not have a base too close to this place."));
+        }
+    }
     let stacks = sheet.stacks();
     sheet.button("stacks", "Fill every stack", "bag", "The most of each thing in this storage.", json!({ "quantities": stacks }));
     Ok(sheet)

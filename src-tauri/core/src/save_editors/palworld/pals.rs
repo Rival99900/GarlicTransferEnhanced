@@ -4,6 +4,8 @@
 //! The numbers of a Pal and the names of the lists come from PalStudio by oMaN-Rod
 //! (GPL-3.0), which knows the game up to version 1.1.
 use super::*;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::Engine;
 
 const PARTY: &str = "party";
 const PALBOX: &str = "palbox";
@@ -29,6 +31,8 @@ const SKILLS_MOST: usize = 3;
 const PASSIVES_MOST: usize = 4;
 const NAME_MOST: usize = 24;
 const COPIES: usize = 100;
+/// The game gives four; the save holds many more, and each one makes the partner skill stronger.
+const STARS_MOST: i64 = 254;
 
 pub fn is_global(name: &str) -> bool { name.eq_ignore_ascii_case(GLOBAL_FILE) }
 
@@ -41,8 +45,8 @@ fn tables() -> &'static Value {
 }
 
 fn known(list: &str, id: &str) -> Option<&'static Value> {
-    static KNOWN: OnceLock<HashMap<(&'static str, &'static str), &'static Value>> = OnceLock::new();
-    KNOWN.get_or_init(|| ["kinds", "passives", "skills"].into_iter().flat_map(|list| crate::js::list(&tables()[list]).iter().map(move |row| ((list, row[0].text()), row))).collect()).iter().find(|((of, one), _)| *of == list && one.eq_ignore_ascii_case(id)).map(|(_, row)| *row)
+    static KNOWN: OnceLock<HashMap<&'static str, HashMap<String, &'static Value>>> = OnceLock::new();
+    KNOWN.get_or_init(|| ["kinds", "passives", "skills", "skins"].into_iter().map(|list| (list, crate::js::list(&tables()[list]).iter().map(|row| (row[0].text().to_ascii_lowercase(), row)).collect())).collect()).get(list)?.get(&id.to_ascii_lowercase()).copied()
 }
 
 /// Its kind, without what makes it an alpha.
@@ -113,9 +117,29 @@ fn shown(id: String, place: &str, slot: i64, pal: &Props) -> Value {
     json!({ "id": id, "box": place, "slot": slot, "kind": kind, "name": called(pal), "nick": pal.text("NickName"), "level": whole(pal, "Level").max(1),
         "gender": GENDERS.iter().position(|one| pal.text("Gender").ends_with(&format!("::{one}"))).unwrap_or(0), "alpha": i64::from(is_alpha(pal)), "lucky": i64::from(pal.flag("IsRarePal")), "awake": i64::from(pal.flag("bIsAwakening")),
         "stars": (whole(pal, "Rank") - 1).max(0), "talents": numbers(&TALENTS), "souls": numbers(&SOULS), "trust": whole(pal, "FriendshipPoint"),
-        "skills": in_order(pal, "EquipWaza"), "learned": in_order(pal, "MasteredWaza"), "passives": in_order(pal, "PassiveSkillList"), "work": works_of(pal),
+        "skin": match pal.text("SkinName") { "None" => "", name => name }, "skills": in_order(pal, "EquipWaza"), "learned": in_order(pal, "MasteredWaza"), "passives": in_order(pal, "PassiveSkillList"), "work": works_of(pal),
         "health": pal.props(health_name(pal)).map_or(0, |one| whole(one, "Value")) / 1000, "food": if pal.get("FullStomach").is_some() { pal.number("FullStomach").round() as i64 } else { most_food(pal) },
-        "calm": if pal.get("SanityValue").is_some() { pal.number("SanityValue").round() as i64 } else { 100 }, "ill": is_ill(pal) })
+        "calm": if pal.get("SanityValue").is_some() { pal.number("SanityValue").round() as i64 } else { 100 }, "ill": is_ill(pal), "raw": packed(pal) })
+}
+
+/// A Pal as text, for a save that is opened later: its values as the game writes them, packed.
+const PACKED: &str = "pal:";
+
+fn packed(pal: &Props) -> String {
+    let mut packer = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+    let data = packer.write_all(&Save::pack(pal, &[])).and_then(|()| packer.finish()).unwrap_or_default();
+    format!("{PACKED}{}", BASE64.encode(data))
+}
+
+fn unpacked(text: &str) -> Result<Props> {
+    const MOST: u64 = 1 << 20;
+    let broken = || Error::new("This Pal could not be read: take it again from its save.");
+    let data = BASE64.decode(text).map_err(|_| broken())?;
+    let mut plain = Vec::new();
+    flate2::read::ZlibDecoder::new(&data[..]).take(MOST).read_to_end(&mut plain).map_err(|_| broken())?;
+    let (pal, _) = Save::inside(&plain)?;
+    if !is_there(&pal) { return Err(broken()) }
+    Ok(pal)
 }
 
 /// Where the Pals of the world are: (number of the box, id on the page, name)
@@ -158,21 +182,25 @@ pub fn page(folder: &Folder, name: &str, player: &Save, level: &Save) -> Result<
     let slots = |number: &Guid| container(level, number).map_or(0, |one| whole(one, "SlotNum"));
     let mut shelves: Vec<Value> = boxes.iter().map(|(number, id, name)| json!({ "id": id, "name": name, "slots": slots(number) })).collect();
     if pals.iter().any(|pal| pal["box"] == "other") { shelves.push(json!({ "id": "other", "name": "Elsewhere", "slots": 0 })) }
-    for (file, (id, label, letter)) in files_of_player(folder, name).into_iter().zip(OUTSIDE) {
-        let Some(file) = file.and_then(|file| open(&file).ok()) else { continue };
-        let mut size = 0;
-        for (at, pal) in outside(&file) {
-            size += 1;
-            if is_there(pal) { pals.push(shown(format!("{letter}{at}"), id, at as i64, pal)) }
-        }
-        shelves.push(json!({ "id": id, "name": label, "slots": size }));
-    }
+    // The Global Palbox is the same for everybody: `global` gives it once.
+    if let Some((shelf, more)) = stored(files_of_player(folder, name)[0].as_deref(), OUTSIDE[0]) { shelves.push(shelf); pals.extend(more) }
     pals.sort_by_cached_key(|pal| (shelves.iter().position(|one| one["id"] == pal["box"]), pal["slot"].as_i64()));
     Ok(json!({ "boxes": shelves, "list": pals }))
 }
 
-/// The lists the page chooses from: once for the save, not for each player.
-pub fn lists() -> Value { json!({ "kinds": tables()["kinds"], "passives": tables()["passives"], "skills": tables()["skills"], "highest": HIGHEST, "most": LEVEL_MOST, "trust": TRUST }) }
+/// A storage with its own file: its box, and its Pals.
+fn stored(file: Option<&Path>, (id, label, letter): (&str, &str, char)) -> Option<(Value, Vec<Value>)> {
+    let file = open(file?).ok()?;
+    let mut size = 0;
+    let pals = outside(&file).inspect(|_| size += 1).filter(|(_, pal)| is_there(pal)).map(|(at, pal)| shown(format!("{letter}{at}"), id, at as i64, pal)).collect();
+    Some((json!({ "id": id, "name": label, "slots": size }), pals))
+}
+
+/// The lists the page chooses from, and the Global Palbox: once for the save, not for each player.
+pub fn lists(folder: &Folder) -> Value {
+    let global = stored(files_of_player(folder, "")[1].as_deref(), OUTSIDE[1]).map(|(shelf, pals)| json!({ "box": shelf, "list": pals }));
+    json!({ "global": global, "kinds": tables()["kinds"], "passives": tables()["passives"], "skins": tables()["skins"], "stars": STARS_MOST, "skills": tables()["skills"], "highest": HIGHEST, "most": LEVEL_MOST, "trust": TRUST })
+}
 
 // ---- Changes ----
 
@@ -224,7 +252,17 @@ fn change(pal: &mut Props, wanted: &Value) -> Result<()> {
             "level" => { let level = clamp(value, 1, LEVEL_MOST, "Level")?; set_level(pal, level, "palExperience") }
             "gender" => { let gender = GENDERS[clamp(value, 0, 2, "Gender")? as usize]; put_enum(pal, "Gender", GENDER, &format!("{GENDER}::{gender}")) }
             "awake" => put_flag(pal, "bIsAwakening", on(value)),
-            "stars" => put_byte(pal, "Rank", clamp(value, 0, STARS, "Stars")? + 1),
+            "stars" => put_byte(pal, "Rank", clamp(value, 0, STARS_MOST, "Stars")? + 1),
+            // Any skin on any Pal: the game keeps who put it on.
+            "skin" => {
+                let skin = value.text();
+                if !skin.is_empty() && known("skins", skin).is_none() && skin != pal.text("SkinName") { bail!("Unknown skin {skin}.") }
+                let by = number(pal, "OwnerPlayerUId").unwrap_or_default();
+                if skin.is_empty() { pal.remove("SkinName"); pal.remove("SkinAppliedCharacterId"); } else {
+                    pal.put("SkinName", "NameProperty", Extra::None, Data::Text(skin.into()));
+                    pal.put("SkinAppliedCharacterId", "StructProperty", Extra::Struct("Guid".into(), [0; 16]), Data::Bytes(by.to_vec()));
+                }
+            }
             "talents" => numbers_of(value, &TALENTS, TALENT_MOST, pal)?,
             "souls" => numbers_of(value, &SOULS, SOUL_MOST, pal)?,
             "trust" => put_int(pal, "FriendshipPoint", clamp(value, 0, TRUST.max(whole(pal, "FriendshipPoint")), "Trust")?),
@@ -270,7 +308,7 @@ const WHO: usize = 16;
 fn holds(slot: &Data, id: &Guid) -> bool { matches!(slot, Data::Props(slot) if raw(slot).is_some_and(|raw| raw.at::<16>(WHO).ok().as_ref() == Some(id))) }
 
 /// The Pals a guild knows: its number (16), its name, how many, then a player and a Pal for each.
-fn members(raw: &[u8]) -> Option<(usize, usize)> {
+pub fn members(raw: &[u8]) -> Option<(usize, usize)> {
     let size = raw.i32(16).ok()?;
     let at = 20 + if size < 0 { size.unsigned_abs() as usize * 2 } else { size as usize };
     let count = raw.u32(at).ok()? as usize;
@@ -431,7 +469,7 @@ pub fn apply(files: &mut Files, player: &Save, uid: Guid, changes: &Value, done:
     let palbox = Boxes::of(player)?.storage;
     let mut lines = Vec::new();
     for one in list(changes, "copies") {
-        let mut source = files.with(one.key("from").text(), |_| Ok(()))?;
+        let mut source = match one.key("from").text().strip_prefix(PACKED) { Some(text) => unpacked(text)?, None => files.with(one.key("from").text(), |_| Ok(()))? };
         if one.key("changes").is_object() { change(&mut source, &one["changes"])? }
         let count = clamp_or(one.key("count"), 1, 1, COPIES as i64, "Copies")?;
         for _ in 0..count {
