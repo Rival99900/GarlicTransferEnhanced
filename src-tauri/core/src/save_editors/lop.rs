@@ -23,7 +23,7 @@ const LEVEL_BASE: i64 = 10; // level = points spent + 10
 /// Key, label, property, highest value, note.
 const NUMBERS: [(&str, &str, &str, i64, &str); 8] = [
     ("Ergo", "Ergo", "AcquisitionSoul", 999_999_999, ""),
-    ("NG+", "New Game+", "NewGamePlus_Round", 99, ""),
+    ("NG+", "New Game+", "NewGamePlus_Round", 1_000_000, "0 for the first game."),
     ("Humanity", "Humanity", "AcquisitionHumanity", 999_999_999, ""),
     ("GoldCoinTree", "Gold Coin Fruits on the tree", "GoldenTreeHarvestableCount", 999_999_999, ""),
     ("HP", "HP", "SecondStat_HeadthPoint", 999_999_999, "The current value: the game brings it back to the character's maximum."),
@@ -232,6 +232,7 @@ pub fn inspect(path: &Path) -> Result {
     for (key, label, name, highest, note) in NUMBERS {
         let value = character.number(name) as i64;
         let shown = labeled(field(key, value, "Character", 0, highest.max(value)), label);
+        let shown = if key == "NG+" { endless(shown, 10) } else { shown };
         fields.push(if note.is_empty() { shown } else { noted(shown, note) });
     }
     let played = character.number("CharacterPlayTime") as i64;

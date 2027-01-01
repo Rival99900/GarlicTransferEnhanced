@@ -758,7 +758,7 @@
         const same = form.add.find(other => other.id === entry.id && other.level === (shown.level || undefined) && other.infusion === (shown.infusion || undefined));
         if (same && (single || (character.splits && same.quantity === shown.quantity))) same.copies = (same.copies || 1) + 1;
         else form.add.push({ id: entry.id, name: entry.name, category: shown.category, ...(entry.icon ? { icon: entry.icon } : {}), ...(entry.picture ? { picture: entry.picture } : {}), ...(single ? { copies: 1 } : { quantity: shown.quantity }),
-          ...(shown.level ? { level: shown.level } : {}), ...(shown.infusion ? { infusion: shown.infusion } : {}), ...(shown.place === 'box' && !character.addTo && !character.addNote ? { to: 'box' } : {}) });
+          ...(shown.level ? { level: shown.level } : {}), ...(shown.infusion ? { infusion: shown.infusion } : {}), ...(character.addPlaces ? { to: shown.place === 'box' ? 'box' : character.addPlaces[0][0] } : shown.place === 'box' && !character.addTo && !character.addNote ? { to: 'box' } : {}) });
       });
     }
 
@@ -998,7 +998,9 @@
       if (character.splits && !single(entry.category) && Number(view.addStacks) > 1) item.copies = Math.min(99, Number(view.addStacks));
       if (entry.infusable && Number(view.addInfusion) && (!entry.infusions || entry.infusions.includes(Number(view.addInfusion)))) item.infusion = Number(view.addInfusion);
       if (entry.levelMax) item.level = Math.min(Number(view.addLevel) || 0, highestLevel(character, entry.levelMax, item.infusion));
-      if (view.addTo === 'box' && places.length > 1 && !character.addNote && !character.addTo) item.to = 'box';
+      // A game can take new items in more places than the two it shows.
+      if (character.addPlaces) item.to = (character.addPlaces.find(([id]) => id === view.addTo) || character.addPlaces[0])[0];
+      else if (view.addTo === 'box' && places.length > 1 && !character.addNote && !character.addTo) item.to = 'box';
       return item;
     }
 
@@ -1045,7 +1047,8 @@
       if (found.some(entry => single(entry.category))) field('addCopies', 'Copies', { min: 1, max: 99 });
       if (some('levelMax')) field('addLevel', 'Upgrade', { min: 0, max: Math.max(...found.map(entry => entry.levelMax || 0)) });
       if (some('infusable') && character.infusions?.length) choice('addInfusion', character.infusionLabel || 'Infusion', character.infusions.map((name, index) => [index, name]));
-      if (places.length > 1 && !character.addTo && !character.addNote) choice('addTo', 'Where', places.map(other => [other.id, other.name]));
+      if (character.addPlaces) choice('addTo', 'Where', character.addPlaces);
+      else if (places.length > 1 && !character.addTo && !character.addNote) choice('addTo', 'Where', places.map(other => [other.id, other.name]));
       const all = button(document, listed.searched ? `Add the ${found.length} found` : `Add all of ${listed.category === ALL ? 'the game' : listed.category}${listed.rarity ? `, rarity ${listed.rarity}` : ''} (${found.length})`, () => add(found));
       all.dataset.action = 'add-all';
       all.disabled = !found.length;
@@ -1076,7 +1079,7 @@
         art.append(pictures.art(document, item));
         const text = el(document, 'span', 'se-cart-name');
         text.append(el(document, 'span', '', `${item.name}${item.level ? ` +${item.level}` : ''}`));
-        const about = [infusionName(character, item), item.to === 'box' ? places[1].name : ''].filter(Boolean).join(' · ');
+        const about = [infusionName(character, item), character.addPlaces?.find(([id]) => id === item.to)?.[1] || (item.to === 'box' ? places[1].name : '')].filter(Boolean).join(' · ');
         if (about) text.append(el(document, 'span', 'se-item-note', about));
         const key = item.quantity === undefined ? 'copies' : 'quantity';
         const input = numberInput(document, { value: item[key], min: 1, max: key === 'copies' ? 999 : 999999999, label: `${key === 'copies' ? 'Copies' : 'Quantity'} of ${item.name}` });

@@ -244,6 +244,12 @@ pub fn noted(entry: Value, note: &str) -> Value {
     crate::js::merge(&entry, json!({ "note": note }))
 }
 
+/// The New Game+ of a game that does not stop at a number: buttons for the big steps, and a warning.
+pub fn endless(field: Value, usual: i64) -> Value {
+    crate::js::merge(&field, json!({ "jumps": [1, 100, 1_000, 10_000], "risky": usual,
+        "risk": "The enemies can become too strong to be beaten, and the game can crash. Keep the backup the editor makes." }))
+}
+
 /// For a number the game works out by itself (HP, stamina...).
 pub const COMPUTED: &str = "The game can compute it again from the attributes.";
 

@@ -27,15 +27,26 @@ const STEPS: i64 = 4;
 const BOND: i64 = 7;
 /// The game writes an attribute as a number of its list; 2 is never used.
 const ATTRIBUTES: [(u8, &str); 5] = [(0, "Vitality"), (1, "Might"), (3, "Agility"), (4, "Defense"), (5, "Luck")];
+/// The highest of an attribute, and the points each level gives: with more of them, the game takes all the points back.
 const NATURAL: i64 = 99;
-const GODLIKE: i64 = 999;
+const PER_LEVEL: i64 = 3;
+/// (the button, its name, what it is for, the three attributes that get 99 points at level 99)
+const BUILDS: [(&str, &str, &str, [u8; 3]); 3] = [
+    ("strong", "Level 99, attack", "99 in Might, Agility and Luck: everything the level 99 gives, and 9,999 Lumina points.", [1, 3, 5]),
+    ("god", "God mode (to try)", "Level 99 with Vitality, Might and Agility at 99, full health, and the luminas that shield, heal and give turns and AP.", [0, 1, 3]),
+    ("tank", "Level 99, defense", "99 in Vitality, Agility and Defense.", [0, 3, 4]),
+];
+/// How many times the game was finished: the New Game+.
+const CYCLE: &str = "FinishedGameCount";
+const CYCLES: i64 = 1_000_000;
+const FULL: i64 = 99_999;
 /// The people a bond is made with: the ones a finished game has at the highest level.
 const FRIENDS: [u8; 5] = [1, 2, 4, 5, 7];
 const ESQUIE: [&str; 5] = ["Esquie carries the expedition", "Break rocks", "Swim", "Swim through coral", "Fly"];
 /// Luminas that only help: some others hurt whoever wears them.
 const BEST: [&str; 22] = ["SecondChance", "AutoShell", "AutoRegen", "AutoPowerful", "AutoRush", "Cheater", "DoubleAP", "InitialAp+1A", "InitialAp+1B", "InitialAp+1C", "InitialAp+1D", "AP+1TurnStart", "Recovery",
     "AttackLifesteal", "AugmentedAttack", "Augmented1stStrike", "GreaterPowerful", "GreaterShell", "GreaterSpeed", "Painter", "OverPowered", "HealingParry"];
-const LUMINAS: [&str; 2] = ["Pictos", "Pictos not in the game"];
+const LUMINAS: [&str; 3] = ["Pictos", "Pictos not in the game", "Developer pictos not in the game"];
 
 fn odd() -> Error { Error::new("This save has a value this editor does not know: nothing can be changed safely.") }
 
@@ -141,6 +152,8 @@ fn party_sheet(save: &Props, file: &str) -> Sheet {
     let mut sheet = Sheet { id: PARTY.into(), file: file.into(), name: "The expedition".into(), place: place_name(save), panels_name: "Travel, luminas and trophies", ..Sheet::default() };
     let gold = int(save, "Gold");
     sheet.fields.push(labeled(field("Gold", gold, "Expedition", 0, GOLD.max(gold)), "Chroma (money)"));
+    let cycle = save.number(CYCLE) as i64;
+    sheet.fields.push(noted(endless(labeled(field("Cycle", cycle, "Expedition", 0, CYCLES.max(cycle)), "New Game+"), 10), "0 for the first game, 1 for New Game+, 2 for New Game++…"));
     let levels: Vec<(String, i64)> = structs(save, LEVELS).iter().map(|one| (get(one, "DefinitionID").map(text).unwrap_or("").to_lowercase(), int(one, "CurrentLevel"))).collect();
     let level = |id: &str| levels.iter().find(|one| one.0 == id.to_lowercase()).map(|one| one.1);
     let learned: Vec<String> = structs(save, LEARNED).iter().filter(|one| matches!(get(one, "IsLearnt"), Some(Data::Bool(true)))).map(|one| get(one, "PassiveEffectName").map(text).unwrap_or("").to_lowercase()).collect();
@@ -195,7 +208,7 @@ fn party_sheet(save: &Props, file: &str) -> Sheet {
     sheet.button("luminas", "Learn every Lumina", "spell", "The Lumina of each picto you have, without the four fights.", json!({ "panels": left }));
     sheet.button("outfits", "Every outfit and hairstyle", "body", "The ones of the editions, of the merchants and of the bosses too.", json!({ "add": all(&["Outfits", "Hairstyles"]) }));
     sheet.button("skills", "Gradient attacks and feet of Monoco", "fist", "Everything that teaches a skill.", json!({ "add": all(&["Skills to unlock"]) }));
-    if can_grow { sheet.button("cut", "What nobody can get (to try)", "relic", "The weapons and pictos left in the files of the game but never given.", json!({ "add": cut })) }
+    if can_grow { sheet.button("cut", "What nobody can get (to try)", "relic", "The weapons and pictos left in the files of the game but never given, the ones of the developers included (Test, full stats…).", json!({ "add": cut })) }
     let mut trophies = json!({ "add": all(&["Journals", "Music records"]) });
     let bonds = sheet.unticked(&["bonds"]);
     if !bonds.is_empty() { trophies["panels"] = bonds.into() }
@@ -212,18 +225,24 @@ fn place_name(save: &Props) -> String {
     crate::js::list(&data()["places"]).iter().find(|one| one[0] == level).map(|one| one[2].string()).unwrap_or_else(|| spaced(level))
 }
 
+/// The points put in an attribute.
+fn points(props: &Props, number: u8) -> i64 {
+    map(props, "AssignedAttributePoints").iter().find(|one| text(&one.0) == attribute(number)).map_or(0, |one| count(&one.1))
+}
+
 fn hero_sheet(id: &str, props: &Props, learned: &[String], file: &str) -> Sheet {
     let mut sheet = Sheet { id: id.into(), file: file.into(), name: shown(id).into(), place: format!("Level {}", int(props, "CurrentLevel")), panels_name: "Skills and luminas", ..Sheet::default() };
     let push = |sheet: &mut Sheet, key: &str, label: &str, group: &str, most: i64| if get(props, key).is_some() { let value = int(props, key); sheet.fields.push(labeled(field(key, value, group, 0, most.max(value)), label)) };
     push(&mut sheet, "CurrentLevel", "Level", "Level", HERO_LEVEL);
     push(&mut sheet, "AvailableActionPoints", "Skill points to spend", "Level", STACK);
     push(&mut sheet, "LuminaFromConsumables", "Lumina points (Colours of Lumina)", "Level", POINTS);
-    push(&mut sheet, "CurrentHP", "Health now", "Health", GOLD);
+    push(&mut sheet, "CurrentHP", "Health now", "Health", FULL);
     push(&mut sheet, "CurrentMP", "AP now", "Health", STACK);
     for (number, label) in ATTRIBUTES {
-        let value = map(props, "AssignedAttributePoints").iter().find(|one| text(&one.0) == attribute(number)).map_or(0, |one| count(&one.1));
-        sheet.fields.push(labeled(field(&format!("a{number}"), value, "Attributes", 0, GODLIKE.max(value)), label));
+        let value = points(props, number);
+        sheet.fields.push(labeled(field(&format!("a{number}"), value, "Attributes", 0, NATURAL.max(value)), label));
     }
+    sheet.warnings.push(format!("A level gives {PER_LEVEL} attribute points: {} at level {}. With more, the game puts them all back to 0, so the editor does not write them.", int(props, "CurrentLevel") * PER_LEVEL, int(props, "CurrentLevel")));
     let skills = names_in(props, "UnlockedSkills");
     let lines: Vec<Value> = crate::js::list(&data()["skills"][id]).iter().map(|row| toggle(row[0].text(), row[1].text(), skills.contains(&row[0].text()))).collect();
     if !lines.is_empty() { sheet.panels.push(panel("skills", "Skills", lines, "")) }
@@ -231,19 +250,20 @@ fn hero_sheet(id: &str, props: &Props, learned: &[String], file: &str) -> Sheet 
     let lines: Vec<Value> = rows().filter(|(category, row)| *category == "Pictos" && learned.contains(&row[0].text().to_lowercase())).map(|(_, row)| toggle(row[0].text(), row[1].text(), worn.iter().any(|one| one.eq_ignore_ascii_case(row[0].text())))).collect();
     if !lines.is_empty() { sheet.panels.push(panel("worn", "Luminas worn", lines, "Each one costs Lumina points: give yourself enough of them.")) }
 
-    let best = |value: i64| -> Map<String, Value> { ATTRIBUTES.iter().filter(|(number, _)| sheet.fields.iter().any(|field| field["key"] == format!("a{number}") && field["value"].as_i64() < Some(value))).map(|(number, _)| (format!("a{number}"), value.into())).collect() };
-    let mut god = best(GODLIKE);
-    god.extend(sheet.below(&[("LuminaFromConsumables", POINTS), ("CurrentHP", GOLD)]));
-    let mut god = json!({ "fields": god });
     let wear: Map<String, Value> = BEST.iter().filter(|id| learned.contains(&id.to_lowercase()) && !worn.iter().any(|one| one.eq_ignore_ascii_case(id))).map(|id| (id.to_string(), 1.into())).collect();
-    if !wear.is_empty() { god["panels"] = json!({ "worn": wear }) }
-    let mut strong = best(NATURAL);
-    strong.extend(sheet.below(&[("CurrentLevel", HERO_LEVEL), ("LuminaFromConsumables", POINTS), ("AvailableActionPoints", NATURAL)]));
-    sheet.button("strong", "Level 99, attributes 99", "star", "The highest the game allows, 9,999 Lumina points and 99 skill points.", json!({ "fields": strong }));
-    sheet.button("god", "God mode (to try)", "shield", "999 in every attribute, full health, and the luminas that shield, heal and give turns and AP.", god);
+    for (button, name, about, best) in BUILDS {
+        let mut fields = sheet.below(&[("CurrentLevel", HERO_LEVEL), ("LuminaFromConsumables", POINTS), ("AvailableActionPoints", NATURAL)]);
+        if button == "god" { fields.extend(sheet.below(&[("CurrentHP", FULL)])) }
+        for (number, _) in ATTRIBUTES {
+            fields.insert(format!("a{number}"), if best.contains(&number) { NATURAL } else { 0 }.into());
+        }
+        let mut changes = json!({ "fields": fields });
+        if button == "god" && !wear.is_empty() { changes["panels"] = json!({ "worn": wear }) }
+        sheet.button(button, name, match button { "god" => "shield", "tank" => "heart", _ => "star" }, about, changes);
+    }
     let skills = sheet.unticked(&["skills"]);
     sheet.button("skills", "Every skill", "spell", "All the skills of this member.", json!({ "panels": skills }));
-    sheet.warnings.push("Not tried in the game yet: keep the backup the editor makes. If a fight goes wrong with 999 in the attributes, put 99.".into());
+    sheet.warnings.push("Not tried in the game yet: keep the backup the editor makes.".into());
     sheet
 }
 
@@ -311,6 +331,12 @@ fn learn(save: &mut Props, id: &str, on: bool) -> Result<()> {
 
 fn change_party(save: &mut Props, changes: &Value, done: &mut Vec<String>) -> Result<()> {
     for (key, value) in each(changes, "fields") {
+        if key == "Cycle" {
+            let cycle = clamp(value, 0, CYCLES.max(save.number(CYCLE) as i64), "New Game+")?;
+            if !save.put_int(CYCLE, "Gold", cycle as i32) { return Err(odd()) }
+            done.push(format!("New Game+ = {cycle}"));
+            continue;
+        }
         if key != "Gold" { bail!("Unknown value {key}.") }
         let gold = clamp(value, 0, GOLD.max(int(save, "Gold")), "Chroma")?;
         set(save, "Gold", gold.into())?;
@@ -403,17 +429,21 @@ fn change_hero(id: &str, props: &mut Props, changes: &Value, done: &mut Vec<Stri
     for (key, value) in each(changes, "fields") {
         if let Some((number, label)) = key.strip_prefix('a').and_then(|number| number.parse::<u8>().ok()).and_then(|number| ATTRIBUTES.iter().find(|one| one.0 == number)) {
             let points = map_mut(props, "AssignedAttributePoints")?;
-            let value = clamp(value, 0, GODLIKE, label)?;
+            let value = clamp(value, 0, NATURAL, label)?;
             put(points, &attribute(*number), value);
             done.push(format!("{}: {label} = {value}", shown(id)));
             continue;
         }
-        let (label, most) = match key { "CurrentLevel" => ("level", HERO_LEVEL), "AvailableActionPoints" => ("skill points", STACK), "LuminaFromConsumables" => ("Lumina points", POINTS), "CurrentHP" => ("health", GOLD), "CurrentMP" => ("AP", STACK), _ => bail!("Unknown value {key}.") };
+        let (label, most) = match key { "CurrentLevel" => ("level", HERO_LEVEL), "AvailableActionPoints" => ("skill points", STACK), "LuminaFromConsumables" => ("Lumina points", POINTS), "CurrentHP" => ("health", FULL), "CurrentMP" => ("AP", STACK), _ => bail!("Unknown value {key}.") };
         let value = clamp(value, i64::from(["CurrentLevel", "CurrentHP"].contains(&key)), most.max(int(props, key)), label)?;
         set(props, key, value.into())?;
         // The experience counts from the level.
         if key == "CurrentLevel" { set(props, "CurrentExperience", 0.into())? }
         done.push(format!("{}: {label} = {value}", shown(id)));
+    }
+    let (spent, most) = (ATTRIBUTES.iter().map(|(number, _)| points(props, *number)).sum::<i64>(), int(props, "CurrentLevel") * PER_LEVEL);
+    if spent > most && each(changes, "fields").any(|(key, _)| key == "CurrentLevel" || key.starts_with('a')) {
+        bail!("{} has {spent} attribute points, and level {} gives {most}: the game would put them all back to 0. Lower an attribute, or raise the level.", shown(id), int(props, "CurrentLevel"));
     }
     let mut lines = Vec::new();
     for (skill, value) in each(changes.key("panels"), "skills") {
@@ -487,6 +517,12 @@ mod tests {
         assert_eq!((arm["level"].as_i64(), arm["levelMax"].as_i64()), (Some(TOP), Some(TOP)), "the page reads a number");
         assert_eq!(structs(&save.props, LEVELS).len(), rows().filter(|one| grows(one.0)).count());
         assert!(structs(&save.props, LEVELS).iter().all(|one| int(one, "CurrentLevel") == TOP));
+        // Too many points are refused, and the New Game+ can be written in a first game.
+        let cycle = |value: i64| apply(&folder, &json!({ "character": PARTY, "fields": { "Cycle": value } }));
+        cycle(7).unwrap();
+        cycle(12_000).unwrap();
+        assert_eq!(Save::read(&std::fs::read(folder.join("ue4savegame.dpx.sav")).unwrap()).unwrap().props.number(CYCLE) as i64, 12_000);
+        assert!(apply(&folder, &json!({ "character": "Frey", "fields": { "CurrentLevel": 50 } })).unwrap_err().message.contains("gives 150"));
         apply(&folder, &json!({ "character": PARTY, "panels": { "travel": { "to": 2 }, "fights": { "FirstLancelier": 0 } }, "remove": ["Noahram"] })).unwrap();
         let after = inspect(&folder).unwrap()["characters"][0].clone();
         assert_eq!(after["place"], "Camp");

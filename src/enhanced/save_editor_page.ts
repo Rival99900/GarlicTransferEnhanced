@@ -284,7 +284,7 @@
       const locked = isLocked(editor);
       card.classList.toggle('se-tile-locked', locked);
       text.append(el(document, 'strong', 'se-tile-title', editor.name), el(document, 'span', 'se-tile-detail', editor.platforms.join(', ')), abilities(editor, 4),
-        el(document, 'span', 'se-tile-credit', locked ? t('Locked by the game for now') : isOurs(editor) ? t('Our own editor') : editor.notice ? t`Based on the editor of ${editor.author} (${editor.license}).` : t`Editor by ${editor.author} (${editor.license})`));
+        el(document, 'span', 'se-tile-credit', locked ? t('Not editable yet: click to see why') : isOurs(editor) ? t('Our own editor') : editor.notice ? t`Based on the editor of ${editor.author} (${editor.license}).` : t`Editor by ${editor.author} (${editor.license})`));
       card.append(art, text);
       const count = state.counts?.[editor.id];
       if (count) {
@@ -343,7 +343,7 @@
             ...sagas.map(group => [group.id, group.name, group.editors[0].id, inStatus.filter(one => one.group === group).length]),
             [ALONE, t('Other games'), '', inStatus.filter(one => one.group.editors.length === 1).length]], state.hubSaga || '', id => { state.hubSaga = id; state.hubPage = 0; draw(); }),
           chooser('se-states', t('Everything'), [['', t('Everything'), '', words.filter(saga).length], ['open', t('Can be edited'), '', words.filter(saga).filter(one => !isLocked(one.editor)).length],
-            ['locked', t('Locked by the game for now'), '', words.filter(saga).filter(one => isLocked(one.editor)).length]], state.hubStatus || '', id => { state.hubStatus = id; state.hubPage = 0; draw(); }));
+            ['locked', t('Not editable yet'), '', words.filter(saga).filter(one => isLocked(one.editor)).length]], state.hubStatus || '', id => { state.hubStatus = id; state.hubPage = 0; draw(); }));
         const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
         const page = Math.min(state.hubPage || 0, pages - 1);
         grid.replaceChildren(...found.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map(one => tile(one.group, one.editor)));
@@ -423,14 +423,23 @@
       banner.append(cover(banner, editor.id, 'se-cover se-banner-cover'), title);
       nodes.push(banner);
       if (isLocked(editor)) {
+        // In words anyone understands: what stops us, then what works all the same.
         const why = el(document, 'section', 'card se-source');
-        why.append(el(document, 'h4', '', t('Locked by the game for now')),
-          el(document, 'p', '', editor.why === 'numbers' ? t('This save only holds numbers, and nothing says what each one is. Two saves would show it: one before you spend points in the game, and one right after. Send them with the exact numbers you see on the screen.')
-            : editor.why === 'online' ? t('This game keeps your progress on its own servers: the save on the console has nothing to edit. You can still download it, re-sign it and send it to your PS5.')
-            : t('This game locks its saves with a key of its own, on top of the encryption of the console. Nobody has published that key yet, so no tool can edit them.')),
-          el(document, 'p', 'card-hint', editor.why ? ''
-            : t('Everything else works: you can download these saves, re-sign them for another account and send them to your PS5. The editor will come here when the key is known.')));
-        return [...nodes, why];
+        why.append(el(document, 'h4', '', t('Why can’t I edit this game yet?')),
+          el(document, 'p', '', editor.why === 'numbers' ? t('The save opens, but it is a long list of numbers without names: nothing says which one is your money and which one is your level. To find out, we need two saves, one before you spend points in the game and one right after, with the numbers you see on the screen.')
+            : editor.why === 'online' ? t('Your progress is not on your console: the game keeps it on its own servers, on the Internet. The file of the console only holds a few settings, so changing it would change nothing in the game.')
+            : t('The game puts its own padlock on the save, as well as the one of the PS5. The app opens the one of the PS5, but nobody has found the key of the other one yet. As long as it stays closed, no tool can change your money or your items.')));
+        const still = el(document, 'section', 'card se-source');
+        const list = el(document, 'ul', 'se-still');
+        for (const [icon, text] of [['arrow', t('Download the saves of this game from your PS5.')], ['key', t('Sign them again so that they work on another account.')], ['chest', t('Send them to a PS5, or keep a copy on this computer.')]]) {
+          const line = el(document, 'li');
+          line.append(icons.icon(document, icon), el(document, 'span', '', text));
+          list.append(line);
+        }
+        still.append(el(document, 'h4', '', t('What you can already do')), list);
+        if (editor.why !== 'online') still.append(el(document, 'p', 'card-hint', t('The editor will appear here with an update, as soon as it is possible. You have nothing to do.')));
+        nodes.push(why, still);
+        return nodes;
       }
       const library = el(document, 'section', 'card se-source');
       library.append(el(document, 'h4', '', t('From your Library')));

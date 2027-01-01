@@ -2,6 +2,7 @@
 //! kept with the sources.
 use super::engine::{boolean, enumeration, list, signed, text, unsigned};
 use super::*;
+use super::seven::wide_hash;
 
 fn class(kind: &str, fields: Vec<(&str, Data)>) -> Data {
     Data::Class(Class::new(kind, fields))
@@ -298,6 +299,35 @@ fn requiem_stacks_come_apart_and_enemies_fall_at_the_first_hit() {
     assert!(crate::js::list(&sheet["presets"]).iter().all(|preset| preset["id"] != "weak"));
     let label = crate::js::list(&sheet["panels"]).iter().find(|panel| panel["id"] == "fight").unwrap()["entries"][0]["label"].string();
     assert!(label.contains(" 1 enemies"), "{label}");
+}
+
+#[test]
+fn requiem_cuts_what_is_carried_into_stacks_the_game_keeps() {
+    let save = requiem();
+    let add = |id: &str, count: i64, to: &str| save.change(json!({ "add": [{ "id": id, "category": "Ammo", "quantity": count, "to": to }] }));
+    add("it40_00_000", 99, "bag").unwrap();
+    let stacks = |name: &str, note: &str| named(&save.sheet(), name).iter().filter(|stack| stack["note"] == note).map(|stack| stack["quantity"].as_i64().unwrap()).collect::<Vec<_>>();
+    assert_eq!(stacks("Handgun Ammo", "Grace"), [35, 35, 29]);
+    // Eight slots: the last stack is filled first, then five more.
+    add("it40_00_000", 1_000, "bag").unwrap();
+    assert_eq!(stacks("Handgun Ammo", "Grace"), [35; 8]);
+    assert!(add("it40_01_000", 1, "bag").is_err(), "the pockets are full");
+    add("it40_03_000", 250, "case").unwrap();
+    assert_eq!(stacks("Machine Gun Ammo", "Leon"), [100, 100, 50]);
+}
+
+#[test]
+fn requiem_brings_the_counters_just_below_the_trophies() {
+    let line = |code: &str, field: &str, value: u32| Class::new("line", vec![("BonusIDHash", unsigned(wide_hash(code) as u32)), (field, unsigned(value))]);
+    let (pro, secret) = ("bo60_00_400", "bo60_00_260");
+    let roots = vec![class("app.AchievementManager.SystemSavedata", vec![("ClearPoint", unsigned(0)), ("AchievementProgressData", list(vec![line(pro, "ProgressCount", 12)])),
+        ("AchievementSystemData", list(vec![line(pro, "Completed", 0), line(secret, "Completed", 0)]))])];
+    let save = Opened::new(&REQUIEM, "data00-1.bin", roots);
+    let sheet = save.sheet();
+    let labels: Vec<String> = crate::js::list(&sheet["panels"]).iter().flat_map(|panel| crate::js::list(&panel["entries"])).map(|entry| entry["label"].string()).collect();
+    assert!(labels.iter().any(|label| label == "Seasoned Pro: defeat 300 enemies") && labels.iter().any(|label| label.starts_with("One of these")), "{labels:?}");
+    save.press("almost");
+    assert!(crate::js::list(&save.sheet()["presets"]).iter().all(|preset| preset["id"] != "almost"));
 }
 
 #[test]

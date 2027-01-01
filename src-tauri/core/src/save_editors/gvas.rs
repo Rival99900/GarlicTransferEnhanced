@@ -137,6 +137,18 @@ impl Props {
         matches!(self.get(name), Some(Data::Bool(true)))
     }
 
+    /// Writes a whole number the game left out because it was 0, next to another one of the same kind.
+    pub fn put_int(&mut self, name: &str, like: &str, value: i32) -> bool {
+        let data = Data::Number(value.to_le_bytes().to_vec());
+        if self.set(name, data.clone()) { return true }
+        let Some(at) = self.0.iter().position(|prop| prop.name.value == like && matches!(&prop.data, Data::Number(raw) if raw.len() == 4)) else { return false };
+        let mut prop = self.0[at].clone();
+        prop.name = name.into();
+        prop.data = data;
+        self.0.insert(at + 1, prop);
+        true
+    }
+
     /// A number, whatever its type; 0 when the game left it out.
     pub fn number(&self, name: &str) -> f64 {
         let Some(prop) = self.0.iter().find(|prop| prop.name.value == name) else { return 0.0 };

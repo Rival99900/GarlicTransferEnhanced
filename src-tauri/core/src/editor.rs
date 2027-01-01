@@ -276,7 +276,7 @@ impl App {
     }
 
     /// One job on the PS5 or at GarlicSaves; `inputs` become `output`.
-    fn job(&self, setup: &Setup, operation: &str, platform: &str, account: &str, name: Option<&str>, inputs: &[PathBuf], output: &Path, scratch: &Path, cancel: &Cancel) -> Result<String> {
+    fn job(&self, setup: &Setup, operation: &str, platform: &str, account: &str, name: Option<&str>, inputs: &[PathBuf], image: u64, output: &Path, scratch: &Path, cancel: &Cancel) -> Result<String> {
         self.authorized(setup)?;
         let emit = |kind: &str, detail: Value| {
             let message = detail.key("message").text();
@@ -295,7 +295,7 @@ impl App {
                 packed.push(archive);
             }
             let inputs = if packed.is_empty() { inputs } else { &packed };
-            return setup.server.run(&Order { operation, platform, account, inputs }, output, cancel, &emit);
+            return setup.server.run(&Order { operation, platform, account, inputs, image }, output, cancel, &emit);
         }
         let archive = scratch.join("local-input.zip");
         // A folder is packed for an encryption, files for the others.
@@ -335,7 +335,7 @@ impl App {
         let platform = inspected.or(hinted).unwrap_or("ps5");
         let folder = self.editor.folder("upload-")?;
         let archive = folder.path.join("decrypted.zip");
-        let job = self.job(setup, "decrypt", platform, "", None, inputs, &archive, &folder.path, cancel)?;
+        let job = self.job(setup, "decrypt", platform, "", None, inputs, 0, &archive, &folder.path, cancel)?;
         let workspace = folder.path.join("workspace");
         self.zip(cancel, "extract", &[&archive, &workspace])?;
         std::fs::remove_file(archive)?;
@@ -379,6 +379,10 @@ impl App {
         }
         let account = setup.account_of(&sfo.account);
         need_account(&account)?;
+        let image = if platform == "ps5" { workspace::room(workspace, &scan, &files::name_of(workspace))? } else { 0 };
+        if image >= GIB {
+            self.tell(setup, format!("This save takes {:.0} GB on the PS5, even with small files: this step can last a long time.", image as f64 / GIB as f64));
+        }
         let mut source = workspace.to_path_buf();
         if setup.keystone.is_some() || setup.remote && !setup.target.is_empty() {
             source = workspace::prepare_region(workspace, &folder.path.join("region-workspace"), &setup.target, setup.keystone.as_deref(), cancel)?;
@@ -389,7 +393,7 @@ impl App {
             source = archive;
         }
         let made = folder.path.join("result.zip");
-        let job = self.job(setup, "encrypt", platform, &account, name, &[source], &made, &folder.path, cancel)?;
+        let job = self.job(setup, "encrypt", platform, &account, name, &[source], image, &made, &folder.path, cancel)?;
         self.publish(&made, output)?;
         self.tell(setup, "Encrypted save is ready.");
         Ok(json!({ "operation": "encrypt", "platform": platform, "jobId": job, "output": files::text(output) }))
@@ -442,7 +446,7 @@ impl App {
                 std::fs::write(&list, json!({ "saves": described }).to_string())?;
                 self.zip(cancel, "hosted-pack", &[&list, &input])?;
                 self.tell(setup, format!("Encrypting batch {} of {} ({} saves)…", index + 1, index + 1 + groups.len(), group.saves.len()));
-                let made = self.job(setup, "encrypt", "ps5", &group.account, None, &[input], &result, scratch, cancel);
+                let made = self.job(setup, "encrypt", "ps5", &group.account, None, &[input], group.images, &result, scratch, cancel);
                 // GarlicSaves takes less than this batch: smaller batches.
                 if let Some(limit) = made.as_ref().err().and_then(hosted::size_limit).filter(|limit| *limit < most && group.saves.len() > 1) {
                     most = limit;
@@ -484,20 +488,8 @@ impl App {
         let mut groups: Vec<Group> = Vec::new();
         for save in saves {
             let scan = workspace::scan(&save.root, cancel)?.checked()?;
-            let image = workspace::read_chives(&save.root.join("chives.json"))?.key("original_image_size_bytes").as_u64().unwrap_or(0);
-            let (mut bytes, mut content) = (4096, 0);
-            for (path, size) in &scan.files {
-                let name = files::name_of(path);
-                bytes += size + 1024 + files::text(path).len() as u64 * 2;
-                if !workspace::ORIGINALS.contains(&name.as_str()) && name != "chives.json" {
-                    content += size;
-                }
-            }
-            if content > image {
-                let mib = |size: u64| format!("{:.1} MiB", size as f64 / 1048576.0);
-                bail!("The files of {} ({}) no longer fit in its PS5 save image ({}). Put back smaller files, or copy them into a save slot with a bigger image.",
-                    save.label, mib(content), mib(image));
-            }
+            let image = workspace::room(&save.root, &scan, &save.label)?;
+            let bytes = 4096 + scan.files.iter().map(|(path, size)| size + 1024 + files::text(path).len() as u64 * 2).sum::<u64>();
             let account = setup.account_of(&save.account).to_lowercase();
             let fits = groups.last().is_some_and(|group| group.title == save.title && group.account == account && group.saves.len() < 20
                 && group.bytes + bytes <= most && group.images + image + 1024 <= GIB);
@@ -527,7 +519,7 @@ impl App {
             bail!("Changing the PPSA is available when encrypting or resigning a PS5 save.");
         }
         let made = folder.path.join("result.zip");
-        let job = self.job(setup, "resign", platform, &setup.account, None, inputs, &made, &folder.path, cancel)?;
+        let job = self.job(setup, "resign", platform, &setup.account, None, inputs, 0, &made, &folder.path, cancel)?;
         self.publish(&made, output)?;
         self.tell(setup, "Resigned save is ready.");
         Ok(json!({ "operation": "resign", "platform": platform, "jobId": job, "output": files::text(output) }))

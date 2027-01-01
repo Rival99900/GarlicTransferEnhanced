@@ -44,7 +44,7 @@ const PROLOGUE: [u64; 5] = [10501, 10502, 10503, 10504, 15999];
 
 const LEVEL_MAX: i64 = 342;
 const SPARKS_MAX: i64 = 9999;
-const CYCLES_MAX: i64 = 99;
+const CYCLES_MAX: i64 = 1_000_000;
 const CURIO_SLOTS: i64 = 5;
 const SPIRIT_LEVEL: u32 = 5;
 /// A found pill can count once more in each New Game+: these are left alone.
@@ -380,7 +380,7 @@ fn fields(save: &Save) -> Result<Vec<Value>> {
         noted(show("Exp", "Experience in this level", growth.number(1) as i64, "Character", steps().iter().copied().max().unwrap_or(0)), "Below what the next level asks for."),
         show("Sparks", "Sparks", growth.number(2) as i64, "Character", SPARKS_MAX),
         show("Will", "Will", money, "Character", MOST),
-        noted(show("Cycle", "Cycle", save.archive.at(&PROGRESS)?.number(3) as i64, "Character", CYCLES_MAX), "0 for the first game, 1 for New Game+."),
+        noted(endless(show("Cycle", "Cycle", save.archive.at(&PROGRESS)?.number(3) as i64, "Character", CYCLES_MAX), 10), "0 for the first game, 1 for New Game+."),
         labeled(time_field("PlayTime", save.archive.at(&CLOCK)?.float(2) as i64, "Character"), "Play time"),
     ];
     let slots = curio_slots(&loadout)?;

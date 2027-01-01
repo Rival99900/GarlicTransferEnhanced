@@ -238,10 +238,13 @@
   function fieldView(document, ctx, entry, set) {
     const field = el(document, 'div', 'se-field');
     const value = valueOf(entry, ctx.form);
-    const mark = now => field.classList.toggle('se-changed', String(now) !== String(entry.value));
+    let input, risk;
+    const mark = now => {
+      field.classList.toggle('se-changed', String(now) !== String(entry.value));
+      if (risk) risk.hidden = !(Number(now) > entry.risky);
+    };
     const change = now => { mark(now); set(entry, now); };
     field.append(el(document, 'span', 'se-field-label', entry.label));
-    let input;
     if (entry.time) {
       const time = timeInput(document, { value: Number(value), max: entry.max, label: entry.label, name: entry.key, onChange: change });
       input = time.total;
@@ -265,6 +268,10 @@
       const line = el(document, 'div', 'se-line');
       line.append(input);
       if (entry.editable && entry.max > 9999) line.append(button(document, 'Max', () => { input.value = String(entry.max); change(input.value); }, 'se-small'));
+      if (entry.editable && entry.jumps) {
+        line.classList.add('se-jumps');
+        for (const jump of entry.jumps) line.append(button(document, `+${jump.toLocaleString('en-US')}`, () => { input.value = String(Math.min(entry.max, (Number(input.value) || 0) + jump)); change(input.value); }, 'se-small'));
+      }
       field.append(line);
     } else {
       const steps = stepper(document, { value, min: entry.min, max: entry.max, label: entry.label, onChange: change });
@@ -275,6 +282,7 @@
     input.name = entry.key;
     input.disabled = !entry.editable;
     if (entry.note) field.append(el(document, 'span', 'se-field-note', entry.note));
+    if (entry.risk) { risk = el(document, 'span', 'se-field-note se-field-risk', entry.risk); field.append(risk); }
     mark(value);
     return field;
   }

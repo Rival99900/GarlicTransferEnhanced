@@ -19,6 +19,8 @@ const GAME: &str = "app.GameDataManager.GameSavedata";
 const CHARACTERS: &str = "app.CharacterManager.SlotSaveObject";
 const INVENTORY: &str = "app.InventoryManager.SaveData";
 const CHALLENGES: &str = "app.AchievementManager.SystemSavedata";
+/// What a run counts for the challenges.
+const RUN: &str = "app.AchievementManager.GameSavedata";
 const BONUSES: &str = "app.BonusManager.SaveData";
 const SHOP: &str = "app.EXShopManager.Savedata";
 const GAMES: &str = "app.GameDataManager.SystemSavedata";
@@ -33,6 +35,8 @@ const WEAR: u32 = 2_408_676_768;
 /// The most a stack keeps: 99 coins stay in the item box, 999 of them were gone at the next load.
 const SAFE: i64 = 99;
 const STACK_MAX: i64 = 999;
+/// Leon's case, next to Grace's pockets ("bag") and her item box.
+const CASE: &str = "case";
 /// Enough for the longest game, in stacks the box keeps.
 const RESERVE: i64 = 5;
 /// A bar above this belongs to someone who cannot be hurt.
@@ -121,10 +125,10 @@ fn board<'a>(save: &'a Save, user: &str, kind: &str) -> Option<&'a Class> {
     save.find(INVENTORY)?.classes("_InventoryData").find(|board| board.text("_UserName") == user && board.text("_BoardTypeName") == kind)
 }
 
-fn numbers() -> [Number; 9] {
+fn numbers() -> [Number; 11] {
     [
-        Number { key: "HP1", label: "Grace's health", group: "Health", highest: HEALTHIEST, kind: Kind::Health, note: "800 at the start, 1200 with every Steroid.", read: |save| healths(save, false).map(|points| points.int("_CurrentHP")).max(), write: |save, value| set_health(save, false, value) },
-        Number { key: "HP2", label: "Leon's health", group: "Health", highest: HEALTHIEST, kind: Kind::Health, note: "1200 is the normal maximum.", read: |save| healths(save, true).map(|points| points.int("_CurrentHP")).max(), write: |save, value| set_health(save, true, value) },
+        Number { key: "HP1", label: "Grace's health", group: "Health", highest: HEALTHIEST, kind: Kind::Health, note: "800 at the start, 1200 with every Steroid. The game makes the character again when the story changes place or character: set it again on your next save.", read: |save| healths(save, false).map(|points| points.int("_CurrentHP")).max(), write: |save, value| set_health(save, false, value) },
+        Number { key: "HP2", label: "Leon's health", group: "Health", highest: HEALTHIEST, kind: Kind::Health, note: "1200 is the normal maximum. The game makes Leon again when the story changes place or character: set it again on your next save.", read: |save| healths(save, true).map(|points| points.int("_CurrentHP")).max(), write: |save, value| set_health(save, true, value) },
         Number { key: "Money", label: "Leon's points", group: "Game", highest: QUANTITY_MAX, kind: Kind::Plain, note: "To spend in the weapon shop.", read: |save| Some(board(save, "User01", "Hand")?.int("_Moneys")),
             write: |save, value| for board in save.find_mut(INVENTORY).into_iter().flat_map(|class| class.classes_mut("_InventoryData")).filter(|board| board.text("_UserName") == "User01" && board.text("_BoardTypeName") == "Hand") { board.set("_Moneys", value) } },
         Number { key: "Difficulty", label: "Difficulty", group: "Game", highest: 0, kind: Kind::Choice(DIFFICULTIES), note: "", read: |save| Some(save.find(DIFFICULTY)?.int("DifficultyIDNameHash")),
@@ -135,6 +139,8 @@ fn numbers() -> [Number; 9] {
         Number { key: "PlayTime", label: "Play time", group: "Game", highest: 0, kind: Kind::Time, note: "", read: played, write: set_played },
         number!("Saves", "Times saved", "Game", 99_999, "", HEADER, "_SaveCount"),
         number!("Clears", "Times completed", "Game", 99_999, "", GAME, "ClearCount"),
+        Number { key: "Healed", label: "Herbs and injectors used", group: "Trophies of this run", highest: 99_999, kind: Kind::Plain, note: "0 at the end of the story gives Never Touch the Stuff.", read: |save| counted(save, RUN, HEALED), write: |save, value| count(save, RUN, HEALED, value) },
+        Number { key: "Drawn", label: "Uses of the blood collector", group: "Trophies of this run", highest: 99_999, kind: Kind::Plain, note: "0 at the end of the story gives Minimalist.", read: |save| counted(save, RUN, DRAWN), write: |save, value| count(save, RUN, DRAWN, value) },
         number!("CP", "Completion Points (CP)", "Bonus shop", QUANTITY_MAX, "To buy the bonuses of the main menu.", CHALLENGES, "ClearPoint"),
         number!("TotalClears", "Times completed", "Bonus shop", 99_999, "", GAMES, "TotalClearCount"),
     ]
@@ -177,14 +183,19 @@ fn is_worn(board: &Class, line: usize) -> bool {
     board.text("_BoardTypeName") == "Hand" && board.classes("_Equips").any(|slot| slot.int("_ItemIndex") == line as i64)
 }
 
+/// The most a stack can hold where it is.
+fn largest(item: &Class, place: &str) -> i64 {
+    (if place == BOX { STACK_MAX } else { carried_max(code_of(item)) }).max(item.int("_Stock"))
+}
+
 fn shown_item(at: String, item: &Class, note: &str, place: &str, worn: bool, loose: bool) -> Value {
     let known = known(item.int("_ItemIDHash"));
     let category = known.as_ref().map_or("Key items", |known| known.category);
     let ammo = rounds(item);
     let knife = ammo.is_some_and(|ammo| ammo.int("_ItemIDHash") == i64::from(WEAR));
     let stock = !matches!(category, "Key items" | "Weapon parts and charms" | "Weapons" | "Body armor");
-    json!({ "ref": at, "name": name_of(item), "category": category, "quantity": ammo.map_or_else(|| item.int("_Stock"), |ammo| ammo.int("_Stock")), "max": if ammo.is_some() { QUANTITY_MAX } else { STACK_MAX.max(item.int("_Stock")) }, "editable": true,
-        "removable": !worn && loose, "movable": !worn && loose && place == BAG && note == "Grace", "replaceable": loose, "place": place, "worn": worn, "note": if worn { format!("{note}, equipped") } else { note.into() },
+    json!({ "ref": at, "name": name_of(item), "category": category, "quantity": ammo.map_or_else(|| item.int("_Stock"), |ammo| ammo.int("_Stock")), "max": if ammo.is_some() { QUANTITY_MAX } else { largest(item, place) }, "editable": true,
+        "removable": !worn && loose, "movable": !worn && loose && note == "Grace", "replaceable": loose, "place": place, "worn": worn, "note": if worn { format!("{note}, equipped") } else { note.into() },
         "gun": ammo.is_some(), "size": known.as_ref().map_or(0, |known| number(known.row, 3)), "stack": ammo.is_none() && stock && category != "Special items", "quantityLabel": if knife { "Durability" } else if ammo.is_some() { "Rounds in the magazine" } else { "Quantity" } })
 }
 
@@ -200,8 +211,100 @@ fn new_item(category: &str, row: &Value, count: i64, position: Data) -> Class {
     ])
 }
 
-fn cell(y: i32) -> Data {
-    Data::Raw(0x10, [0_i32.to_le_bytes(), y.to_le_bytes()].concat())
+fn cell(x: i32, y: i32) -> Data {
+    Data::Raw(0x10, [x.to_le_bytes(), y.to_le_bytes()].concat())
+}
+
+fn cell_of(item: &Class) -> (i32, i32) {
+    match item.get("_Position") {
+        Some(Data::Raw(_, bytes)) if bytes.len() == 8 => (i32::from_le_bytes(bytes[..4].try_into().unwrap()), i32::from_le_bytes(bytes[4..].try_into().unwrap())),
+        _ => (0, 0),
+    }
+}
+
+// ── What they carry ──
+
+/// How many of a thing the game keeps together in the pockets: the rest of a bigger stack is gone
+/// at the next load. Everything else is carried one by one.
+const CARRIED: &[(&str, i64)] = &[
+    ("it40_00_000", 35), ("it40_01_000", 15), ("it40_02_000", 4), ("it40_03_000", 100), ("it40_05_000", 10),
+    ("it00_01_000", 3), ("it20_00_000", 3), ("it20_00_002", 3), ("it20_00_004", 3), ("it20_00_005", 2), ("it99_50_001", 3),
+];
+/// (the start of the code, columns, rows) in Leon's case, upright. Seen in his cases, never too small.
+const FOOTPRINTS: &[(&str, i32, i32)] = &[
+    ("it40_00_000", 2, 1), ("it40_01_000", 2, 1), ("it40_02_000", 2, 1), ("it40_03_000", 1, 2), ("it40_05_000", 1, 2),
+    ("it00_00", 2, 1), ("it00_01_000", 2, 1), ("it20_00", 2, 1), ("it50_00_001", 1, 2), ("it50_00_002", 1, 2), ("it50_00_014", 1, 2),
+    ("it10_00_006", 2, 2), ("it10_01_000", 4, 2), ("it10_01_002", 4, 2), ("it10_01_003", 4, 2), ("it10_02_000", 3, 2), ("it10_03_000", 3, 2), ("it10_04_000", 8, 2),
+    ("it10_05_000", 6, 2), ("it10_05_001", 6, 2), ("it10_00", 3, 2), ("it10_01", 4, 2), ("it10_20_001", 3, 1), ("it10_20_006", 1, 4), ("it30_00_401", 2, 1), ("it30", 2, 2),
+    ("it99_50_007", 2, 1), ("it99_50_008", 1, 1), ("it99_50_009", 2, 3),
+];
+/// What is not in the list keeps this room free around it.
+const UNKNOWN: (i32, i32) = (4, 2);
+
+fn carried_max(code: &str) -> i64 {
+    CARRIED.iter().find(|(known, _)| *known == code).map_or(1, |(_, most)| *most)
+}
+
+fn footprint(code: &str) -> Option<(i32, i32)> {
+    FOOTPRINTS.iter().find(|(start, ..)| code.starts_with(start)).map(|(_, wide, high)| (*wide, *high))
+}
+
+fn code_of(item: &Class) -> &'static str {
+    known(item.int("_ItemIDHash")).map_or("", |known| known.row[0].as_str().unwrap_or(""))
+}
+
+fn is_fixed(item: &Class) -> bool { item.int("_IsDynamicInternalPanel") != 0 }
+
+/// The first free place of a carried inventory: one slot for anything with Grace, a part of the case with Leon.
+fn free_cell(board: &Class, code: &str) -> Option<(i32, i32)> {
+    let level = board.int("_UnlockLevel").max(0) as i32;
+    let items = || board.classes("_PanelItems").filter(|item| !is_fixed(item));
+    if board.text("_UserName") == "User00" {
+        // Eight slots, and two more with each Hip Pouch.
+        let taken: Vec<(i32, i32)> = items().map(cell_of).collect();
+        return (0..(8 + 2 * level).min(16)).map(|slot| (slot % 4, slot / 4)).find(|slot| !taken.contains(slot));
+    }
+    let (wide, high) = footprint(code)?;
+    let (columns, rows) = if level > 0 { (13, 8) } else { (11, 7) };
+    let taken: Vec<(i32, i32, i32, i32)> = items().map(|item| {
+        let ((x, y), (wide, high)) = (cell_of(item), footprint(code_of(item)).unwrap_or(UNKNOWN));
+        if item.text("_RotateTypeName").ends_with("90") || item.text("_RotateTypeName").ends_with("270") { (x, y, high, wide) } else { (x, y, wide, high) }
+    }).collect();
+    (0..=rows - high).flat_map(|y| (0..=columns - wide).map(move |x| (x, y)))
+        .find(|(x, y)| taken.iter().all(|(left, top, width, height)| x + wide <= *left || left + width <= *x || y + high <= *top || top + height <= *y))
+}
+
+fn hand<'a>(save: &'a mut Save, user: &str) -> Option<&'a mut Class> {
+    save.find_mut(INVENTORY)?.classes_mut("_InventoryData").find(|board| board.text("_UserName") == user && board.text("_BoardTypeName") == "Hand")
+}
+
+/// Puts an item in the pockets, in stacks the game keeps. Answers what did not fit.
+fn carry(save: &mut Save, user: &str, mut item: Class, mut count: i64) -> Result<i64> {
+    let who = owner(user);
+    let board = hand(save, user).ok_or_else(|| Error::new(format!("{who} has no inventory in this save yet.")))?;
+    let code = code_of(&item);
+    if user != "User00" && footprint(code).is_none() {
+        bail!("The room {} takes in Leon's case is not known: put it in the item box.", name_of(&item));
+    }
+    let most = carried_max(code);
+    if rounds(&item).is_none() {
+        for other in board.classes_mut("_PanelItems").filter(|other| other.int("_ItemIDHash") == item.int("_ItemIDHash") && !is_fixed(other)) {
+            let more = (most - other.int("_Stock")).clamp(0, count);
+            other.set("_Stock", other.int("_Stock") + more);
+            count -= more;
+        }
+    }
+    while count > 0 {
+        let Some((x, y)) = free_cell(board, code) else { break };
+        let order = board.classes("_PanelItems").map(|item| item.int("_StoreOrder") + 1).max().unwrap_or(0);
+        if let Some(position) = item.get_mut("_Position") { *position = cell(x, y) }
+        if let Some(turned) = item.get_mut("_RotateTypeName") { *turned = text("None") }
+        item.set("_StoreOrder", order);
+        item.set("_Stock", count.min(most));
+        board.list_mut("_PanelItems").ok_or_else(|| Error::new(format!("{who} has no inventory in this save yet.")))?.push(Data::Class(item.clone()));
+        count -= count.min(most);
+    }
+    Ok(count)
 }
 
 /// "bag1:4" is a line of the inventory number 1.
@@ -244,10 +347,9 @@ fn take_away(board: &mut Class, line: usize) {
 fn put_away(save: &mut Save, mut item: Class) -> Result<()> {
     let board = save.find_mut(INVENTORY).and_then(|class| class.classes_mut("_InventoryData").find(|board| board.text("_UserName") == "User00" && board.text("_BoardTypeName") == "ItemBox")).ok_or_else(|| Error::new("This slot has no item box yet."))?;
     let items = board.list_mut("_PanelItems").ok_or_else(|| Error::new("This slot has no item box yet."))?;
-    let row = |item: &Class| match item.get("_Position") { Some(Data::Raw(_, bytes)) if bytes.len() == 8 => i32::from_le_bytes(bytes[4..].try_into().unwrap()), _ => 0 };
-    let next = items.iter().filter_map(Data::class).map(|item| row(item) + 1).max().unwrap_or(0);
+    let next = items.iter().filter_map(Data::class).map(|item| cell_of(item).1 + 1).max().unwrap_or(0);
     let order = items.iter().filter_map(Data::class).map(|item| item.int("_StoreOrder") + 1).max().unwrap_or(0);
-    if let Some(position) = item.get_mut("_Position") { *position = cell(next) }
+    if let Some(position) = item.get_mut("_Position") { *position = cell(0, next) }
     if let Some(turned) = item.get_mut("_RotateTypeName") { *turned = text("None") }
     item.set("_StoreOrder", order);
     items.push(Data::Class(item));
@@ -279,15 +381,16 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
         let old = name_of(item);
         let was = known(item.int("_ItemIDHash")).map_or(category, |known| known.category);
         check_group(&GROUPS, (&old, was), (row[1].text(), category))?;
-        let mut new = new_item(category, row, item.int("_Stock").max(1), item.get("_Position").cloned().unwrap_or_else(|| cell(0)));
+        let mut new = new_item(category, row, item.int("_Stock").max(1), item.get("_Position").cloned().unwrap_or_else(|| cell(0, 0)));
         new.set("_StoreOrder", item.int("_StoreOrder"));
         if let (Some(turned), Some(now)) = (new.get_mut("_RotateTypeName"), item.get("_RotateTypeName")) { *turned = now.clone() }
         *item = new;
         done.push(replaced(&old, &plain(row[1].text())));
     }
     for (at, value) in each(changes, "quantities") {
+        let place = at_ref(at)?.0.trim_end_matches(|letter: char| letter.is_ascii_digit()).to_string();
         let item = item_at(save, at)?;
-        let value = clamp(value, 0, if rounds(item).is_none() { STACK_MAX.max(item.int("_Stock")) } else { QUANTITY_MAX }, "Quantity")?;
+        let value = clamp(value, 0, if rounds(item).is_none() { largest(item, &place) } else { QUANTITY_MAX }, "Quantity")?;
         if rounds(item).is_none() {
             item.set("_Stock", value);
         } else if let Some(ammo) = item.classes_mut("_LoadingItems").next().and_then(|loaded| loaded.class_mut("_AmountSaveData")) {
@@ -301,7 +404,12 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
         let name = name_of(&item);
         let (place, line) = at_ref(at)?;
         if !to_box {
-            bail!("Take {name} out of the item box in the game.");
+            let count = item.int("_Stock").max(1);
+            let left = carry(save, "User00", item, count)?;
+            if left == count { bail!("Grace has no free slot for {name}.") }
+            if left > 0 { item_at(save, at)?.set("_Stock", left) } else { leaving.push((place.into(), line)) }
+            done.push(moved(&name, false, "item box"));
+            continue;
         }
         if is_worn(board_mut(save, place)?, line) {
             return worn(&name);
@@ -327,10 +435,20 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
     for change in list(changes, "add") {
         let (category, row) = wanted(change)?;
         let (count, copies) = (quantity(change)?.max(1), copies(change)?);
-        for _ in 0..copies {
-            put_away(save, new_item(category, row, count, cell(0)))?;
+        let name = plain(row[1].text());
+        let user = match change.key("to").text() { BAG => "User00", CASE => "User01", _ => "" };
+        if user.is_empty() {
+            for _ in 0..copies {
+                put_away(save, new_item(category, row, count, cell(0, 0)))?;
+            }
+            done.push(added(&name, Some(count), copies) + " to Grace's item box");
+            continue;
         }
-        done.push(added(&plain(row[1].text()), Some(count), copies) + " to Grace's item box");
+        let wanted = count * copies;
+        let left = carry(save, user, new_item(category, row, 1, cell(0, 0)), wanted)?;
+        let who = owner(user);
+        if left == wanted { bail!("There is no free room for {name} in {who}'s inventory: take something out first.") }
+        done.push(format!("{} to {who}'s inventory{}", added(&name, Some(wanted - left), 1), if left > 0 { format!(" ({left} did not fit)") } else { String::new() }));
     }
     Ok(())
 }
@@ -340,7 +458,7 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
 /// (panel, title, the class, its list, the fields that are ticked, a note)
 type Records = (&'static str, &'static str, &'static str, &'static str, &'static [&'static str], &'static str);
 const RECORDS: [Records; 5] = [
-    ("challenges", "Challenges", CHALLENGES, "AchievementSystemData", &["Completed"], "Each one gives Completion Points and is also a trophy, except the new ones. The save only names a few."),
+    ("challenges", "Challenges", CHALLENGES, "AchievementSystemData", &["Completed"], "Each one gives Completion Points. The game gives a trophy when you do the thing yourself: a line ticked here is done for the game, its trophy may not come. For a trophy, use “One step from the trophy” or a run prepared with “A run for the hard trophies”."),
     ("shop", "Bonus shop", SHOP, "ItemData", &["PurchaseUnlocked", "AcquisitionUnlocked"], "Infinite ammo, weapons that do not break, bonus weapons and charms: they wait for you in the shop."),
     ("artworks", "Concept art", BONUSES, "ArtworksSavedata", &["PurchaseUnlocked", "Purchased"], ""),
     ("figures", "Models", BONUSES, "FigureSavedata", &["PurchaseUnlocked", "Purchased"], ""),
@@ -354,27 +472,129 @@ fn best_times(save: &Save) -> Vec<Value> {
     }).collect()
 }
 
-/// The challenges known by what they count (300 enemies, 75 files...): (line, name)
-const KNOWN: [(usize, &str); 7] = [
-    (18, "Credit Where Credit Is Due: earn 200,000 credits"), (19, "Bloodlust: collect 5,000 microsamples"), (20, "Model Mania: view the 44 models"), (21, "Curator: view the 56 pieces of concept art"),
-    (33, "Case Closed: read the 75 files"), (58, "Seasoned Pro: defeat 300 enemies"), (59, "You Little Rascal!: destroy the 25 Mr. Raccoons"),
+/// (the code of the challenge, its name, how to do it, how many times the save counts). Found with what each
+/// one counts in several saves, and with the codes of kvasszn's ree-save-editor (GPL-3.0).
+type Challenge = (&'static str, &'static str, &'static str, i64);
+const LMDF: &str = "Leon Must Die Forever: ";
+const CHALLENGE_LIST: [Challenge; 61] = [
+    ("bo60_00_010", "Remarkable Agent", "finish the story on Insanity", 0),
+    ("bo60_00_020", "Resolute Agent", "finish the story on Standard (Classic)", 0),
+    ("bo60_00_030", "Rising Agent", "finish the story on Standard (Modern)", 0),
+    ("bo60_00_040", "Rookie Agent", "finish the story on Casual", 0),
+    ("bo60_00_050", "Never Touch the Stuff", "finish the story without herbs or injectors", 0),
+    ("bo60_00_060", "Minimalist", "finish the story without the blood collector", 0),
+    ("bo60_00_070", "Speed Demon", "finish the story in less than 4 hours", 0),
+    ("bo60_00_080", "Credit Where Credit Is Due", "earn 200,000 credits", 200_000),
+    ("bo60_00_090", "Bloodlust", "collect 5,000 microsamples", 5_000),
+    ("bo60_00_100", "Model Mania", "view the 44 models", 0),
+    ("bo60_00_110", "Curator", "view the 56 pieces of concept art", 0),
+    ("bo60_00_120", "Deja Vu", "see the outbreak in Wrenwood", 0),
+    ("bo60_00_130", "Descent Into Darkness", "reach the Care Center basement", 0),
+    ("bo60_00_140", "It's Been a Long Night", "reach the Care Center courtyard", 0),
+    ("bo60_00_150", "A Harsh Reality", "escape the Care Center", 0),
+    ("bo60_00_160", "Going Down?", "ride the suspended platform down", 0),
+    ("bo60_00_170", "The Hero Returns", "arrive at the R.P.D.", 0),
+    ("bo60_00_180", "I Remember That, Too", "defeat the Super Tyrant", 0),
+    ("bo60_00_190", "Umbrella's Legacy", "find the ARK", 0),
+    ("bo60_00_200", "The Final Mission", "explore the lower levels of the ARK", 0),
+    ("bo60_00_210", "Not Today, Buds!", "defeat the 9 Plant 43 seedlings", 0),
+    ("bo60_00_220", "Hope and Requiem", "finish the story", 0),
+    ("bo60_00_230", "Case Closed", "read the 75 files", 0),
+    ("bo60_00_240", "The Power of Blood", "craft with the blood collector", 0),
+    ("bo60_00_250", "Blood! More Blood!", "use 300 microsamples", 300),
+    ("bo60_00_260", "", "", 0),
+    ("bo60_00_270", "Can I Borrow This?", "throw a weapon an enemy dropped", 0),
+    ("bo60_00_280", "Out of Sight, Out of Mind", "put an item in the item box", 0),
+    ("bo60_00_290", "No Safe Is Safe", "open the 5 safes", 0),
+    ("bo60_00_300", "", "", 0),
+    ("bo60_00_310", "Order Up!", "defeat the chef", 0),
+    ("bo60_00_320", "Deadly Duet", "defeat the two singers", 0),
+    ("bo60_00_330", "Grace and Goliath", "defeat Chunk with Grace", 0),
+    ("bo60_00_340", "Internal Dispute", "make a zombie attack another one", 0),
+    ("bo60_00_350", "", "", 0),
+    ("bo60_00_360", "Master Craftsman", "craft every item with Leon", 0),
+    ("bo60_00_370", "Bang For Your Buck", "3 enemies with one shot of the Requiem", 0),
+    ("bo60_00_380", "Like Mother, Like Daughter", "open a drawer with a lockpick", 0),
+    ("bo60_00_390", "Untouchable", "parry an attack", 0),
+    ("bo60_00_400", "Seasoned Pro", "defeat 300 enemies", 300),
+    ("bo60_00_410", "Chop Chop", "3 hatchet finishers", 3),
+    ("bo60_00_420", "Retail Therapy", "buy from a supply box", 0),
+    ("bo60_00_430", "Tailor Made", "upgrade a weapon", 0),
+    ("bo60_00_440", "Crate Expectations", "open the BSAA containers", 0),
+    ("bo60_00_450", "", "", 0),
+    ("bo60_00_460", "", "", 0),
+    ("bo60_00_470", "", "", 0),
+    ("bo60_00_480", "The Hunt Begins", "destroy a Mr. Raccoon", 0),
+    ("bo60_00_490", "You Little Rascal!", "destroy the 25 Mr. Raccoons", 0),
+    ("bo60_00_500", "The Final Puzzle", "let the sweet pair hear the voice", 0),
+    ("bo60_10_050", LMDF, "Ready to Die, fail 3 times", 0),
+    ("bo60_10_040", LMDF, "Farewell to Arms, throw a weapon away", 0),
+    ("bo60_10_010", LMDF, "Just Say... Yes?, refine 50 enhancers", 0),
+    ("bo60_10_090", LMDF, "The Exterminator, 30 golden spiders", 0),
+    ("bo60_10_060", LMDF, "Going Door-to-Door, use every glowing door", 0),
+    ("bo60_10_080", LMDF, "Same City, Different Tyrant, the Super Tyrant on rank 2", 0),
+    ("bo60_10_070", LMDF, "Leon's ARK, the commander on rank 2", 0),
+    ("bo60_10_030", LMDF, "Victor Must Die Now, Victor on rank 3", 0),
+    ("bo60_10_020", LMDF, "Leon's Limbo, 40 minutes and 110 enemies on rank 3", 0),
+    ("bo60_10_000", LMDF, "Leon's Purgatory, Victor without slot expansions on rank 3", 0),
+    ("bo60_10_100", LMDF, "Leon's Inferno, 5,000 damage in one hit on rank 3", 0),
 ];
-/// What the updates added comes first.
-const ADDED_LATER: usize = 11;
+/// Six of them happen in a run without anything in the save that tells them apart.
+const UNSURE: &str = "One of these: Science!, Fatal Dose, The Ol' Fashioned Way, Bring Out the Big Guns, Road Rage, Cat Got Your Tongue?";
+/// What these two count must stay at 0 until the end of a run.
+const HEALED: &str = "bo60_00_050";
+const DRAWN: &str = "bo60_00_060";
 
-fn line_name(id: &str, at: usize) -> String {
-    match id {
-        "challenges" if at < ADDED_LATER => format!("New challenge {} (added by an update)", at + 1),
-        "challenges" => KNOWN.iter().find(|(line, _)| *line == at).map_or_else(|| format!("Challenge {}", at + 1 - ADDED_LATER), |(_, name)| name.to_string()),
-        _ => format!("{} {}", match id { "shop" => "Bonus", "artworks" => "Artwork", "figures" => "Model", _ => "Content" }, at + 1),
+fn challenge(hash: i64) -> Option<&'static Challenge> {
+    CHALLENGE_LIST.iter().find(|(code, ..)| wide_hash(code) == hash)
+}
+
+fn challenge_name(hash: i64) -> String {
+    match challenge(hash) {
+        Some((_, "", ..)) => UNSURE.into(),
+        Some((_, LMDF, how, _)) => format!("{LMDF}{how}"),
+        Some((_, name, how, _)) => format!("{name}: {how}"),
+        None => format!("Challenge {hash}"),
     }
+}
+
+/// What a challenge has counted, in the records or in a run.
+fn counted(save: &Save, kind: &str, code: &str) -> Option<i64> {
+    let hash = wide_hash(code);
+    save.find(kind)?.classes("AchievementProgressData").find(|line| line.int("BonusIDHash") == hash).map(|line| line.int("ProgressCount"))
+}
+
+fn count(save: &mut Save, kind: &str, code: &str, value: i64) {
+    let hash = wide_hash(code);
+    for line in save.find_mut(kind).into_iter().flat_map(|class| class.classes_mut("AchievementProgressData")).filter(|line| line.int("BonusIDHash") == hash) {
+        line.set("ProgressCount", value);
+    }
+}
+
+fn is_done(save: &Save, code: &str) -> bool {
+    let hash = wide_hash(code);
+    save.find(CHALLENGES).is_some_and(|class| class.classes("AchievementSystemData").any(|line| line.int("BonusIDHash") == hash && line.int("Completed") != 0))
+}
+
+/// The challenges that count: one more in the game gives them, and their trophy with them.
+fn almost(save: &Save) -> Vec<Value> {
+    CHALLENGE_LIST.iter().filter(|(code, .., goal)| *goal > 0 && !is_done(save, code)).filter_map(|(code, name, how, goal)| {
+        counted(save, CHALLENGES, code).map(|now| toggle(code, &format!("{name}: {how}"), now >= goal - 1))
+    }).collect()
+}
+
+fn line_name(id: &str, at: usize, line: &Class) -> String {
+    if id == "challenges" { return challenge_name(line.int("BonusIDHash")) }
+    format!("{} {}", match id { "shop" => "Bonus", "artworks" => "Artwork", "figures" => "Model", _ => "Content" }, at + 1)
 }
 
 fn panels(save: &Save) -> Vec<Value> {
     let mut panels: Vec<Value> = RECORDS.iter().filter_map(|(id, title, kind, list, fields, note)| {
-        let lines: Vec<Value> = save.find(kind)?.classes(list).enumerate().map(|(at, line)| toggle(at, &line_name(id, at), fields.iter().all(|field| line.int(field) != 0))).collect();
+        let lines: Vec<Value> = save.find(kind)?.classes(list).enumerate().map(|(at, line)| toggle(at, &line_name(id, at, line), fields.iter().all(|field| line.int(field) != 0))).collect();
         (!lines.is_empty()).then(|| panel(id, title, lines, note))
     }).collect();
+    let close = almost(save);
+    if !close.is_empty() { panels.insert(0, panel("almost", "One step from the trophy", close, "The counter goes just below its goal: do it once more in the game, and the game itself gives the challenge and its trophy. Do not tick the same line under Challenges.")) }
     let best = best_times(save);
     if !best.is_empty() { panels.push(panel("best", "Best times", best, "0 when the game was not completed on this difficulty.")) }
     panels
@@ -388,6 +608,12 @@ fn change_panels(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Re
             fields.iter().for_each(|field| line.set(field, on(value).into()));
         }
         done.push(format!("{title} changed"));
+    }
+    if let Some(panel) = panel_changes(changes, "almost") {
+        for (code, name, _, goal) in CHALLENGE_LIST.iter().filter(|(code, .., goal)| *goal > 0 && on(panel.key(code))) {
+            count(save, CHALLENGES, code, goal - 1);
+            done.push(format!("{name}: {} of {goal}", goal - 1));
+        }
     }
     if panel_changes(changes, "fight").is_some_and(|panel| on(panel.key("weak"))) {
         done.push(format!("{} enemies fall at the first hit", weaken(save)));
@@ -415,6 +641,8 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
                 (!lines.is_empty()).then(|| (panel["id"].string(), lines.into()))
             }).collect()
         };
+        let close = left(&["almost"]);
+        if !close.is_empty() { sheet.presets.push(preset("almost", "One step from the trophies", "trophy", "Credits, microsamples, enemies, finishers: each counter stops just below its goal. Do each thing once more in the game, and the trophy comes.", json!({ "panels": close }))) }
         let (bonuses, all) = (left(&["shop", "artworks", "figures", "modes"]), left(&["challenges"]));
         if !bonuses.is_empty() { sheet.presets.push(preset("bonuses", "Unlock every bonus", "chest", "The whole shop with its outfits (FBI attire of Grace, R.P.D. uniform of Leon), the concept art, the models and the special content.", json!({ "panels": bonuses }))) }
         // The magazines of a slot go back to their size when the game loads them: this is the way the game has.
@@ -426,23 +654,28 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
         if !shop.is_empty() || !fields.is_empty() {
             sheet.presets.push(preset("infinite", "Infinite ammo and weapons that do not break", "ammo", "The one of the game itself, for every gun, the Requiem revolver included. Load the save, then Bonuses, Special Content: buy what is not yours yet with the 999,999 CP, and turn it on in the options.", json!({ "fields": fields, "panels": shop })));
         }
-        if !all.is_empty() { sheet.presets.push(preset("trophies", "Trophies: complete the challenges", "trophy", "Each challenge is a trophy: open the list to choose them one by one.", json!({ "panels": all }))) }
+        if !all.is_empty() { sheet.presets.push(preset("trophies", "Complete the challenges", "check", "Gives the Completion Points and the rewards. The trophy itself often does not come this way: use “One step from the trophies” for it.", json!({ "panels": all }))) }
         return Ok(());
     }
     let (Some(header), Some(inventory)) = (save.find(HEADER), save.find(INVENTORY)) else { return Ok(()) };
     sheet.name = if header.int("_ControlCharacterKindIdHash") == 524_057_212 { "Leon" } else { "Grace" }.into();
     sheet.about.push(("Play time".into(), hours(played(save).unwrap_or(0))));
     let mut can_store = false;
+    let mut carriers = Vec::new();
     for (number, board) in inventory.classes("_InventoryData").enumerate() {
-        let place = match board.text("_BoardTypeName").as_str() { "Hand" => BAG, "ItemBox" | "ShareItemBox" => BOX, _ => continue };
         let note = owner(&board.text("_UserName"));
+        let (place, add) = match board.text("_BoardTypeName").as_str() { "Hand" => (BAG, if note == "Leon" { CASE } else { BAG }), "ItemBox" | "ShareItemBox" => (BOX, BOX), _ => continue };
         can_store |= place == BOX && note == "Grace";
+        // The one you play, and the other one as soon as something is there.
+        if note == "Grace" && place == BOX || note != "Other" && place == BAG && (note == sheet.name || board.classes("_PanelItems").next().is_some()) { carriers.push(add) }
         for (line, item) in board.classes("_PanelItems").enumerate() {
             let fixed = item.int("_IsDynamicInternalPanel") != 0;
             sheet.items.push(shown_item(format!("{place}{number}:{line}"), item, note, place, is_worn(board, line), !fixed));
         }
     }
-    sheet.presets.push(preset("trophies", "Trophies: a perfect run", "trophy", "Three hours and one save.", json!({ "fields": { "PlayTime": 10_800, "Saves": 1 } })));
+    let mut run = Map::from_iter([("PlayTime".to_string(), 10_800.into()), ("Saves".into(), 1.into()), ("Difficulty".into(), (DIFFICULTIES.len() - 1).into())]);
+    for key in ["Healed", "Drawn"] { if numbers.iter().find(|number| number.key == key).and_then(|number| (number.read)(save)).is_some() { run.insert(key.into(), 0.into()); } }
+    sheet.presets.push(preset("trophies", "A run for the hard trophies", "trophy", "Insanity, three hours, no herb, no injector, no blood collector: use it on a save just before the end, then finish the story without healing. The game gives Remarkable, Resolute, Rising and Rookie Agent, Speed Demon, Never Touch the Stuff and Minimalist.", json!({ "fields": run })));
     sheet.usual_presets(&numbers);
     // What the game keeps: a full magazine, a knife as new, 99 in a stack.
     sheet.presets.retain(|preset| !["ammo", "stacks"].contains(&preset["id"].text()));
@@ -452,10 +685,13 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
         if item["gun"] == true {
             let room = item["size"].as_i64().unwrap_or(0);
             if now < room { full.insert(item["ref"].string(), room.into()); }
-        } else if item["stack"] == true && now < SAFE { stacks.insert(item["ref"].string(), SAFE.into()); }
+        } else if item["stack"] == true {
+            let most = if item["place"] == BOX { SAFE } else { item["max"].as_i64().unwrap_or(1) };
+            if now < most { stacks.insert(item["ref"].string(), most.into()); }
+        }
     }
     if !full.is_empty() { sheet.presets.push(preset("ammo", "Full magazines, knives as new", "ammo", "The game brings a magazine back to its size when it loads. For ammo that never ends, open the save \"Records of the game\" and use \"Infinite ammo and weapons that do not break\".", json!({ "quantities": full }))) }
-    if !stacks.is_empty() { sheet.presets.push(preset("stacks", "Fill every stack", "bag", "99 of each: the game loses a stack of 999.", json!({ "quantities": stacks }))) }
+    if !stacks.is_empty() { sheet.presets.push(preset("stacks", "Fill every stack", "bag", "What the game keeps: 99 of each in the item box, a full stack of each in the pockets.", json!({ "quantities": stacks }))) }
     if can_store {
         let add: Vec<Value> = crate::js::list(&table().0["Ammo"]).iter().filter(|row| wide_hash(row[0].text()) != i64::from(WEAR)).map(|row| json!({ "id": row[0], "name": row[1], "category": "Ammo", "quantity": SAFE, "copies": RESERVE })).collect();
         sheet.presets.push(preset("reserve", "Ammunition for the whole game", "chest", "Five stacks of 99 of each ammunition in Grace's item box, the 12.7x55mm of the Requiem included.", json!({ "add": add })));
@@ -467,8 +703,11 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
     }
     if strong > 0 { sheet.presets.push(preset("weak", "One hit kills", "sword", "For the enemies this save has already placed. The game also stops making the next ones stronger.", json!({ "panels": { "fight": { "weak": 1 } } }))) }
     let categories = table().categories();
-    let can_add: Vec<&str> = if can_store { categories.iter().filter(|category| **category != "Body armor").copied().collect() } else { Vec::new() };
-    sheet.more = json!({ "canAdd": can_add, "separateCopies": ["Weapons", "Key items", PARTS, "Body armor"], "addTo": BOX, "addNote": "New items go in Grace's item box. Keep 99 in a stack and add several stacks: the game can lose a stack of 999.", "quantityHint": SAFE,
+    let names = [(BAG, "Grace's inventory"), (CASE, "Leon's case"), (BOX, "Item box")];
+    let add_places: Vec<Value> = (if sheet.name == "Leon" { [CASE, BAG, BOX] } else { [BAG, CASE, BOX] }).iter().filter(|place| carriers.contains(place))
+        .filter_map(|place| names.iter().find(|(id, _)| id == place)).map(|(id, name)| json!([id, name])).collect();
+    let can_add: Vec<&str> = if !add_places.is_empty() { categories.iter().filter(|category| **category != "Body armor").copied().collect() } else { Vec::new() };
+    sheet.more = json!({ "canAdd": can_add, "separateCopies": ["Weapons", "Key items", PARTS, "Body armor"], "addPlaces": add_places, "addNote": "Any quantity is cut into stacks the game keeps, in the free slots of the inventory. In the item box, 99 stay together: the game can lose a stack of 999.", "quantityHint": SAFE,
         "places": [place(BAG, "Inventories", 0), place(BOX, "Item box", 0)], "groups": GROUPS });
     Ok(())
 }

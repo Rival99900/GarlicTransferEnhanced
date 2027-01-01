@@ -28,6 +28,8 @@ pub struct Order<'a> {
     /// "" to decrypt.
     pub account: String,
     pub inputs: &'a [PathBuf],
+    /// What the encrypted save weighs: 2 GiB for some games, even with small files.
+    pub image: u64,
 }
 
 impl Order<'_> {
@@ -95,7 +97,7 @@ impl Server {
 
     /// Runs a whole job and writes its result to `output`.
     pub fn run(&self, order: &Order, output: &Path, cancel: &Cancel, emit: Emit) -> Result<String> {
-        let minutes = minutes_for(order.bytes());
+        let minutes = minutes_for(order.bytes().max(order.image));
         let limit = Limit { cancel, end: Instant::now() + Duration::from_secs(minutes * 60), minutes, operation: order.operation };
         let job = self.create(order, &limit, emit)?;
         emit("job", json!({ "jobId": job.id, "operation": order.operation }));
@@ -372,7 +374,7 @@ mod tests {
         let (server, requests) = server(vec![(200, r#"{"job_id":"j1","job_token":"t1"}"#),
             (200, r#"{"status":"done","logs":[{"msg":"working"}]}"#), (200, "ZIP")]);
         let lines = std::sync::Mutex::new(Vec::new());
-        let order = Order { operation: "decrypt", platform: "ps5", account: String::new(), inputs: &[folder.join("save")] };
+        let order = Order { operation: "decrypt", platform: "ps5", account: String::new(), inputs: &[folder.join("save")], image: 0 };
         let id = server.run(&order, &folder.join("out.zip"), &Cancel::default(), &|kind, detail| {
             lines.lock().unwrap().push(format!("{kind} {}", detail.key("message").text()));
         }).unwrap();
@@ -387,7 +389,7 @@ mod tests {
     #[test]
     fn says_why_a_job_is_refused() {
         let (server, _) = server(vec![(403, r#"{"error":"bad key"}"#)]);
-        let order = Order { operation: "resign", platform: "ps4", account: "00".into(), inputs: &[] };
+        let order = Order { operation: "resign", platform: "ps4", account: "00".into(), inputs: &[], image: 0 };
         assert_eq!(server.run(&order, Path::new("x"), &Cancel::default(), &|_, _| {}).unwrap_err().message, "GarlicSaves returned HTTP 403: bad key");
         assert_eq!(sfo_account("0011223344556677"), "7766554433221100");
     }
@@ -399,7 +401,7 @@ mod tests {
         let (server, requests) = server(vec![(200, r#"{"upload_id":"u1"}"#), (200, "{}"), (200, "{}"), (200, "{}"), (200, r#"{"job_id":"j1"}"#),
             (200, r#"{"status":"done"}"#), (200, "ZIP")]);
         let lines = std::sync::Mutex::new(Vec::new());
-        let order = Order { operation: "decrypt", platform: "ps5", account: String::new(), inputs: &[folder.join("save")] };
+        let order = Order { operation: "decrypt", platform: "ps5", account: String::new(), inputs: &[folder.join("save")], image: 0 };
         let steps = std::sync::Mutex::new(Vec::new());
         server.run(&order, &folder.join("out.zip"), &Cancel::default(), &|kind, detail| {
             if kind == "progress" { steps.lock().unwrap().push(detail) } else { lines.lock().unwrap().push(detail.key("message").string()) }
@@ -416,7 +418,7 @@ mod tests {
     #[test]
     fn says_that_a_save_is_too_large() {
         let (server, _) = server(vec![(400, r#"{"error":"File too large: sdimg_my is save0 is 507MB, max is 64MB"}"#)]);
-        let order = Order { operation: "decrypt", platform: "ps5", account: String::new(), inputs: &[] };
+        let order = Order { operation: "decrypt", platform: "ps5", account: String::new(), inputs: &[], image: 0 };
         let error = server.run(&order, Path::new("x"), &Cancel::default(), &|_, _| {}).unwrap_err();
         assert!(error.message.starts_with("GarlicSaves does not take sdimg_my is save0: it is 507 MB, and its limit is 64 MB per file for now."), "{error}");
         assert_eq!(size_limit(&error), Some(64 * MIB));

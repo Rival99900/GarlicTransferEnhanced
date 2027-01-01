@@ -293,6 +293,23 @@ pub fn read_chives(path: &Path) -> Result {
     parse_chives(&data)
 }
 
+/// The size of the PS5 save image. Files that no longer fit in it are refused
+/// before they are sent: the PS5 would only say that the save is corrupted.
+pub fn room(workspace: &Path, scan: &Scan, label: &str) -> Result<u64> {
+    let root = scan.saves().first().map_or(workspace.to_path_buf(), |(root, _)| root.clone());
+    let image = read_chives(&root.join("chives.json"))?.key("original_image_size_bytes").as_u64().unwrap_or(0);
+    let content: u64 = scan.files.iter().filter(|(path, _)| {
+        let name = files::name_of(path);
+        name != "chives.json" && !ORIGINALS.contains(&name.as_str())
+    }).map(|(_, size)| size).sum();
+    if content > image {
+        let mib = |size: u64| format!("{:.1} MiB", size as f64 / 1048576.0);
+        bail!("The files of {label} ({}) no longer fit in its PS5 save image ({}). Put back smaller files, or copy them into a save slot with a bigger image.",
+            mib(content), mib(image));
+    }
+    Ok(image)
+}
+
 #[derive(Debug, Clone)]
 pub struct Save { pub root: PathBuf, pub label: String, pub title: String, pub account: String, pub name: String, pub platform: &'static str }
 

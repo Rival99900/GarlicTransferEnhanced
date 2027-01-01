@@ -2890,6 +2890,26 @@ table td,
   filter: grayscale(0.75) brightness(0.72);
 }
 
+.se-tile-locked .se-tile-credit {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.se-still {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.se-still li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .se-tile-count {
   position: absolute;
   top: 8px;
@@ -3796,6 +3816,14 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   min-width: 0;
 }
 
+.se-line.se-jumps {
+  flex-wrap: wrap;
+}
+
+.se-line.se-jumps input {
+  flex-basis: 100%;
+}
+
 .se-line input {
   flex: 1 1 60px;
   width: auto;
@@ -4035,6 +4063,10 @@ body[data-ui-page="saveEditor"] .cmp-connection {
   color: var(--text-3);
   font-size: 11px;
   line-height: 1.4;
+}
+
+.se-field-risk {
+  color: var(--gold);
 }
 
 /* A time, in hours, minutes and seconds. */

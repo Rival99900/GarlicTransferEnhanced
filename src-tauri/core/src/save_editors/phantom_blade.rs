@@ -15,7 +15,7 @@ use std::sync::OnceLock;
 
 const DIFFICULTIES: [&str; 5] = ["Assisted", "Easy", "Normal", "Hard", "Nightmare"];
 const DAYS_MAX: i64 = 66;
-const CYCLES_MAX: i64 = 99;
+const CYCLES_MAX: i64 = 1_000_000;
 const PLENTY: i64 = 9999;
 const USES: i64 = 999;
 /// The skills, by the name of their group in the save. Both forms of Soul have them.
@@ -150,7 +150,7 @@ fn fields(save: &Value) -> Vec<Value> {
         found.push(merge(&choice, json!({ "options": DIFFICULTIES })));
     }
     if game["CycleCount"].is_number() {
-        found.push(noted(show("Cycle", "Cycle", &game["CycleCount"], CYCLES_MAX), "0 for the first game, 1 for New Game+."));
+        found.push(noted(endless(show("Cycle", "Cycle", &game["CycleCount"], CYCLES_MAX), 10), "0 for the first game, 1 for New Game+."));
     }
     if save["PBZDeathMeta"]["DiedTimes"].is_number() {
         found.push(show("Deaths", "Deaths", &save["PBZDeathMeta"]["DiedTimes"], MOST));
