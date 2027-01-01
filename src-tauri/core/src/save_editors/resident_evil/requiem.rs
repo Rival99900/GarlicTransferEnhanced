@@ -148,15 +148,18 @@ fn numbers() -> [Number; 11] {
 
 // ── Items ──
 
-struct Known { category: &'static str, row: &'static Value }
+pub struct Known { pub category: &'static str, pub row: &'static Value }
 
-fn known(hash: i64) -> Option<Known> {
+pub fn known(hash: i64) -> Option<Known> {
     static HASHES: OnceLock<std::collections::HashMap<i64, (&'static str, &'static Value)>> = OnceLock::new();
     let found = HASHES.get_or_init(|| table().rows().flat_map(|(category, rows)| rows.iter().map(move |row| (wide_hash(row[0].text()), (category, row)))).collect()).get(&hash)?;
     Some(Known { category: found.0, row: found.1 })
 }
 
-fn plain(name: &str) -> String {
+/// The line of an item by its code.
+pub fn row_by_code(code: &str) -> Option<&'static Value> { known(wide_hash(code)).map(|known| known.row) }
+
+pub fn plain(name: &str) -> String {
     // The game writes a star in another font: "High-Capacity Mag. <FONT 4>★</FONT> (1)".
     let mut out = String::new();
     let mut inside = false;
@@ -166,16 +169,16 @@ fn plain(name: &str) -> String {
     out
 }
 
-fn name_of(item: &Class) -> String {
+pub fn name_of(item: &Class) -> String {
     let hash = item.int("_ItemIDHash");
     known(hash).map_or_else(|| format!("Item {hash}"), |known| plain(known.row[1].text()))
 }
 
-fn owner(user: &str) -> &'static str {
+pub fn owner(user: &str) -> &'static str {
     match user { "User00" => "Grace", "User01" => "Leon", _ => "Other" }
 }
 
-fn rounds(item: &Class) -> Option<&Class> {
+pub fn rounds(item: &Class) -> Option<&Class> {
     item.classes("_LoadingItems").next()?.class("_AmountSaveData")
 }
 
@@ -211,7 +214,7 @@ fn new_item(category: &str, row: &Value, count: i64, position: Data) -> Class {
     ])
 }
 
-fn cell(x: i32, y: i32) -> Data {
+pub fn cell(x: i32, y: i32) -> Data {
     Data::Raw(0x10, [x.to_le_bytes(), y.to_le_bytes()].concat())
 }
 
@@ -249,7 +252,7 @@ fn footprint(code: &str) -> Option<(i32, i32)> {
     FOOTPRINTS.iter().find(|(start, ..)| code.starts_with(start)).map(|(_, wide, high)| (*wide, *high))
 }
 
-fn code_of(item: &Class) -> &'static str {
+pub fn code_of(item: &Class) -> &'static str {
     known(item.int("_ItemIDHash")).map_or("", |known| known.row[0].as_str().unwrap_or(""))
 }
 
@@ -308,7 +311,7 @@ fn carry(save: &mut Save, user: &str, mut item: Class, mut count: i64) -> Result
 }
 
 /// "bag1:4" is a line of the inventory number 1.
-fn board_mut<'a>(save: &'a mut Save, place: &str) -> Result<&'a mut Class> {
+pub fn board_mut<'a>(save: &'a mut Save, place: &str) -> Result<&'a mut Class> {
     let number = place.trim_start_matches(|letter: char| letter.is_ascii_alphabetic()).parse::<usize>().ok();
     number.and_then(|number| save.find_mut(INVENTORY)?.list_mut("_InventoryData")?.get_mut(number)?.class_mut()).ok_or_else(|| Error::new("Unknown place."))
 }
@@ -369,7 +372,7 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
         let line = at_ref(at)?.1;
         let board = board_mut(save, at_ref(at)?.0)?;
         if board.classes("_PanelAttachments").any(|part| part.int("_AttachTargetItemIndex") == line as i64) {
-            bail!("This weapon has custom parts: take them off in the game before you replace it.");
+            bail!("This weapon has custom parts: take them off in the Workshop before you replace it.");
         }
         // The slots and the shortcuts also write the code of the item.
         for list in ["_Equips", "_Shortcuts"] {
@@ -419,13 +422,15 @@ fn change_items(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Res
         done.push(moved(&name, true, "item box"));
     }
     for at in list(changes, "remove") {
-        let name = name_of(item_at(save, at.text())?);
+        let item = item_at(save, at.text())?;
+        let (name, part) = (name_of(item), is_fixed(item));
         let (place, line) = at_ref(at.text())?;
         if is_worn(board_mut(save, place)?, line) {
             return worn(&name);
         }
         leaving.push((place.into(), line));
-        done.push(format!("{name} removed"));
+        // The workshop already said it.
+        if !part { done.push(format!("{name} removed")) }
     }
     leaving.sort_by_key(|(_, line)| std::cmp::Reverse(*line));
     leaving.dedup();
@@ -662,12 +667,14 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
     sheet.about.push(("Play time".into(), hours(played(save).unwrap_or(0))));
     let mut can_store = false;
     let mut carriers = Vec::new();
+    let mut arsenal = Vec::new();
     for (number, board) in inventory.classes("_InventoryData").enumerate() {
         let note = owner(&board.text("_UserName"));
         let (place, add) = match board.text("_BoardTypeName").as_str() { "Hand" => (BAG, if note == "Leon" { CASE } else { BAG }), "ItemBox" | "ShareItemBox" => (BOX, BOX), _ => continue };
         can_store |= place == BOX && note == "Grace";
         // The one you play, and the other one as soon as something is there.
         if note == "Grace" && place == BOX || note != "Other" && place == BAG && (note == sheet.name || board.classes("_PanelItems").next().is_some()) { carriers.push(add) }
+        arsenal.extend(super::workshop::weapons(board, &format!("{place}{number}")));
         for (line, item) in board.classes("_PanelItems").enumerate() {
             let fixed = item.int("_IsDynamicInternalPanel") != 0;
             sheet.items.push(shown_item(format!("{place}{number}:{line}"), item, note, place, is_worn(board, line), !fixed));
@@ -707,7 +714,16 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
     let add_places: Vec<Value> = (if sheet.name == "Leon" { [CASE, BAG, BOX] } else { [BAG, CASE, BOX] }).iter().filter(|place| carriers.contains(place))
         .filter_map(|place| names.iter().find(|(id, _)| id == place)).map(|(id, name)| json!([id, name])).collect();
     let can_add: Vec<&str> = if !add_places.is_empty() { categories.iter().filter(|category| **category != "Body armor").copied().collect() } else { Vec::new() };
-    sheet.more = json!({ "canAdd": can_add, "separateCopies": ["Weapons", "Key items", PARTS, "Body armor"], "addPlaces": add_places, "addNote": "Any quantity is cut into stacks the game keeps, in the free slots of the inventory. In the item box, 99 stay together: the game can lose a stack of 999.", "quantityHint": SAFE,
+    // Every part that was seen on its weapon, at its last level.
+    let best: Map<String, Value> = arsenal.iter().filter_map(|gun| {
+        let parts: Map<String, Value> = crate::js::list(&gun["sockets"]).iter().filter(|socket| socket["place"] != "N").filter_map(|socket| {
+            let wanted = if socket["now"].is_object() { socket["now"]["code"].clone() } else { crate::js::list(&socket["parts"]).iter().find(|part| part["seen"] == true)?["code"].clone() };
+            (socket["now"]["level"] != socket["levels"]).then(|| (socket["id"].string(), json!({ "code": wanted, "level": socket["levels"] })))
+        }).collect();
+        (!parts.is_empty()).then(|| (gun["ref"].string(), parts.into()))
+    }).collect();
+    if !best.is_empty() { sheet.presets.push(preset("workshop", "Every weapon at its best", "pistol", "The parts seen on each weapon in real saves, at ★. The others are in the Workshop.", json!({ "workshop": best }))) }
+    sheet.more = json!({ "workshop": arsenal, "canAdd": can_add, "separateCopies": ["Weapons", "Key items", PARTS, "Body armor"], "addPlaces": add_places, "addNote": "Any quantity is cut into stacks the game keeps, in the free slots of the inventory. In the item box, 99 stay together: the game can lose a stack of 999.", "quantityHint": SAFE,
         "places": [place(BAG, "Inventories", 0), place(BOX, "Item box", 0)], "groups": GROUPS });
     Ok(())
 }
@@ -715,7 +731,13 @@ pub fn sheet(slot: &Slot, sheet: &mut Sheet) -> Result<()> {
 pub fn edit(save: &mut Save, changes: &Value, done: &mut Vec<String>) -> Result<()> {
     edit_numbers(&numbers(), save, changes, done)?;
     change_panels(save, changes, done)?;
-    if touches(changes, &ITEM_CHANGES) {
+    let leaving = super::workshop::edit(save, changes, done)?;
+    if !leaving.is_empty() {
+        let mut changes = changes.clone();
+        let removed: Vec<Value> = list(&changes, "remove").iter().cloned().chain(leaving).collect();
+        changes["remove"] = removed.into();
+        change_items(save, &changes, done)?;
+    } else if touches(changes, &ITEM_CHANGES) {
         change_items(save, changes, done)?;
     }
     Ok(())

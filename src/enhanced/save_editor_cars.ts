@@ -10,6 +10,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
   // What a surface is made of (`kind` in the shader).
   const [PAINT, GLASS, RUBBER, METAL, HEADLIGHT, TAILLIGHT, BLACK, PLATE, BLUE] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  // 9 to 14 are for the weapons (save_editor_guns.js): gunmetal, wood, grip, the chosen part, bright steel, black steel.
   const { min, max, abs, sqrt, sin, cos, PI, hypot } = Math;
   const clamp = (value, low = 0, high = 1) => max(low, min(high, value));
   const smooth = (from, to, value) => { const part = clamp((value - from) / (to - from)); return part * part * (3 - 2 * part); };
@@ -368,6 +369,12 @@ void main() {
   else if (k == 4) c = vec3(0.75, 0.85, 1.0) * (0.75 + 0.5 * facing) + mirror * 0.2;
   else if (k == 5) c = vec3(0.95, 0.07, 0.08) * (0.65 + 0.6 * facing) + mirror * 0.08;
   else if (k == 7 && !behind) { float a = clamp((own.z / 0.26 * (own.x > 0.0 ? -1.0 : 1.0) + 1.0) * 0.5, 0.0, 1.0); float b = clamp((own.y - (own.x > 0.0 ? plates.x : plates.y) + 0.07) / 0.14, 0.0, 1.0); c = texture2D(plate, vec2(a, 1.0 - b)).rgb * (0.55 + 0.6 * light); }
+  else if (k == 9) { float steel = dot(mirror, vec3(0.34)); c = (vec3(0.13, 0.135, 0.15) * light + vec3(0.92, 0.96, 1.05) * steel * (0.16 + 0.40 * pow(1.0 - facing, 3.0))) * (0.96 + 0.08 * noise(own * 90.0)); }
+  else if (k == 13) { float steel = dot(mirror, vec3(0.34)); c = vec3(0.40, 0.41, 0.43) * light + vec3(0.9, 0.95, 1.0) * steel * 0.50; }
+  else if (k == 14) c = vec3(0.062, 0.064, 0.07) * light + vec3(dot(mirror, vec3(0.34))) * (0.035 + 0.16 * pow(1.0 - facing, 4.0));
+  else if (k == 10) { float grain = 0.5 + 0.5 * sin(own.y * 62.0 + 2.2 * sin(own.x * 1.1 + own.y * 3.0) + 0.8 * sin(own.x * 5.0)); c = mix(vec3(0.20, 0.085, 0.035), vec3(0.27, 0.12, 0.05), grain) * light + mirror * (0.03 + 0.20 * pow(1.0 - facing, 4.0)); }
+  else if (k == 11) c = vec3(0.075, 0.075, 0.08) * light * (0.86 + 0.2 * step(0.5, fract(own.y * 9.0 + own.x * 3.0))) + mirror * 0.02;
+  else if (k == 12) c = vec3(0.95, 0.62, 0.16) * (0.35 + 0.65 * light) + mirror * 0.25;
   else if (k == 8) c = vec3(0.1, 0.3, 1.0) * (0.75 + 0.6 * facing) + mirror * 0.08;
   else c = vec3(0.035) * light + mirror * (0.02 + 0.12 * pow(1.0 - facing, 4.0));
   c = c / (1.0 + max(max(c.r, c.g), c.b) * 0.22); gl_FragColor = vec4(pow(clamp(c * 1.12, 0.0, 1.0), vec3(1.0 / 1.35)), 1.0);
@@ -447,8 +454,8 @@ void main() { vec2 p = at * size.xy; vec2 q = vec2(p.x * turned.x + p.y * turned
       const [width, height] = [target.width, target.height];
       if (!width || !height) return;
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-      const kind = bodyOf(look);
-      const shape = meshOf(kind, look);
+      const kind = look.shape ? '' : bodyOf(look);
+      const shape = look.shape || meshOf(kind, look);
       const [l, h, w] = shape.size;
       const reach = hypot(l, w) / 2;
       const lens = 3.4;
@@ -464,7 +471,7 @@ void main() { vec2 p = at * size.xy; vec2 q = vec2(p.x * turned.x + p.y * turned
       gl.viewport(0, 0, width, height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       gl.useProgram(floor.made); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      gl.uniformMatrix4fv(floor.spot('view'), false, view); gl.uniform3f(floor.spot('size'), reach * 1.7, reach * 1.7, 0);
+      gl.uniformMatrix4fv(floor.spot('view'), false, view); gl.uniform3f(floor.spot('size'), reach * (look.shape ? 2.8 : 1.7), reach * (look.shape ? 2.8 : 1.7), 0);
       gl.uniform2f(floor.spot('turned'), cos(turn), -sin(turn)); gl.uniform2f(floor.spot('body'), kind === 'helicopter' ? 4 : l, kind === 'plane' ? 1.6 : w);
       gl.bindBuffer(gl.ARRAY_BUFFER, square);
       const spot = floor.attribute('spot');
@@ -488,6 +495,12 @@ void main() { vec2 p = at * size.xy; vec2 q = vec2(p.x * turned.x + p.y * turned
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, data.faces); gl.drawElements(gl.TRIANGLES, shape.faces.length, gl.UNSIGNED_INT, 0);
       const pen = target.getContext('2d');
       pen.clearRect(0, 0, width, height); pen.drawImage(canvas, 0, 0);
+      // Where a point of the shape is on the picture, from 0 to 1.
+      return ([x, y, z]) => {
+        const all = multiply(view, world);
+        const [right, up, , deep] = [0, 1, 2, 3].map(row => all[row] * x + all[4 + row] * y + all[8 + row] * z + all[12 + row]);
+        return [0.5 + right / deep / 2, 0.5 - up / deep / 2];
+      };
     }
     shared = { draw };
     return shared;
@@ -510,17 +523,18 @@ void main() { vec2 p = at * size.xy; vec2 q = vec2(p.x * turned.x + p.y * turned
 
   // Function = Viewer
   // The vehicle on its turntable: it turns on its own until the player takes it.
-  function viewer(document, look) {
+  function viewer(document, look, after: any = null, turn = -0.62, near = 1) {
     const canvas = document.createElement('canvas');
     canvas.className = 'se-car-stage';
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    const state = { turn: -0.62, tilt: 0.17, near: 1, spin: !root?.matchMedia?.('(prefers-reduced-motion: reduce)').matches, look, last: 0 };
+    const state = { turn, tilt: 0.17, near, spin: !root?.matchMedia?.('(prefers-reduced-motion: reduce)').matches, look, last: 0 };
     const draw = () => {
       const scale = min(2, root?.devicePixelRatio || 1);
       const [width, height] = [Math.round(canvas.clientWidth * scale), Math.round(canvas.clientHeight * scale)];
       if (width && (canvas.width !== width || canvas.height !== height)) { canvas.width = width; canvas.height = height; }
-      painter()?.draw(canvas, state.look, state);
+      const place = painter()?.draw(canvas, state.look, state);
+      if (place) after?.(place);
     };
     const step = now => {
       if (!canvas.isConnected) return;
@@ -542,8 +556,8 @@ void main() { vec2 p = at * size.xy; vec2 q = vec2(p.x * turned.x + p.y * turned
       event.preventDefault(); state.spin = false; state.turn += move; draw();
     });
     root?.requestAnimationFrame?.(now => { state.last = now; draw(); step(now); });
-    return { canvas, show: next => { state.look = next; canvas.setAttribute('aria-label', `${next.name}, in 3D`); draw(); }, works: () => Boolean(painter()) };
+    return { canvas, state, draw, show: next => { state.look = next; canvas.setAttribute('aria-label', `${next.name}, in 3D`); draw(); }, works: () => Boolean(painter()) };
   }
 
-  return { viewer, picture, bodyOf, meshOf, works: () => Boolean(painter()) };
+  return { viewer, picture, bodyOf, meshOf, mesh, works: () => Boolean(painter()) };
 });

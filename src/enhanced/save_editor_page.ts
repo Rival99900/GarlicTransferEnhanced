@@ -28,6 +28,7 @@
   const five = root?.GarlicSaveEditorFive || require('./save_editor_five.js');
   const pals = root?.GarlicSaveEditorPals || require('./save_editor_pals.js');
   const maps = root?.GarlicSaveEditorMap || require('./save_editor_map.js');
+  const bench = root?.GarlicSaveEditorWorkshop || require('./save_editor_workshop.js');
   const libraryList = root?.GarlicSaveEditorLibrary || require('./save_editor_library.js');
   const support = root?.GarlicSaveEditorSupport || require('./save_editor_support.js');
   const { el, button } = items;
@@ -125,6 +126,8 @@
     if (character.creatures) Object.assign(changes, pals.collectPals(character, form));
     const pickedUp = maps.collectMap(character, form);
     if (pickedUp.length) changes.found = pickedUp;
+    const workshop = bench.collectWorkshop(character, form);
+    if (Object.keys(workshop).length) changes.workshop = workshop;
     if (form.look) changes.look = { id: form.look.id, parts: form.look.parts };
     if (form.add?.length) changes.add = form.add.map(({ icon, ...item }) => item);
     return changes;
@@ -210,7 +213,7 @@
         lines.push({ text: `${panel.title}: ${entry.label} → ${entry.toggle ? (value ? 'on' : 'off') : entry.time ? items.hours(value) : entry.options ? entry.options[value] : value}`, icon: 'gear', undo: now => { delete now.panels[id][key]; } });
       }
     }
-    return [...lines, ...vice.listVice(data, form), ...(character.parking ? five.listParking(data, character, form) : []), ...(character.creatures ? pals.listPals(data, character, form) : []), ...maps.listMap(character, form)];
+    return [...lines, ...vice.listVice(data, form), ...(character.parking ? five.listParking(data, character, form) : []), ...(character.creatures ? pals.listPals(data, character, form) : []), ...maps.listMap(character, form), ...bench.listWorkshop(character, form)];
   }
 
   // Function = Create Page
@@ -791,6 +794,7 @@
       if (character.canAdd?.length) list.push({ id: 'add', name: 'Add items', icon: 'chest' });
       if (state.data.garage) list.push({ id: 'garage', name: 'Garage', icon: 'car', count: state.data.garage.cars.length } as any);
       if (character.parking?.length) list.push({ id: 'parking', name: 'Garage', icon: 'car', count: character.parking.filter(place => place.model).length } as any);
+      if (character.workshop?.length) list.push({ id: 'workshop', name: 'Workshop', icon: 'pistol', count: character.workshop.length } as any);
       if (character.map) list.push({ id: 'map', name: 'Map', icon: 'map', count: character.map.marks.length } as any);
       if (character.look) list.push({ id: 'look', name: 'Look', icon: 'head' });
       if (character.panels?.length) list.push({ id: 'world', name: character.panels.length === 1 ? character.panels[0].title : character.panelsName || 'World', icon: 'key' });
@@ -844,7 +848,7 @@
     }
 
     function drawBody() {
-      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, parking: five.parkingView, look: vice.lookView, map: maps.mapView, pals: pals.palsView, tips: views.tipsView }[state.tab];
+      const build = { character: views.characterView, items: items.itemsView, add: items.addView, world: views.worldView, garage: vice.garageView, parking: five.parkingView, look: vice.lookView, map: maps.mapView, workshop: bench.workshopView, pals: pals.palsView, tips: views.tipsView }[state.tab];
       parts.content = build(document, context());
       parts.body.replaceChildren(parts.content);
       parts.wrap.dataset.tab = state.tab;

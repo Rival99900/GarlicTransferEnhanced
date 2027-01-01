@@ -9,6 +9,7 @@ mod classic;
 pub mod engine;
 mod four;
 mod requiem;
+mod workshop;
 mod seven;
 #[cfg(test)]
 mod tests;

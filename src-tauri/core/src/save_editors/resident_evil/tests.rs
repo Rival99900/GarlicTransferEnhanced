@@ -317,6 +317,28 @@ fn requiem_cuts_what_is_carried_into_stacks_the_game_keeps() {
 }
 
 #[test]
+fn requiem_fits_parts_on_a_weapon() {
+    let save = requiem();
+    save.change(json!({ "add": [{ "id": "it10_00_006", "category": "Weapons", "to": "case" }, { "id": "it00_00_000", "category": "Healing", "quantity": 1, "to": "case" }] })).unwrap();
+    let parts = || -> Vec<(String, String, i64)> {
+        crate::js::list(&save.sheet()["workshop"][0]["sockets"]).iter().filter(|socket| socket["now"].is_object()).map(|socket| (socket["name"].string(), socket["now"]["code"].string(), socket["now"]["level"].as_i64().unwrap())).collect()
+    };
+    let gun = save.sheet()["workshop"][0]["ref"].string();
+    let fit = |wanted: Value| save.change(json!({ "workshop": { gun.as_str(): wanted } }));
+    fit(json!({ "SocketE": { "code": "it30_00_507", "level": 2 }, "SocketN": { "code": "it30_00_702", "level": 1 } })).unwrap();
+    assert_eq!(parts(), [("Muzzle and barrel".into(), "it30_00_507".into(), 2), ("Charm".into(), "it30_00_702".into(), 1)]);
+    // Another charm takes the place of the first one, and what comes after keeps its weapon.
+    fit(json!({ "SocketN": { "code": "it30_00_705", "level": 1 }, "SocketE": { "code": "it30_00_507", "level": 3 } })).unwrap();
+    save.change(json!({ "remove": [gun.replace(":0", ":1")] })).unwrap();
+    assert_eq!(parts(), [("Muzzle and barrel".into(), "it30_00_507".into(), 3), ("Charm".into(), "it30_00_705".into(), 1)]);
+    assert!(fit(json!({ "SocketE": { "code": "it30_00_506", "level": 1 } })).is_err(), "the barrel of another weapon");
+    fit(json!({ "SocketE": null, "SocketN": null })).unwrap();
+    assert!(parts().is_empty() && save.sheet()["inventory"].as_array().is_some_and(|items| items.len() == 1));
+    save.press("workshop");
+    assert_eq!(parts().iter().map(|(_, _, level)| *level).collect::<Vec<_>>(), [1, 3, 3, 3]);
+}
+
+#[test]
 fn requiem_brings_the_counters_just_below_the_trophies() {
     let line = |code: &str, field: &str, value: u32| Class::new("line", vec![("BonusIDHash", unsigned(wide_hash(code) as u32)), (field, unsigned(value))]);
     let (pro, secret) = ("bo60_00_400", "bo60_00_260");

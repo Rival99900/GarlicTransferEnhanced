@@ -5736,6 +5736,190 @@ body[data-layout="cmp"] .sidebar > .nav {
 }
 
 /* ── Garage (GTA VI) ── */
+.se-workshop {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.se-workshop-list,
+.se-workshop-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: clamp(540px, calc(100vh - 395px), 1100px);
+  padding: 12px;
+}
+
+.se-workshop-list {
+  height: clamp(540px, calc(100vh - 395px), 1100px);
+}
+
+.se-workshop-weapons {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+}
+
+.se-workshop-weapons h5 {
+  margin: 8px 0 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.se-workshop-weapon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px 5px 5px;
+  text-align: left;
+}
+
+.se-workshop-weapon[aria-pressed="true"] {
+  border-color: var(--se-accent);
+}
+
+.se-workshop-picture {
+  flex: none;
+  width: 84px;
+  height: 48px;
+}
+
+.se-workshop-text {
+  display: grid;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: normal;
+}
+
+.se-workshop-board {
+  display: grid;
+  position: relative;
+  grid-template-columns: 190px minmax(0, 1fr) 190px;
+  grid-template-rows: auto minmax(70px, 1fr) auto auto;
+  flex: 1;
+  align-items: start;
+  gap: 12px;
+  min-height: 430px;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 42%, #c3c8d6 0%, #7d8397 42%, #343848 100%);
+}
+
+.se-workshop-board > .se-car-stage {
+  position: absolute;
+  top: 0;
+  left: 8%;
+  width: 84%;
+  height: 82%;
+}
+
+.se-workshop-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.se-workshop-lines line {
+  stroke: rgb(255 255 255 / 55%);
+  stroke-width: 1.2;
+}
+
+.se-workshop-lines circle {
+  fill: #fff;
+}
+
+.se-workshop-lines .se-chosen {
+  fill: #ffb43c;
+  stroke: #ffb43c;
+}
+
+.se-workshop-card {
+  display: grid;
+  position: relative;
+  z-index: 1;
+  gap: 5px;
+  width: 190px;
+  max-width: 100%;
+  padding: 8px 9px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  font-size: 12px;
+}
+
+.se-workshop-card:hover,
+.se-workshop-card:focus-within {
+  border-color: #ffb43c;
+}
+
+.se-workshop-card.se-changed {
+  border-color: var(--success);
+}
+
+.se-workshop-card[style*="column: 2"] {
+  justify-self: center;
+}
+
+.se-workshop-card select {
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.se-workshop-card.se-free select {
+  color: var(--text-3);
+}
+
+.se-workshop-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.se-workshop-levels button {
+  min-width: 0;
+  padding: 3px 0;
+  font-size: 12px;
+}
+
+.se-workshop-levels button[aria-pressed="true"] {
+  border-color: #ffb43c;
+  background: #ffb43c;
+  color: #2a1a00;
+}
+
+.se-workshop-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.se-workshop-foot .se-workshop-rounds {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.se-workshop-foot .se-workshop-rounds input {
+  width: 130px;
+}
+
+.se-workshop-main > .se-muted {
+  margin: 8px 0 0;
+}
+
 .se-map {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 330px;
@@ -6278,8 +6462,23 @@ body[data-layout="cmp"] .sidebar > .nav {
 
 @media (max-width: 1040px) {
   .se-garage,
-  .se-map {
+  .se-map,
+  .se-workshop {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .se-workshop-list {
+    height: auto;
+    min-height: 0;
+  }
+
+  .se-workshop-weapons {
+    grid-auto-columns: 230px;
+    grid-auto-flow: column;
+  }
+
+  .se-workshop-weapons h5 {
+    display: none;
   }
 
   .se-map-list {

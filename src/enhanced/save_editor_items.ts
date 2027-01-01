@@ -124,6 +124,7 @@
     }
     for (const [id, values] of Object.entries<any>(changes.panels || {})) Object.assign(form.panels[id] ||= {}, values);
     for (const [ref, values] of Object.entries<any>(changes.effects || {})) if (!form.remove[ref]) Object.assign(form.effects[ref] ||= {}, values);
+    for (const [ref, parts] of Object.entries<any>(changes.workshop || {})) Object.assign((form.workshop ||= {})[ref] ||= {}, parts);
     for (const item of changes.add || []) if (!form.add.some(other => other.id === item.id && other.category === item.category)) form.add.push({ ...item });
   }
 
@@ -137,6 +138,10 @@
       && Object.entries(changes.levels || {}).every(([key, value]) => same('levels', value, key, item(key).level))
       && Object.entries<any>(changes.effects || {}).every(([ref, values]) => Object.entries(values).every(([key, value]) => Number(form.effects[ref]?.[key] ?? item(ref).effects?.find(entry => entry.key === key)?.value) === Number(value)))
       && Object.entries<any>(changes.panels || {}).every(([id, values]) => Object.entries(values).every(([key, value]) => String(form.panels[id]?.[key] ?? character.panels?.find(panel => panel.id === id)?.entries.find(entry => String(entry.key) === key)?.value) === String(value)))
+      && Object.entries<any>(changes.workshop || {}).every(([ref, parts]) => Object.entries<any>(parts).every(([socket, part]) => {
+        const now = form.workshop?.[ref] && socket in form.workshop[ref] ? form.workshop[ref][socket] : character.workshop?.find(gun => gun.ref === ref)?.sockets.find(one => one.id === socket)?.now;
+        return now?.code === part.code && now?.level === part.level;
+      }))
       && (changes.remove || []).every(ref => form.remove[ref])
       && (changes.add || []).every(entry => form.add.some(other => other.id === entry.id && other.category === entry.category));
   }
@@ -146,9 +151,9 @@
   function takeBack(form, changes) {
     for (const ref of changes.remove || []) delete form.remove[ref];
     for (const part of ['fields', 'quantities', 'levels', 'infusions']) for (const key of Object.keys(changes[part] || {})) delete form[part][key];
-    for (const part of ['panels', 'effects']) {
+    for (const part of ['panels', 'effects', 'workshop']) {
       for (const [id, values] of Object.entries<any>(changes[part] || {})) {
-        for (const key of Object.keys(values)) if (form[part][id]) delete form[part][id][key];
+        for (const key of Object.keys(values)) if (form[part]?.[id]) delete form[part][id][key];
       }
     }
     for (const item of changes.add || []) {
@@ -174,6 +179,7 @@
         found.push({ label: label ? (Object.keys(changes.panels).length > 1 ? `${panel.title}: ${label}` : label) : panel?.title || id, changes: { panels: { [id]: { [key]: value } } } });
       }
     }
+    for (const [ref, parts] of Object.entries<any>(changes.workshop || {})) found.push({ label: character.workshop?.find(gun => gun.ref === ref)?.name || ref, changes: { workshop: { [ref]: parts } } });
     for (const entry of changes.add || []) found.push({ label: entry.name || String(entry.id), changes: { add: [entry] } });
     for (const ref of changes.remove || []) found.push({ label: item(ref), changes: { remove: [ref] } });
     return found;
@@ -287,7 +293,7 @@
 
   // Function = Empty Form
   function emptyForm() {
-    return { fields: {}, quantities: {}, levels: {}, infusions: {}, effects: {}, replace: {}, repair: {}, move: {}, remove: {}, add: [], panels: {}, garage: null, look: null, parking: {}, creatures: {}, copies: [], release: {}, found: {} };
+    return { fields: {}, quantities: {}, levels: {}, infusions: {}, effects: {}, replace: {}, repair: {}, move: {}, remove: {}, add: [], panels: {}, garage: null, look: null, parking: {}, creatures: {}, copies: [], release: {}, found: {}, workshop: {} };
   }
 
   // Function = View State
