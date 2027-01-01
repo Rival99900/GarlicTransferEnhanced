@@ -11,10 +11,13 @@ import challenges
 import collectibles2
 import compendium
 import discovery
+import encounters
 import fencing
 import fog
 import gangs
 import gyms
+import heistprep
+import hideoutwatches
 import hoops
 import money
 import newsapp
@@ -22,10 +25,13 @@ import phonecontacts
 import radio
 import rangerewards
 import robberies
+import safehouse
 import savedit
 import shopintros
 import sidemissions
 import socialposts
+import storyblock
+import storyfixes
 import vehiclenames
 import vehicles_compendium
 
@@ -182,6 +188,33 @@ def panels(save, errors):
             entries.append(toggle(f"post:{event['key']}", f"Offer again: {event['name']}", event.get("alreadyOn"), fixed=not event.get("canReoffer"), risky=True))
         return entries
 
+    def fixes():
+        """What blocks a story, and can be put right. The ones this save does not need stay grey."""
+        waits = {"done": "Nothing to fix: it is done.", "not_reached": "The story is not there yet.", "armed": "Already put right: play on."}
+        entries = []
+
+        def fix(key, name, possible, group, note=""):
+            entries.append(toggle(key, name, False, group, note, fixed=not possible, risky=True))
+
+        for one in storyfixes.read(save)["fixes"]:
+            fix(f"story:{one['key']}", one["name"], one["canFix"], "Story", "" if one["canFix"] else waits.get(one["state"], "This save does not need it."))
+        for one in storyblock.read(save)["missions"]:
+            if one["canFix"]:
+                fix(f"block:{one['id']}", f"{one['title']}: take out what the mission has to give", True, "Story", "For a mission that stops at a wardrobe or a shop because you already own its items.")
+        boards = heistprep.read(save)
+        towers, intel, crates = (boards.get(key) or {} for key in ("towers", "intel", "crates"))
+        fix("heist:towers", "The three cell towers of the bank heist", towers.get("canRaise"), "Heists", "" if towers.get("canRaise") else "Only while the heist is being prepared.")
+        fix("heist:intel", "Monty's intel of The Missing Link", intel.get("canAdd"), "Heists", "" if intel.get("canAdd") else waits["done"] if intel.get("have") else "Only when the mission is over and its intel is missing.")
+        fix("heist:crates", "The crates of Company Property", crates.get("canAdd"), "Heists", "" if crates.get("canAdd") else waits["done"] if crates.get("have") else "Only when the mission is over and its crates are missing.")
+        for one in encounters.read(save)["families"]:
+            fix(f"meet:{one['id']}", f"Meet again: {one['name']}", one["canReset"], "World", "" if one["canReset"] else "He can still come by himself.")
+        for one in hideoutwatches.read(save)["locations"]:
+            if one.get("canRepair") and one.get("basis") == "known":
+                fix(f"watch:{one['owner']}", f"The missing watch of {one['label']}", True, "World", "Takes the watch you were given out of the wardrobe, so that the hideout shows it again.")
+        house = safehouse.read(save)
+        fix("house", "Jason's first home in Key Lento", house["restorable"] and not house["alreadyRestored"], "World", "You have it now." if house["alreadyRestored"] else "" if house["restorable"] else "Only after the end of the story.")
+        return entries
+
     panel("cheats", "Cheats", "On the phone: hold L1 + R1 and press the arrows. Each cheat also counts as earned.", cheats)
     panel("properties", "Garages and properties", "Given for free, with their places for the cars.", estate)
     panel("map", "Map, radio and phone", "", map_list)
@@ -191,6 +224,7 @@ def panels(save, errors):
     panel("robberies", "Robberies", "Marked fully hit, as the 100% list counts them.", heists)
     panel("activities", "Games, races and shooting ranges", "Best times and scores are not written.", lines)
     panel("rewards", "Rewards and missed events", "Experimental.", rewards)
+    panel("fixes", "Story fixes", "For a story or a place that is stuck. Experimental: keep the backup until you have saved in the game again.", fixes)
     panel("collectibles", "Collectibles", "", finds)
     panel("hoops", "Basketball hoops", "", hoop_list)
     panel("gyms", "Gym memberships", "", gym_list)
@@ -252,6 +286,22 @@ def edits(save, who, panels, first, second, world):
     book = {group: ticked(panel) for group, panel in (("animals", "animals"), ("weapons", "weaponbook"))}
     if any(book.values()):
         done["compendium"] = {"groups": [group for group, ids in book.items() if ids], "ids": [id for ids in book.values() for id in ids], "flag": 1, "unverified_ok": True}
+    repairs = {}
+    for key in ticked("fixes"):
+        kind, _, id = key.partition(":")
+        repairs.setdefault(kind, []).append(id)
+    if repairs.get("story"):
+        done["storyFixes"] = {id: True for id in repairs["story"]}
+    if repairs.get("block"):
+        done["storyBlock"] = {"missions": repairs["block"]}
+    if repairs.get("heist"):
+        done["heistPrep"] = {id: 3 if id == "towers" else True for id in repairs["heist"]}
+    if repairs.get("meet"):
+        done["encounters"] = {"experimental": True, "families": repairs["meet"]}
+    if repairs.get("watch"):
+        done["hideoutWatches"] = {"locations": repairs["watch"]}
+    if "house" in repairs:
+        second["restoreSafehouse"] = {"experimental": True}
     if ticked("vehicles"):
         done["vehicles"] = {"count": "all", "models": ticked("vehicles"), "flag": 1}
     if ticked("places"):

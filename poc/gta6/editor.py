@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from .container import KEYS_WANTED, Container, Problem, files, keep_keys, nearby_keys, read_keys
-from . import completion
+from . import completion, extras
 from .shared import WHO, field, name_of, read_garage
 
 import ammo
@@ -81,6 +81,8 @@ REFUSED = {
     "looks_layout": "The look of this character is not laid out as the game writes it",
     "weapons_lost": "This would take a weapon out of the inventory, so nothing was written",
     "no_parts_record": "This car has no known build: it would come without wheels",
+    "vest_missing": "This character has no vest yet: buy one in the game first",
+    "levels_layout": "The body of this character is not laid out as the game writes it",
     "cheats_too_early": "The story is not far enough for the cheats",
 }
 
@@ -156,6 +158,7 @@ def inspect(target, kept):
         "nails": part(errors, "Nails", lambda: nails.read(save)),
         "tattoos": part(errors, "Tattoos", lambda: tattoos.read(save)),
         "looks": part(errors, "Looks", lambda: look_state(save)),
+        "extras": {who: part([], "", lambda who=who: extras.read(save, who), {}) for who in WHO},
     }
     if {"Items", "Weapons", "World"} <= {error.split(" (")[0] for error in errors}:
         raise Problem("This save is damaged, or a version of the game this editor does not know: neither the items, the weapons nor the world could be read.")
@@ -232,9 +235,16 @@ def fields(read, number, who):
         vest = person.get("vest") or {}
         if vest.get("canWear"):
             found.append(field("vest", "Armour vest", 0, 0, 1, "Skills and profile", options=["As it is", "Full"]))
+        own = read["extras"][who]
+        if own.get("vest") or vest.get("state") == "can_add":
+            found.append(field("vestPower", "Armour of the vest", 0, 0, len(extras.VESTS) - 1, "Skills and profile", f"It holds {own.get('vest') or 0:,.0f} now, and it counts while the character wears the vest. One bought in the game has 150 again.",
+                               options=[label for label, _ in extras.VESTS]))
+        if own.get("needs") is not None:
+            found.append(field("needs", "Hunger, sleep and shape", 0, 0, 2, "Skills and profile", "They are stopped now." if own["needs"] else "A meal, a night or a workout starts its own count again.", options=list(extras.NEEDS)))
     now = read["world"]
     if now:
         found.append(field("time", "Time of the day", now["clock"]["hour"] * 3600 + now["clock"]["minute"] * 60, 0, 86340, "World", time=True))
+        found.append(field("days", "Days later", 0, 0, extras.MOST_DAYS, "World", "What makes you wait in the game, such as a shop that fills up again, is over after as many days. It cannot go back."))
         found.append(field("health", "Health", int(now["health"]), 1, int(now["healthMax"]), "World"))
     return found
 
@@ -504,6 +514,12 @@ def presets(character, read, who):
         if rich["money:bank"] == keys["money:bank"]["value"]:
             rich.pop("money:bank")
     add("money", "Rich", "The best account of the game, full: $2,000,000 it can really spend.", "coin", fields=rich)
+    tough = {}
+    if "vestPower" in keys and (read["extras"][who].get("vest") or 0) < extras.VESTS[-1][1]:
+        tough["vestPower"] = len(extras.VESTS) - 1
+    if "needs" in keys and not read["extras"][who]["needs"]:
+        tough["needs"] = 1
+    add("god", "God mode", "A vest no shot gets through, and no more hunger, tiredness or loss of shape. Wear the vest in the game: falls and water still hurt.", "heart", fields=tough)
     body = {**fill("level:"), **fill("growth:")}
     body.pop("level:weight", None)
     if "skills" in keys:
@@ -543,6 +559,8 @@ def apply(target, kept, changes):
         for edits in to_edits(save, who, changes):
             save, log = savedit.apply(save, edits)
             lines += [line for line in (told(entry) for entry in log) if line]
+        save, more = extras.apply(save, who, changes.get("fields", {}), int(changes.get("panels", {}).get("teleport", {}).get("spot", 0)) > 0)
+        lines += more
     except savedit.SaveError as error:
         code, detail = str(error), getattr(error, "detail", None)
         raise Problem(f"{REFUSED.get(code, 'The engine refused this change, and nothing was written')} ({code}{': ' + str(detail) if detail else ''}).") from error
@@ -582,7 +600,7 @@ def to_edits(save, who, changes):
         person["skills"] = (60, 99)[int(values["skills"]) - 1]
     if int(values.get("meter", 0)):
         person["meter"] = "full"
-    if int(values.get("vest", 0)):
+    if int(values.get("vest", 0)) or (int(values.get("vestPower", 0)) and not extras.vest_of(save, who)):
         person["vest"] = True
     if int(values.get("profile", 0)):
         person["profile"] = player.read(save)["profiles"][int(values["profile"]) - 1]["value"]

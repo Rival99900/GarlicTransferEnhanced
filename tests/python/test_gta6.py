@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from poc.gta6 import container, editor  # noqa: E402
+from poc.gta6 import container, editor, extras  # noqa: E402
 
 
 def ask(*arguments, changes=None):
@@ -32,6 +32,25 @@ class CatalogueTests(unittest.TestCase):
 
     def test_clothes_say_who_can_wear_them(self):
         self.assertEqual({entry.get("for") for entry in self.items["Tops"]} - {None}, {"jason", "lucia"})
+
+
+class NeedsTests(unittest.TestCase):
+    """The counts of hunger (9), sleep (8), strength (1) and cardio (0), and the wait after a workout (3)."""
+    NOW = 1_568_000_000
+
+    def test_they_stop_and_start_again(self):
+        rows = [[self.NOW - 50, 9], [self.NOW - 90, 8], [self.NOW + 500, 0], [self.NOW + 20, 2], [self.NOW + 30, 3]]
+        stopped = extras.counts(rows, self.NOW, True)
+        self.assertEqual(sorted(kind for _, kind in stopped), [0, 1, 2, 8, 9])
+        self.assertTrue(all(when - self.NOW > extras.FAR for when, kind in stopped if kind in extras.NEED))
+        self.assertLess(max(when for when, _ in stopped), 2 ** 31)
+        again = dict((kind, when) for when, kind in extras.counts(stopped, self.NOW, False))
+        self.assertEqual(again, {9: self.NOW, 8: self.NOW, 1: self.NOW + 3 * extras.DAY, 0: self.NOW + 3 * extras.DAY, 2: self.NOW + 20})
+
+    def test_no_shot_can_change_the_strongest_vest(self):
+        import struct
+        strongest = extras.VESTS[-1][1]
+        self.assertEqual(struct.unpack("f", struct.pack("f", strongest - 5000))[0], strongest)
 
 
 class FileTests(unittest.TestCase):
