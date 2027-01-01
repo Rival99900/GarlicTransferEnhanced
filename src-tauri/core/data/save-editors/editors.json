@@ -474,6 +474,27 @@
       ]
     },
     {
+      "id": "crimson-desert",
+      "name": "Crimson Desert",
+      "editors": [
+        {
+          "id": "crimson-desert",
+          "name": "Crimson Desert",
+          "short": "Crimson Desert",
+          "platforms": ["PS5"],
+          "can": ["god", "money", "items", "weapons", "storage", "skills", "stats", "outfits", "map", "teleport"],
+          "titleIds": ["PPSA25286"],
+          "titleName": "Crimson Desert",
+          "files": "save.save",
+          "where": "sdimg_slot0",
+          "upstream": "https://github.com/geonuz/crimson-desert-save-editor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "detroit",
       "name": "Detroit",
       "editors": [

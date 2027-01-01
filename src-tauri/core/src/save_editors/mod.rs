@@ -13,6 +13,7 @@ mod clair_obscur;
 mod common;
 mod des;
 mod devil_may_cry;
+mod crimson_desert;
 mod detroit;
 mod devil_may_cry_4;
 mod devil_may_cry_5;
@@ -99,7 +100,7 @@ macro_rules! assassins_creed {
     };
 }
 
-static EDITORS: [Editor; 101] = [
+static EDITORS: [Editor; 102] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -144,6 +145,7 @@ static EDITORS: [Editor; 101] = [
     Editor { id: "silent-hill-2", inspect: silent_hill::two::inspect, apply: silent_hill::two::apply, catalog: silent_hill::two::catalog },
     Editor { id: "silent-hill-f", inspect: silent_hill::f::inspect, apply: silent_hill::f::apply, catalog: silent_hill::f::catalog },
     Editor { id: "forza-horizon-5", inspect: forza::inspect, apply: forza::apply, catalog: forza::catalog },
+    Editor { id: "crimson-desert", inspect: crimson_desert::inspect, apply: crimson_desert::apply, catalog: crimson_desert::catalog },
     Editor { id: "detroit-become-human", inspect: detroit::inspect, apply: detroit::apply, catalog: detroit::catalog },
     Editor { id: "aliens-fireteam-elite", inspect: aliens_fireteam::one::inspect, apply: aliens_fireteam::one::apply, catalog: aliens_fireteam::one::catalog },
     Editor { id: "aliens-fireteam-elite-2", inspect: aliens_fireteam::two::inspect, apply: aliens_fireteam::two::apply, catalog: aliens_fireteam::two::catalog },

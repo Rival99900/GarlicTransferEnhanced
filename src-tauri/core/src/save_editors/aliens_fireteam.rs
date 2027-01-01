@@ -414,7 +414,7 @@ mod tests {
 
     #[test]
     fn numbers_are_written_like_the_game() {
-        for (value, text) in [(6.3786578301846003e17, "6.3786578301846003e+17"), (f64::from(1.4f32), "1.3999999761581421"), (14970.55078125, "14970.55078125"), (0.5, "0.5"), (1e-7, "9.9999999999999995e-08")] { assert_eq!(real(value), text); }
+        for (value, text) in [(6.3786578301846e17, "6.3786578301846003e+17"), (f64::from(1.4f32), "1.3999999761581421"), (14970.55078125, "14970.55078125"), (0.5, "0.5"), (1e-7, "9.9999999999999995e-08")] { assert_eq!(real(value), text); }
         let mut text = String::new();
         lay(&mut text, &json!({ "a": { "b": 1 }, "c": [{ "d": null }, [], [1, null, "e", null]] }), 0);
         assert_eq!(text, "{\n\t\"a\":\n\t{\n\t\t\"b\": 1\n\t},\n\t\"c\": [\n\t\t{\n\t\t\t\"d\": null\n\t\t},\n\t\t[],\n\t\t[ 1, null,\n\t\t\t\"e\",\n\t\t\tnull ]\n\t]\n}");
