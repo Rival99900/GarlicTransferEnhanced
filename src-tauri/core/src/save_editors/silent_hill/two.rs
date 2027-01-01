@@ -24,6 +24,10 @@ const BIGGEST: u64 = 256 << 20;
 const HERO: usize = 16;
 /// In that part: where he looks (four numbers), then where he is (three).
 const PLACE: usize = 32;
+/// A part starts with its place, its state and its speed.
+const BODY: usize = 92;
+/// The parts whose values are all together.
+const PLAIN: [&str; 2] = ["Items", "Health"];
 const FULL: i64 = 999;
 const TOUGH: i64 = 99_999;
 const FARTHEST: i64 = 1_000_000;
@@ -120,7 +124,9 @@ impl Game {
     /// The values of a part, from the one with this name.
     fn values(&self, part: &str, first: &str) -> Option<(usize, Props, Vec<u8>)> {
         let data = &self.parts.iter().find(|one| one.name == part)?.data;
-        let at = find(data, &label(first), 0)?;
+        // A list that is empty, or a number that did not change, is not written: a New Game+ starts
+        // without things. The values of a part are then right after its place.
+        let at = find(data, &label(first), 0).or_else(|| (PLAIN.contains(&part) && data.get(BODY..)?.starts_with(&label("None"))).then_some(BODY))?;
         let (props, rest) = Save::inside(&data[at..]).ok()?;
         Some((at, props, rest))
     }
@@ -158,7 +164,7 @@ fn game_sheet(file: &Path, game: &Game) -> Sheet {
     let number: String = id.chars().filter(char::is_ascii_digit).collect();
     let mut sheet = Sheet { id: id.clone(), file: id, name: "James Sunderland".into(), place: format!("Save {number}"), panels_name: "Weapons and counters", add: ADDED.to_vec(), ..Sheet::default() };
     if let Some((_, health, _)) = game.values(HEALTH.0, HEALTH.1) {
-        let value = health.number(HEALTH.1) as i64;
+        let value = if health.get(HEALTH.1).is_some() { health.number(HEALTH.1) as i64 } else { WHOLE };
         sheet.fields.push(noted(labeled(field("health", value, "James", 1, TOUGH.max(value)), "Health"), "100 is full. More makes James tougher, if the game keeps it."));
     }
     if let Some(at) = game.place() {
@@ -240,10 +246,16 @@ pub fn catalog() -> Value { offers(items(), &ADDED) }
 fn change_items(game: &mut Game, changes: &Value, done: &mut Vec<String>) -> Result<()> {
     if !touches(changes, &["quantities", "remove", "add"]) { return Ok(()) }
     let (at, mut props, rest) = game.values(ITEMS.0, ITEMS.1).ok_or_else(odd)?;
+    if props.list_mut(ITEMS.1).is_none() { props.put_structs(ITEMS.1, "SHCollectedItemData", Vec::new()) }
     let list = props.list_mut(ITEMS.1).ok_or_else(odd)?;
     let line = |one: &mut Data| match one { Data::Props(props) => Ok(std::mem::take(props)), _ => Err(odd()) };
     let mut all = list.iter_mut().map(line).collect::<Result<Vec<_>>>()?;
-    let model = all.first().cloned();
+    let model = all.first().cloned().unwrap_or_else(|| {
+        let mut first = Props::default();
+        first.put("ItemRowName", "NameProperty", Extra::None, Data::Text("None".into()));
+        first.put("Quantity", "IntProperty", Extra::None, Data::Number(1_i32.to_le_bytes().to_vec()));
+        first
+    });
     let name = |item: &Props| known(item.text("ItemRowName")).map_or_else(|| item.text("ItemRowName").to_string(), |one| one.1.to_string());
     let mut lines = Vec::new();
     for (key, value) in each(changes, "quantities") {
@@ -268,7 +280,7 @@ fn change_items(game: &mut Game, changes: &Value, done: &mut Vec<String>) -> Res
             let count = more(held.number("Quantity") as i64, count).min(FULL);
             held.set("Quantity", count.into());
         } else {
-            let mut item = model.clone().ok_or_else(|| Error::new("Pick up one thing in the game first: James has nothing yet."))?;
+            let mut item = model.clone();
             item.set("ItemRowName", Data::Text(code.into()));
             item.set("Quantity", count.into());
             all.push(item);
@@ -276,7 +288,7 @@ fn change_items(game: &mut Game, changes: &Value, done: &mut Vec<String>) -> Res
         added_lines.push(added(&title, (category == SUPPLIES).then_some(count), 1));
     }
     counted(done, "Added", added_lines);
-    *props.list_mut(ITEMS.1).ok_or_else(odd)? = all.into_iter().map(Data::Props).collect();
+    if all.is_empty() { props.remove(ITEMS.1); } else { props.put_structs(ITEMS.1, "SHCollectedItemData", all) }
     game.put(ITEMS.0, at, &props, &rest)
 }
 
@@ -290,7 +302,7 @@ fn change_game(game: &mut Game, changes: &Value, done: &mut Vec<String>) -> Resu
         if key == "health" {
             let (at, mut props, rest) = game.values(HEALTH.0, HEALTH.1).ok_or_else(odd)?;
             let health = clamp(value, 1, TOUGH.max(props.number(HEALTH.1) as i64), "Health")?;
-            props.set(HEALTH.1, health.into());
+            props.put(HEALTH.1, "FloatProperty", Extra::None, Data::Number((health as f32).to_le_bytes().to_vec()));
             game.put(HEALTH.0, at, &props, &rest)?;
             done.push(format!("Health = {health}{}", if health == WHOLE { " (full)" } else { "" }));
         } else if let Some(axis) = key.strip_prefix("place").and_then(|axis| axis.parse::<usize>().ok()).filter(|axis| *axis < 3) {
@@ -392,5 +404,31 @@ mod tests {
         assert!(!game["inventory"].as_array().unwrap().iter().any(|item| item["name"] == "Handgun"));
         assert_eq!(game["fields"][1]["value"], 77);
         assert!(Game::read(&files::read(folder.join("SaveGameData_3.sav")).unwrap()).unwrap().after == [9; 50]);
+    }
+
+    /// A New Game+ has neither the list of the things nor the health: both are added.
+    #[test]
+    fn a_new_game_plus_starts_without_things() {
+        let folder = tests_folder("silent-hill-2-plus");
+        let mut save = [b"GVAS", CLASS, &[0; HERO]].concat();
+        save.extend([&80u32.to_le_bytes()[..], &[0; 80], &2u32.to_le_bytes()].concat());
+        for name in PLAIN {
+            let body = [&[0; BODY][..], &Save::pack(&Props::default(), &[0; 4])].concat();
+            save.extend([&label(name)[..], &(body.len() as u32).to_le_bytes(), &body].concat());
+        }
+        let mut packer = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+        packer.write_all(&save).unwrap();
+        let packed = packer.finish().unwrap();
+        std::fs::write(folder.join("SaveGameData_0.sav"), [PACKED, START, &(packed.len() as u32).to_le_bytes(), &(save.len() as u32).to_le_bytes(), &packed].concat()).unwrap();
+        let sheet = || inspect(&folder).unwrap()["characters"][0].clone();
+        for preset in crate::js::list(&sheet()["presets"]) {
+            let mut changes = preset["changes"].clone();
+            changes["character"] = "SaveGameData_0.sav".into();
+            apply(&folder, &changes).unwrap();
+        }
+        let after = sheet();
+        assert_eq!(after["fields"][0]["value"].as_i64(), Some(TOUGH));
+        let all: usize = ADDED.iter().map(|name| crate::js::list(&items().0[*name]).len()).sum();
+        assert_eq!(crate::js::list(&after["inventory"]).len(), all);
     }
 }
