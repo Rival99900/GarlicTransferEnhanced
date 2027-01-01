@@ -1,0 +1,2436 @@
+{
+ "unlocks": {
+  "Racer styles": [
+   [
+    "Unlock.Cam.Style.Defence",
+    "Survivor"
+   ],
+   [
+    "Unlock.Cam.Style.Defence.UpgradeA",
+    "Survivor, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Defence.UpgradeB",
+    "Survivor, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Struggling",
+    "Tenacious"
+   ],
+   [
+    "Unlock.Cam.Style.Struggling.UpgradeA",
+    "Tenacious, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Struggling.UpgradeB",
+    "Tenacious, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Ramjet",
+    "Redliner"
+   ],
+   [
+    "Unlock.Cam.Style.Ramjet.UpgradeA",
+    "Redliner, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Ramjet.UpgradeB",
+    "Redliner, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Battling",
+    "Brawler"
+   ],
+   [
+    "Unlock.Cam.Style.Battling.UpgradeA",
+    "Brawler, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Battling.UpgradeB",
+    "Brawler, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Cooling",
+    "Ramjet Rider"
+   ],
+   [
+    "Unlock.Cam.Style.Cooling.UpgradeA",
+    "Ramjet Rider, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Cooling.UpgradeB",
+    "Ramjet Rider, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Abilities",
+    "Tech Expert"
+   ],
+   [
+    "Unlock.Cam.Style.Abilities.UpgradeA",
+    "Tech Expert, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Abilities.UpgradeB",
+    "Tech Expert, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Afterburner",
+    "Afterburner"
+   ],
+   [
+    "Unlock.Cam.Style.Afterburner.UpgradeA",
+    "Afterburner, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Afterburner.UpgradeB",
+    "Afterburner, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Airborne",
+    "Stunt Runner"
+   ],
+   [
+    "Unlock.Cam.Style.Airborne.UpgradeA",
+    "Stunt Runner, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Airborne.UpgradeB",
+    "Stunt Runner, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Malfunction",
+    "Engineer"
+   ],
+   [
+    "Unlock.Cam.Style.Malfunction.UpgradeA",
+    "Engineer, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Malfunction.UpgradeB",
+    "Engineer, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Burning",
+    "Firebug"
+   ],
+   [
+    "Unlock.Cam.Style.Burning.UpgradeA",
+    "Firebug, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Burning.UpgradeB",
+    "Firebug, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Drafting",
+    "Slipstreamer"
+   ],
+   [
+    "Unlock.Cam.Style.Drafting.UpgradeA",
+    "Slipstreamer, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Drafting.UpgradeB",
+    "Slipstreamer, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Frozen",
+    "Ice Cold"
+   ],
+   [
+    "Unlock.Cam.Style.Frozen.UpgradeA",
+    "Ice Cold, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Frozen.UpgradeB",
+    "Ice Cold, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Surging",
+    "Clean Racer"
+   ],
+   [
+    "Unlock.Cam.Style.Surging.UpgradeA",
+    "Clean Racer, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Surging.UpgradeB",
+    "Clean Racer, rank 3"
+   ],
+   [
+    "Unlock.Cam.Style.Antagonist",
+    "Weaponised"
+   ],
+   [
+    "Unlock.Cam.Style.Antagonist.UpgradeA",
+    "Weaponised, rank 2"
+   ],
+   [
+    "Unlock.Cam.Style.Antagonist.UpgradeB",
+    "Weaponised, rank 3"
+   ]
+  ],
+  "Favors": [
+   [
+    "Unlock.Cam.Favours.Promoter",
+    "Clandestine Aid"
+   ],
+   [
+    "Unlock.Cam.Favours.Promoter.UpgradeA",
+    "Clandestine Aid, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Promoter.UpgradeB",
+    "Clandestine Aid, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.MechanicA",
+    "Mad Genius"
+   ],
+   [
+    "Unlock.Cam.Favours.MechanicA.UpgradeA",
+    "Mad Genius, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.MechanicA.UpgradeB",
+    "Mad Genius, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.MechanicB",
+    "Gadgeteer"
+   ],
+   [
+    "Unlock.Cam.Favours.MechanicB.UpgradeA",
+    "Gadgeteer, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.MechanicB.UpgradeB",
+    "Gadgeteer, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.MentorA",
+    "Feet First"
+   ],
+   [
+    "Unlock.Cam.Favours.MentorA.UpgradeA",
+    "Feet First, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.MentorA.UpgradeB",
+    "Feet First, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.MentorB",
+    "Old Greats"
+   ],
+   [
+    "Unlock.Cam.Favours.MentorB.UpgradeA",
+    "Old Greats, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.MentorB.UpgradeB",
+    "Old Greats, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorA",
+    "Team Vranki"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorA.UpgradeA",
+    "Team Vranki, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorA.UpgradeB",
+    "Team Vranki, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorB",
+    "Deeper Pockets"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorB.UpgradeA",
+    "Deeper Pockets, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorB.UpgradeB",
+    "Deeper Pockets, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorC",
+    "Bloody Bounty"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorC.UpgradeA",
+    "Bloody Bounty, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.SponsorC.UpgradeB",
+    "Bloody Bounty, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.ExoticVendor",
+    "Preferred Customer"
+   ],
+   [
+    "Unlock.Cam.Favours.ExoticVendor.UpgradeA",
+    "Preferred Customer, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.ExoticVendor.UpgradeB",
+    "Preferred Customer, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.InnerHonour",
+    "Smuggler's Hope"
+   ],
+   [
+    "Unlock.Cam.Favours.InnerHonour.UpgradeA",
+    "Smuggler's Hope, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.InnerHonour.UpgradeB",
+    "Smuggler's Hope, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.Star",
+    "Fan Club"
+   ],
+   [
+    "Unlock.Cam.Favours.Star.UpgradeA",
+    "Fan Club, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Star.UpgradeB",
+    "Fan Club, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.Rager",
+    "Racer Roulette"
+   ],
+   [
+    "Unlock.Cam.Favours.Rager.UpgradeA",
+    "Racer Roulette, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Rager.UpgradeB",
+    "Racer Roulette, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.Veteran",
+    "Victorious Loser"
+   ],
+   [
+    "Unlock.Cam.Favours.Veteran.UpgradeA",
+    "Victorious Loser, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Veteran.UpgradeB",
+    "Victorious Loser, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.Ghost",
+    "Unassuming Prodigy"
+   ],
+   [
+    "Unlock.Cam.Favours.Ghost.UpgradeA",
+    "Unassuming Prodigy, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Ghost.UpgradeB",
+    "Unassuming Prodigy, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.Thrall",
+    "Silent Defiance"
+   ],
+   [
+    "Unlock.Cam.Favours.Thrall.UpgradeA",
+    "Silent Defiance, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Thrall.UpgradeB",
+    "Silent Defiance, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.Mercenary",
+    "Underhanded Upperhand"
+   ],
+   [
+    "Unlock.Cam.Favours.Mercenary.UpgradeA",
+    "Underhanded Upperhand, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Mercenary.UpgradeB",
+    "Underhanded Upperhand, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.ElegantProfessional",
+    "Second Chance"
+   ],
+   [
+    "Unlock.Cam.Favours.ElegantProfessional.UpgradeA",
+    "Second Chance, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.ElegantProfessional.UpgradeB",
+    "Second Chance, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.Protege",
+    "Family Legacy"
+   ],
+   [
+    "Unlock.Cam.Favours.Protege.UpgradeA",
+    "Family Legacy, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Protege.UpgradeB",
+    "Family Legacy, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.Nomad",
+    "High Roller"
+   ],
+   [
+    "Unlock.Cam.Favours.Nomad.UpgradeA",
+    "High Roller, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.Nomad.UpgradeB",
+    "High Roller, rank 3"
+   ],
+   [
+    "Unlock.Cam.Favours.QuietStrength",
+    "Brutal Calm"
+   ],
+   [
+    "Unlock.Cam.Favours.QuietStrength.UpgradeA",
+    "Brutal Calm, rank 2"
+   ],
+   [
+    "Unlock.Cam.Favours.QuietStrength.UpgradeB",
+    "Brutal Calm, rank 3"
+   ]
+  ],
+  "Campaign": [
+   [
+    "Unlock.Cam.Affixes.Base",
+    "Perks: Base"
+   ],
+   [
+    "Unlock.Cam.Affixes.PoolA",
+    "Perks: Pool A"
+   ],
+   [
+    "Unlock.Cam.Affixes.PoolB",
+    "Perks: Pool B"
+   ],
+   [
+    "Unlock.Cam.Affixes.PoolC",
+    "Perks: Pool C"
+   ],
+   [
+    "Unlock.Cam.Affixes.PoolD",
+    "Perks: Pool D"
+   ],
+   [
+    "Unlock.Cam.Affixes.PoolE",
+    "Perks: Pool E"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_01",
+    "Perks: Unlock Group 01"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_02",
+    "Perks: Unlock Group 02"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_03",
+    "Perks: Unlock Group 03"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_04",
+    "Perks: Unlock Group 04"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_05",
+    "Perks: Unlock Group 05"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_06",
+    "Perks: Unlock Group 06"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_07",
+    "Perks: Unlock Group 07"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_08",
+    "Perks: Unlock Group 08"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_09",
+    "Perks: Unlock Group 09"
+   ],
+   [
+    "Unlock.Cam.Affixes.UnlockGroup_10",
+    "Perks: Unlock Group 10"
+   ],
+   [
+    "Unlock.Cam.FavourConversation.ExoticVendor",
+    "Talk: Exotic Vendor"
+   ],
+   [
+    "Unlock.Cam.FavourConversation.MechanicA",
+    "Talk: Mechanic A"
+   ],
+   [
+    "Unlock.Cam.FavourConversation.MentorA",
+    "Talk: Mentor A"
+   ],
+   [
+    "Unlock.Cam.FirstRunDone",
+    "First Run Done"
+   ],
+   [
+    "Unlock.Cam.Map.BlackMarket",
+    "Map: Black Market"
+   ],
+   [
+    "Unlock.Cam.Map.HighRiskEvents",
+    "Map: High Risk Events"
+   ],
+   [
+    "Unlock.Cam.Map.Preview",
+    "Map: Preview"
+   ],
+   [
+    "Unlock.Cam.Mystery.PotentialTokenGain",
+    "Mystery: Potential Token Gain"
+   ],
+   [
+    "Unlock.Cam.PlaneMemory.02",
+    "Plane Memory 02"
+   ],
+   [
+    "Unlock.Cam.Planet.Corgi",
+    "Planet (code name): Corgi"
+   ],
+   [
+    "Unlock.Cam.Planet.Dalmatian",
+    "Planet (code name): Dalmatian"
+   ],
+   [
+    "Unlock.Cam.Planet.Husky",
+    "Planet (code name): Husky"
+   ],
+   [
+    "Unlock.Cam.Planet.Mastiff",
+    "Planet (code name): Mastiff"
+   ],
+   [
+    "Unlock.Cam.Planet.Spaniel",
+    "Planet (code name): Spaniel"
+   ],
+   [
+    "Unlock.Cam.Planet.Whippet",
+    "Planet (code name): Whippet"
+   ],
+   [
+    "Unlock.Cam.Planet.Whippet.Familiar",
+    "Planet (code name): Whippet Familiar"
+   ],
+   [
+    "Unlock.Cam.Planet.Whippet.Tour2",
+    "Planet (code name): Whippet Tour 2"
+   ],
+   [
+    "Unlock.Cam.Spon.Sponsor1",
+    "Backer: Sponsor 1"
+   ],
+   [
+    "Unlock.Cam.Spon.Sponsor2",
+    "Backer: Sponsor 2"
+   ],
+   [
+    "Unlock.Cam.Spon.Sponsor3",
+    "Backer: Sponsor 3"
+   ],
+   [
+    "Unlock.Cam.Sys.Affixes",
+    "Paddock: Affixes"
+   ],
+   [
+    "Unlock.Cam.Sys.CharacterLoadout",
+    "Paddock: Character Loadout"
+   ],
+   [
+    "Unlock.Cam.Sys.PlaneMemories",
+    "Paddock: Plane Memories"
+   ],
+   [
+    "Unlock.Cam.Sys.Rivals",
+    "Paddock: Rivals"
+   ],
+   [
+    "Unlock.Cam.Sys.Shop",
+    "Paddock: Shop"
+   ],
+   [
+    "Unlock.Cam.Sys.Sidebets",
+    "Paddock: Sidebets"
+   ],
+   [
+    "Unlock.Cam.Sys.SponsorChoice",
+    "Paddock: Sponsor Choice"
+   ],
+   [
+    "Unlock.Cam.Sys.Vehicle.Customisation",
+    "Paddock: Vehicle Customisation"
+   ],
+   [
+    "Unlock.Cam.Tour1Done",
+    "Tour 1Done"
+   ],
+   [
+    "Unlock.Cam.Veh.Abilities",
+    "Vehicle: Abilities"
+   ],
+   [
+    "Unlock.Cam.Veh.Bike",
+    "Vehicle: Bike"
+   ],
+   [
+    "Unlock.Cam.Veh.BikeCinematic",
+    "Vehicle: Bike Cinematic"
+   ],
+   [
+    "Unlock.Cam.Veh.Ramjet",
+    "Vehicle: Ramjet"
+   ]
+  ],
+  "Tracks": [
+   [
+    "Unlock.Track.Tour1.COR.Group1",
+    "Tour 1, Corgi, group 1"
+   ],
+   [
+    "Unlock.Track.Tour1.COR.Group2",
+    "Tour 1, Corgi, group 2"
+   ],
+   [
+    "Unlock.Track.Tour1.COR.Group3",
+    "Tour 1, Corgi, group 3"
+   ],
+   [
+    "Unlock.Track.Tour1.COR.Group4",
+    "Tour 1, Corgi, group 4"
+   ],
+   [
+    "Unlock.Track.Tour1.COR.Group5",
+    "Tour 1, Corgi, group 5"
+   ],
+   [
+    "Unlock.Track.Tour1.COR.Group6",
+    "Tour 1, Corgi, group 6"
+   ],
+   [
+    "Unlock.Track.Tour1.Dal.Group1",
+    "Tour 1, Dalmatian, group 1"
+   ],
+   [
+    "Unlock.Track.Tour1.Dal.Group2",
+    "Tour 1, Dalmatian, group 2"
+   ],
+   [
+    "Unlock.Track.Tour1.Dal.Group3",
+    "Tour 1, Dalmatian, group 3"
+   ],
+   [
+    "Unlock.Track.Tour1.Dal.Group4",
+    "Tour 1, Dalmatian, group 4"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group1",
+    "Tour 1, Mastiff, group 1"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group2",
+    "Tour 1, Mastiff, group 2"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group3",
+    "Tour 1, Mastiff, group 3"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group4",
+    "Tour 1, Mastiff, group 4"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group5",
+    "Tour 1, Mastiff, group 5"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group6",
+    "Tour 1, Mastiff, group 6"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group7",
+    "Tour 1, Mastiff, group 7"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group8",
+    "Tour 1, Mastiff, group 8"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group9",
+    "Tour 1, Mastiff, group 9"
+   ],
+   [
+    "Unlock.Track.Tour1.Mas.Group10",
+    "Tour 1, Mastiff, group 10"
+   ],
+   [
+    "Unlock.Track.Tour2.COR.Group1",
+    "Tour 2, Corgi, group 1"
+   ],
+   [
+    "Unlock.Track.Tour2.COR.Group2",
+    "Tour 2, Corgi, group 2"
+   ],
+   [
+    "Unlock.Track.Tour2.COR.Group3",
+    "Tour 2, Corgi, group 3"
+   ],
+   [
+    "Unlock.Track.Tour2.COR.Group4",
+    "Tour 2, Corgi, group 4"
+   ],
+   [
+    "Unlock.Track.Tour2.COR.Group5",
+    "Tour 2, Corgi, group 5"
+   ],
+   [
+    "Unlock.Track.Tour2.COR.Group6",
+    "Tour 2, Corgi, group 6"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group1",
+    "Tour 2, Husky, group 1"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group2",
+    "Tour 2, Husky, group 2"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group3",
+    "Tour 2, Husky, group 3"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group4",
+    "Tour 2, Husky, group 4"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group5",
+    "Tour 2, Husky, group 5"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group6",
+    "Tour 2, Husky, group 6"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group7",
+    "Tour 2, Husky, group 7"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group8",
+    "Tour 2, Husky, group 8"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group9",
+    "Tour 2, Husky, group 9"
+   ],
+   [
+    "Unlock.Track.Tour2.HSK.Group10",
+    "Tour 2, Husky, group 10"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group1",
+    "Tour 2, Mastiff, group 1"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group2",
+    "Tour 2, Mastiff, group 2"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group3",
+    "Tour 2, Mastiff, group 3"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group4",
+    "Tour 2, Mastiff, group 4"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group5",
+    "Tour 2, Mastiff, group 5"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group6",
+    "Tour 2, Mastiff, group 6"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group7",
+    "Tour 2, Mastiff, group 7"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group8",
+    "Tour 2, Mastiff, group 8"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group9",
+    "Tour 2, Mastiff, group 9"
+   ],
+   [
+    "Unlock.Track.Tour2.Mas.Group10",
+    "Tour 2, Mastiff, group 10"
+   ],
+   [
+    "Unlock.Track.Tour2.SPA.Group1",
+    "Tour 2, Spaniel, group 1"
+   ],
+   [
+    "Unlock.Track.Tour2.SPA.Group2",
+    "Tour 2, Spaniel, group 2"
+   ],
+   [
+    "Unlock.Track.Tour2.SPA.Group3",
+    "Tour 2, Spaniel, group 3"
+   ],
+   [
+    "Unlock.Track.Tour2.SPA.Group4",
+    "Tour 2, Spaniel, group 4"
+   ],
+   [
+    "Unlock.Track.Tour2.SPA.Group5",
+    "Tour 2, Spaniel, group 5"
+   ],
+   [
+    "Unlock.Track.Tour2.SPA.Group6",
+    "Tour 2, Spaniel, group 6"
+   ],
+   [
+    "Unlock.Track.Tour2.SPA.Group7",
+    "Tour 2, Spaniel, group 7"
+   ],
+   [
+    "Unlock.Track.Tour2.SPA.Group8",
+    "Tour 2, Spaniel, group 8"
+   ],
+   [
+    "Unlock.Track.Tour3.COR.Group1",
+    "Tour 3, Corgi, group 1"
+   ],
+   [
+    "Unlock.Track.Tour3.COR.Group2",
+    "Tour 3, Corgi, group 2"
+   ],
+   [
+    "Unlock.Track.Tour3.COR.Group3",
+    "Tour 3, Corgi, group 3"
+   ],
+   [
+    "Unlock.Track.Tour3.COR.Group4",
+    "Tour 3, Corgi, group 4"
+   ],
+   [
+    "Unlock.Track.Tour3.COR.Group5",
+    "Tour 3, Corgi, group 5"
+   ],
+   [
+    "Unlock.Track.Tour3.COR.Group6",
+    "Tour 3, Corgi, group 6"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group1",
+    "Tour 3, Husky, group 1"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group2",
+    "Tour 3, Husky, group 2"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group3",
+    "Tour 3, Husky, group 3"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group4",
+    "Tour 3, Husky, group 4"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group5",
+    "Tour 3, Husky, group 5"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group6",
+    "Tour 3, Husky, group 6"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group7",
+    "Tour 3, Husky, group 7"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group8",
+    "Tour 3, Husky, group 8"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group9",
+    "Tour 3, Husky, group 9"
+   ],
+   [
+    "Unlock.Track.Tour3.HSK.Group10",
+    "Tour 3, Husky, group 10"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group1",
+    "Tour 3, Mastiff, group 1"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group2",
+    "Tour 3, Mastiff, group 2"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group3",
+    "Tour 3, Mastiff, group 3"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group4",
+    "Tour 3, Mastiff, group 4"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group5",
+    "Tour 3, Mastiff, group 5"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group6",
+    "Tour 3, Mastiff, group 6"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group7",
+    "Tour 3, Mastiff, group 7"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group8",
+    "Tour 3, Mastiff, group 8"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group9",
+    "Tour 3, Mastiff, group 9"
+   ],
+   [
+    "Unlock.Track.Tour3.Mas.Group10",
+    "Tour 3, Mastiff, group 10"
+   ],
+   [
+    "Unlock.Track.Tour3.SPA.Group1",
+    "Tour 3, Spaniel, group 1"
+   ],
+   [
+    "Unlock.Track.Tour3.SPA.Group2",
+    "Tour 3, Spaniel, group 2"
+   ],
+   [
+    "Unlock.Track.Tour3.SPA.Group3",
+    "Tour 3, Spaniel, group 3"
+   ],
+   [
+    "Unlock.Track.Tour3.SPA.Group4",
+    "Tour 3, Spaniel, group 4"
+   ],
+   [
+    "Unlock.Track.Tour3.SPA.Group5",
+    "Tour 3, Spaniel, group 5"
+   ],
+   [
+    "Unlock.Track.Tour3.SPA.Group6",
+    "Tour 3, Spaniel, group 6"
+   ]
+  ],
+  "Vehicle kits": [
+   [
+    "Unlock.Cosmetic.Kit.Albatross",
+    "Albatross"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Beluga",
+    "Beluga"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Bluefin",
+    "Bluefin"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Boa",
+    "Boa"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Boomslang",
+    "Boomslang"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Bowhead",
+    "Bowhead"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Bushmaster",
+    "Bushmaster"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Cobra",
+    "Cobra"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Condor",
+    "Condor"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Cottonmouth",
+    "Cottonmouth"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Cretornis",
+    "Cretornis"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Crow",
+    "Crow"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Dearc",
+    "Dearc"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Goblin",
+    "Goblin"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Hammerhead",
+    "Hammerhead"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Hexing",
+    "Hexing"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Hognose",
+    "Hognose"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Jackdaw",
+    "Jackdaw"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Kingsnake",
+    "Kingsnake"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Lancehead",
+    "Lancehead"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Mako",
+    "Mako"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Mamba",
+    "Mamba"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Marlin",
+    "Marlin"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Merlin",
+    "Merlin"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Minke",
+    "Minke"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Myth",
+    "Myth"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Needletail",
+    "Needletail"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Nesodon",
+    "Nesodon"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Northropi",
+    "Northropi"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Orca",
+    "Orca"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Pelican",
+    "Pelican"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Peregrine",
+    "Peregrine"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Rattlesnake",
+    "Rattlesnake"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Raven",
+    "Raven"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Rook",
+    "Rook"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Rooke",
+    "Rooke"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Saker",
+    "Saker"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Sidewinder",
+    "Sidewinder"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Snook",
+    "Snook"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Sordes",
+    "Sordes"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Stork",
+    "Stork"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Taipan",
+    "Taipan"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Tarchia",
+    "Tarchia"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Tarpon",
+    "Tarpon"
+   ],
+   [
+    "Unlock.Cosmetic.Kit.Wahoo",
+    "Wahoo"
+   ]
+  ],
+  "Liveries": [
+   [
+    "Unlock.Cosmetic.Livery.Ace.01.Bike",
+    "Ace 01, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Ace.01.Car",
+    "Ace 01, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Ace.01.Skimmer",
+    "Ace 01, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Ace.02.Bike",
+    "Ace 02, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Ace.02.Car",
+    "Ace 02, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Ace.02.Skimmer",
+    "Ace 02, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Ace.03.Bike",
+    "Ace 03, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Ace.03.Car",
+    "Ace 03, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Ace.03.Skimmer",
+    "Ace 03, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Antagonist.Bike",
+    "Antagonist, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Antagonist.Car",
+    "Antagonist, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Antagonist.Skimmer",
+    "Antagonist, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.01.Bike",
+    "Assassin 01, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.01.Car",
+    "Assassin 01, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.01.Skimmer",
+    "Assassin 01, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.02.Bike",
+    "Assassin 02, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.02.Car",
+    "Assassin 02, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.02.Skimmer",
+    "Assassin 02, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.03.Bike",
+    "Assassin 03, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.03.Car",
+    "Assassin 03, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Assassin.03.Skimmer",
+    "Assassin 03, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Block.Bike",
+    "Block, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Block.Car",
+    "Block, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Block.Skimmer",
+    "Block, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Bubble.Bike",
+    "Bubble, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Bubble.Car",
+    "Bubble, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Bubble.Skimmer",
+    "Bubble, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.01.Bike",
+    "Enforcer 01, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.01.Car",
+    "Enforcer 01, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.01.Skimmer",
+    "Enforcer 01, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.02.Bike",
+    "Enforcer 02, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.02.Car",
+    "Enforcer 02, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.02.Skimmer",
+    "Enforcer 02, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.03.Bike",
+    "Enforcer 03, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.03.Car",
+    "Enforcer 03, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Enforcer.03.Skimmer",
+    "Enforcer 03, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Mentor.Skimmer",
+    "Mentor, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.01.Bike",
+    "Raider 01, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.01.Car",
+    "Raider 01, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.01.Skimmer",
+    "Raider 01, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.02.Bike",
+    "Raider 02, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.02.Car",
+    "Raider 02, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.02.Skimmer",
+    "Raider 02, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.03.Bike",
+    "Raider 03, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.03.Car",
+    "Raider 03, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Raider.03.Skimmer",
+    "Raider 03, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.01.Bike",
+    "Robotic 01, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.01.Car",
+    "Robotic 01, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.01.Skimmer",
+    "Robotic 01, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.02.Bike",
+    "Robotic 02, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.02.Car",
+    "Robotic 02, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.02.Skimmer",
+    "Robotic 02, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.03.Bike",
+    "Robotic 03, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.03.Car",
+    "Robotic 03, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Robotic.03.Skimmer",
+    "Robotic 03, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Teeth.Bike",
+    "Teeth, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Teeth.Car",
+    "Teeth, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Teeth.Skimmer",
+    "Teeth, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Turntable.Bike",
+    "Turntable, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Turntable.Car",
+    "Turntable, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Turntable.Skimmer",
+    "Turntable, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.01.Bike",
+    "Vintage 01, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.01.Car",
+    "Vintage 01, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.01.Skimmer",
+    "Vintage 01, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.02.Bike",
+    "Vintage 02, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.02.Car",
+    "Vintage 02, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.02.Skimmer",
+    "Vintage 02, skimmer"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.03.Bike",
+    "Vintage 03, bike"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.03.Car",
+    "Vintage 03, car"
+   ],
+   [
+    "Unlock.Cosmetic.Livery.Vintage.03.Skimmer",
+    "Vintage 03, skimmer"
+   ]
+  ],
+  "Colours": [
+   [
+    "Unlock.Cosmetic.Palette.Ace.01",
+    "Ace 01"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Ace.02",
+    "Ace 02"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Ace.03",
+    "Ace 03"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Assassin.01",
+    "Assassin 01"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Assassin.02",
+    "Assassin 02"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Assassin.03",
+    "Assassin 03"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Enforcer.01",
+    "Enforcer 01"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Enforcer.02",
+    "Enforcer 02"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Enforcer.03",
+    "Enforcer 03"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Plane.Cretornis",
+    "Podracer: Cretornis"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Plane.Dearc",
+    "Podracer: Dearc"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Plane.Hexing",
+    "Podracer: Hexing"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Plane.Nesodon",
+    "Podracer: Nesodon"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Plane.Sordes",
+    "Podracer: Sordes"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Plane.Tarchia",
+    "Podracer: Tarchia"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Protagonist",
+    "Protagonist"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Raider.01",
+    "Raider 01"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Raider.02",
+    "Raider 02"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Raider.03",
+    "Raider 03"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Antagonist",
+    "Rival: Kestar Bool"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.ElegantProfessional",
+    "Rival: Katja Mox"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Ghost",
+    "Rival: Ghost"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.InnerHonour",
+    "Rival: Inner Honour"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Mercenary",
+    "Rival: Malis Vazosk"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Nomad",
+    "Rival: Fola Kanjen"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Protege",
+    "Rival: Ary Quill"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.QuietStrength",
+    "Rival: Quiet Strength"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Rager",
+    "Rival: Biddy Blas"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Star",
+    "Rival: Lyren Shok"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Thrall",
+    "Rival: Sen Fira"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Rival.Veteran",
+    "Rival: Griff Halloran"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Robotic.01",
+    "Robotic 01"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Robotic.02",
+    "Robotic 02"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Robotic.03",
+    "Robotic 03"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Vintage.01",
+    "Vintage 01"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Vintage.02",
+    "Vintage 02"
+   ],
+   [
+    "Unlock.Cosmetic.Palette.Vintage.03",
+    "Vintage 03"
+   ]
+  ],
+  "Finishes": [
+   [
+    "Unlock.Cosmetic.Kestar.Beat",
+    "Kestar Beat"
+   ],
+   [
+    "Unlock.Cosmetic.Kestar.Reach",
+    "Kestar Reach"
+   ],
+   [
+    "Unlock.Cosmetic.Memories.All",
+    "Memories All"
+   ],
+   [
+    "Unlock.Cosmetic.Memories.First",
+    "Memories First"
+   ],
+   [
+    "Unlock.Cosmetic.Patina.AllGold",
+    "Patina All Gold"
+   ],
+   [
+    "Unlock.Cosmetic.Patina.AllPaint",
+    "Patina All Paint"
+   ],
+   [
+    "Unlock.Cosmetic.Patina.AllRust",
+    "Patina All Rust"
+   ],
+   [
+    "Unlock.Cosmetic.Patina.AllSteel",
+    "Patina All Steel"
+   ],
+   [
+    "Unlock.Cosmetic.Patina.Mix",
+    "Patina Mix"
+   ],
+   [
+    "Unlock.Cosmetic.Patina.RustSteel",
+    "Patina Rust Steel"
+   ]
+  ]
+ },
+ "bought": [
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Albatross/TH_Albatross.TH_Albatross",
+   "Albatross kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Beluga/TH_Beluga.TH_Beluga",
+   "Beluga kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Bluefin/TH_Bluefin.TH_Bluefin",
+   "Bluefin kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Boa/TH_Boa.TH_Boa",
+   "Boa kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Boomslang/TH_Boomslang.TH_Boomslang",
+   "Boomslang kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Bowhead/TH_Bowhead.TH_Bowhead",
+   "Bowhead kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Bushmaster/TH_Bushmaster.TH_Bushmaster",
+   "Bushmaster kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Cobra/TH_Cobra.TH_Cobra",
+   "Cobra kit (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Ace/LC_Ace01.LC_Ace01",
+   "Colours Ace 01"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Ace/LC_Ace02.LC_Ace02",
+   "Colours Ace 02"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Ace/LC_Ace03.LC_Ace03",
+   "Colours Ace 03"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Vintage/LC_Antagonist.LC_Antagonist",
+   "Colours Antagonist"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Assassin/LC_Assassin01.LC_Assassin01",
+   "Colours Assassin 01"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Assassin/LC_Assassin02.LC_Assassin02",
+   "Colours Assassin 02"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Assassin/LC_Assassin03.LC_Assassin03",
+   "Colours Assassin 03"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Planes/LC_Cretornis.LC_Cretornis",
+   "Colours Cretornis"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Planes/LC_Dearc.LC_Dearc",
+   "Colours Dearc"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_ElegantProfessional.LC_ElegantProfessional",
+   "Colours Elegant Professional"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Enforcer/LC_Enforcer01.LC_Enforcer01",
+   "Colours Enforcer 01"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Enforcer/LC_Enforcer02.LC_Enforcer02",
+   "Colours Enforcer 02"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Enforcer/LC_Enforcer03.LC_Enforcer03",
+   "Colours Enforcer 03"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_Ghost.LC_Ghost",
+   "Colours Ghost"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Planes/LC_Hexing.LC_Hexing",
+   "Colours Hexing"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_InnerHonour.LC_InnerHonour",
+   "Colours Inner Honour"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_Mercenary.LC_Mercenary",
+   "Colours Mercenary"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Planes/LC_Nesodon.LC_Nesodon",
+   "Colours Nesodon"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_Nomad.LC_Nomad",
+   "Colours Nomad"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_Protege.LC_Protege",
+   "Colours Protege"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_QuietStrength.LC_QuietStrength",
+   "Colours Quiet Strength"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_Rager.LC_Rager",
+   "Colours Rager"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Raider/LC_Raider01.LC_Raider01",
+   "Colours Raider 01"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Raider/LC_Raider02.LC_Raider02",
+   "Colours Raider 02"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Raider/LC_Raider03.LC_Raider03",
+   "Colours Raider 03"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Robotic/LC_Robotic01.LC_Robotic01",
+   "Colours Robotic 01"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Robotic/LC_Robotic02.LC_Robotic02",
+   "Colours Robotic 02"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Robotic/LC_Robotic03.LC_Robotic03",
+   "Colours Robotic 03"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Planes/LC_Sordes.LC_Sordes",
+   "Colours Sordes"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_Star.LC_Star",
+   "Colours Star"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Planes/LC_Tarchia.LC_Tarchia",
+   "Colours Tarchia"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_Thrall.LC_Thrall",
+   "Colours Thrall"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Characters/LC_Veteran.LC_Veteran",
+   "Colours Veteran"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Vintage/LC_Vintage01.LC_Vintage01",
+   "Colours Vintage 01"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Vintage/LC_Vintage02.LC_Vintage02",
+   "Colours Vintage 02"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Templates/Colours/Vintage/LC_Vintage03.LC_Vintage03",
+   "Colours Vintage 03"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Condor/TH_Condor.TH_Condor",
+   "Condor kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Cottonmouth/TH_Cottonmouth.TH_Cottonmouth",
+   "Cottonmouth kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Crow/TH_Crow.TH_Crow",
+   "Crow kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Goblin/TH_Goblin.TH_Goblin",
+   "Goblin kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Hammerhead/TH_Hammerhead.TH_Hammerhead",
+   "Hammerhead kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Hognose/TH_Hognose.TH_Hognose",
+   "Hognose kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Jackdaw/TH_Jackdaw.TH_Jackdaw",
+   "Jackdaw kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Kingsnake/TH_Kingsnake.TH_Kingsnake",
+   "Kingsnake kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Lancehead/TH_Lancehead.TH_Lancehead",
+   "Lancehead kit (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Ace/LM_Ace01.LM_Ace01",
+   "Livery Ace 01 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Ace/LM_Ace01.LM_Ace01",
+   "Livery Ace 01 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Ace/LM_Ace01.LM_Ace01",
+   "Livery Ace 01 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Ace/LM_Ace03.LM_Ace03",
+   "Livery Ace 03 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Ace/LM_Ace03.LM_Ace03",
+   "Livery Ace 03 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Ace/LM_Ace03.LM_Ace03",
+   "Livery Ace 03 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Antagonist/LM_Antagonist.LM_Antagonist",
+   "Livery Antagonist (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Assassin/LM_Assassin01.LM_Assassin01",
+   "Livery Assassin 01 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Assassin/LM_CarAssassin01.LM_CarAssassin01",
+   "Livery Assassin 01 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Assassin/LM_Assassin01.LM_Assassin01",
+   "Livery Assassin 01 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Assassin/LM_Assassin02.LM_Assassin02",
+   "Livery Assassin 02 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Assassin/LM_CarAssassin02.LM_CarAssassin02",
+   "Livery Assassin 02 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Assassin/LM_Assassin02.LM_Assassin02",
+   "Livery Assassin 02 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Assassin/LM_Assassin03.LM_Assassin03",
+   "Livery Assassin 03 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Assassin/LM_CarAssassin03.LM_CarAssassin03",
+   "Livery Assassin 03 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Assassin/LM_Assassin03.LM_Assassin03",
+   "Livery Assassin 03 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Block/LM_Block.LM_Block",
+   "Livery Block (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Block/LM_LiveryBlock.LM_LiveryBlock",
+   "Livery Block (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Enforcer/LM_Enforcer01.LM_Enforcer01",
+   "Livery Enforcer 01 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Enforcer/LM_Enforcer01.LM_Enforcer01",
+   "Livery Enforcer 01 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Enforcer/LM_Enforcer01.LM_Enforcer01",
+   "Livery Enforcer 01 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Enforcer/LM_Enforcer02.LM_Enforcer02",
+   "Livery Enforcer 02 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Enforcer/LM_Enforcer02.LM_Enforcer02",
+   "Livery Enforcer 02 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Enforcer/LM_Enforcer02.LM_Enforcer02",
+   "Livery Enforcer 02 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Enforcer/LM_Enforcer03.LM_Enforcer03",
+   "Livery Enforcer 03 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Enforcer/LM_Enforcer03.LM_Enforcer03",
+   "Livery Enforcer 03 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Enforcer/LM_Enforcer03.LM_Enforcer03",
+   "Livery Enforcer 03 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Mentor/LM_Mentor01.LM_Mentor01",
+   "Livery Mentor 01 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Raider/LM_Raider01.LM_Raider01",
+   "Livery Raider 01 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Raider/LM_Raider01.LM_Raider01",
+   "Livery Raider 01 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Raider/LM_Raider01.LM_Raider01",
+   "Livery Raider 01 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Raider/LM_Raider02.LM_Raider02",
+   "Livery Raider 02 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Raider/LM_Raider02.LM_Raider02",
+   "Livery Raider 02 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Raider/LM_Raider02.LM_Raider02",
+   "Livery Raider 02 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Raider/LM_Raider03.LM_Raider03",
+   "Livery Raider 03 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Raider/LM_Raider03.LM_Raider03",
+   "Livery Raider 03 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Raider/LM_Raider03.LM_Raider03",
+   "Livery Raider 03 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Robotic/LM_Robotic01.LM_Robotic01",
+   "Livery Robotic 01 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Robotic/LM_Robotic01.LM_Robotic01",
+   "Livery Robotic 01 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Robotic/LM_Robotic01.LM_Robotic01",
+   "Livery Robotic 01 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Robotic/LM_Robotic02.LM_Robotic02",
+   "Livery Robotic 02 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Robotic/LM_Robotic02.LM_Robotic02",
+   "Livery Robotic 02 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Robotic/LM_Robotic02.LM_Robotic02",
+   "Livery Robotic 02 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Robotic/LM_Robotic03.LM_Robotic03",
+   "Livery Robotic 03 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Robotic/LM_Robotic03.LM_Robotic03",
+   "Livery Robotic 03 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Robotic/LM_Robotic03.LM_Robotic03",
+   "Livery Robotic 03 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Vintage/LM_Vintage01.LM_Vintage01",
+   "Livery Vintage 01 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Vintage/LM_Vintage01.LM_Vintage01",
+   "Livery Vintage 01 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Vintage/LM_Vintage01.LM_Vintage01",
+   "Livery Vintage 01 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Vintage/LM_Vintage02.LM_Vintage02",
+   "Livery Vintage 02 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Vintage/LM_Vintage02.LM_Vintage02",
+   "Livery Vintage 02 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Vintage/LM_Vintage02.LM_Vintage02",
+   "Livery Vintage 02 (skimmer)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Bikes/Liveries/Vintage/LM_Vintage03.LM_Vintage03",
+   "Livery Vintage 03 (bike)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Cars/Liveries/Vintage/LM_Vintage03.LM_Vintage03",
+   "Livery Vintage 03 (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Skimmers/Liveries/Vintage/LM_Vintage03.LM_Vintage03",
+   "Livery Vintage 03 (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Mako/TH_Mako.TH_Mako",
+   "Mako kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Mamba/TH_Mamba.TH_Mamba",
+   "Mamba kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Marlin/TH_Marlin.TH_Marlin",
+   "Marlin kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Merlin/TH_Merlin.TH_Merlin",
+   "Merlin kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Minke/TH_Minke.TH_Minke",
+   "Minke kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Planes/Customisation/Myth/TH_Myth.TH_Myth",
+   "Myth kit (podracer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Needletail/TH_Needletail.TH_Needletail",
+   "Needletail kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Orca/TH_Orca.TH_Orca",
+   "Orca kit (car)"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Icons/Masks/Cretornis/IM_CretornisEngine.IM_CretornisEngine",
+   "Part Cretornis Engine"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Icons/Masks/Nesodon/IM_NesodonCockpit.IM_NesodonCockpit",
+   "Part Nesodon Cockpit"
+  ],
+  [
+   "/GriffinSharedVehicles/Griffin/Vehicles/Common/Liveries/Icons/Masks/Sordes/IM_SordesEngine.IM_SordesEngine",
+   "Part Sordes Engine"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Pelican/TH_Pelican.TH_Pelican",
+   "Pelican kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Peregrine/TH_Peregrine.TH_Peregrine",
+   "Peregrine kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Rattlesnake/TH_Rattlesnake.TH_Rattlesnake",
+   "Rattlesnake kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Raven/TH_Raven.TH_Raven",
+   "Raven kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Rook/TH_Rook.TH_Rook",
+   "Rook kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Saker/TH_Saker.TH_Saker",
+   "Saker kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Sidewinder/TH_Sidewinder.TH_Sidewinder",
+   "Sidewinder kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Snook/TH_Snook.TH_Snook",
+   "Snook kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Skimmers/Customisation/Stork/TH_Stork.TH_Stork",
+   "Stork kit (skimmer)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Bikes/Customisation/Taipan/TH_Taipan.TH_Taipan",
+   "Taipan kit (bike)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Tarpon/TH_Tarpon.TH_Tarpon",
+   "Tarpon kit (car)"
+  ],
+  [
+   "/Game/Griffin/Vehicles/Cars/Customisation/Wahoo/TH_Wahoo.TH_Wahoo",
+   "Wahoo kit (car)"
+  ]
+ ],
+ "upgrades": [
+  [
+   {
+    "level": 0,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_RepulsorGrip_00.VU_RepulsorGrip_00",
+    "tune": "None",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 2,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_RepulsorGrip_02.VU_RepulsorGrip_02",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Grip_Max.TNS_Upgrade_Grip_Max",
+    "stacks": 2,
+    "worth": 1000
+   },
+   {
+    "level": 3,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_RepulsorGrip_03.VU_RepulsorGrip_03",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Grip_Max.TNS_Upgrade_Grip_Max",
+    "stacks": 3,
+    "worth": 2250
+   },
+   {
+    "level": 4,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_RepulsorGrip_04.VU_RepulsorGrip_04",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Grip_Max.TNS_Upgrade_Grip_Max",
+    "stacks": 4,
+    "worth": 3000
+   },
+   {
+    "level": 5,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_RepulsorGrip_05.VU_RepulsorGrip_05",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Grip_Max.TNS_Upgrade_Grip_Max",
+    "stacks": 5,
+    "worth": 3750
+   },
+   {
+    "level": 6,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_RepulsorGrip_06.VU_RepulsorGrip_06",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Grip_Max.TNS_Upgrade_Grip_Max",
+    "stacks": 6,
+    "worth": 4500
+   },
+   {
+    "level": 10,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_RepulsorGrip_10.VU_RepulsorGrip_10",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Grip_Max.TNS_Upgrade_Grip_Max",
+    "stacks": 13,
+    "worth": 3750
+   }
+  ],
+  [
+   {
+    "level": 0,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_FuelInjector_00.VU_FuelInjector_00",
+    "tune": "None",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 1,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_FuelInjector_001.VU_FuelInjector_001",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Acceleration_Max.TNS_Upgrade_Acceleration_Max",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 2,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_FuelInjector_02.VU_FuelInjector_02",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Acceleration_Max.TNS_Upgrade_Acceleration_Max",
+    "stacks": 2,
+    "worth": 1000
+   },
+   {
+    "level": 3,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_FuelInjector_03.VU_FuelInjector_03",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Acceleration_Max.TNS_Upgrade_Acceleration_Max",
+    "stacks": 3,
+    "worth": 2250
+   },
+   {
+    "level": 4,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_FuelInjector_04.VU_FuelInjector_04",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Acceleration_Max.TNS_Upgrade_Acceleration_Max",
+    "stacks": 4,
+    "worth": 3000
+   },
+   {
+    "level": 5,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_FuelInjector_05.VU_FuelInjector_05",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Acceleration_Max.TNS_Upgrade_Acceleration_Max",
+    "stacks": 5,
+    "worth": 3750
+   },
+   {
+    "level": 8,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_FuelInjector_08.VU_FuelInjector_08",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Acceleration_Max.TNS_Upgrade_Acceleration_Max",
+    "stacks": 9,
+    "worth": 5000
+   },
+   {
+    "level": 10,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_FuelInjector_10.VU_FuelInjector_10",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Acceleration_Max.TNS_Upgrade_Acceleration_Max",
+    "stacks": 13,
+    "worth": 3750
+   }
+  ],
+  [
+   {
+    "level": 0,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_StructuralBracing_00.VU_StructuralBracing_00",
+    "tune": "None",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 1,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_StructuralBracing_001.VU_StructuralBracing_001",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Resilience_Max.TNS_Upgrade_Resilience_Max",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 2,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_StructuralBracing_02.VU_StructuralBracing_02",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Resilience_Max.TNS_Upgrade_Resilience_Max",
+    "stacks": 2,
+    "worth": 1000
+   },
+   {
+    "level": 3,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_StructuralBracing_03.VU_StructuralBracing_03",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Resilience_Max.TNS_Upgrade_Resilience_Max",
+    "stacks": 3,
+    "worth": 2250
+   },
+   {
+    "level": 4,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_StructuralBracing_04.VU_StructuralBracing_04",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Resilience_Max.TNS_Upgrade_Resilience_Max",
+    "stacks": 4,
+    "worth": 3000
+   },
+   {
+    "level": 7,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_StructuralBracing_07.VU_StructuralBracing_07",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Resilience_Max.TNS_Upgrade_Resilience_Max",
+    "stacks": 7,
+    "worth": 5000
+   }
+  ],
+  [
+   {
+    "level": 0,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_TurboJetManifold_00.VU_TurboJetManifold_00",
+    "tune": "None",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 1,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_TurboJetManifold_001.VU_TurboJetManifold_001",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Boost_Max.TNS_Upgrade_Boost_Max",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 2,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_TurboJetManifold_02.VU_TurboJetManifold_02",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Boost_Max.TNS_Upgrade_Boost_Max",
+    "stacks": 2,
+    "worth": 1000
+   },
+   {
+    "level": 3,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_TurboJetManifold_03.VU_TurboJetManifold_03",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Boost_Max.TNS_Upgrade_Boost_Max",
+    "stacks": 3,
+    "worth": 2250
+   },
+   {
+    "level": 4,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_TurboJetManifold_04.VU_TurboJetManifold_04",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Boost_Max.TNS_Upgrade_Boost_Max",
+    "stacks": 4,
+    "worth": 3000
+   },
+   {
+    "level": 8,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_TurboJetManifold_08.VU_TurboJetManifold_08",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Boost_Max.TNS_Upgrade_Boost_Max",
+    "stacks": 9,
+    "worth": 5000
+   },
+   {
+    "level": 9,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_TurboJetManifold_09.VU_TurboJetManifold_09",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Boost_Max.TNS_Upgrade_Boost_Max",
+    "stacks": 11,
+    "worth": 4500
+   },
+   {
+    "level": 10,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_TurboJetManifold_10.VU_TurboJetManifold_10",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Boost_Max.TNS_Upgrade_Boost_Max",
+    "stacks": 13,
+    "worth": 3750
+   }
+  ],
+  [
+   {
+    "level": 0,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_PowerCell_00.VU_PowerCell_00",
+    "tune": "None",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 1,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_PowerCell_001.VU_PowerCell_001",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Battery_01.TNS_Upgrade_Battery_01",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 2,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_PowerCell_02.VU_PowerCell_02",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Battery_02.TNS_Upgrade_Battery_02",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 3,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_PowerCell_03.VU_PowerCell_03",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Battery_03.TNS_Upgrade_Battery_03",
+    "stacks": 1,
+    "worth": 2250
+   },
+   {
+    "level": 4,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_PowerCell_04.VU_PowerCell_04",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Battery_04.TNS_Upgrade_Battery_04",
+    "stacks": 1,
+    "worth": 3000
+   },
+   {
+    "level": 7,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_PowerCell_07.VU_PowerCell_07",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Battery_07.TNS_Upgrade_Battery_07",
+    "stacks": 1,
+    "worth": 5000
+   }
+  ],
+  [
+   {
+    "level": 0,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_Advanced_00.VU_Advanced_00",
+    "tune": "None",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 1,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_Advanced_001.VU_Advanced_001",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Advanced_Max.TNS_Upgrade_Advanced_Max",
+    "stacks": 1,
+    "worth": 1000
+   },
+   {
+    "level": 2,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_Advanced_02.VU_Advanced_02",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Advanced_Max.TNS_Upgrade_Advanced_Max",
+    "stacks": 2,
+    "worth": 1000
+   },
+   {
+    "level": 3,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_Advanced_03.VU_Advanced_03",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Advanced_Max.TNS_Upgrade_Advanced_Max",
+    "stacks": 3,
+    "worth": 2250
+   },
+   {
+    "level": 4,
+    "part": "/Game/Griffin/Vehicles/Common/Upgrades/UpgradeDefinitions/VU_Advanced_04.VU_Advanced_04",
+    "tune": "/Game/Griffin/Vehicles/Common/Upgrades/StatTuneSets/TNS_Upgrade_Advanced_Max.TNS_Upgrade_Advanced_Max",
+    "stacks": 4,
+    "worth": 3000
+   }
+  ]
+ ]
+}

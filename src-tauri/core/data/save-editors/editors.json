@@ -474,6 +474,66 @@
       ]
     },
     {
+      "id": "star-wars",
+      "name": "Star Wars",
+      "editors": [
+        {
+          "id": "star-wars-galactic-racer",
+          "name": "Star Wars: Galactic Racer",
+          "short": "Galactic Racer",
+          "platforms": ["PS5"],
+          "can": ["money", "stats", "vehicles", "outfits", "skills"],
+          "titleIds": ["PPSA28416"],
+          "titleName": "Star Wars: Galactic Racer",
+          "files": "ue4savegame.dpx.sav",
+          "where": "sdimg_GriffinSave.6",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "dragon-quest",
+      "name": "Dragon Quest",
+      "editors": [
+        {
+          "id": "dragon-quest-3",
+          "name": "Dragon Quest III HD-2D Remake",
+          "short": "Dragon Quest III",
+          "platforms": ["PS5"],
+          "can": ["god", "money", "level", "stats", "items", "weapons", "skills"],
+          "titleIds": ["PPSA20612"],
+          "titleName": "Dragon Quest III HD-2D Remake",
+          "files": "ue4savegame.dpx.sav",
+          "upstream": "https://github.com/KodywithaK/Dragon-Quest-III-HD-2D-Remake",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "kingdom-hearts",
+      "name": "Kingdom Hearts",
+      "editors": [
+        {
+          "id": "kingdom-hearts-3",
+          "name": "Kingdom Hearts III + Re Mind",
+          "short": "Kingdom Hearts III",
+          "platforms": ["PS4", "PS5"],
+          "can": ["god", "money", "level", "stats", "items", "weapons", "skills", "story", "trophies"],
+          "titleIds": ["CUSA12025", "CUSA12031", "CUSA11060"],
+          "titleName": "Kingdom Hearts III",
+          "files": "slot0.bin",
+          "upstream": "https://github.com/thirteenth-order/kh3-save-editor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "palworld",
       "name": "Palworld",
       "editors": [
@@ -618,14 +678,14 @@
           "name": "Dragon Ball: Sparking! ZERO",
           "short": "Sparking! ZERO",
           "platforms": ["PS5"],
-          "can": [],
+          "can": ["money", "skills", "unlocks", "outfits", "story", "trophies"],
           "titleIds": ["PPSA15207", "PPSA15210", "PPSA15211"],
           "titleName": "Dragon Ball: Sparking! ZERO",
           "files": "MainGameSaveData",
           "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
           "author": "Rival99900",
           "license": "GPL-3.0",
-          "status": "locked"
+          "status": "ready"
         },
         {
           "id": "dragon-ball-the-breakers",
@@ -1213,39 +1273,42 @@
           "name": "Assassin's Creed Chronicles: China",
           "short": "AC Chronicles: China",
           "platforms": ["PS4"],
+          "can": ["god", "ammo", "story", "skills", "trophies"],
           "titleIds": ["CUSA01329"],
           "titleName": "Assassin's Creed Chronicles: China",
           "files": "ACCEP1",
           "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
           "author": "Rival99900",
           "license": "GPL-3.0",
-          "status": "locked"
+          "status": "ready"
         },
         {
           "id": "assassins-creed-chronicles-india",
           "name": "Assassin's Creed Chronicles: India",
           "short": "AC Chronicles: India",
           "platforms": ["PS4"],
+          "can": ["god", "ammo", "story", "skills", "outfits", "trophies"],
           "titleIds": ["CUSA01348"],
           "titleName": "Assassin's Creed Chronicles: India",
           "files": "ACCEP2",
           "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
           "author": "Rival99900",
           "license": "GPL-3.0",
-          "status": "locked"
+          "status": "ready"
         },
         {
           "id": "assassins-creed-chronicles-russia",
           "name": "Assassin's Creed Chronicles: Russia",
           "short": "AC Chronicles: Russia",
           "platforms": ["PS4"],
+          "can": ["god", "ammo", "story", "skills", "outfits", "trophies"],
           "titleIds": ["CUSA01349"],
           "titleName": "Assassin's Creed Chronicles: Russia",
           "files": "ACC3",
           "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
           "author": "Rival99900",
           "license": "GPL-3.0",
-          "status": "locked"
+          "status": "ready"
         }
       ]
     },
@@ -1416,13 +1479,14 @@
           "name": "DmC Devil May Cry: Definitive Edition",
           "short": "DmC Definitive Edition",
           "platforms": ["PS4"],
+          "can": ["god", "money", "items", "skills", "story", "unlocks", "trophies"],
           "titleIds": ["CUSA01013", "CUSA01022"],
           "titleName": "DmC Devil May Cry",
           "files": "SAVE-00",
           "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
           "author": "Rival99900",
           "license": "GPL-3.0",
-          "status": "locked"
+          "status": "ready"
         },
         {
           "id": "devil-may-cry-5",

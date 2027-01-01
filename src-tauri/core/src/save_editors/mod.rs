@@ -4,6 +4,7 @@
 //!
 //! The editors read decrypted PS4/PS5 saves only (the files GarlicSaves or a
 //! jailbroken PS5 writes in a decrypted workspace), and never use the network.
+mod ac_chronicles;
 mod anvil;
 mod bloodborne;
 mod captain_tsubasa;
@@ -13,9 +14,12 @@ mod des;
 mod devil_may_cry;
 mod devil_may_cry_4;
 mod devil_may_cry_5;
+mod devil_may_cry_definitive;
 mod ds1;
 mod ds2;
 mod ds3;
+mod dragon_quest_3;
+mod star_wars_galactic_racer;
 mod dying_light;
 mod dynasty_warriors;
 mod er;
@@ -29,6 +33,7 @@ mod gvas;
 mod hogwarts;
 mod kakarot;
 mod kingdom_come;
+mod kingdom_hearts_3;
 mod lop;
 mod midnight_suns;
 mod monster_hunter_rise;
@@ -50,6 +55,7 @@ mod seven_days_ps5;
 mod silent_hill;
 mod simple;
 mod solo_leveling;
+mod sparking_zero;
 mod spider_man;
 mod witcher;
 mod sucker_punch;
@@ -91,7 +97,7 @@ macro_rules! assassins_creed {
     };
 }
 
-static EDITORS: [Editor; 90] = [
+static EDITORS: [Editor; 98] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -108,14 +114,17 @@ static EDITORS: [Editor; 90] = [
     Editor { id: "devil-may-cry-3", inspect: devil_may_cry::third::inspect, apply: devil_may_cry::third::apply, catalog: devil_may_cry::third::catalog },
     Editor { id: "devil-may-cry-4", inspect: devil_may_cry_4::inspect, apply: devil_may_cry_4::apply, catalog: devil_may_cry_4::catalog },
     Editor { id: "devil-may-cry-5", inspect: devil_may_cry_5::inspect, apply: devil_may_cry_5::apply, catalog: devil_may_cry_5::catalog },
+    Editor { id: "dmc-definitive-edition", inspect: devil_may_cry_definitive::inspect, apply: devil_may_cry_definitive::apply, catalog: devil_may_cry_definitive::catalog },
     Editor { id: "monster-hunter-rise", inspect: monster_hunter_rise::inspect, apply: monster_hunter_rise::apply, catalog: monster_hunter_rise::catalog },
     Editor { id: "xenoverse", inspect: xenoverse::one::inspect, apply: xenoverse::one::apply, catalog: xenoverse::one::catalog },
     Editor { id: "xenoverse-2", inspect: xenoverse::two::inspect, apply: xenoverse::two::apply, catalog: xenoverse::two::catalog },
     Editor { id: "dragon-ball-fighterz", inspect: fighterz::inspect, apply: fighterz::apply, catalog: fighterz::catalog },
     Editor { id: "dragon-ball-kakarot", inspect: kakarot::inspect, apply: kakarot::apply, catalog: kakarot::catalog },
+    Editor { id: "dragon-ball-sparking-zero", inspect: sparking_zero::inspect, apply: sparking_zero::apply, catalog: sparking_zero::catalog },
     Editor { id: "pixeljunk-monsters-2", inspect: pixeljunk::inspect, apply: pixeljunk::apply, catalog: pixeljunk::catalog },
     Editor { id: "kingdom-come-deliverance", inspect: kingdom_come::one::inspect, apply: kingdom_come::one::apply, catalog: kingdom_come::one::catalog },
     Editor { id: "kingdom-come-deliverance-2", inspect: kingdom_come::two::inspect, apply: kingdom_come::two::apply, catalog: kingdom_come::two::catalog },
+    Editor { id: "kingdom-hearts-3", inspect: kingdom_hearts_3::inspect, apply: kingdom_hearts_3::apply, catalog: kingdom_hearts_3::catalog },
     Editor { id: "palworld", inspect: palworld::inspect, apply: palworld::apply, catalog: palworld::catalog },
     Editor { id: "spider-man", inspect: spider_man::one::inspect, apply: spider_man::one::apply, catalog: spider_man::catalog },
     Editor { id: "spider-man-miles-morales", inspect: spider_man::miles::inspect, apply: spider_man::miles::apply, catalog: spider_man::catalog },
@@ -133,6 +142,8 @@ static EDITORS: [Editor; 90] = [
     Editor { id: "silent-hill-2", inspect: silent_hill::two::inspect, apply: silent_hill::two::apply, catalog: silent_hill::two::catalog },
     Editor { id: "silent-hill-f", inspect: silent_hill::f::inspect, apply: silent_hill::f::apply, catalog: silent_hill::f::catalog },
     Editor { id: "forza-horizon-5", inspect: forza::inspect, apply: forza::apply, catalog: forza::catalog },
+    Editor { id: "star-wars-galactic-racer", inspect: star_wars_galactic_racer::inspect, apply: star_wars_galactic_racer::apply, catalog: star_wars_galactic_racer::catalog },
+    Editor { id: "dragon-quest-3", inspect: dragon_quest_3::inspect, apply: dragon_quest_3::apply, catalog: dragon_quest_3::catalog },
     Editor { id: "dynasty-warriors-9-empires", inspect: dynasty_warriors::inspect, apply: dynasty_warriors::apply, catalog: dynasty_warriors::catalog },
     Editor { id: "solo-leveling-arise-overdrive", inspect: solo_leveling::inspect, apply: solo_leveling::apply, catalog: solo_leveling::catalog },
     Editor { id: "onimusha-2", inspect: onimusha_2::inspect, apply: onimusha_2::apply, catalog: onimusha_2::catalog },
@@ -182,6 +193,9 @@ static EDITORS: [Editor; 90] = [
     assassins_creed!(13),
     assassins_creed!(14),
     assassins_creed!(15),
+    Editor { id: "assassins-creed-chronicles-china", inspect: ac_chronicles::china::inspect, apply: ac_chronicles::china::apply, catalog: ac_chronicles::catalog },
+    Editor { id: "assassins-creed-chronicles-india", inspect: ac_chronicles::india::inspect, apply: ac_chronicles::india::apply, catalog: ac_chronicles::catalog },
+    Editor { id: "assassins-creed-chronicles-russia", inspect: ac_chronicles::russia::inspect, apply: ac_chronicles::russia::apply, catalog: ac_chronicles::catalog },
 ];
 
 fn editor(id: &str) -> Result<&'static Editor> {
@@ -233,7 +247,7 @@ pub fn catalog(id: &str) -> Result {
 /// DevilMayCry4.DAT), Wuchang (maingame0.sav), GTA: The Trilogy (GTA3sf1.sav).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || gta_trilogy::is_save(&name) || xenoverse::is_save(&name) || kingdom_come::is_save(&name) || palworld::is_save(&name) || sucker_punch::is_save(&name) || dying_light::is_save(&name) || name.starts_with("expedition_") && name.ends_with(".sav") || silent_hill::is_save(&name) || spider_man::is_save(&name) || forza::is_save(&name) || solo_leveling::is_save(&name) || dynasty_warriors::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || devil_may_cry_definitive::is_save(&name) || ac_chronicles::is_save(&name) || sparking_zero::is_save(&name) || kingdom_hearts_3::is_save(&name) || gta_trilogy::is_save(&name) || xenoverse::is_save(&name) || kingdom_come::is_save(&name) || palworld::is_save(&name) || sucker_punch::is_save(&name) || dying_light::is_save(&name) || name.starts_with("expedition_") && name.ends_with(".sav") || silent_hill::is_save(&name) || spider_man::is_save(&name) || forza::is_save(&name) || solo_leveling::is_save(&name) || dynasty_warriors::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {

@@ -4,7 +4,9 @@
 //! Solark by GlitchedAdi (GPL-3.0); the password of the saves was explained by
 //! alfizari. A PC save (LocalSave_….db) opens with the SteamID of its player,
 //! which the game writes in the path of the save. A PS5 takes a save closed
-//! with a password that is the same for everybody.
+//! with a password that is the same for everybody; aliend2 explained how it
+//! stretches it, and gave the names of everything the game has. The place of the
+//! difficulty and of the relics comes from SaveGameEditor (MIT).
 mod cipher;
 
 use super::common::*;
@@ -12,7 +14,7 @@ use super::simple::*;
 use crate::error::{Error, Result};
 use crate::js::Js;
 use crate::{bail, files};
-use cipher::{password, Lock};
+use cipher::{password, Lock, PC};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -43,6 +45,9 @@ mod tables {
     pub const EMOTES: &str = "tb_b2bf39bbc2";
     pub const PROFILE: &str = "tb_31beea0a18";
     pub const TITLES: &str = "tb_cc2254ea5d";
+    pub const RELICS: &str = "tb_16b100425f";
+    pub const STONES: &str = "tb_ab102d50ba";
+    pub const RULES: &str = "tb_bf41c3a26c";
     pub const OPENED: &str = "tb_5728192105";
 }
 use tables::*;
@@ -75,6 +80,9 @@ const STATS: [(&str, &str); 5] = [("c_7e92e023a5", "Strength"), ("c_1c77e26632",
 /// (category, table, column of the thing)
 const OWNED: [(&str, &str, &str); 5] = [("Weapons", WEAPONS, WEAPON), ("Outfits", OUTFITS, "c_7c18adadfa"), ("Emotes", EMOTES, "c_cf6c6441e3"), ("Profile", PROFILE, THING), ("Titles", TITLES, THING)];
 const MATERIALS: &str = "Materials";
+const OTHER: &str = "Other items";
+const DIFFICULTY: &str = "c_8401e00524";
+const DIFFICULTIES: [&str; 3] = ["Normal", "Hard", "New Game Plus"];
 const ADDED: [&str; 6] = [MATERIALS, "Weapons", "Outfits", "Emotes", "Profile", "Titles"];
 
 fn data() -> &'static Table {
@@ -84,6 +92,12 @@ fn data() -> &'static Table {
 
 fn lines(name: &str) -> &'static [Value] { crate::js::list(&data().0[name]) }
 fn line(name: &str, id: i64) -> Option<&'static Value> { lines(name).iter().find(|line| line[0] == id) }
+/// The name of anything of the game.
+fn name_of(id: i64) -> String {
+    static NAMES: OnceLock<HashMap<i64, &'static str>> = OnceLock::new();
+    let names = NAMES.get_or_init(|| lines("names").iter().flat_map(|line| { let all = crate::js::list(line); all[1..].iter().filter_map(|id| Some((id.as_i64()?, all[0].text()))) }).collect());
+    names.get(&id).map_or_else(|| format!("Object {id}"), |name| (*name).into())
+}
 fn odd() -> Error { Error::new("This save has a value this editor does not know: nothing can be changed safely.") }
 
 fn best_of() -> &'static HashMap<i64, i64> {
@@ -128,7 +142,7 @@ fn read(path: &Path) -> Result<Save> {
     let mut passwords = vec![EVERYBODY.to_string()];
     passwords.extend(players(&file).iter().map(|id| password(id)));
     passwords.extend(["DefaultUser", "0", ""].map(password));
-    let Some(lock) = Lock::find(&data, &passwords) else { bail!("This save is locked with the SteamID of its player. Put it in a folder that has this number as its name (17 digits, it starts with 7656), then open it again. A save made by a PS5 cannot be opened yet: nobody knows its password."); };
+    let Some(lock) = Lock::find(&data, &passwords) else { bail!("This save is locked with the SteamID of its player. Put it in a folder that has this number as its name (17 digits, it starts with 7656), then open it again. If a PS5 made it, send it to the author of the app: its password is another one."); };
     let (base, journal) = opened(&lock, &data)?;
     let save = Save { file, lock, base, journal };
     if save.whole(&format!("SELECT COUNT(*) FROM {WALLET}"))? != 1 { return Err(odd()) }
@@ -264,15 +278,21 @@ pub fn inspect(path: &Path) -> Result {
     sheet.fields.push(labeled(field("gold", gold, "Wallet", 0, GOLD.max(gold)), "Gold"));
     for (column, label) in STATS { let value = save.active(column)? + 1; sheet.fields.push(labeled(field(column, value, "Stats", value.min(STAT), STAT.max(value)), label)); }
     for (column, label, _) in POINTS { let value = save.active(column)?; sheet.fields.push(labeled(field(column, value, "Points", value, STAT.max(value)), label)); }
-    for [row, id, count] in save.rows::<3>(&format!("SELECT c_20bfd7b86b, {THING}, {COUNT} FROM {PACK} WHERE {BAG_KIND} = {MATERIAL}"))? {
-        let Some(known) = line(MATERIALS, id) else { continue };
-        sheet.items.push(crate::js::merge(&stack(row, id, known[1].text(), MATERIALS, count, STACK), json!({ "removable": false })));
+    for [row, id, count, kind] in save.rows::<4>(&format!("SELECT c_20bfd7b86b, {THING}, {COUNT}, {BAG_KIND} FROM {PACK}"))? {
+        let (name, category) = match line(MATERIALS, id) { Some(known) if kind == MATERIAL => (known[1].string(), MATERIALS), _ => (name_of(id), OTHER) };
+        sheet.items.push(crate::js::merge(&stack(row, id, &name, category, count, STACK), json!({ "removable": false })));
+    }
+    // What is only shown: nobody knows yet what each of their columns says.
+    for (category, name, column) in [("Relic weapons", RELICS, "c_9e0be258cc"), ("Blessing stones", STONES, THING)] {
+        for (at, [id]) in save.rows::<1>(&format!("SELECT {column} FROM {name}")).unwrap_or_default().into_iter().enumerate() {
+            sheet.items.push(crate::js::merge(&single(format!("{category}:{at}"), id, &name_of(id), category), json!({ "removable": false })));
+        }
     }
     let mut held: HashMap<&str, HashSet<i64>> = HashMap::new();
     for (category, name, column) in OWNED {
         for [id] in save.rows::<1>(&format!("SELECT {column} FROM {name}"))? {
             held.entry(category).or_default().insert(id);
-            let title = line(category, id).map_or_else(|| format!("Object {id}"), |known| known[1].string());
+            let title = line(category, id).map_or_else(|| name_of(id), |known| known[1].string());
             sheet.items.push(crate::js::merge(&single(format!("{category}:{id}"), id, &title, category), json!({ "removable": false })));
         }
     }
@@ -281,13 +301,16 @@ pub fn inspect(path: &Path) -> Result {
     if !entries.is_empty() { sheet.panels.push(panel("upgrades", "Upgrades", entries, "The limits of the game: nothing goes above them.")) }
     let trees: Vec<Value> = save.trees()?.iter().filter(|tree| tree.1).map(|(name, _, all, missing)| noted(toggle(name, name, missing.is_empty()), &format!("{} of {all} skills at their top", all - missing.len()))).collect();
     if !trees.is_empty() { sheet.panels.push(panel("trees", "Skill trees", trees, "For the loadout you are using. The points it takes are given and spent, as the game does.")) }
+    if let Ok(now) = save.whole(&format!("SELECT {DIFFICULTY} FROM {RULES}")) {
+        sheet.panels.push(panel("rules", "Difficulty", vec![choice("difficulty", "Difficulty of the story", usize::try_from(now).ok().filter(|now| *now < DIFFICULTIES.len()), &DIFFICULTIES)], "Not tried in the game yet."));
+    }
     sheet.panels.push(panel("ps5", "For the PS5", vec![toggle("copy", "Also write a copy for the PS5 (SaveData)", false)], "It goes beside your save: put it in GameSlot1 of a PS5 save of the game. The PC save stays as it is."));
 
     let full: BTreeMap<&str, i64> = STATS.iter().map(|one| (one.0, STAT)).collect();
     let stats = sheet.below(&full.into_iter().collect::<Vec<_>>());
     sheet.button("strong", "Every stat at 999", "star", "Strength, vitality, agility, intelligence and sense.", json!({ "fields": stats }));
     let rich = sheet.below(&[("gold", GOLD)]);
-    let stacks = sheet.stacks();
+    let stacks: serde_json::Map<String, Value> = sheet.stacks().into_iter().filter(|(key, _)| sheet.items.iter().any(|item| item["ref"].text() == key && item["category"] == MATERIALS)).collect();
     let have: HashSet<i64> = sheet.items.iter().filter(|item| item["category"] == MATERIALS).filter_map(|item| item["id"].as_i64()).collect();
     let more: Vec<Value> = lines(MATERIALS).iter().filter(|line| !line[0].as_i64().is_some_and(|id| have.contains(&id))).map(|line| json!({ "id": line[0], "category": MATERIALS, "quantity": STACK })).collect();
     sheet.button("money", "Gold and every material", "coin", "99,999,999 gold and 99,999 of each material.", json!({ "fields": rich, "quantities": stacks, "add": more }));
@@ -352,9 +375,9 @@ fn change(save: &Save, changes: &Value) -> Result<Vec<String>> {
     }
     let mut quantities = Vec::new();
     for (key, value) in each(changes, "quantities") {
-        let held: Option<(i64, i64)> = base.query_row(&format!("SELECT {THING}, {COUNT} FROM {PACK} WHERE c_20bfd7b86b = ?1 AND {BAG_KIND} = {MATERIAL}"), [key.parse::<i64>().unwrap_or(0)], |row| Ok((row.get(0)?, row.get(1)?))).optional()?;
+        let held: Option<(i64, i64)> = base.query_row(&format!("SELECT {THING}, {COUNT} FROM {PACK} WHERE c_20bfd7b86b = ?1"), [key.parse::<i64>().unwrap_or(0)], |row| Ok((row.get(0)?, row.get(1)?))).optional()?;
         let Some((id, count)) = held else { return gone() };
-        let name = line(MATERIALS, id).map_or_else(|| id.to_string(), |line| line[1].string());
+        let name = line(MATERIALS, id).map_or_else(|| name_of(id), |line| line[1].string());
         let count = clamp(value, 1, STACK.max(count), &name)?;
         base.execute(&format!("UPDATE {PACK} SET {COUNT} = ?1 WHERE c_20bfd7b86b = ?2"), [count, key.parse().unwrap_or(0)])?;
         quantities.push(format!("{name}: {count}"));
@@ -383,6 +406,12 @@ fn change(save: &Save, changes: &Value) -> Result<Vec<String>> {
         let orders = &save.upgrades()?[at].1;
         for order in orders { base.execute(order, [])?; }
         done.push(format!("{}: {} changes", UPGRADES[at].1, orders.len()));
+    }
+    for (key, value) in each(panels, "rules") {
+        if key != "difficulty" { bail!("Unknown value {key}.") }
+        let value = clamp(value, 0, DIFFICULTIES.len() as i64 - 1, "Difficulty")?;
+        base.execute(&format!("UPDATE {RULES} SET {DIFFICULTY} = ?1"), [value])?;
+        done.push(format!("Difficulty: {}", DIFFICULTIES[value as usize]));
     }
     for (key, value) in each(panels, "trees") {
         let trees = save.trees()?;
@@ -416,7 +445,7 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
     if each(changes.key("panels"), "ps5").any(|one| one.0 == "copy" && on(one.1)) && files::name_of(&save.file) != CONSOLE {
         let mut salt = [0; 16];
         getrandom::fill(&mut salt).map_err(|_| Error::new("This device gives no random numbers."))?;
-        write(&save.file.with_file_name(CONSOLE), &Lock::new(EVERYBODY, salt).close(&plain)?)?;
+        write(&save.file.with_file_name(CONSOLE), &Lock::new(EVERYBODY, salt, PC).close(&plain)?)?;
         if let Value::Array(names) = &mut written { names.push(CONSOLE.into()); }
         done.push(format!("{CONSOLE}: a copy for the PS5"));
     }
@@ -469,7 +498,7 @@ mod tests {
         let mut plain = base.serialize("main").unwrap().to_vec();
         plain.set(JOURNAL, &[2, 2]).unwrap();
         std::fs::create_dir_all(folder).unwrap();
-        std::fs::write(folder.join("LocalSave_1.db"), Lock::new(password, [3; 16]).close(&plain).unwrap()).unwrap();
+        std::fs::write(folder.join("LocalSave_1.db"), Lock::new(password, [3; 16], PC).close(&plain).unwrap()).unwrap();
     }
 
     #[test]

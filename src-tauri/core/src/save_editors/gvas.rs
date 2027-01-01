@@ -607,6 +607,7 @@ pub mod made {
     }
 
     pub fn names(name: &str, all: &[&str]) -> Prop { prop(name, "ArrayProperty", Extra::One("NameProperty".into()), Data::List(all.iter().map(|one| Data::Text((*one).into())).collect())) }
+    pub fn numbers(name: &str, all: &[i32]) -> Prop { prop(name, "ArrayProperty", Extra::One("IntProperty".into()), Data::List(all.iter().map(|one| Data::Number(one.to_le_bytes().to_vec())).collect())) }
     pub fn flags(name: &str, all: &[bool]) -> Prop { prop(name, "ArrayProperty", Extra::One("BoolProperty".into()), Data::List(all.iter().map(|on| Data::Bool(*on)).collect())) }
 
     /// The file of an Unreal Engine 5.4 save.

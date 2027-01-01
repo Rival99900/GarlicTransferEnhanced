@@ -13,11 +13,15 @@ const BLOCK: usize = 16;
 /// At the end of a page: sixteen random bytes, then the sum of the page.
 const TAIL: usize = 80;
 const SQLITE: &[u8; SALT] = b"SQLite format 3\0";
-/// The tests do not need to be slow.
+/// How many times the password is stretched: by a PS5, then by a PC. The tests do not need to be slow.
 #[cfg(not(test))]
-const ROUNDS: u32 = 256_000;
+const ROUNDS: [u32; 2] = [4_000, PC];
+#[cfg(not(test))]
+pub const PC: u32 = 256_000;
 #[cfg(test)]
-const ROUNDS: u32 = 10;
+const ROUNDS: [u32; 2] = [4, PC];
+#[cfg(test)]
+pub const PC: u32 = 10;
 
 fn damaged() -> Error { Error::new("This save is damaged: one of its pages does not have the right sum.") }
 
@@ -56,16 +60,16 @@ fn stretched(password: &[u8], salt: &[u8], rounds: u32) -> [u8; 32] {
 pub struct Lock { salt: [u8; SALT], pages: Aes256, sums: Sum }
 
 impl Lock {
-    pub fn new(password: &str, salt: [u8; SALT]) -> Self {
-        let key = stretched(password.as_bytes(), &salt, ROUNDS);
+    pub fn new(password: &str, salt: [u8; SALT], rounds: u32) -> Self {
+        let key = stretched(password.as_bytes(), &salt, rounds);
         let sums = Sum::new(&stretched(&key, &salt.map(|byte| byte ^ 0x3A), 2));
         Self { salt, pages: Aes256::new(&key.into()), sums }
     }
 
-    /// The lock that opens a save, if it is one of these passwords.
+    /// The lock that opens a save, if it is one of these passwords. A save is closed as it was opened.
     pub fn find(data: &[u8], passwords: &[String]) -> Option<Self> {
         let salt: [u8; SALT] = data.get(..SALT)?.try_into().ok()?;
-        passwords.iter().map(|password| Self::new(password, salt)).find(|lock| data.get(..PAGE).is_some_and(|page| lock.right(page, 0)))
+        ROUNDS.iter().flat_map(|rounds| passwords.iter().map(move |password| Self::new(password, salt, *rounds))).find(|lock| data.get(..PAGE).is_some_and(|page| lock.right(page, 0)))
     }
 
     fn sum(&self, page: &[u8], index: usize) -> [u8; 64] {
@@ -189,8 +193,11 @@ mod tests {
         assert_eq!(stretched(b"password", b"salt", 1)[..8], [0x86, 0x7F, 0x70, 0xCF, 0x1A, 0xDE, 0x02, 0xCF]);
         assert_eq!(password("76561190000000000"), "qrzofsAhh5727rk2d+iFq3bcSmU3qjQNRVSDd8HNHu4=");
         let base: Vec<u8> = SQLITE.iter().copied().chain((16..2 * PAGE).map(|at| if at == 20 { TAIL as u8 } else if at % PAGE >= PAGE - TAIL { 0 } else { at as u8 })).collect();
-        let lock = Lock::new("1234", [7; SALT]);
+        let lock = Lock::new("1234", [7; SALT], PC);
         let mut hidden = lock.close(&base).unwrap();
+        // A PS5 stretches the password less.
+        let console = Lock::new("1234", [7; SALT], ROUNDS[0]).close(&base).unwrap();
+        assert!(Lock::find(&console, &["1234".into()]).is_some_and(|lock| lock.open(&lock.close(&base).unwrap()).is_ok() && lock.open(&console).unwrap() == base));
         assert!(Lock::find(&hidden, &["no".into(), "1234".into()]).is_some_and(|lock| lock.open(&hidden).unwrap() == base));
         assert!(Lock::find(&hidden, &["no".into()]).is_none());
         hidden[PAGE + 9] ^= 1;
