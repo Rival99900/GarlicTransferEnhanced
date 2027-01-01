@@ -52,6 +52,7 @@ mod proto;
 mod resident_evil;
 mod resident_evil_classics;
 mod sekiro;
+mod rise_of_the_ronin;
 mod satisfactory;
 mod seven_days;
 mod seven_days_ps5;
@@ -100,7 +101,7 @@ macro_rules! assassins_creed {
     };
 }
 
-static EDITORS: [Editor; 102] = [
+static EDITORS: [Editor; 103] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -150,6 +151,7 @@ static EDITORS: [Editor; 102] = [
     Editor { id: "aliens-fireteam-elite", inspect: aliens_fireteam::one::inspect, apply: aliens_fireteam::one::apply, catalog: aliens_fireteam::one::catalog },
     Editor { id: "aliens-fireteam-elite-2", inspect: aliens_fireteam::two::inspect, apply: aliens_fireteam::two::apply, catalog: aliens_fireteam::two::catalog },
     Editor { id: "star-wars-galactic-racer", inspect: star_wars_galactic_racer::inspect, apply: star_wars_galactic_racer::apply, catalog: star_wars_galactic_racer::catalog },
+    Editor { id: "rise-of-the-ronin", inspect: rise_of_the_ronin::inspect, apply: rise_of_the_ronin::apply, catalog: rise_of_the_ronin::catalog },
     Editor { id: "dragon-quest-3", inspect: dragon_quest_3::inspect, apply: dragon_quest_3::apply, catalog: dragon_quest_3::catalog },
     Editor { id: "dynasty-warriors-9-empires", inspect: dynasty_warriors::inspect, apply: dynasty_warriors::apply, catalog: dynasty_warriors::catalog },
     Editor { id: "solo-leveling-arise-overdrive", inspect: solo_leveling::inspect, apply: solo_leveling::apply, catalog: solo_leveling::catalog },
@@ -254,7 +256,7 @@ pub fn catalog(id: &str) -> Result {
 /// DevilMayCry4.DAT), Wuchang (maingame0.sav), GTA: The Trilogy (GTA3sf1.sav).
 fn save_file(name: &str) -> bool {
     let name = name.to_lowercase();
-    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || devil_may_cry_definitive::is_save(&name) || ac_chronicles::is_save(&name) || sparking_zero::is_save(&name) || kingdom_hearts_3::is_save(&name) || gta_trilogy::is_save(&name) || xenoverse::is_save(&name) || kingdom_come::is_save(&name) || palworld::is_save(&name) || sucker_punch::is_save(&name) || dying_light::is_save(&name) || name.starts_with("expedition_") && name.ends_with(".sav") || silent_hill::is_save(&name) || spider_man::is_save(&name) || forza::is_save(&name) || solo_leveling::is_save(&name) || dynasty_warriors::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
+    common::userdata_number(&name).is_some() || resident_evil::slot_number(&name).is_some() || name == "memory.dat" || name == "usr-data" || gta6::is_save(&name) || rise_of_the_ronin::is_save(&name) || resident_evil_classics::is_save(&name) || witcher::is_save(&name) || wuchang::is_save(&name) || seven_days::is_save(&name) || seven_days_ps5::is_save(&name) || anvil::is_save(&name) || devil_may_cry::is_save(&name) || devil_may_cry_4::is_save(&name) || devil_may_cry_definitive::is_save(&name) || ac_chronicles::is_save(&name) || sparking_zero::is_save(&name) || kingdom_hearts_3::is_save(&name) || gta_trilogy::is_save(&name) || xenoverse::is_save(&name) || kingdom_come::is_save(&name) || palworld::is_save(&name) || sucker_punch::is_save(&name) || dying_light::is_save(&name) || name.starts_with("expedition_") && name.ends_with(".sav") || silent_hill::is_save(&name) || spider_man::is_save(&name) || forza::is_save(&name) || solo_leveling::is_save(&name) || dynasty_warriors::is_save(&name) || god_of_war::ragnarok::is_save(&name) || god_of_war::third::is_save(&name) || name.starts_with("ue4savegame.") && name.ends_with(".sav") && name.len() > 16
 }
 
 fn backup_file(name: &str) -> bool {

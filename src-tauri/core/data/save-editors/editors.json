@@ -495,6 +495,27 @@
       ]
     },
     {
+      "id": "rise-of-the-ronin",
+      "name": "Rise of the Ronin",
+      "editors": [
+        {
+          "id": "rise-of-the-ronin",
+          "name": "Rise of the Ronin",
+          "short": "Rise of the Ronin",
+          "platforms": ["PS5"],
+          "can": ["god", "money", "items", "weapons", "stats"],
+          "titleIds": ["PPSA04539"],
+          "titleName": "Rise of the Ronin",
+          "files": "APP.BIN",
+          "where": "sdimg_APP.BIN",
+          "upstream": "https://fearlessrevolution.com/viewtopic.php?t=34205",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "detroit",
       "name": "Detroit",
       "editors": [
