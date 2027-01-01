@@ -474,6 +474,63 @@
       ]
     },
     {
+      "id": "detroit",
+      "name": "Detroit",
+      "editors": [
+        {
+          "id": "detroit-become-human",
+          "name": "Detroit: Become Human",
+          "short": "Detroit",
+          "platforms": ["PS4", "PS5"],
+          "can": ["money", "unlocks", "story", "god"],
+          "titleIds": ["CUSA00717", "CUSA08308", "CUSA08344", "CUSA09417"],
+          "titleName": "Detroit: Become Human",
+          "files": "Flowcharts.qdsav",
+          "where": "Default-cv1-sv7",
+          "upstream": "https://github.com/pancaje/DBHeditor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "id": "aliens",
+      "name": "Aliens",
+      "editors": [
+        {
+          "id": "aliens-fireteam-elite",
+          "name": "Aliens: Fireteam Elite",
+          "short": "Aliens Fireteam",
+          "platforms": ["PS4", "PS5"],
+          "can": ["money", "level", "items", "weapons", "skills", "outfits", "story", "trophies"],
+          "titleIds": ["CUSA27736"],
+          "titleName": "Aliens: Fireteam Elite",
+          "files": "ue4savegame.ps4.sav",
+          "where": "sdimg_char",
+          "upstream": "https://github.com/gurudennis/AFE2SaveEditor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        },
+        {
+          "id": "aliens-fireteam-elite-2",
+          "name": "Aliens: Fireteam Elite 2",
+          "short": "Aliens Fireteam 2",
+          "platforms": ["PS5"],
+          "can": ["money", "level", "items", "weapons", "skills", "outfits", "story", "trophies"],
+          "titleIds": [],
+          "titleName": "Aliens: Fireteam Elite 2",
+          "files": "ue4savegame.dpx.sav",
+          "where": "sdimg_char",
+          "upstream": "https://github.com/gurudennis/AFE2SaveEditor",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "ready"
+        }
+      ]
+    },
+    {
       "id": "star-wars",
       "name": "Star Wars",
       "editors": [

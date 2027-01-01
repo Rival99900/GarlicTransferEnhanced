@@ -5,6 +5,7 @@
 //! The editors read decrypted PS4/PS5 saves only (the files GarlicSaves or a
 //! jailbroken PS5 writes in a decrypted workspace), and never use the network.
 mod ac_chronicles;
+mod aliens_fireteam;
 mod anvil;
 mod bloodborne;
 mod captain_tsubasa;
@@ -12,6 +13,7 @@ mod clair_obscur;
 mod common;
 mod des;
 mod devil_may_cry;
+mod detroit;
 mod devil_may_cry_4;
 mod devil_may_cry_5;
 mod devil_may_cry_definitive;
@@ -97,7 +99,7 @@ macro_rules! assassins_creed {
     };
 }
 
-static EDITORS: [Editor; 98] = [
+static EDITORS: [Editor; 101] = [
     Editor { id: "gta-6", inspect: gta6::inspect, apply: gta6::apply, catalog: gta6::catalog },
     Editor { id: "gta-5", inspect: gta5::inspect, apply: gta5::apply, catalog: gta5::catalog },
     Editor { id: "gta-3", inspect: gta_trilogy::three::inspect, apply: gta_trilogy::apply, catalog: gta_trilogy::three::catalog },
@@ -142,6 +144,9 @@ static EDITORS: [Editor; 98] = [
     Editor { id: "silent-hill-2", inspect: silent_hill::two::inspect, apply: silent_hill::two::apply, catalog: silent_hill::two::catalog },
     Editor { id: "silent-hill-f", inspect: silent_hill::f::inspect, apply: silent_hill::f::apply, catalog: silent_hill::f::catalog },
     Editor { id: "forza-horizon-5", inspect: forza::inspect, apply: forza::apply, catalog: forza::catalog },
+    Editor { id: "detroit-become-human", inspect: detroit::inspect, apply: detroit::apply, catalog: detroit::catalog },
+    Editor { id: "aliens-fireteam-elite", inspect: aliens_fireteam::one::inspect, apply: aliens_fireteam::one::apply, catalog: aliens_fireteam::one::catalog },
+    Editor { id: "aliens-fireteam-elite-2", inspect: aliens_fireteam::two::inspect, apply: aliens_fireteam::two::apply, catalog: aliens_fireteam::two::catalog },
     Editor { id: "star-wars-galactic-racer", inspect: star_wars_galactic_racer::inspect, apply: star_wars_galactic_racer::apply, catalog: star_wars_galactic_racer::catalog },
     Editor { id: "dragon-quest-3", inspect: dragon_quest_3::inspect, apply: dragon_quest_3::apply, catalog: dragon_quest_3::catalog },
     Editor { id: "dynasty-warriors-9-empires", inspect: dynasty_warriors::inspect, apply: dynasty_warriors::apply, catalog: dynasty_warriors::catalog },
