@@ -495,6 +495,28 @@
       ]
     },
     {
+      "id": "wwe-2k26",
+      "name": "WWE 2K26",
+      "editors": [
+        {
+          "id": "wwe-2k26",
+          "name": "WWE 2K26",
+          "short": "WWE 2K26",
+          "platforms": ["PS5"],
+          "can": ["unlocks", "stats", "outfits"],
+          "titleIds": ["PPSA34299"],
+          "titleName": "WWE 2K26",
+          "files": "contents_file_a.bin",
+          "where": "sdimg_Main",
+          "upstream": "https://github.com/Rival99900/GarlicTransferEnhanced",
+          "author": "Rival99900",
+          "license": "GPL-3.0",
+          "status": "locked",
+          "why": "seal"
+        }
+      ]
+    },
+    {
       "id": "rise-of-the-ronin",
       "name": "Rise of the Ronin",
       "editors": [

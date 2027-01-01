@@ -434,6 +434,7 @@
         why.append(el(document, 'h4', '', t('Why can’t I edit this game yet?')),
           el(document, 'p', '', editor.why === 'numbers' ? t('The save opens, but it is a long list of numbers without names: nothing says which one is your money and which one is your level. To find out, we need two saves, one before you spend points in the game and one right after, with the numbers you see on the screen.')
             : editor.why === 'online' ? t('Your progress is not on your console: the game keeps it on its own servers, on the Internet. The file of the console only holds a few settings, so changing it would change nothing in the game.')
+            : editor.why === 'seal' ? t('The app can open this save and read it, but the game puts a seal on each of its files, like the wax on a letter. As long as nobody knows how to make a new seal, the game can see that a file was changed and refuse it.')
             : t('The game puts its own padlock on the save, as well as the one of the PS5. The app opens the one of the PS5, but nobody has found the key of the other one yet. As long as it stays closed, no tool can change your money or your items.')));
         const still = el(document, 'section', 'card se-source');
         const list = el(document, 'ul', 'se-still');
