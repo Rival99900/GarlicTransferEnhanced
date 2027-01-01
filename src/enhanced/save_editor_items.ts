@@ -287,7 +287,7 @@
 
   // Function = Empty Form
   function emptyForm() {
-    return { fields: {}, quantities: {}, levels: {}, infusions: {}, effects: {}, replace: {}, repair: {}, move: {}, remove: {}, add: [], panels: {}, garage: null, look: null, parking: {}, creatures: {}, copies: [], release: {} };
+    return { fields: {}, quantities: {}, levels: {}, infusions: {}, effects: {}, replace: {}, repair: {}, move: {}, remove: {}, add: [], panels: {}, garage: null, look: null, parking: {}, creatures: {}, copies: [], release: {}, found: {} };
   }
 
   // Function = View State

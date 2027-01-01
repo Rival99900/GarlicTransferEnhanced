@@ -98,9 +98,9 @@ type Place = (usize, usize);
 
 struct Save { data: Vec<u8>, game: Game, inverted: bool, simple: usize, blocks: HashMap<&'static str, Place>, variables: HashMap<String, Variable> }
 
-const THREE: [&str; 19] = ["", "garages", "", "", "", "", "", "", "RST", "RDR", "ZNS", "GNG", "CGN", "", "AUD", "player", "stats", "", "PTP"];
-const VICE: [&str; 22] = ["ped", "garages", "", "", "", "", "", "", "", "RST", "RDR", "ZNS", "GNG", "CGN", "", "AUD", "", "player", "stats", "", "", "PTP"];
-const ANDREAS: [(&str, &str); 28] = [("SIMPLE_VARIABLES", "simple"), ("METADATA", "names"), ("SCRIPTS", "scripts"), ("POOLS", "ped"), ("GARAGES", ""), ("GAMELOGIC", ""), ("PATHS", ""), ("PICKUPS", ""), ("RESTART", ""), ("RADAR", ""), ("ZONES", ""), ("GANGS", ""), ("CARGENERATORS", ""), ("PLAYERINFO", "player"), ("STATS", "stats"),
+const THREE: [&str; 19] = ["", "garages", "", "", "", "", "pickups", "", "RST", "RDR", "ZNS", "GNG", "CGN", "", "AUD", "player", "stats", "", "PTP"];
+const VICE: [&str; 22] = ["ped", "garages", "", "", "", "", "", "pickups", "", "RST", "RDR", "ZNS", "GNG", "CGN", "", "AUD", "", "player", "stats", "", "", "PTP"];
+const ANDREAS: [(&str, &str); 28] = [("SIMPLE_VARIABLES", "simple"), ("METADATA", "names"), ("SCRIPTS", "scripts"), ("POOLS", "ped"), ("GARAGES", ""), ("GAMELOGIC", ""), ("PATHS", ""), ("PICKUPS", "pickups"), ("RESTART", ""), ("RADAR", ""), ("ZONES", ""), ("GANGS", ""), ("CARGENERATORS", ""), ("PLAYERINFO", "player"), ("STATS", "stats"),
     ("SETPIECES", ""), ("STREAMING", ""), ("PEDTYPE", ""), ("TAGS", "tags"), ("IPLS", ""), ("SHOPPING", ""), ("GANGWARS", ""), ("STUNTJUMPS", ""), ("ENTRYEXIT", ""), ("RADIO", ""), ("USER_3DMARKERS", ""), ("POSTEFFECTS", ""), ("BRIEFS", "")];
 
 fn seal(data: &[u8]) -> [u8; 16] {
@@ -417,6 +417,110 @@ impl Save {
     }
 }
 
+// ── What is still to find, on a map ──
+
+/// The places a pickup can be in, in the three games.
+const PICKUPS: usize = 336;
+const PICKUPS_ANDREAS: usize = 620;
+
+/// Something nobody picked up yet: its number in the list, what it is, where it is.
+struct Mark { index: usize, kind: &'static str, at: [f32; 3] }
+
+/// The parts of a city: (name in the save, name on the screen). Their corners are in the save.
+fn areas(game: Game) -> &'static [(&'static str, &'static str)] {
+    match game {
+        Three => &[("PORT_W", "Callahan Point"), ("PORT_S", "Atlantic Quays"), ("PORT_E", "Portland Harbor"), ("PORT_I", "Trenton"), ("CHINA", "Chinatown"), ("REDLIGH", "Red Light District"), ("TOWERS", "Hepburn Heights"), ("LITTLEI", "Saint Mark's"), ("HARWOOD", "Harwood"), ("EASTBAY", "Portland Beach"), ("S_VIEW", "Portland View"),
+            ("CONSTRU", "Fort Staunton"), ("STADIUM", "Aspatria"), ("YAKUSA", "Torrington"), ("SHOPING", "Bedford Point"), ("COM_EAS", "Newport"), ("PARK", "Belleville Park"), ("UNIVERS", "Liberty Campus"), ("HOSPI_2", "Rockford"), ("AIRPORT", "Francis International"), ("PROJECT", "Wichita Gardens"), ("SWANKS", "Cedar Grove"), ("SUB_IND", "Pike Creek"), ("BIG_DAM", "Cochrane Dam")],
+        Vice => &[("DTOWN", "Downtown"), ("BEACH3", "Vice Point"), ("BEACH2", "Washington Beach"), ("BEACH1", "Ocean Beach"), ("A_PORT", "Escobar International"), ("STARI", "Starfish Island"), ("PORNI", "Prawn Island"), ("GOLFC", "Leaf Links"), ("JUNKY", "Junkyard"), ("DOCKS", "Viceport"), ("HAVANA", "Little Havana"), ("HAITI", "Little Haiti")],
+        Andreas => &[],
+    }
+}
+/// San Andreas keeps no zone in its save: its counties, with their corners.
+const COUNTIES: [(&str, [f32; 4]); 8] = [
+    ("Los Santos", [44.0, -2892.0, 2997.0, -768.0]), ("San Fierro", [-2997.0, -1115.0, -1213.0, 1659.0]), ("Las Venturas", [869.0, 596.0, 2997.0, 2993.0]), ("Red County", [-1213.0, -768.0, 2997.0, 596.0]),
+    ("Flint County", [-1213.0, -2892.0, 44.0, -768.0]), ("Whetstone", [-2997.0, -2892.0, -1213.0, -1115.0]), ("Tierra Robada", [-2997.0, 1659.0, -480.0, 2993.0]), ("Bone County", [-480.0, 596.0, 869.0, 2993.0]),
+];
+
+impl Save {
+    fn spot(&self, block: &str, at: usize) -> [f32; 3] { [0, 4, 8].map(|next| self.float(block, at + next)) }
+
+    fn marks(&self) -> Vec<Mark> {
+        let found = |index: usize| -> Option<Mark> {
+            Some(match self.game {
+                Three => { let at = index * 28; (self.byte("pickups", at) == 5 && self.byte("pickups", at + 1) == 0).then(|| Mark { index, kind: "Hidden package", at: self.spot("pickups", at + 16) })? }
+                Vice => { let at = index * 52; (self.byte("pickups", at + 46) == 6 && self.byte("pickups", at + 47) == 0).then(|| Mark { index, kind: "Hidden package", at: self.spot("pickups", at) })? }
+                Andreas => {
+                    let at = index * 32;
+                    let kind = match self.int("pickups", at + 24) & 0xFFFF { 953 => "Oyster", 954 => "Horseshoe", 1253 => "Snapshot", _ => return None };
+                    if self.byte("pickups", at + 28) == 0 { return None }
+                    let place = |next: usize| f32::from(self.int("pickups", at + next) as i16) / 8.0;
+                    Mark { index, kind, at: [place(16), place(18), place(20)] }
+                }
+            })
+        };
+        (0..if self.game == Andreas { PICKUPS_ANDREAS } else { PICKUPS }).filter_map(found).collect()
+    }
+
+    fn zones(&self) -> Vec<(&'static str, [f32; 4])> {
+        if self.game == Andreas { return COUNTIES.to_vec() }
+        let Some(&(from, size)) = self.blocks.get("ZNS") else { return Vec::new() };
+        areas(self.game).iter().filter_map(|(id, name)| {
+            let mut wanted = [0; 8];
+            wanted[..id.len()].copy_from_slice(id.as_bytes());
+            let at = find(&self.data[from..from + size], &wanted, 0)? + 8;
+            let corner = |next: usize| self.float("ZNS", at + next);
+            Some((*name, [corner(0), corner(4), corner(12), corner(16)]))
+        }).collect()
+    }
+
+    /// Where cars are parked: together they draw the streets.
+    fn streets(&self) -> Vec<[f32; 2]> {
+        const FIRST: usize = 20;
+        let step = match self.game { Three => 72, Vice => 44, Andreas => return Vec::new() };
+        let size = self.int("CGN", FIRST - 4).clamp(0, 100_000) as usize;
+        (0..size / step).map(|index| { let [x, y, _] = self.spot("CGN", FIRST + index * step + 4); [x, y] }).filter(|[x, y]| x.abs() < 3500.0 && y.abs() < 3500.0 && (*x, *y) != (0.0, 0.0)).collect()
+    }
+
+    /// The smallest part of the city around a place.
+    fn zone_of(zones: &[(&'static str, [f32; 4])], [x, y, _]: [f32; 3]) -> &'static str {
+        zones.iter().filter(|(_, [left, low, right, high])| (*left..=*right).contains(&x) && (*low..=*high).contains(&y)).min_by(|one, two| { let size = |zone: &[f32; 4]| (zone[2] - zone[0]) * (zone[3] - zone[1]); size(&one.1).total_cmp(&size(&two.1)) }).map_or("Outside the city", |one| one.0)
+    }
+
+    fn map(&self) -> Value {
+        if !self.blocks.contains_key("pickups") { return Value::Null }
+        let zones = self.zones();
+        if zones.is_empty() { return Value::Null }
+        let marks: Vec<Value> = self.marks().iter().map(|mark| json!({ "id": mark.index, "name": mark.kind, "zone": Self::zone_of(&zones, mark.at), "x": mark.at[0], "y": mark.at[1], "z": mark.at[2] })).collect();
+        json!({
+            "title": "What you have not picked up yet",
+            "note": match self.game { Andreas => "The snapshots, the horseshoes and the oysters. The save does not say where each tag is.", _ => "The hidden packages still in the city, as the save has them. The total above can be wrong when another tool changed it: this list is not." },
+            "zones": zones.iter().map(|(name, box_)| json!({ "name": name, "box": box_ })).collect::<Vec<_>>(), "streets": self.streets(), "marks": marks,
+        })
+    }
+
+    /// Takes them out of the city, and counts again what is left.
+    fn pick_up(&mut self, wanted: &[Value], done: &mut Vec<String>) -> Result<()> {
+        if wanted.is_empty() { return Ok(()) }
+        let marks = self.marks();
+        for index in wanted {
+            let mark = marks.iter().find(|mark| *index == mark.index).ok_or_else(|| Error::new("This one is no longer on the map."))?;
+            match self.game {
+                Three => self.put("pickups", mark.index * 28, &[0, 1])?,
+                Vice => self.put("pickups", mark.index * 52 + 46, &[0, 1])?,
+                Andreas => {
+                    self.put("pickups", mark.index * 32 + 28, &[0])?;
+                    let key = match mark.kind { "Oyster" => "Oysters", "Horseshoe" => "Horseshoes", _ => "Snapshots" };
+                    let now = self.collected(key);
+                    self.collect(key, (now + 1).min(50))?;
+                }
+            }
+        }
+        if self.game != Andreas { self.collect("Packages", 100 - (self.marks().len() as i64).min(100))?; }
+        done.push(format!("{} marked as found", wanted.len()));
+        Ok(())
+    }
+}
+
 // ── GTA III: the cars of the safehouses ──
 
 const CARS: usize = 16;
@@ -553,7 +657,7 @@ fn sheet(path: &Path, save: &Save) -> Value {
     let slot = name.to_lowercase().split_once("sf").and_then(|(_, end)| end.split('.').next()?.parse::<u32>().ok());
     let place = slot.map_or_else(String::new, |slot| if slot == 9 { "Autosave".into() } else { format!("Slot {slot}") });
     let alive = save.alive().is_some();
-    json!({ "id": name, "file": name, "name": save.game.hero(), "place": place, "fields": fields, "inventory": items, "canAdd": if alive { json!(["Weapons"]) } else { json!([]) }, "separateCopies": [], "panels": panels, "places": [], "groups": [], "presets": presets,
+    json!({ "id": name, "file": name, "name": save.game.hero(), "place": place, "fields": fields, "inventory": items, "canAdd": if alive { json!(["Weapons"]) } else { json!([]) }, "separateCopies": [], "panels": panels, "places": [], "groups": [], "map": save.map(), "presets": presets,
         "warnings": if save.game == Three { json!(["GTA III does not keep the health, the armour and the weapons in its save: the game gives them again when it loads."]) } else { json!([]) },
         "about": [["Game", save.game.title()], ["Story", format!("{done} of {all} missions")]] })
 }
@@ -731,6 +835,7 @@ pub fn apply(path: &Path, changes: &Value) -> Result {
     let mut save = Save::read(file)?;
     let mut done = Vec::new();
     for (key, value) in each(changes, "fields") { change_field(&mut save, key, value, &mut done)? }
+    save.pick_up(list(changes, "found"), &mut done)?;
     change_weapons(&mut save, changes, &mut done)?;
     change_panels(&mut save, changes, &mut done)?;
     let (data, game) = (save.bytes(), save.game);
@@ -754,6 +859,7 @@ pub mod andreas {
 
 #[cfg(test)]
 mod tests {
+    use super::super::simple::tests_folder;
     use super::*;
     use flate2::{write::ZlibEncoder, Compression};
     use std::io::Write;
@@ -787,10 +893,17 @@ mod tests {
         data.extend_from_slice(&(script.len() as u32).to_le_bytes());
         data.extend_from_slice(&script);
         for id in THREE {
-            let length = match id { "player" => 0x40, "stats" => 0x300, _ if tag(id) => 8, _ => 4 };
+            let length = match id { "player" => 0x40, "stats" => 0x300, "pickups" => PICKUPS * 28, "ZNS" => 64, _ if tag(id) => 8, _ => 4 };
             data.extend_from_slice(&(length as u32).to_le_bytes());
             let mut block = vec![0; length];
             if tag(id) { block[..3].copy_from_slice(id.as_bytes()) }
+            if id == "ZNS" {
+                block[8..14].copy_from_slice(b"PORT_W");
+                for (index, corner) in [-10.0f32, -20.0, 0.0, 10.0, 20.0].iter().enumerate() { block[16 + index * 4..][..4].copy_from_slice(&corner.to_le_bytes()) }
+            }
+            if id == "pickups" {
+                for index in [3, 9] { block[index * 28] = 5; block[index * 28 + 16..][..4].copy_from_slice(&(index as f32).to_le_bytes()) }
+            }
             data.extend_from_slice(&block);
         }
         let sum = seal(&data);
@@ -815,6 +928,19 @@ mod tests {
             assert!(inspect_as(Vice, &file).unwrap_err().to_string().contains("GTA III"));
             std::fs::remove_dir_all(folder).unwrap();
         }
+    }
+
+    #[test]
+    fn what_is_left_to_find_is_on_the_map() {
+        let folder = tests_folder("gta-map");
+        let file = folder.join("GTA3sf1.sav");
+        std::fs::write(&file, made(true)).unwrap();
+        let map = || inspect_as(Three, &file).unwrap()["characters"][0]["map"].clone();
+        let marks = map()["marks"].clone();
+        assert_eq!((marks[0]["id"].as_i64(), marks[0]["zone"].text(), marks[1]["x"].as_f64(), marks.as_array().unwrap().len()), (Some(3), "Callahan Point", Some(9.0), 2));
+        apply(&file, &json!({ "found": [3] })).unwrap();
+        assert_eq!((map()["marks"][0]["id"].as_i64(), Save::read(&file).unwrap().collected("Packages")), (Some(9), 99));
+        assert!(apply(&file, &json!({ "found": [3] })).is_err());
     }
 
     #[test]

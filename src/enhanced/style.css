@@ -5736,6 +5736,151 @@ body[data-layout="cmp"] .sidebar > .nav {
 }
 
 /* ── Garage (GTA VI) ── */
+.se-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  align-items: start;
+  gap: 10px;
+}
+
+.se-map-plan,
+.se-map-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: clamp(540px, calc(100vh - 395px), 1100px);
+  padding: 12px;
+}
+
+.se-map-list > .se-search {
+  flex: none;
+}
+
+.se-map-plan > .se-muted {
+  margin: 8px 0 0;
+}
+
+.se-map-city {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 8px;
+  background: color-mix(in srgb, #2b6d8f 26%, var(--bg-input));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.se-map-city:active {
+  cursor: grabbing;
+}
+
+.se-map-grid path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.se-map-land rect {
+  fill: color-mix(in srgb, var(--se-accent) 13%, var(--bg-card));
+  fill-opacity: 0.82;
+  stroke: color-mix(in srgb, var(--se-accent) 42%, transparent);
+}
+
+.se-map-cars circle {
+  fill: color-mix(in srgb, var(--text) 38%, transparent);
+}
+
+.se-map-names text {
+  fill: color-mix(in srgb, var(--text) 78%, transparent);
+  stroke: var(--bg-card);
+  font-weight: 600;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+.se-map-pin {
+  cursor: pointer;
+}
+
+.se-map-pin circle {
+  fill: #ffd45a;
+  stroke: #1c1606;
+}
+
+.se-map-pin text {
+  fill: #1c1606;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.se-map-pin.se-chosen circle {
+  fill: #fff;
+  stroke: var(--se-accent);
+}
+
+.se-map-pin.se-found {
+  opacity: 0.35;
+}
+
+.se-map-marks {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  margin: 10px 0;
+}
+
+.se-map-mark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.se-map-mark.se-found .se-map-text {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.se-map-go {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 9px;
+  text-align: left;
+}
+
+.se-map-go[aria-pressed="true"] {
+  border-color: var(--se-accent);
+}
+
+.se-map-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffd45a;
+  color: #1c1606;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.se-map-text {
+  display: grid;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: normal;
+}
+
+.se-map-text > .se-muted {
+  font-size: 11.5px;
+}
+
 .se-garage {
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr);
@@ -6132,8 +6277,14 @@ body[data-layout="cmp"] .sidebar > .nav {
 }
 
 @media (max-width: 1040px) {
-  .se-garage {
+  .se-garage,
+  .se-map {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .se-map-list {
+    height: auto;
+    max-height: 480px;
   }
 
   .se-garage-list {
