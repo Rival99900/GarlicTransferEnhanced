@@ -723,5 +723,332 @@
     ]
    ]
   }
+ ],
+ "gta-vice-city": [
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "The package you cannot find",
+     "Open the Map page: it shows each hidden package still in the city, with its district and its coordinates. Zoom in, then go there in the game."
+    ],
+    [
+     "All but one",
+     "Mark all the packages but one as found, pick up the last one yourself: the game counts a hundred and gives the trophy."
+    ],
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "gta-3": [
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "The package you cannot find",
+     "Open the Map page: it shows each hidden package still in Liberty City, with its district and its coordinates."
+    ],
+    [
+     "All but one",
+     "Mark all the packages but one as found, pick up the last one yourself: the game counts a hundred and gives the trophy."
+    ],
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "gta-san-andreas": [
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Oysters, horseshoes and snapshots",
+     "Open the Map page: it shows each one you have not picked up yet, with its coordinates. The save does not say where the gang tags are."
+    ],
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "gta-6": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "God mode",
+     "Open \"Armour of the vest\" and take the last line, or use the quick change. Put the vest on in the game: no shot gets through it. Falls and water still hurt."
+    ],
+    [
+     "No more meals",
+     "\"Hunger, sleep and shape\" stops the three counts. A meal, a night or a workout in the game starts its own one again."
+    ],
+    [
+     "Where you load in",
+     "The game forgets the place of a save of more than three weeks and starts at home. The editor now gives such a save a new date."
+    ],
+    [
+     "A story that is stuck",
+     "The Story fixes page shows what can be put right in this save. What is grey is not needed here."
+    ]
+   ]
+  }
+ ],
+ "rise-of-the-ronin": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Effects",
+     "Each weapon and each piece of gear holds up to six effects, each with a strength of up to 10,000. Choose them on the Items page."
+    ],
+    [
+     "God mode",
+     "The quick change puts the strongest known effects on what you have equipped, in place of its own effects."
+    ],
+    [
+     "Numbers in place of names",
+     "The names of most of the gear are not known here yet. Compare the order of the list with your bag in the game to find a piece."
+    ]
+   ]
+  }
+ ],
+ "crimson-desert": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Which save to open",
+     "Each slot is a save of its own. Open the one with the last date."
+    ],
+    [
+     "Keep the backup",
+     "The editor writes the file with the same seal as the game, but it was not tried on every version yet."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "detroit-become-human": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Checkpoint and flowcharts",
+     "The checkpoint says where you load in. The flowcharts hold what you have seen of each chapter: 100% of them gives the points to buy the extras."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "The long ones",
+     "The trophies of a whole story, such as the one where everybody lives, count what happens while you play. Use the checkpoint to start again from the right chapter."
+    ],
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "aliens-fireteam-elite": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Weapons and classes",
+     "A class at its best level opens all the places of its perks. The weapons ticked on the page come with their stars."
+    ],
+    [
+     "No god mode",
+     "The health is not in the save: take the best weapons, perks and attachments."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "star-wars-galactic-racer": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Three saves",
+     "GriffinSave is your career, GriffinRun the run you are in, GriffinScenario the scenarios. Change the run only when you are in one."
+    ],
+    [
+     "Parts",
+     "A part of rank 2 or 3 is not owned yet in the saves seen here: try one before you take them all."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "dragon-quest-3": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Seeds or numbers",
+     "The numbers of a hero are the ones of the level: the game adds its next levels to them."
+    ],
+    [
+     "Level",
+     "The experience goes with the level, so that the next one comes when it should."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Gold and medals",
+     "Take all but one of what a trophy counts, and do the last one in the game."
+    ],
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "kingdom-hearts-3": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "God mode",
+     "9,999 health, magic and focus for the party when the save starts. Not tried in the game yet: it may bring the bars back to their length."
+    ],
+    [
+     "Gummi ship and Keyblades",
+     "The Keyblades can have all their levels; the game shows them at the next workshop."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "solo-leveling-arise-overdrive": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "A save of a new account",
+     "The new PS5 saves are sealed in another way than the old ones: both open now, and each one is written back as it was."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "dragon-ball-sparking-zero": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Zeni and shop",
+     "Take the money rather than every line of the shop: what you buy in the game also counts for the trophies."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "silent-hill-2": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "New Game Plus",
+     "Finish the game once, or use the quick change for it: it opens the chainsaw and the other endings."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
+ ],
+ "aliens-fireteam-elite-2": [
+  {
+   "title": "Start here",
+   "lines": [
+    [
+     "Weapons and classes",
+     "A class at its best level opens all the places of its perks. The weapons ticked on the page come with their stars."
+    ],
+    [
+     "No god mode",
+     "The health is not in the save: take the best weapons, perks and attachments."
+    ]
+   ]
+  },
+  {
+   "title": "Trophies",
+   "lines": [
+    [
+     "Leave one thing for yourself",
+     "A trophy comes when the game counts something. Leave one thing to do in the game, and it counts all the others at the same time."
+    ]
+   ]
+  }
  ]
 }

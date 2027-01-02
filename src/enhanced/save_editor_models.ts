@@ -450,6 +450,57 @@
     return first(rules, String(item.name || '').toLowerCase()) || usual;
   }
 
+  // The games of 0.7.4: what the word of the name says, then the kind.
+  const FRESH = /^(crimson-desert|kingdom-hearts-3|dragon-quest-3|aliens-fireteam-elite|rise-of-the-ronin)/;
+  const ARMS: Rule[] = [
+    [/katana|uchigatana|scabbard/, 'm_katana'], [/dagger|knife/, 'm_dagger'], [/rapier|needle/, 'm_rapier'], [/scimitar|sabre|cutlass|falchion|sickle/, 'm_curved'], [/boomerang|chakram/, 'm_chakram'],
+    [/hammer|maul|mallet/, 'm_hammer'], [/mace|stalk|club|abacus|morning star|branch/, 'm_club'], [/axe|hatchet/, 'm_axe'], [/halberd|glaive|poleaxe/, 'm_halberd'], [/spear|\bpike|\blance|trident|banner|javelin/, 'm_spear'],
+    [/whip/, 'm_whip'], [/claw/, 'm_claws'], [/knuckle|gauntlet|fist/, 'm_knuckles'], [/staff|wand|rod\b|cane/, 'm_staff_wood'], [/crossbow/, 'm_crossbow'], [/bow\b/, 'm_bow'],
+    [/shotgun|blunderbuss/, 'm_shotgun'], [/cannon|blaster/, 'm_cannon'], [/musket|rifle/, 'm_rifle'], [/pistol/, 'm_pistol'], [/shackle/, 'm_shackle'], [/fan\b/, 'm_fan'], [/shield/, 'm_shield'],
+    [/great|claymore|two-handed|double-edged|zweih/, 'm_greatsword'],
+  ];
+  const WEAR: Rule[] = [[/dress|robe|vestment|cassock/, 'm_robe'], [/shorts|swimsuit|bikini/, 'm_swimwear'], [/mail|plate|armou?r\b|cuirass/, 'm_lamellar'], [/leather|hide|fur/, 'm_hide'], [/clothes|attire|cloth|tunic|garb|suit/, 'm_tunic']];
+  const HATS: Rule[] = [[/crown|tiara|circlet/, 'm_crown'], [/glasses|goggles|visor|blindfold|shades/, 'm_shades'], [/mask/, 'm_mask'], [/beanie|cap\b|hat\b|turban|bandana|hood|hairband|ears/, 'm_cap'], [/plume|sallet|plate/, 'm_helm_plume']];
+  const TRINKETS: Rule[] = [[/\bring\b|signet/, name => RING(name)], [/necklace|choker|pendant|talisman|amulet|charm|rosary/, 'm_pendant'], [/bracer|anklet|bangle|belt/, 'm_bangle'], [/pin|medal|badge|star|crest/, 'm_medal'], [/shoes|boots|warmers|slippers/, 'm_boots'], [/earring/, 'm_pearl'], [/chain/, 'm_bangle']];
+  const METAL: Rule[] = [
+    [/ore\b|stalactite|rock|stone/, name => (/copper|iron/.test(name) ? 'm_chunk_red' : /gold/.test(name) ? 'm_chunk_gold' : 'm_chunk')], [/ingot|bar\b/, name => (/gold/.test(name) ? 'm_ingots_gold' : /copper/.test(name) ? 'm_ingots_copper' : 'm_ingots')],
+    [/butterfly|moth/, 'm_butterfly'], [/beetle|roach|spider|cricket|mantis|dragonfly|bug\b/, 'm_insect'], [/gunpowder|powder|dust/, 'm_powder'], [/bone|antler|skull/, 'm_bone'], [/fang|tooth/, 'm_fang'], [/claw|talon/, 'm_claw'], [/horn/, 'm_horn'],
+    [/hide|leather|fur|pelt/, 'm_hide'], [/feather/, 'm_feather'], [/scale/, 'm_scale'], [/cloth|web|silk|wool|thread|fabric/, 'm_cloth'], [/wood|timber|log\b|branch/, 'm_timber'], [/crystal|gem\b|diamond|ruby|sapphire/, 'm_crystal_blue'],
+    [/ginseng|root/, 'm_root'], [/glass/, 'm_lens'], [/mushroom|chanterelle|truffle|portobello|morel|cap\b/, 'm_mushroom'], [/flower|wort|lily|rose|lavender|orchid/, 'm_flower_purple'], [/cog|gear|lubricant/, 'm_gears'],
+  ];
+  const TABLE: Rule[] = [
+    [/mushroom|chanterelle|truffle|portobello|morel|porcini/, 'm_mushroom'], [/soup|potage|bisque|velout|consomm|stew|porridge|ratatouille|bourguignon/, 'm_cup'], [/tarte|cake|cheesecake|mousse|cr[eê]pe|bread|pie\b|fruit gel|souffl|berries au/, 'm_cake'], [/cheese/, 'm_cheese'],
+    [/apple|pear\b|tomato|orange|peach|pomegranate|lemon/, 'm_apple'], [/raspberry|strawberry|cranberr|grape|berr|cherry/, 'm_berries'], [/blueberr/, 'm_berries_blue'], [/banana|corn|squash|zucchini|pumpkin|cornichon|olive/, 'm_fruit_yellow'],
+    [/crab|lobster|scallop|mussel|clam|oyster|shrimp/, 'm_shell'], [/beer|wine|ale\b|liquor|juice|tea\b|coffee|milk|water/, 'm_jug'], [/meat|beef|veal|jerky|patt|sausage|ham\b|pork|duck|chicken|lamb|venison|filet|steak/, 'm_meat'],
+    [/honey|oil\b|vinegar|sauce/, 'm_jar'], [/leaf|herb|lettuce|cabbage|bay|thyme|basil|salad|vegetable|chaya/, 'm_leaf'], [/seed|grain|wheat|rice\b|pepper|salt|saffron|spice/, 'm_seeds'], [/fish|bass|cod|burbot|trout|salmon|sole|caviar|carp|opaleye|eel|sevengil|shark|goby|perch|mackerel|tuna|pike|catfish|loach|snapper/, 'm_scale'], [/egg/, 'm_pearl'], [/garlic|onion|root|carrot|potato/, 'm_root'],
+  ];
+  const SHINE: Rule[] = [[/blaz|fire|burn/, 'm_shard_red'], [/frost|cold|ice/, 'm_shard_blue'], [/lightning|thunder/, 'm_shard_gold'], [/lucid|soothing|wellspring/, 'm_shard_green'], [/writh|twilight|betwixt|dark/, 'm_shard_dark']];
+  const ELEMENT: Rule[] = [[/emp|electr|shock/, 'm_rounds_blue'], [/thermal|incendiar|fire/, 'm_rounds_red'], [/cryo|acid/, 'm_rounds_green'], [/ammo/, 'm_ammo'], [/mine\b/, 'm_sticky'], [/grenade/, 'm_grenade'], [/heal|med|adrenaline|stim/, 'm_medkit'], [/turret|drone|flare/, 'm_part_frame']];
+  const MODS: Rule[] = [[/magazine/, 'm_mag'], [/muzzle|suppress/, 'm_suppressor'], [/barrel/, 'm_barrel'], [/optic|sight|scope/, 'm_lens'], [/stock|grip|handle/, 'm_grip'], [/armature|overclock/, 'm_gears'], [/laser/, 'm_trigger']];
+  const HOUSE: Rule[] = [[/chest|crate|box|cabinet|wardrobe|drawer|shelf|closet/, 'm_chest'], [/lamp|lantern|candle|chandelier|torch|light/, 'm_candle'], [/bowl|cup|mug|plate|dish|tea/, 'm_cup'], [/bottle|jar|pot\b|vase|urn|barrel/, 'm_jar'], [/book/, 'm_book'], [/rug|carpet|curtain|cloth|bed|cushion|pillow|tapestry|banner/, 'm_cloth'],
+    [/painting|art|portrait|picture|map/, 'm_photo'], [/flower|plant|tree|bush|bonsai|grass|hedge/, 'm_flower_red'], [/statue|sculpture|bust|stone|well|fountain|brick/, 'm_stone'], [/clock/, 'm_wristwatch'], [/bell/, 'm_bell'], [/drum|lute|harp|piano|instrument/, 'm_drum'], [/mirror|glass/, 'm_mirror'], [/shield|armou?r/, 'm_shield'], [/sword|weapon/, 'm_sword'], [/teddy|doll|toy/, 'm_teddy']];
+  const PELLETS: Rule[] = [[/arrow/, 'm_arrow'], [/cannonball|shell|ball/, 'm_bomb'], [/bullet|shot/, 'm_rounds'], [/spear/, 'm_spear'], [/berr/, 'm_berries'], [/grenade|bomb|mine/, 'm_grenade'], [/knife|needle/, 'm_knives']];
+  const FRESH_KINDS: Record<string, [Rule[], string]> = {
+    'abyss gear': [[[/judgment|flame|fire/, 'm_runestone_red'], [/frost|ice|torrent|water/, 'm_runestone_blue'], [/lightning|shock|storm/, 'm_runestone_gold'], [/heal|recovery|life|vital/, 'm_runestone_green']], 'm_gem_purple'],
+    'alchemy material': [METAL, 'm_leaf'], 'alchemy result': [[[/water/, 'm_vial_blue'], [/lesser/, 'm_potion_green'], [/greater/, 'm_potion_purple']], 'm_potion_red'], animal: [[[/bird|plover|wheatear|sparrow|finch|owl|crow|duck|gull/, 'm_feather']], 'm_hide'], bait: [[], 'm_sack'],
+    'body armour': [WEAR, 'm_lamellar'], cloak: [[], 'm_mantle'], 'crafting and refinement material': [METAL, 'm_chunk'], 'cultivation item': [[], 'm_seeds'], currency: [[[/bar/, 'm_ingots_gold'], [/pouch/, 'm_bag_hand'], [/cogwheel|lubricant/, 'm_gears']], 'm_coin'],
+    dagger: [[], 'm_dagger'], earring: [[], 'm_pearl'], eyewear: [HATS, 'm_shades'], feed: [[[/hay|beet/, 'm_grass'], [/tonic|stimulant/, 'm_potion_yellow']], 'm_cube'], footwear: [[], 'm_boots'], furniture: [HOUSE, 'm_timber'], gloves: [[], 'm_glove'], headgear: [HATS, 'm_helm'],
+    'horse tack': [[[/champron/, 'm_mask'], [/shoe/, 'm_ingots']], 'm_hide'], ingredient: [TABLE, 'm_leaf'], ingredients: [TABLE, 'm_leaf'], mask: [[], 'm_mask'], 'mount equipment': [[[/egg/, 'm_pearl']], 'm_hide'], necklace: [[], 'm_pendant'],
+    'one-handed weapon': [ARMS, 'm_sword'], 'other weapons': [ARMS, 'm_club'], pack: [[], 'm_bag_hand'], 'pet equipment': [[...HATS, [/outfit|armou?r/, 'm_tunic']], 'm_cloth'], projectile: [PELLETS, 'm_arrow'], provisions: [TABLE, 'm_cup'], 'ranged weapon': [ARMS, 'm_bow'], ring: [[], 'm_ring_gold'], shield: [[], 'm_shield'],
+    tool: [[[/lantern/, 'm_torch'], [/axe/, 'm_axe'], [/rake|hoe|shovel|rod|broom|net/, 'm_timber'], [/hammer|pickaxe/, 'm_hammer'], [/bottle|can\b/, 'm_jar'], [/knife|shear|scissor/, 'm_scissors']], 'm_screwdriver'], 'two-handed weapon': [ARMS, 'm_greatsword'], 'unpackaged trade good': [[...METAL, ...TABLE], 'm_chest'],
+    consumables: [[...ELEMENT, [/hi-|mega-potion|megalixir/, 'm_potion_green'], [/potion/, 'm_potion_green'], [/ether|refocuser/, 'm_potion_blue'], [/elixir/, 'm_potion_purple'], [/panacea/, 'm_potion_yellow']], 'm_potion_red'],
+    'tents and boosts': [[[/boost/, 'm_star_gold']], 'm_cloth_white'], keyblades: [[], 'key_brass'], staves: [[[/hammer|maul/, 'm_hammer']], 'm_staff_wood'], shields: [[], 'm_shield'], 'weapons of the guests': [ARMS, 'm_sword'], armour: [[...WEAR, ...TRINKETS], 'm_lamellar'], accessories: [TRINKETS, 'm_amulet'],
+    dishes: [TABLE, 'm_cup'], 'key items': [[[/key$|^key/, 'key_brass'], [/map/, 'map'], [/red orb/, 'm_orb_red'], [/silver orb/, 'm_orb_white'], [/green orb/, 'm_orbs_green'], [/yellow orb/, 'm_pearl_gold'], [/purple orb/, 'm_orb_dark'], [/orb/, 'm_orb_blue'], [/phone/, 'm_phone'], [/report|how to|secret|words|battle|building|letter|writ/, 'm_scroll'], [/bone/, 'm_bone'], [/drop|tear/, 'm_tear_blue'], [/binder|heart/, 'm_gem_red'], [/dust/, 'm_powder']], 'm_chest'],
+    'gummi blocks and prizes': [[], 'm_cube'], 'synthesis materials': [[[/gem\b|stone|crystal/, name => (/blaz/.test(name) ? 'm_gem_red' : /frost/.test(name) ? 'm_gem_blue' : /lightning/.test(name) ? 'm_gem_yellow' : /twilight|writh|betwixt/.test(name) ? 'm_gem_purple' : 'm_gem_green')], ...SHINE, [/orichalcum|adamantite|mythril/, 'm_ingots'], [/fluorite|damascus/, 'm_chunk_green']], 'm_shard'],
+    weapons: [ARMS, 'm_sword'], helmets: [HATS, 'm_helm'], items: [[[/herb|leaf/, 'm_leaf'], [/seed|nut/, 'm_seeds'], [/wing|feather/, 'm_feather'], [/water|coagulant|balm|tonic/, 'm_vial_blue'], [/medal/, 'm_medal'], [/code|book|look|almanac|guide|manual/, 'm_book'], [/pill|medicine|salve/, 'm_pills']], 'm_potion_green'], materials: [METAL, 'm_chunk'], gear: [[], 'm_lamellar'],
+    other: [[[/^copper$|silver|coin/, 'm_coin'], [/letter|note|report|contract|document|map\b|order|poster/, 'm_scroll'], [/artifact|relic|abyss/, 'm_gem_purple'], [/key\b/, 'key_brass'], [/book|journal|diary/, 'm_book'], ...METAL], 'm_sack'],
+    attachments: [MODS, 'm_part_frame'], 'challenge cards': [[], 'm_cards'], 'class perks': [[], 'm_chip'], 'weapon perks': [[], 'm_star'], decals: [[], 'm_paper_emblem'], emotes: [[], 'm_gesture'], intel: [[], 'm_cassette'], outfits: [[], 'm_jacket'], 'weapon colours': [[], 'm_spray'], 'outfit patterns': [[], 'm_cloth'],
+  };
+  function freshOf(item) {
+    const [rules, usual] = FRESH_KINDS[String(item.category || '').toLowerCase()] || [METAL, 'm_sack'];
+    return first(rules, String(item.name || '').toLowerCase()) || usual;
+  }
+
   // Function = Model Of
   // The picture of an item: a name that always exists among our models.
   function modelOf(item, game = '') {
@@ -457,6 +508,7 @@
     if (GEARED.test(game)) return findOf(item);
     if (LATEST.test(game)) return latestOf(item);
     if (NEWEST.test(game)) return newestOf(item);
+    if (FRESH.test(game)) return freshOf(item);
     if (game === 'hogwarts-legacy') return first(WIZARD, String(item.name || '').toLowerCase()) || 'm_sack';
     if (game === 'gta-6') return cityOf(item);
     if (game === 'gta-5') return first(LOS_SANTOS, String(item.name || '').toLowerCase()) || LOS_SANTOS_KINDS[item.category] || 'm_sack';

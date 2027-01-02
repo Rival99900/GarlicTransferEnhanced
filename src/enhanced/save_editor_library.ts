@@ -65,6 +65,7 @@
   ];
 
   // Dying Light: the story, then the game where you are the zombie.
+  const marines: [RegExp, (found: RegExpMatchArray) => any][] = [[/^char$/i, () => ({ name: t('Marine'), order: 0 })], [/^hardcore$/i, () => ({ name: t('Hardcore marine'), order: 1 })], [/^(SharedSettings|charescrow)/i, () => ({ other: true })]];
   const coop: [RegExp, (found: RegExpMatchArray) => any][] = [
     [/^GAMESAVESaveCoop(\d+)$/i, found => slot(Number(found[1]) + 1)],
     [/^GAMESAVESaveBtz(\d+)$/i, found => ({ name: t`Be the Zombie ${Number(found[1]) + 1}`, order: 100 + Number(found[1]) })],
@@ -166,6 +167,14 @@
       [/^(Profile|Settings|GameUserSettings)/i, () => ({ other: true })],
     ],
     satisfactory: [[/^[0-9a-f]{28,32}$/i, () => ({ name: t('World'), order: 0 })], [/^CurrentSettings/i, () => ({ other: true })]],
+    'crimson-desert': [[/^slot(\d+)$/i, found => slot(Number(found[1]) + 1)], [/^lobby/i, () => ({ other: true })]],
+    'rise-of-the-ronin': [[/^APP/i, () => ({ name: t('Save'), order: 0 })]],
+    'detroit-become-human': [[/^Default/i, () => ({ name: t('Save'), order: 0 })]],
+    'aliens-fireteam-elite': marines,
+    'aliens-fireteam-elite-2': marines,
+    'star-wars-galactic-racer': [[/^GriffinSave/i, () => ({ name: t('Career'), order: 0 })], [/^GriffinRun/i, () => ({ name: t('The current run'), order: 1 })], [/^GriffinScenario/i, () => ({ name: t('Scenarios'), order: 2 })]],
+    'kingdom-hearts-3': [[/^kh3sv(\d+)$/i, found => slot(Number(found[1]))]],
+    'dmc-definitive-edition': [[/^SAVE-DLC-(\d+)$/i, found => ({ name: t`Vergil's Downfall, slot ${Number(found[1]) + 1}`, order: 100 + Number(found[1]) })], [/^SAVE-(\d+)$/i, found => slot(Number(found[1]) + 1)]],
     'forza-horizon-5': [[/^PS5SaveDirectory(\d+)$/i, found => ({ name: t`Save ${Number(found[1]) + 1}`, order: Number(found[1]) + 1 })]],
     xenoverse: everySlot(/^CUSA\d+0$/i),
     'xenoverse-2': everySlot(/^CUSA\d+0$/i),

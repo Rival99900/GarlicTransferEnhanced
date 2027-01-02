@@ -30,6 +30,12 @@
   // They have no donation page: their work is on GitHub, where a star helps.
   // [the games, [the people]], in the order of the list of games.
   const THANKS: [string, string[]][] = [
+    ['Crimson Desert', ['geonuz', 'AgentKush']],
+    ['Kingdom Hearts III', ['thirteenth-order', 'Xeeynamo']],
+    ['Dragon Quest III HD-2D Remake', ['KodywithaK']],
+    ['Aliens: Fireteam Elite 1, 2', ['gurudennis']],
+    ['Detroit: Become Human', ['pancaje', 'BouncingElf10']],
+    ['Dragon Ball: Sparking! ZERO', ['DragonBallZLeague']],
     ['Clair Obscur: Expedition 33', ['Infarctus', 'Lucasifium']],
     ['Ghost of Tsushima, Ghost of Yōtei', ['KOVRlN', 'Lucasifium']],
     ['Dying Light 1, 2, The Beast', ['Skeltx', 'Marcel-TO', 'Lucasifium']],
@@ -37,9 +43,9 @@
     ['Satisfactory', ['etothepii4', 'GreyHak', 'Lucasifium']],
     ["Marvel's Spider-Man 1, Miles Morales, 2", ['Tkachov']],
     ['Forza Horizon 5', ['DVS-code', 'bluemanos']],
-    ['Solo Leveling: ARISE OVERDRIVE', ['GlitchedAdi', 'alfizari']],
+    ['Solo Leveling: ARISE OVERDRIVE', ['GlitchedAdi', 'aliend2', 'alfizari']],
     ['Kingdom Come: Deliverance I, II', ['Juanen47', 'Mizkii', 'pryans', 'tristanjahier']],
-    ['Palworld', ['cheahjs', 'oMaN-Rod']],
+    ['Palworld', ['cheahjs', 'deafdudecomputers', 'uitok', 'oMaN-Rod']],
     ['Monster Hunter Rise', ['ChevalGrand', 'Synthlight', 'NoswalDev', 'wwylele', 'alphazolam']],
     ['Dragon Ball Z: Kakarot', ['DeusGladiorum']],
     ['Dragon Ball Xenoverse 1, 2', ['LazyBone152', 'bawsdeep', 'bucanero']],
@@ -58,7 +64,7 @@
     ['God of War', ['SkillerCMP', 'sterben-Dev10']],
     ['Resident Evil 0, HD, 4 (2005), 5, 6', ['SirCabby', 'DanCarrillo11', 'wwlckr', 'shinneider', 'uhTrance', 'lightningdotnet']],
     ['Resident Evil Code: Veronica X', ['AshfordFamily', 'IntelOrca']],
-    ['Resident Evil 2, 3, 4, 7, Village, Requiem', ['distrix11', 'kvasszn', 'IntelOrca', 'Dekirai', 'pptt0778-boop', 'unknownv2']],
+    ['Resident Evil 2, 3, 4, 7, Village, Requiem', ['distrix11', 'kvasszn', 'IntelOrca', 'Synthlight', 'Dekirai', 'pptt0778-boop', 'unknownv2']],
     ['Devil May Cry 1, 2, 3, 4', ['joaovitorbf', 'RyudoSynbios', 'serpentiem', 'xaM9I4uk', 'bucanero']],
     ['The Witcher 3', ['awarebayes', 'Atvaark', 'tmentink', 'ehguo']],
     ['GTA V', ['nikankad', 'bucanero']],

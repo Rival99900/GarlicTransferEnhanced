@@ -149,7 +149,7 @@
     if (editor.id === 'nfs-hot-pursuit') return 'MUD64…NFS11Save';
     if (editor.id === 'god-of-war-3') return 'SAVEDATA';
     if (editor.id === 'god-of-war-ragnarok') return 'GOWRSAVE';
-    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card', 'FILENAME.DAT', 'SDATA000.DAT'].includes(editor.files)) return editor.files;
+    if (['memory.dat', 'USR-DATA', 'SYSTEM.DAT', 'DATA0.DAT', 'savegame00.sav', 'savedata.bin', 'VMC0.card', 'FILENAME.DAT', 'SDATA000.DAT', 'APP.BIN', 'slot0.bin', 'Flowcharts.qdsav', 'SAVE-00', 'MainGameSaveData'].includes(editor.files)) return editor.files;
     if (editor.id === 'witcher-3') return 'Manual….sav';
     if (editor.id === 'palworld') return '….Level';
     if (editor.id === 'solo-leveling-arise-overdrive') return 'LocalSave_….db';
@@ -438,7 +438,7 @@
             : t('The game puts its own padlock on the save, as well as the one of the PS5. The app opens the one of the PS5, but nobody has found the key of the other one yet. As long as it stays closed, no tool can change your money or your items.')));
         const still = el(document, 'section', 'card se-source');
         const list = el(document, 'ul', 'se-still');
-        for (const [icon, text] of [['arrow', t('Download the saves of this game from your PS5.')], ['key', t('Sign them again so that they work on another account.')], ['chest', t('Send them to a PS5, or keep a copy on this computer.')]]) {
+        for (const [icon, text] of [['fetch', t('Download the saves of this game from your PS5.')], ['key', t('Sign them again so that they work on another account.')], ['chest', t('Send them to a PS5, or keep a copy on this computer.')]]) {
           const line = el(document, 'li');
           line.append(icons.icon(document, icon), el(document, 'span', '', text));
           list.append(line);

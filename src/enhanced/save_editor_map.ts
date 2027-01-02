@@ -152,7 +152,7 @@
       const scroll = side.querySelector('.se-scroll')?.scrollTop || 0;
       const head = el(document, 'header', 'se-pane-head');
       head.append(icons.icon(document, 'trophy'), el(document, 'h4', '', 'Still to find'), el(document, 'span', 'se-pane-count', `${left().length} of ${map.marks.length}`));
-      if (!map.marks.length) { side.replaceChildren(head, el(document, 'p', 'se-done', 'Nothing is left: this save has them all.')); return; }
+      if (!map.marks.length) { side.replaceChildren(head, el(document, 'p', /^Nothing/.test(map.empty || 'Nothing') ? 'se-done' : 'card-hint', map.empty || 'Nothing is left: this save has them all.')); return; }
       const rows = matching(map.marks.map(one => ({ ...one, group: one.zone, note: numbers.get(one.id) })), view.filter);
       const search = el(document, 'input', 'se-search');
       Object.assign(search, { type: 'search', placeholder: 'Search a place', value: view.filter });

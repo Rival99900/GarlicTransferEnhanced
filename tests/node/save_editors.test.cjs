@@ -433,6 +433,16 @@ test('any item of any game shows one of our 3D pictures, whatever its name and i
       for (const name of words) { const picture = pictures.bundled({ name, category }); if (!there.has(picture)) missing.add(`${game}: ${picture} (${name})`); }
     }
   }
+  for (const [game, kinds] of Object.entries({
+    'crimson-desert': ['Abyss Gear', 'Alchemy Material', 'Alchemy Result', 'Animal', 'Body armour', 'Cultivation Item', 'Currency', 'Eyewear', 'Feed', 'Furniture', 'Headgear', 'Horse Tack', 'Ingredient', 'Mount Equipment',
+      'One-Handed Weapon', 'Pack', 'Pet Equipment', 'Projectile', 'Provisions', 'Ranged Weapon', 'Ring', 'Tool', 'Two-Handed Weapon', 'Unpackaged Trade Good'],
+    'kingdom-hearts-3': ['Consumables', 'Tents and boosts', 'Keyblades', 'Staves', 'Weapons of the guests', 'Armour', 'Accessories', 'Dishes', 'Key items', 'Gummi blocks and prizes', 'Synthesis materials'],
+    'dragon-quest-3': ['Weapons', 'Helmets', 'Items'], 'aliens-fireteam-elite-2': ['Attachments', 'Challenge cards', 'Class perks', 'Decals', 'Intel', 'Outfits', 'Weapon colours'], 'rise-of-the-ronin': ['Gear', 'Materials', ''],
+  })) {
+    pictures.useGame(game);
+    const names = new Set(JSON.stringify(JSON.parse(fs.readFileSync(path.join(DATA, `${game.replace('-elite-2', '')}.json`), 'utf8'))).match(/[^"\\]{3,80}/g));
+    for (const category of kinds) for (const name of names) { const picture = pictures.bundled({ name, category }); if (!there.has(picture)) missing.add(`${game}: ${picture} (${name})`); }
+  }
   assert.deepEqual([...missing], []);
   pictures.useGame('');
 });

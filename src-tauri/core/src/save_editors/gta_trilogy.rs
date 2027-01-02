@@ -491,8 +491,11 @@ impl Save {
         let zones = self.zones();
         if zones.is_empty() { return Value::Null }
         let marks: Vec<Value> = self.marks().iter().map(|mark| json!({ "id": mark.index, "name": mark.kind, "zone": Self::zone_of(&zones, mark.at), "x": mark.at[0], "y": mark.at[1], "z": mark.at[2] })).collect();
+        // Nothing in the list, and yet the counters are not full: the page must not say that all is found.
+        let full = match self.game { Andreas => ["Snapshots", "Horseshoes", "Oysters"].iter().all(|key| self.collected(key) >= 50), _ => self.collected("Packages") >= 100 };
+        let empty = if full { "Nothing is left: this save has them all." } else { "The save lists nothing left to pick up, yet its counters on the World page are not full. The game places them at the start of a new story: play a little, save, and open the save again." };
         json!({
-            "title": "What you have not picked up yet",
+            "empty": empty, "title": "What you have not picked up yet",
             "note": match self.game { Andreas => "The snapshots, the horseshoes and the oysters. The save does not say where each tag is.", _ => "The hidden packages still in the city, as the save has them. The total above can be wrong when another tool changed it: this list is not." },
             "zones": zones.iter().map(|(name, box_)| json!({ "name": name, "box": box_ })).collect::<Vec<_>>(), "streets": self.streets(), "marks": marks,
         })
