@@ -323,12 +323,14 @@ Marvel's Midnight Suns, Satisfactory, Captain Tsubasa II, Marvel's Spider-Man 1,
 Solo Leveling: ARISE OVERDRIVE, Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise, Onimusha 2,
 Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Xenoverse 1 and 2, FighterZ, PixelJunk Monsters 2, fifteen Assassin's Creed games, 7 Days to Die, The Witcher 3,
 Devil May Cry 1 to 3 (HD Collection), 4 Special Edition and 5, GTA: The Trilogy and twelve Resident Evil games.
-DmC, Need for Speed Payback, Heat and Unbound and the three Assassin's
-Creed Chronicles are listed but locked:
-nobody has published their key yet. So are Dragon Ball: Sparking! ZERO, and The Breakers and
-Gekishin Squadra, whose progress is on their servers, like the items of Sword Art Online: Fractured
-Daydream. Captain Tsubasa: Rise of New Champions only holds numbers without a name: two saves, one before
-and one after you spend points, would tell which is which. Where each editor comes from:
+Crimson Desert, Rise of the Ronin, Kingdom Hearts III, Dragon Quest III HD-2D Remake, Star Wars: Galactic Racer, Aliens: Fireteam
+Elite 1 and 2, Detroit: Become Human, DmC Definitive Edition, Dragon Ball: Sparking! ZERO and the three Assassin's Creed Chronicles
+came with 0.7.4.
+
+The games with a padlock on their card cannot be edited yet: open the card, it says why in plain words. Need for Speed Payback, Heat
+and Unbound put a key of their own on the save. The Breakers, Gekishin Squadra and Sword Art Online: Fractured Daydream keep the
+progress on their servers. Captain Tsubasa: Rise of New Champions only holds numbers without a name. WWE 2K26 opens, but each of its
+files has a seal nobody knows how to make again. Where each editor comes from:
 [save-editors](../src-tauri/core/data/save-editors/README.md).
 
 1. Pick a game. There are twenty on a page: the buttons at the top show one saga, or only the
@@ -471,6 +473,18 @@ pages of their authors.
   of yours. Copies go to the free places of the Palbox.
 - The storage of each base can be filled and emptied, chest by chest.
 
+### Crimson Desert and Rise of the Ronin
+
+- Crimson Desert: each `slotN` is a save. **Start from here** moves the character when the save loads.
+- Rise of the Ronin (`APP.BIN`): on the **Items** page, each weapon and piece of gear has six effects with a strength
+  of up to 10,000. What has no name yet shows its number.
+
+### Star Wars: Galactic Racer, Aliens: Fireteam Elite and Detroit
+
+- Galactic Racer has three saves: `GriffinSave` is the career, `GriffinRun` the run you are in, `GriffinScenario` the scenarios.
+- Aliens: `char` is your marine, `hardcore` the one of the hardcore mode. The health is not in the save.
+- Detroit: the **checkpoint** says where you load in; the flowcharts at 100% give the points for the extras.
+
 ### Clair Obscur: Expedition 33
 
 - Open the folder of `sdimg_EXPEDITION0` (slot 1). The `BackupEXPEDITION…` ones are the copies the game makes.
@@ -571,6 +585,26 @@ original save until you have seen the repaired one work.
 Too many pills also turn every stat into -2147483648, so you deal 0 damage. The "God
 mode" of versions 0.6.1 and 0.6.2 did that: open the save again and use **Repair the
 save**. "Highest stats" now stops where the game stops.
+
+### Resident Evil Requiem: the Workshop
+
+The **Workshop** page shows each weapon in 3D. A card and a line go to each place a part can have: choose the part, then its level
+(I, II or ★). Turn the weapon with the mouse, zoom with the wheel. "Every part at ★" fits all the parts that were seen on this
+weapon in a real save. A part marked "not tried yet" is made for the weapon, but nobody has checked it. The parts at the bottom of
+the page are bought in the game first, then their level can change here.
+
+### GTA III, Vice City and San Andreas: the Map
+
+The **Map** page shows what the save says you have not picked up: hidden packages, and in San Andreas oysters, horseshoes and
+snapshots. Choose one in the list to go to it on the plan; the coordinates are the ones of the game. **Found** takes it out of the
+city. For the trophy, use "All but one" and pick up the last one in the game.
+
+### Grand Theft Auto VI: the vest, the needs and the story
+
+- **Armour of the vest**: with the last choice, no shot goes through. Wear the vest in the game. A new vest has 150 again.
+- **Hunger, sleep and shape** can be stopped. A meal, a night or a workout starts its own count again.
+- **Story fixes** (World and progress): a call that never comes, a list that does not close, a heist board, a mission that stops
+  because you already own its item. Only what this save needs can be ticked.
 
 ### Resident Evil 0, HD Remaster, Code: Veronica X, 4 (2005), 5 and 6
 

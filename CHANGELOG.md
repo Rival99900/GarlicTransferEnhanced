@@ -6,6 +6,46 @@ based on; upstream changes themselves are listed in upstream's releases.
 Enhanced versions follow GarlicTransfer's numbering and stay above its latest
 release: Enhanced started at 0.4.30 when GarlicTransfer was at 0.4.22.
 
+## 0.7.4 (based on GarlicTransfer 0.4.38)
+
+### Additions
+- Save Editor, thirteen more games, 100 in all, each one with a test on a save made from nothing:
+  - Crimson Desert (`crimson_desert/`): ChaCha20, HMAC-SHA256 and LZ4, then objects that describe themselves;
+  - Kingdom Hearts III + Re Mind (`kingdom_hearts_3.rs`);
+  - Dragon Quest III HD-2D Remake (`dragon_quest_3.rs`);
+  - Star Wars: Galactic Racer (`star_wars_galactic_racer.rs`): career, run and scenario saves;
+  - Aliens: Fireteam Elite 1 and 2 (`aliens_fireteam.rs`): JSON with one byte of XOR, written back in the
+    layout of the game;
+  - Detroit: Become Human (`detroit.rs`): flowcharts, chapters, checkpoint and extras;
+  - Rise of the Ronin (`rise_of_the_ronin.rs`): gear of 208 bytes, things of 200, two games in a file;
+  - DmC Definitive Edition (`devil_may_cry_definitive.rs`), Assassin's Creed Chronicles: China, India and
+    Russia (`ac_chronicles.rs`) and Dragon Ball: Sparking! ZERO (`sparking_zero.rs`), which were locked.
+- WWE 2K26: listed as locked, with a new reason (`seal`): the files are read (Kraken, then `SBOS` tables), the list
+  of the files has its CRC-32C, but the 64-bit hash of each file is not known.
+- Resident Evil Requiem, Workshop (`resident_evil/workshop.rs`, `save_editor_workshop.ts`): the parts on each weapon,
+  their sockets and levels. The weapons in 3D are our own shapes (`save_editor_guns.ts`), drawn with the painter of
+  the vehicles.
+- GTA trilogy, Map (`save_editor_map.ts`): the pickups still in the city, on a plan drawn from the districts and the
+  parked cars of the save.
+- GTA VI (`poc/gta6/extras.py`): maximum of the vest, the counts of hunger, sleep and shape, days later, the date of an
+  old save. Story fixes, from the modules of Save Garage that were already here.
+- Palworld: skins, bosses' skills, copies to another box and to another save, bases and their places, worlds of a save.
+- Tips for 18 more games. 19 texts in 24 languages.
+
+### Modifications
+- Resident Evil Requiem: names of the challenges, counters just below the trophies, items straight to the pockets or
+  the case in the stacks the game keeps.
+- Clair Obscur: three attribute points a level, New Game+, 111 pictos and 4 weapons.
+- Solo Leveling: the number of rounds of the password is kept (4,000 or 256,000), 1,126 more names.
+- Locked games: why in plain words, and what the app can already do with their saves.
+- Saves over 1 GB on the PS5: a longer wait for the PS5, and their size is shown.
+
+### Fixes
+- Windows: only the Python of the app is used (earthonion/GarlicTransfer#127), with a message when it is missing.
+- 0/24 bytes: after an IPv6 channel the PS5 never opened, the next transfer offers IPv4 (earthonion/GarlicTransfer#128).
+- Silent Hill 2: a New Game+ save has no list of things and no health, the editor adds them (#1).
+- Files that no longer fit in the image of a save are refused before the upload, for a single save too.
+
 ## 0.7.3 (based on GarlicTransfer 0.4.38)
 
 ### Additions

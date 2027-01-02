@@ -171,7 +171,7 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **The Witcher 3** (`Manual.….sav`, `AutoSave.0.sav`): every edition, on PS4, PS5 and PC, writes the same save, with or without the expansions. `witcher/engine` reads it (from another-life-w3, MIT or Apache-2.0). `items.json` holds item names met in real saves only: a name the game does not know would be an empty line in the bag. The level stops at the last line of the level table of the save itself.
 - **Devil May Cry HD Collection** (`FILENAME.DAT`): the three games use the same name, and the size of the file says which one it is (24,420, 10,504 and 18,992 bytes). The first game keeps the sum of its bytes, the second has no checksum, the third has one for each summary, each slot and the header, in an order that matters.
 - **GTA: The Trilogy** (`ue4savegame.ps4.sav`, `GTA3sf1.sav`, `GTAVCsf1.sav`, `GTASAsf1.sav`): an MD5 of the file, inverted in GTA III. The script variables are found by their names, which the game keeps in the save. The missions of the story are counted and never changed: a mission skipped that way can leave the story without its next call.
-- **DmC Definitive Edition** encrypts its saves with a key of its own that nobody has published. Its status is `locked`: the page explains it, and there is no editor behind it. Devil May Cry 5 opens since 0.7.3.
+- **DmC Definitive Edition** opens since 0.7.4, Devil May Cry 5 since 0.7.3.
 
 ## GTA V, Need for Speed, Devil May Cry 4 and the cheats of The Witcher 3 (0.6.5)
 
@@ -268,6 +268,28 @@ Dark Souls II cuts a stack that is too big in stacks of 99 the next time it save
 - **Devil May Cry 5** (`data000.bin`): the RE Engine reader, with one key for the PS4 and one for the PS5, both found by
   Rival99900 in his own copy. Names of [RE_RSZ](https://github.com/alphazolam/RE_RSZ) (MIT).
 - `tips.json`: the Tips tab, written for this app.
+
+## Crimson Desert, Kingdom Hearts III, Rise of the Ronin and the others (0.7.4)
+
+- **Crimson Desert** (`save.save`): ChaCha20, HMAC-SHA256 and LZ4, then objects that describe their own fields
+  ([geonuz](https://github.com/geonuz/crimson-desert-save-editor) and [AgentKush](https://github.com/AgentKush/cd-save-editor), MIT).
+- **Kingdom Hearts III** (`slot0.bin`): in clear, with a CRC-32 ([kh3-save-editor](https://github.com/thirteenth-order/kh3-save-editor), GPL-3.0).
+- **Dragon Quest III** (`ue4savegame.dpx.sav`): a list of bytes with a SHA-1, swapped with a table.
+- **Star Wars: Galactic Racer**: `DataHash` is the MD5 of the lists of bytes of the save.
+- **Aliens: Fireteam Elite 1 and 2**: JSON mixed with 0x42, except its last byte ([AFE2SaveEditor](https://github.com/gurudennis/AFE2SaveEditor), MIT).
+- **Detroit** (`.qdsav`): a size and a zlib stream. Nothing moves, a value is written over the old one.
+- **Rise of the Ronin** (`APP.BIN`): two games of 0x827018 bytes after a header of 0x18. Gear: 2,320 records of 208 bytes from
+  0x96700 (number, grade, quantity, order, own number, seven effects every 20 bytes as strength + number, their count, their list,
+  the place it is worn at). Things: 5,500 records of 200 bytes after them. Gold at 0x962D8.
+- **DmC Definitive Edition**, **Assassin's Creed Chronicles**, **Dragon Ball: Sparking! ZERO**: found by Rival99900 in his own copies.
+- **Resident Evil Requiem, parts of the weapons**: a part is an item of the inventory with `_IsDynamicInternalPanel`, and a line of
+  `_PanelAttachments`: the item, the weapon, the socket (A sight, B grip, C bolt, E muzzle, G magazine, H jacket, I stock, K magazine
+  catch, N charm) and the level, 1 to 3.
+- **GTA trilogy, what is left to find**: the pickups of the save. GTA III: 28 bytes, type 5. Vice City: 52 bytes, type 6.
+  San Andreas: 32 bytes, models 953, 954 and 1253, type not 0.
+- **WWE 2K26** (locked, `seal`): a file is a header of 16 bytes and a Kraken block that holds `SBOS`, a table of (hash, type, value).
+  `contents_file_a.bin` and `_b` list the files, with a CRC-32C of everything after its eighth byte; each line has the letter
+  of the file in use, its size, a 64-bit hash of its content and the kind of its table. That hash is the missing piece.
 
 ## Running an editor by hand
 

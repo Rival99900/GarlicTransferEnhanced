@@ -77,6 +77,10 @@ from your own jailbroken PS5.
   <img src="docs/images/save-editor-spider-man.webp" alt="Save Editor: the quick changes of a Marvel's Spider-Man 2 save" width="49%">
 </p>
 <p align="center">
+  <img src="docs/images/save-editor-workshop.webp" alt="Save Editor: the workshop of a Resident Evil Requiem save, a pistol in 3D with its parts and their levels" width="49%">
+  <img src="docs/images/save-editor-map.webp" alt="Save Editor: the map of a GTA III save, with the 99 hidden packages that are left" width="49%">
+</p>
+<p align="center">
   <img src="docs/images/save-editor-clair-obscur.webp" alt="Save Editor: the expedition of a Clair Obscur: Expedition 33 save and its members" width="49%">
   <img src="docs/images/save-editor-choices.webp" alt="Save Editor: the saves found in a folder, with what each one holds" width="49%">
 </p>
@@ -262,13 +266,14 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
 - **Save Editor** page: Grand Theft Auto VI and V, Need for Speed Rivals and Hot
   Pursuit Remastered, God of War (2018), Ragnarök with Valhalla and III Remastered, Bloodborne, Sekiro, Demon's Souls (2020), Dark
   Souls I, II and III, Elden Ring, Nightreign, Lies of P, Black Myth: Wukong,
-  Phantom Blade Zero, Clair Obscur: Expedition 33, Ghost of Tsushima and Ghost of Yōtei, Dying Light 1 and 2 and
+  Phantom Blade Zero, Crimson Desert, Rise of the Ronin, Kingdom Hearts III, Dragon Quest III HD-2D Remake,
+  Star Wars: Galactic Racer, Aliens: Fireteam Elite 1 and 2, Detroit: Become Human, Clair Obscur: Expedition 33, Ghost of Tsushima and Ghost of Yōtei, Dying Light 1 and 2 and
   The Beast, Marvel's Midnight Suns, Satisfactory, Captain Tsubasa II, Marvel's Spider-Man 1, 2 and Miles Morales, Silent Hill 2 and f, Forza Horizon 5,
   Solo Leveling: ARISE OVERDRIVE (PC), Dynasty Warriors 9 Empires, Kingdom Come: Deliverance I and II, Palworld, Monster Hunter Rise,
   Onimusha 2, Immortals Fenyx Rising, Dragon Ball Z: Kakarot, Dragon Ball Xenoverse 1 and 2,
-  Dragon Ball FighterZ, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
-  Shadows and Black Flag Resynced), 7 Days to Die (PS4 and PS5), The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
-  (HD Collection), 4 Special Edition and 5, GTA III, Vice City and San Andreas (The Definitive Edition),
+  Dragon Ball FighterZ and Sparking! ZERO, PixelJunk Monsters 2, Hogwarts Legacy, Wuchang: Fallen Feathers, fifteen Assassin's Creed games (II to
+  Shadows and Black Flag Resynced) and the three Chronicles, 7 Days to Die (PS4 and PS5), The Witcher 3 with its expansions, Devil May Cry 1, 2 and 3
+  (HD Collection), 4 Special Edition, 5 and DmC, GTA III, Vice City and San Andreas (The Definitive Edition),
   and Resident Evil 0, HD Remaster, 2, 3, Code: Veronica X, 4 (2005 and the
   remake), 5, 6, 7, Village and Requiem with their DLC, PS4 and PS5 saves.
   - Twenty games a page, by saga (Resident Evil, Grand Theft Auto, Dragon Ball…), with the ones
@@ -297,6 +302,16 @@ numbering and stay above its latest release, so the first one is **0.4.30**.
     A page of its own for the **Pals**: party, Palbox, bases and Dimensional Pal Storage as cards,
     with species, level, talents, souls, stars, passive and active skills, work, copies, and models
     to give to several at once. The chests of the bases can be edited too.
+  - **Crimson Desert**: money, every bag with 3,036 items to add, gear at its best, abyss gear, skills,
+    health, stamina and spirit, the map, travel, a place to start at.
+  - **Rise of the Ronin**: gold, silver, items, materials, weapons and gear with their six effects.
+  - **Kingdom Hearts III + Re Mind**: munny, items, Keyblades, abilities, party. **Dragon Quest III**: gold,
+    bags, level, numbers and spells of each hero. **Detroit: Become Human**: points, extras, flowcharts,
+    relationships, choices, who is alive.
+  - **Star Wars: Galactic Racer**: money, vehicles, parts, styles, favors, the current run.
+    **Aliens: Fireteam Elite 1 and 2**: money, classes, weapons, attachments, perks, missions.
+  - **Resident Evil Requiem**: a workshop where each weapon turns in 3D with its parts, their level and its
+    rounds. **GTA III, Vice City, San Andreas**: a map of what you have not picked up yet.
   - **Clair Obscur: Expedition 33**: chroma, every weapon, picto, Lumina, outfit and material, level
     99, attributes, skills of each hero, bonds, places to start from.
   - **Ghost of Tsushima** and **Ghost of Yōtei**: resources, ammunition, points, equipment at its
@@ -602,15 +617,23 @@ Every release lists them too.
 - Hogwarts Legacy save editor: how the save holds its database, and the names of its tables, from the work of [@falker47](https://github.com/falker47/HogwartsLegacy-SaveEditor) (MIT), [@topche-katt](https://github.com/topche-katt/hlsavetool) (MIT) and [@kream0](https://github.com/kream0); the list of the field guide pages from [Legilimens](https://github.com/Malin001/Legilimens) by [@Malin001](https://github.com/Malin001) (MIT, copyright (c) 2023 Malin001).
 - 7 Days to Die save editors: the layout of a player from the work of [@Karlovsky120](https://github.com/Karlovsky120), [@gamerpaddy](https://github.com/gamerpaddy) (Unlicense) and [@RussDev7](https://github.com/RussDev7) (GPL-3.0); the names of the items and skills of the Console Edition from the game files collected by [@Insanity404](https://github.com/Insanity404).
 - Kingdom Come: Deliverance save editors: the format of the second game and what its values do on a PS5 from [Savesmith](https://github.com/Juanen47/savesmith) by Juan Enrique López Monteagudo ([@Juanen47](https://github.com/Juanen47), GPL-3.0), the checksum of the PC saves from the editor of [@Mizkii](https://github.com/Mizkii) (MIT), the names of the items from [kcd2-cheat](https://github.com/pryans/kcd2-cheat) by [@pryans](https://github.com/pryans), the start of the first game from the notes of [@tristanjahier](https://github.com/tristanjahier/kcd-save-editor).
-- Palworld save editor: what the lists of a save hold from [palworld-save-tools](https://github.com/cheahjs/palworld-save-tools) by [@cheahjs](https://github.com/cheahjs) (MIT) and [PalStudio](https://github.com/oMaN-Rod/palworld-save-pal) by [@oMaN-Rod](https://github.com/oMaN-Rod) (GPL-3.0), whose tables name the items, the technologies and the Pals. Palworld and its names belong to Pocketpair, Inc.
+- Palworld save editor: what the lists of a save hold from [palworld-save-tools](https://github.com/cheahjs/palworld-save-tools) by [@cheahjs](https://github.com/cheahjs) (MIT) and [PalStudio](https://github.com/oMaN-Rod/palworld-save-pal) by [@oMaN-Rod](https://github.com/oMaN-Rod) (GPL-3.0), whose tables name the items, the technologies and the Pals. Palworld and its names belong to Pocketpair, Inc. The skins, the bases and the copies between saves follow [PalworldSaveTools](https://github.com/deafdudecomputers/PalworldSaveTools) by [@deafdudecomputers](https://github.com/deafdudecomputers) (MIT) and what [@uitok](https://github.com/uitok) wrote about the skins.
 - Marvel's Spider-Man save editors: the container of the saves from [Overstrike](https://github.com/Tkachov/Overstrike) by [@Tkachov](https://github.com/Tkachov) (GPL-3.0). What the saves hold was found here.
 - Forza Horizon 5 save editor: how the profile is encrypted from [Forza-Crypto-Tool](https://github.com/DVS-code/Forza-Crypto-Tool) by [@DVS-code](https://github.com/DVS-code) (GPL-3.0), the names of the cars from [forza-motorsport-car-track-ordinal](https://github.com/bluemanos/forza-motorsport-car-track-ordinal) by [@bluemanos](https://github.com/bluemanos) (MIT).
-- Solo Leveling: ARISE OVERDRIVE save editor: the tables and the names from [Solark](https://github.com/GlitchedAdi/Solo-Leveling-Arise-Editor) by [@GlitchedAdi](https://github.com/GlitchedAdi) (GPL-3.0), how the password is made from the work of [@alfizari](https://github.com/alfizari).
+- Solo Leveling: ARISE OVERDRIVE save editor: the tables and the names from [Solark](https://github.com/GlitchedAdi/Solo-Leveling-Arise-Editor) by [@GlitchedAdi](https://github.com/GlitchedAdi) (GPL-3.0), how the password is made from the work of [@alfizari](https://github.com/alfizari). [@aliend2](https://github.com/aliend2) explained the saves of a new PS5 account and gave the names of 1,126 more things.
 - Clair Obscur: Expedition 33 save editor: what the save holds from [universal-save-editor](https://github.com/Lucasifium/universal-save-editor) by [@Lucasifium](https://github.com/Lucasifium) and [CO-E33_Save_editor](https://github.com/Infarctus/CO-E33_Save_editor) by [@Infarctus](https://github.com/Infarctus) (GPL-3.0), the skills from [E33-Randomizer](https://github.com/IhorChornyi314/E33-Randomizer) by [@IhorChornyi314](https://github.com/IhorChornyi314) (MIT).
 - Ghost of Tsushima save editor: the header and the checksum from [ghostoftsushima-save-converter](https://github.com/KOVRlN/ghostoftsushima-save-converter) by [@KOVRlN](https://github.com/KOVRlN) (MIT), the resources from universal-save-editor (GPL-3.0). Ghost of Yōtei was read in real saves.
 - Dying Light save editors: the names of the items from [DyingLight-Save-Editors](https://github.com/Skeltx/DyingLight-Save-Editors) by [@Skeltx](https://github.com/Skeltx) and [DL2_Save_Editor](https://github.com/Marcel-TO/DL2_Save_Editor) by [@Marcel-TO](https://github.com/Marcel-TO) (MIT), the bag of the first game from universal-save-editor (GPL-3.0).
 - Marvel's Midnight Suns save editor: the layers of the file from universal-save-editor (GPL-3.0), how the heroes and the resources are kept from [save-game-editor-for-marvel-midnight-suns](https://github.com/k0pernikus/save-game-editor-for-marvel-midnight-suns) by [@k0pernikus](https://github.com/k0pernikus) (MIT).
 - Satisfactory save editor: the format from [satisfactory-file-parser](https://github.com/etothepii4/satisfactory-file-parser) by [@etothepii4](https://github.com/etothepii4) (MIT) and [sat_sav_parse](https://github.com/GreyHak/sat_sav_parse) by [@GreyHak](https://github.com/GreyHak) (GPL-3.0), the names of the values from the headers of the [Satisfactory Modding](https://github.com/satisfactorymodding) community.
+- Crimson Desert save editor: the format, the names and the limits from [crimson-desert-save-editor](https://github.com/geonuz/crimson-desert-save-editor) by [@geonuz](https://github.com/geonuz) and [cd-save-editor](https://github.com/AgentKush/cd-save-editor) by [@AgentKush](https://github.com/AgentKush) (MIT).
+- Kingdom Hearts III save editor: the places and the names from [kh3-save-editor](https://github.com/thirteenth-order/kh3-save-editor) by [@thirteenth-order](https://github.com/thirteenth-order) (GPL-3.0), on the maps of KHSave by [@Xeeynamo](https://github.com/Xeeynamo).
+- Dragon Quest III HD-2D Remake save editor: the names from the data tables published by [@KodywithaK](https://github.com/KodywithaK/Dragon-Quest-III-HD-2D-Remake).
+- Aliens: Fireteam Elite save editors: how the save is hidden, and the names of the second game, from [AFE2SaveEditor](https://github.com/gurudennis/AFE2SaveEditor) by [@gurudennis](https://github.com/gurudennis) (MIT).
+- Detroit: Become Human save editor: the places of the values, as facts, from what [@pancaje](https://github.com/pancaje/DBHeditor) and [@BouncingElf10](https://github.com/BouncingElf10/DBHEditor) found for the PC version.
+- Dragon Ball: Sparking! ZERO save editor: the names from the lists of the [Dragon Ball Z League](https://github.com/DragonBallZLeague/SparkingZero).
+- Rise of the Ronin save editor: the names of the weapons and of the effects from the players of the [FearLess Cheat Engine](https://fearlessrevolution.com/viewtopic.php?t=34205) forum. The parts of the Requiem weapons were compared with the [list of Game8](https://game8.co/games/Resident-Evil-Requiem/archives/582586).
+- Star Wars: Galactic Racer, DmC Definitive Edition, Assassin's Creed Chronicles and the map of the GTA trilogy were read in real saves.
 - Silent Hill 2, Silent Hill f, Dynasty Warriors 9 Empires and Captain Tsubasa II were read in real saves.
 - Monster Hunter Rise save editor: the names of the values from [mhrise-save-editor](https://github.com/ChevalGrand/mhrise-save-editor) by [@ChevalGrand](https://github.com/ChevalGrand) (MIT), the numbers of the items from the tables listed by [MHR-Editor](https://github.com/Synthlight/MHR-Editor) by [@Synthlight](https://github.com/Synthlight). The rarities, and what each rank allows, from [mhrice](https://github.com/wwylele/mhrice) by [@wwylele](https://github.com/wwylele) (MIT) and [MHRice_Wrangler](https://github.com/NoswalDev/MHRice_Wrangler) by [@NoswalDev](https://github.com/NoswalDev) (MIT).
 - Dragon Ball save editors: Xenoverse from [XV2-Tools](https://github.com/LazyBone152/XV2-Tools) by [@LazyBone152](https://github.com/LazyBone152) (MIT) and the encryption published by [@bawsdeep](https://github.com/bawsdeep), Eternity and [@bucanero](https://github.com/bucanero); Kakarot from [dbz-kakarot-save-syncer](https://github.com/deusgladiorum/dbz-kakarot-save-syncer) by [@deusgladiorum](https://github.com/deusgladiorum) (MIT). FighterZ, PixelJunk Monsters 2 and Onimusha 2 were read in real saves.
